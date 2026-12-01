@@ -185,7 +185,7 @@ function chooseColumn(id: string): boolean {
   if (!board || cards.length < 2) return false;
   kept.clear();
   asked = undefined;
-  state.selected = id;
+  state.selected = anchor = id;
   return keep(board, id, cards, id);
 }
 
@@ -204,6 +204,9 @@ function extendTo(id: string): boolean {
   if (i < 0 || j < 0) return id !== state.selected && toggle(id);
   if (!isLive() || state.linking) return false;
   if (kept.size === 0) asked = undefined;
+  // The range is made anew from the anchor: a second Shift+Space nearer to it makes it smaller.
+  kept.clear();
+  state.selected = id;
   return keep(board, from, cards.slice(Math.min(i, j), Math.max(i, j) + 1), id);
 }
 
@@ -445,6 +448,8 @@ const paintBar = region(chosenSays, (m: Bar) => {
 /** Marks the cards chosen beside the first, and shows the bar while several are; call it once the board is painted. */
 export function paintChosen(canvas: Element, say: (words: string) => void): void {
   speak = say;
+  // A choice let go takes its anchor with it: Shift+Space counts from a card chosen anew.
+  if (!state.selected) anchor = undefined;
   const board = currentBoard();
   const ids = chosenCards(board);
   for (const g of canvas.querySelectorAll<SVGGElement>("g.card"))

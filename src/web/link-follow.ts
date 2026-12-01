@@ -39,18 +39,21 @@ function go(id: string): void {
   if (state.selected && !state.linking) state.selected = id;
   // Its column brought to it: a card scrolled out of its window is drawn at the next painting.
   bringCard(id);
-  requestAnimationFrame(() => {
-    const g = cardNode(id);
-    g?.focus({ preventScroll: true });
-    g?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  });
+  // Two paintings, as lane-scroll.ts waits: the lane brought, then its cards drawn.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const g = cardNode(id);
+      g?.focus({ preventScroll: true });
+      g?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }),
+  );
 }
 
 onCardKey("o", (event, on) => {
   const board = currentBoard();
   const next = board && (event.shiftKey ? back(board, on) : step(board, on));
-  if (event.shiftKey) trail = undefined;
   if (!next) return false;
+  if (event.shiftKey) trail = undefined;
   go(next);
   return true;
 });
