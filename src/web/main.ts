@@ -790,7 +790,7 @@ function threadItem(boardId: string, thread: Discussion, m: NotesModel, resolved
           { class: `by-${note.by}`, "data-note": note.id },
           h("span", { class: "thread-author" }, t.author[note.by]),
           h("span", { class: "thread-id" }, note.id),
-          h("p", {}, note.text),
+          h("div", { class: "thread-text" }, ...markdownNodes(note.text)),
         ),
       ),
     ),

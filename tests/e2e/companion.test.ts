@@ -1692,7 +1692,7 @@ describe("talking it through, note by note", () => {
 
   test("a note says which card it is about, who wrote it and who is waited for", async () => {
     [placed, reserved, asked, rest] = await agent(
-      `board new "Fil" --id ${BOARD}\nadd event "Commande passée" --col 1\nadd event "Stock réservé" --col 2 --alias b\nnote "Qui réserve ?" --on @b\nnote "Et le reste ?"`,
+      `board new "Fil" --id ${BOARD}\nadd event "Commande passée" --col 1\nadd event "Stock réservé" --col 2 --alias b\nnote "Qui réserve ?" --on @b\nnote "Et le **reste**, voir \`src/web/markdown.ts\` ?"`,
     );
     await page.locator(".board-picker select").selectOption(BOARD);
     await thread(asked).waitFor({ state: "attached" });
@@ -1710,6 +1710,11 @@ describe("talking it through, note by note", () => {
     expect(await card(reserved).getAttribute("aria-label")).toContain(" · 1 open note");
     expect(await card(placed).getAttribute("aria-label")).not.toContain("open note");
     expect(await thread(rest).locator(".thread-on").textContent()).toBe("Whole board");
+    // A note reads its small markdown as a detail does (T335): bold, code, a file of the repository.
+    expect(await said(rest).locator(".thread-text strong").textContent()).toBe("reste");
+    expect(await said(rest).locator(".thread-text a.file-link code").textContent()).toBe(
+      "src/web/markdown.ts",
+    );
     expect(await said(asked).locator(".thread-author").textContent()).toBe("Claude");
     // The id Claude uses in the terminal is on the message it names.
     expect(await said(asked).locator(".thread-id").textContent()).toBe(asked);
@@ -1727,13 +1732,9 @@ describe("talking it through, note by note", () => {
     await replyField(asked).press("Enter");
     await said(asked).nth(1).waitFor();
     expect(await said(asked).nth(1).locator(".thread-author").textContent()).toBe("You");
-    expect(await said(asked).nth(1).locator("p").textContent()).toBe("L'entrepôt\nde Lyon");
-    expect(
-      await said(asked)
-        .nth(1)
-        .locator("p")
-        .evaluate((p) => getComputedStyle(p).whiteSpace),
-    ).toBe("pre-wrap");
+    // Its lines stay lines: the small markdown of a note breaks them as a detail does (T335).
+    expect(await said(asked).nth(1).locator(".thread-text p").textContent()).toBe("L'entrepôtde Lyon");
+    expect(await said(asked).nth(1).locator(".thread-text p br").count()).toBe(1);
     expect(await thread(asked).locator(".thread-waits").textContent()).toBe("Awaits Claude");
     expect(await replyField(asked).inputValue()).toBe("");
     // Still one discussion on the card, and two on the board.
@@ -1748,7 +1749,7 @@ describe("talking it through, note by note", () => {
     await said(asked).nth(2).waitFor();
     expect(await said(asked).allTextContents()).toEqual([
       `Claude${asked}Qui réserve ?`,
-      `You${answer}L'entrepôt\nde Lyon`,
+      `You${answer}L'entrepôtde Lyon`,
       `Claude${again}Toujours l'entrepôt ?`,
     ]);
     expect(await thread(asked).locator(".thread-waits").textContent()).toBe("Awaits your answer");

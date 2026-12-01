@@ -755,17 +755,20 @@ input[type="text"] {
 }
 
 /* The detail's small markdown: lists, code and links read as they do in a document. */
-.card-panel-detail ul {
+.card-panel-detail ul,
+.thread-text ul {
   list-style: disc;
   padding-left: 18px;
 }
 
-.card-panel-detail ol {
+.card-panel-detail ol,
+.thread-text ol {
   list-style: decimal;
   padding-left: 22px;
 }
 
-.card-panel-detail code {
+.card-panel-detail code,
+.thread-text code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.92em;
   padding: 0 3px;
@@ -774,7 +777,8 @@ input[type="text"] {
   background: var(--code-bg);
 }
 
-.card-panel-detail pre {
+.card-panel-detail pre,
+.thread-text pre {
   margin: 0;
   padding: 6px 8px;
   overflow-x: auto;
@@ -783,18 +787,21 @@ input[type="text"] {
   background: var(--code-bg);
 }
 
-.card-panel-detail pre code {
+.card-panel-detail pre code,
+.thread-text pre code {
   padding: 0;
   border: 0;
   background: none;
   white-space: pre;
 }
 
-.card-panel-detail a {
+.card-panel-detail a,
+.thread-text a {
   color: var(--accent-text);
 }
 
-.card-panel-detail a.file-link.is-refused {
+.card-panel-detail a.file-link.is-refused,
+.thread-text a.file-link.is-refused {
   color: var(--muted);
   text-decoration-style: dotted;
 }
@@ -1108,12 +1115,13 @@ kbd {
   list-style: none;
 }
 
-/* What was typed on several lines is read on several lines. */
-.thread-notes p {
-  white-space: pre-wrap;
+/* A note reads its small markdown as a detail does (T335): its lines stay lines. */
+.thread-text {
+  display: grid;
+  gap: 4px;
 }
 
-.thread-notes li {
+.thread-notes > li {
   padding: 5px 8px;
   border-radius: 6px;
   background: var(--surface);
@@ -1121,12 +1129,12 @@ kbd {
 }
 
 /* Your own words sit to the right, as in any conversation. */
-.thread-notes li.by-human {
+.thread-notes > li.by-human {
   margin-left: 16px;
   background: var(--sideco-lane);
 }
 
-.thread-notes li.by-agent {
+.thread-notes > li.by-agent {
   margin-right: 16px;
 }
 

@@ -66,7 +66,7 @@ What Claude receives is net of back-and-forth: a card added then renamed reads a
 | `I` on a card | Reads its detail in the right panel, without opening it for writing |
 | A path in the detail, such as `src/web/markdown.ts:26` (in backticks, the name alone does) or `[words](docs/guide.md)` | Opens the file with its app on your machine, if git tracks it in the project; one that would run, or that git leaves out, is refused and the link says why |
 | `Shift` + `Home` or `End` on a card | Sends it to the top of its cell, or to its foot |
-| Reply in the Notes tab | Answers Claude in the thread of the card; `⌘` / `Ctrl` + Enter sends the reply and hands the turn back |
+| Reply in the Notes tab | Answers Claude in the thread of the card, in the small markdown of a detail; `⌘` / `Ctrl` + Enter sends the reply and hands the turn back |
 | Undo and Redo, or `⌘Z` / `Ctrl+Z` | Takes back your last gesture, never one of Claude's |
 | `X` on a card, then an arrow; or `Shift` and a click | Chooses several cards: `X` keeps the card chosen while the arrow goes to the next, chosen in its turn. `D` and `Delete` are then for them all |
 | `A` on a card | Adds a card linked from it: of the kind it leads to when it leads to one (a story to a task), else of its own, then just under it in its cell (a card of another kind goes where the board keeps that kind: the task of a story to the first lane, the action of a point of a retro to Try); on a diagram, the next step |

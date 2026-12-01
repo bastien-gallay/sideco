@@ -8,6 +8,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- Notes read the small markdown of a detail: bold, italic, code, lists,
+  links to the web and files of the repository (T335).
 - A path of the repository in a card's detail (`src/x.ts:55`, a name in
   backticks, or `[words](docs/guide.md)`) is a link: pressed, the companion
   opens the file with its app, if git tracks it in the project and it would
