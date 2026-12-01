@@ -200,6 +200,25 @@ function onWheel(event: WheelEvent): void {
 export const cardNode = (id: string): SVGGElement | null =>
   document.querySelector<SVGGElement>(`g.card[data-id="${CSS.escape(id)}"]`);
 
+/**
+ * Gives the keyboard to the card, in sight: at once when it is drawn whole; else its column is brought to it
+ * first, and it takes the keyboard once drawn, two paintings later (T339).
+ */
+export function focusCardInView(id: string): void {
+  const to = (): void => {
+    const g = cardNode(id);
+    g?.focus({ preventScroll: true });
+    g?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+  if (cardNode(id) && !isScrolledOut(id)) {
+    changed();
+    to();
+    return;
+  }
+  bringCard(id);
+  requestAnimationFrame(() => requestAnimationFrame(to));
+}
+
 /** Whether the card is drawn whole: not cut by an edge of its column's window. */
 const isWhole = (id: string): boolean => {
   const node = cardNode(id);

@@ -32,6 +32,7 @@ function gripOf(hooks: HandleHooks): Grip[] {
       at,
       from: at,
       held: card.id,
+      keyboardTo: card.id,
       title: t.withKey(t.link, "L"),
       would: (target) => (cut(target) ? "cut" : "link"),
       pulled: (target) => hooks.pulled(card.id, target, cut(target)),

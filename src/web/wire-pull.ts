@@ -25,6 +25,8 @@ export interface Grip {
   from: Point;
   /** The card the wire holds on to: never where it is released. */
   held: string;
+  /** The card that has the keyboard once the wire is released, if one should (IX14). */
+  keyboardTo?: string;
   /** What the pointer reads on the dot. */
   title: string;
   /** The arrow of the wire is at the end that holds, not under the pointer: the start of a link is being moved. */
@@ -160,8 +162,8 @@ class Pull {
     this.letGo(!target);
     // A dot pressed and not pulled asked for nothing: nothing is said.
     if (!pulled) return;
-    // The press gave the keyboard to the whole board: it goes back to the card the wire holds (IX14).
-    cardNode(grip.held)?.focus({ preventScroll: true });
+    // The press gave the keyboard to the whole board: it goes back to the card the grip names (IX14).
+    if (grip.keyboardTo) cardNode(grip.keyboardTo)?.focus({ preventScroll: true });
     const said = grip.said(target);
     if (target) void grip.pulled(target).then((ok) => ok && this.hooks.say(said));
     else this.hooks.say(said);

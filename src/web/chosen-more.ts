@@ -7,7 +7,7 @@
  * A card pressed alone, or the choice left, lets them all go.
  */
 import type { Command } from "../domain/commands.ts";
-import { findFormat, isDone, laneName, lanesOf } from "../domain/formats.ts";
+import { findFormat, hasColumns, isDone, laneName, lanesOf } from "../domain/formats.ts";
 import { headOf, kinOf, toJoin } from "../domain/kin.ts";
 import { hasLabel, normalLabel } from "../domain/labels.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
@@ -26,6 +26,14 @@ export const chosenBar = h("div", { class: "chosen-bar", hidden: true }, chosenS
 /** The cards kept chosen whatever the keyboard moves to, on the board they were kept on. */
 const kept = new Set<string>();
 let keptOn: string | undefined;
+/** The cards the last Shift+Space chose: the next one replaces them. */
+let ranged: string[] = [];
+
+/** Lets every card kept go, and the range of the last Shift+Space with them. */
+function letGoKept(): void {
+  kept.clear();
+  ranged = [];
+}
 let speak: (words: string) => void = () => {};
 
 /**
@@ -33,7 +41,7 @@ let speak: (words: string) => void = () => {};
  * F points at them all (T340). Not a pure read: it forgets the cards gone, and a choice made on another board.
  */
 export function chosenCards(board: Board | undefined): string[] {
-  if (!board || !state.selected || board.id !== keptOn) kept.clear();
+  if (!board || !state.selected || board.id !== keptOn) letGoKept();
   const there = (id: string): boolean => board?.elements.some((e) => e.id === id) ?? false;
   for (const id of kept) if (!there(id)) kept.delete(id);
   const ids = new Set(kept);
@@ -91,7 +99,7 @@ function act(what: Act): boolean {
     // The bar that is not drawn again has no button to give the keyboard to.
     if (answer === undefined || what === "remove") moved = false;
     if (answer === undefined) return;
-    if (what === "remove") kept.clear();
+    if (what === "remove") letGoKept();
     speak(w.did(what, ids.length));
     changed();
   });
@@ -104,7 +112,7 @@ function act(what: Act): boolean {
  */
 function aloneUnlessCarried(pressed: string): void {
   const alone = (): void => {
-    kept.clear();
+    letGoKept();
     changed();
   };
   if (!chosenCards(currentBoard()).includes(pressed)) {
@@ -162,8 +170,7 @@ function openLaneMenu(): void {
 /** The cards of the column of this card, in their order; none on a board that has no columns. */
 function laneCards(board: Board, id: string): string[] {
   // Columns only, as on a kanban or a retro: a timeline's or a diagram's cards are all in one lane, "".
-  const format = findFormat(board.format);
-  const lane = format?.ownLanes && !format.grid ? findElement(board, id)?.lane : undefined;
+  const lane = hasColumns(findFormat(board.format)) ? findElement(board, id)?.lane : undefined;
   return lane ? board.elements.filter((e) => e.lane === lane).map((e) => e.id) : [];
 }
 
@@ -183,7 +190,7 @@ function chooseColumn(id: string): boolean {
   const board = currentBoard();
   const cards = board && isLive() && !state.linking ? laneCards(board, id) : [];
   if (!board || cards.length < 2) return false;
-  kept.clear();
+  letGoKept();
   asked = undefined;
   state.selected = anchor = id;
   return keep(board, id, cards, id);
@@ -191,8 +198,6 @@ function chooseColumn(id: string): boolean {
 
 /** Where Shift+Space counts from: the card last chosen by Space or a click; the card chosen follows the arrows. */
 let anchor: string | undefined;
-/** The cards the last Shift+Space chose: the next one replaces them. */
-let ranged: string[] = [];
 
 /** Shift+Space on a card: every card from the anchor to this one, in their column (T339); elsewhere, this one. */
 function extendTo(id: string): boolean {
@@ -203,14 +208,22 @@ function extendTo(id: string): boolean {
   const from = anchor !== undefined && cards.includes(anchor) ? anchor : state.selected;
   const [i, j] = [cards.indexOf(from), cards.indexOf(id)];
   if (i < 0 || j < 0) return id !== state.selected && toggle(id);
+  // On the anchor itself: the range it made is let go, the anchor alone stays chosen.
+  if (from === id) return ranged.length > 0 && shrinkToAnchor();
   // The range is made anew, the cards chosen one by one kept: a Shift+Space nearer the anchor makes it smaller.
-  chosenCards(board);
   for (const card of ranged) kept.delete(card);
   ranged = cards.slice(Math.min(i, j), Math.max(i, j) + 1);
   asked = undefined;
   anchor = from;
   state.selected = id;
   return keep(board, from, ranged, id);
+}
+
+function shrinkToAnchor(): boolean {
+  for (const card of ranged) kept.delete(card);
+  ranged = [];
+  changed();
+  return true;
 }
 
 /** A key held with ⌘ or Ctrl, on a card. On a card of a column, ⌘A never selects the page's text. */
@@ -423,7 +436,7 @@ const paintBar = region(chosenSays, (m: Bar) => {
   const button = (words: string, onclick: () => void): HTMLElement =>
     h("button", { type: "button", class: "quiet", onclick }, words);
   const leave = (): void => {
-    kept.clear();
+    letGoKept();
     changed();
   };
   // The keyboard follows the button pressed, unless the reader went on to write a label.
