@@ -11,7 +11,7 @@ import { findFormat, isDone, laneName, lanesOf } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
 import { headOf, kinOf, toJoin } from "../domain/kin.ts";
 import { hasLabel, normalLabel } from "../domain/labels.ts";
-import type { Board } from "../domain/workspace.ts";
+import { type Board, findElement } from "../domain/workspace.ts";
 import { h, region } from "./dom.ts";
 import { locale } from "./locale.ts";
 import { changed, currentBoard, isLive, send, sendTogether, state } from "./store.ts";
@@ -174,16 +174,35 @@ function act(what: Act): boolean {
 const cardOf = (target: EventTarget | null): string | undefined =>
   (target as Element | null)?.closest?.<SVGGElement>("g.card")?.dataset.id;
 
+/**
+ * A card pressed alone is chosen alone, even the one the others were chosen with; one of them carried
+ * takes them all (T341): the choice is let go only once the press ends where it began.
+ */
+function aloneUnlessCarried(pressed: string): void {
+  const alone = (): void => {
+    kept.clear();
+    changed();
+  };
+  if (!chosenCards(currentBoard()).includes(pressed)) {
+    alone();
+    return;
+  }
+  // As the board decided: before its own pointerup, a card it carries still wears is-dragging.
+  const ended = new AbortController();
+  const end = (event: Event): void => {
+    ended.abort();
+    if (event.type === "pointerup" && !document.querySelector("g.card.is-dragging")) alone();
+  };
+  for (const type of ["pointerup", "pointercancel"])
+    document.addEventListener(type, end, { capture: true, signal: ended.signal });
+}
+
 // Before the board takes the press for a card to carry: Shift and a click choose one more.
 document.addEventListener(
   "pointerdown",
   (event) => {
     const pressed = event.button === 0 ? cardOf(event.target) : undefined;
-    // A card pressed alone is chosen alone, even the one the others were chosen with.
-    if (pressed && !event.shiftKey && kept.size > 0) {
-      kept.clear();
-      changed();
-    }
+    if (pressed && !event.shiftKey && kept.size > 0) aloneUnlessCarried(pressed);
     const id = event.shiftKey ? pressed : undefined;
     if (!id || id === state.selected || !toggle(id)) return;
     event.stopImmediatePropagation();
@@ -357,12 +376,22 @@ laneMenu.addEventListener("change", () => {
   moveChosen(board, lane, name);
 });
 
-/** The cards chosen go to the lane, as one gesture: one Undo brings them back. */
-function moveChosen(board: Board, lane: string, name: string): void {
+/** One of the cards chosen let go on another lane takes them all there, where it was let go (T341). */
+export function carryChosen(board: Board, id: string, lane: string, before?: string): boolean {
+  // Carried along its own column, the card is put in its place alone.
+  if (!isLive() || !chosenCards(board).includes(id) || findElement(board, id)?.lane === lane) return false;
+  moveChosen(board, lane, laneName(findFormat(board.format), board, lane, locale), before);
+  return true;
+}
+
+/** The cards chosen go to the lane, from the bar or carried there, as one gesture: one Undo brings them back. */
+function moveChosen(board: Board, lane: string, name: string, before?: string): void {
   // Only the cards that are elsewhere: what is said and what Undo takes back are the same.
   const ids = chosenCards(board).filter((id) => board.elements.find((e) => e.id === id)?.lane !== lane);
   if (ids.length === 0) return;
-  const commands = ids.map((id): Command => ({ kind: "move", board: board.id, id, lane }));
+  const commands = ids.map(
+    (id): Command => ({ kind: "move", board: board.id, id, lane, ...(before ? { before } : {}) }),
+  );
   void sendTogether(commands).then((answer) => {
     if (answer !== undefined) speak(w.moved(name, ids.length));
   });

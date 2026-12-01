@@ -736,6 +736,51 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm lire-plusieurs");
   });
 
+  test("one of the cards chosen, carried to another column, takes them all; one Undo brings them back (T341)", async () => {
+    const [a, b, c, d] = await agent(
+      'board new "Glisser à plusieurs" --format kanban --id glisser-plusieurs\nadd task "Un" --lane todo\nadd task "Deux" --lane todo\nadd task "Trois" --lane todo\nadd task "Ailleurs" --lane doing',
+    );
+    await page.locator(".board-picker select").selectOption("glisser-plusieurs");
+    const lanes = async () =>
+      ((await workspace()).boards.find((x) => x.id === "glisser-plusieurs")?.elements ?? [])
+        .map((e) => `${e.id}:${e.lane}`)
+        .sort()
+        .join();
+    await card(a).click();
+    await card(c).click({ modifiers: ["Shift"] });
+    await page.locator(".chosen-bar").waitFor({ state: "visible" });
+    const doing = await centre(d);
+    await dragTo(c, doing.x, doing.y + 120);
+    await until(
+      "both chosen in Doing",
+      async () => (await lanes()) === `${a}:doing,${b}:todo,${c}:doing,${d}:doing`,
+    );
+    // Still chosen, both: carried, they stay a choice of several.
+    await page.locator(".chosen-bar", { hasText: "2 cards chosen" }).waitFor();
+    await page.locator("button", { hasText: "Undo" }).first().click();
+    await until(
+      "one Undo brings both back",
+      async () => (await lanes()) === `${a}:todo,${b}:todo,${c}:todo,${d}:doing`,
+    );
+    // Carried along its own column, a card chosen is put in its place alone.
+    await page.locator(".chosen-bar", { hasText: "2 cards chosen" }).waitFor();
+    const top = await settled(a);
+    await dragTo(c, top.x + top.width / 2, top.y + 4);
+    const todo = async () =>
+      ((await workspace()).boards.find((x) => x.id === "glisser-plusieurs")?.elements ?? [])
+        .filter((e) => e.lane === "todo")
+        .map((e) => e.id)
+        .join();
+    await until("the card first in its column, alone", async () => (await todo()) === `${c},${a},${b}`);
+    // A card chosen, only clicked, is chosen alone: the others let go.
+    await settled(a);
+    await card(a).click();
+    await page.locator(".chosen-bar").waitFor({ state: "hidden" });
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("R1").waitFor();
+    await agent("board rm glisser-plusieurs");
+  });
+
   test("the cards chosen go to another board under their ids, whole (T331)", async () => {
     await agent('board new "Rangées" --format kanban --id rangees-t331');
     const [a, b, c] = await agent(

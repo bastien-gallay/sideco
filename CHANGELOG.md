@@ -8,6 +8,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- One of several cards chosen, carried to another column, takes them all
+  there; one Undo brings them back.
 - With several cards chosen, `F` puts them all in the focus, or takes them
   all out when they are in it already, and the `Detail` tab reads the one
   chosen first.

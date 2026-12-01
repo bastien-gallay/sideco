@@ -22,7 +22,7 @@ import { axisEditorBox, dressAxes } from "./axis-words.ts";
 import type { BoardHooks, BoardView } from "./board-api.ts";
 import { type CardKey, cardKey, type LaneKey, laneKey } from "./board-keys.ts";
 import * as links from "./board-links.ts";
-import { dropCommand, keyCommand, snapCommand, whereTo } from "./card-drop.ts";
+import { keyCommand, sendDrop, snapCommand, whereTo } from "./card-drop.ts";
 import { mountEditor } from "./card-editor.ts";
 import { type CardNode, drawCard, dropNodes, keepKeyboard, newCardNode, sayCard } from "./card-node.ts";
 import { readDetail } from "./card-read.ts";
@@ -927,8 +927,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     }
     dropped = true;
     const at = toScene(event);
-    const command = dropCommand(board, done.id, done.target, { x: at.x - done.dx, y: at.y - done.dy, span });
-    if (command) void send(command);
+    sendDrop(board, done.id, done.target, { x: at.x - done.dx, y: at.y - done.dy, span });
     changed();
   }
 

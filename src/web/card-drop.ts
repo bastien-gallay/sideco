@@ -2,13 +2,16 @@
  * What a card carried by the pointer and let go asks for: a move to the step,
  * the cell or the lane it was let go on; on a diagram, the point it was let go
  * at, `to`, its top left corner (S344). Undefined where it already is, or where
- * it was let go on nothing.
+ * it was let go on nothing. `sendDrop` sends it, or carries the cards chosen
+ * with it (T341).
  */
 import type { Command } from "../domain/commands.ts";
 import { findFormat } from "../domain/formats.ts";
 import type { Scene, Target } from "../domain/layout/index.ts";
 import type { Board } from "../domain/workspace.ts";
+import { carryChosen } from "./chosen-more.ts";
 import { t } from "./locale.ts";
+import { send } from "./store.ts";
 import { type Direction, keyMove } from "./view.ts";
 
 export function dropCommand(
@@ -45,6 +48,18 @@ export function dropCommand(
   if (element && target.kind === "slot")
     return { kind: "move", board: board.id, id, lane: target.lane, before: target.before };
   return undefined;
+}
+
+/** A card let go: one of several chosen, on a lane, takes them all there (T341); else its own move, if any. */
+export function sendDrop(
+  board: Board,
+  id: string,
+  target: Target,
+  to: { x: number; y: number; span?: number },
+) {
+  if (target.kind === "slot" && carryChosen(board, id, target.lane, target.before)) return;
+  const command = dropCommand(board, id, target, to);
+  if (command) void send(command);
 }
 
 /** How far Shift and an arrow carry a card of a diagram: half the gap between two cards. */
