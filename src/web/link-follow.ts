@@ -4,6 +4,7 @@
  * A card chosen goes along, as with the arrows.
  */
 import type { Board } from "../domain/workspace.ts";
+import { onCardKey } from "./card-key.ts";
 import { bringCard, cardNode } from "./lane-scroll.ts";
 import { currentBoard, state } from "./store.ts";
 
@@ -45,19 +46,11 @@ function go(id: string): void {
   });
 }
 
-document.addEventListener(
-  "keydown",
-  (event) => {
-    if ((event.key !== "o" && event.key !== "O") || event.ctrlKey || event.metaKey || event.altKey) return;
-    const on = (event.target as Element | null)?.closest?.<SVGGElement>("g.card")?.dataset.id;
-    const board = currentBoard();
-    if (!on || !board || event.repeat || document.querySelector("dialog[open]")) return;
-    const next = event.shiftKey ? back(board, on) : step(board, on);
-    if (event.shiftKey) trail = undefined;
-    if (!next) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    go(next);
-  },
-  true,
-);
+onCardKey("o", (event, on) => {
+  const board = currentBoard();
+  const next = board && (event.shiftKey ? back(board, on) : step(board, on));
+  if (event.shiftKey) trail = undefined;
+  if (!next) return false;
+  go(next);
+  return true;
+});

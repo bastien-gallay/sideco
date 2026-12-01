@@ -11,6 +11,7 @@ import { findFormat, isDone, laneName, lanesOf } from "../domain/formats.ts";
 import { headOf, kinOf, toJoin } from "../domain/kin.ts";
 import { hasLabel, normalLabel } from "../domain/labels.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
+import { cardOf } from "./card-key.ts";
 import { type Act, WORDS } from "./chosen-words.ts";
 import { h, region } from "./dom.ts";
 import { locale } from "./locale.ts";
@@ -96,9 +97,6 @@ function act(what: Act): boolean {
   });
   return true;
 }
-
-const cardOf = (target: EventTarget | null): string | undefined =>
-  (target as Element | null)?.closest?.<SVGGElement>("g.card")?.dataset.id;
 
 /**
  * A card pressed alone is chosen alone, even the one the others were chosen with; one of them carried
