@@ -9,6 +9,7 @@ import { idOf, rootOf, workspaces } from "./home.ts";
 import { guard, type Handler, handler } from "./http.ts";
 import { Hub } from "./hub.ts";
 import { openJournal } from "./journal.ts";
+import { entries, lobby } from "./lobby.ts";
 import type { Page } from "./page.ts";
 
 /**
@@ -131,13 +132,17 @@ export function companion(spaces: Spaces): Handler {
     if (named) return inSpace(spaces, named[1] ?? "", named[2], request, keepOpen);
     if (url.pathname === "/health")
       return json({ ok: true, name: "sideco", protocol: PROTOCOL, pid: process.pid });
-    if (url.pathname === "/") {
-      const open = spaces.all();
-      const only = open.length === 1 ? open[0] : undefined;
-      return only ? redirect(`/w/${only.id}/${url.search}`, 302) : listing(open);
-    }
+    if (url.pathname === "/api/spaces") return json({ spaces: entries(spaces.all(), workspaces()) });
+    if (url.pathname === "/") return home(spaces, url);
     return json({ error: "not found" }, 404);
   };
+}
+
+/** The companion's own address: the one project it serves, else the list of those it knows. */
+function home(spaces: Spaces, url: URL): Response {
+  const open = spaces.all();
+  const only = open.length === 1 ? open[0] : undefined;
+  return only ? redirect(`/w/${only.id}/${url.search}`, 302) : lobby(entries(open, workspaces()));
 }
 
 /** A request under `/w/<id>`: `rest` is what follows, undefined with no slash after the id. */
@@ -160,20 +165,6 @@ async function inSpace(
   }
   return space ? space.handle(request, keepOpen) : json({ error: `no project has the id ${id}` }, 404);
 }
-
-function listing(open: Space[]): Response {
-  const ids = workspaces();
-  const items = open
-    .map((space) => `<li><a href="/w/${space.id}/">${escapeHtml(space.root)}</a></li>`)
-    .join("\n");
-  const known = Object.keys(ids).length;
-  return new Response(
-    `<!doctype html><meta charset="utf-8"><title>Sideco</title><h1>Sideco</h1>\n<ul>\n${items}\n</ul>\n<p>${open.length} open of ${known} known projects.</p>\n`,
-    { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
-  );
-}
-
-const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const redirect = (location: string, status: number): Response =>
   new Response(null, { status, headers: { location } });

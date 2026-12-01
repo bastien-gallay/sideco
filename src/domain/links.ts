@@ -25,3 +25,30 @@ export function readLink(hash: string): Linked | undefined {
   if (card === undefined) return { board };
   return isElementId(card) ? { board, card } : undefined;
 }
+
+/** The project a page is the space of, from its path `/w/<id>/` (T313). */
+export const spaceOf = (path: string): string | undefined => /^\/w\/([\w.-]+)\//.exec(path)?.[1];
+
+/** A project the companion knows, as `/api/spaces` gives it. */
+export interface KnownSpace {
+  id: string;
+  root: string;
+  open: boolean;
+}
+
+/**
+ * The choices of the project picker: each project by its folder's name, the
+ * whole path for a reader who hovers it. None while there is only one: the
+ * picker has nothing to offer.
+ */
+export function spaceChoices(
+  spaces: KnownSpace[],
+): { id: string; name: string; root: string; open: boolean }[] {
+  if (spaces.length < 2) return [];
+  return spaces.map(({ id, root, open }) => ({
+    id,
+    root,
+    open,
+    name: root.split(/[\\/]/).filter(Boolean).pop() ?? root,
+  }));
+}

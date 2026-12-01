@@ -99,3 +99,36 @@ test("the companion's own address leads to the one project it serves, or lists t
   expect(list).toContain(`href="/w/${workspaces()[blog]}/"`);
   expect(list).toContain(blog);
 });
+
+test("the companion lists every project it knows, the boards of those open, for the page's selector (T313)", async () => {
+  const shop = project("shop");
+  const blog = project("blog");
+  running = await start(shop, 0);
+  await fetch(`${running.url}/api/commands`, {
+    method: "POST",
+    headers: { ...host(running.base), "content-type": "application/json" },
+    body: JSON.stringify({
+      actor: "agent",
+      commands: [{ kind: "create-board", board: "backlog", title: "Backlog", format: "kanban" }],
+    }),
+  });
+  const { spaces } = (await (await fetch(`${running.base}/api/spaces`)).json()) as {
+    spaces: { id: string; root: string; open: boolean; boards: string[] }[];
+  };
+  expect(spaces[0]).toEqual({ id: workspaces()[shop] ?? "", root: shop, open: true, boards: ["backlog"] });
+  expect(spaces.find((s) => s.root === blog)).toMatchObject({
+    id: workspaces()[blog],
+    open: false,
+    boards: [],
+  });
+});
+
+test("the list of projects keeps an old card link and follows it to the one project holding its board (T313)", async () => {
+  const shop = project("shop");
+  const blog = project("blog");
+  running = await start(shop, 0);
+  await fetch(`${running.base}/w/${workspaces()[blog]}/health`);
+  const list = await (await fetch(`${running.base}/`)).text();
+  expect(list).toContain("location.replace");
+  expect(list).toContain("location.hash");
+});

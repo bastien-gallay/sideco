@@ -3043,3 +3043,11 @@ button.label-colour[aria-expanded="true"] {
 .label-field::placeholder {
   color: var(--muted);
 }
+
+/* The project picker (T313): quieter than the board's, which it precedes. */
+.space-picker {
+  min-width: 0;
+  max-width: 160px;
+  font-weight: normal;
+  color: var(--muted);
+}

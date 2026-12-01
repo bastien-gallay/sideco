@@ -8,6 +8,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A project picker, after the name at the top of the page, once the
+  companion knows two projects: choosing one opens its page. The list of
+  projects at the companion's own address follows a card link written before
+  the spaces (`/#/b/BOARD/ID`) to the one project holding that board, or keeps
+  it on each project's link (T313).
 - One companion serves every project of the machine, each under
   `http://127.0.0.1:4747/w/<id>/` with its own journal, instead of one
   companion, and one port, per project. Its own address leads to the only

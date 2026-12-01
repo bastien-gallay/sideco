@@ -16,7 +16,7 @@ import { runHook } from "../../src/cli/hook.ts";
 import type { Locale } from "../../src/domain/i18n.ts";
 import { mint } from "../../src/domain/minting.ts";
 import type { Workspace } from "../../src/domain/workspace.ts";
-import { dataDir, type Running, start } from "../../src/server/start.ts";
+import { dataDir, type Running, start, workspaces } from "../../src/server/start.ts";
 
 // Playwright gives up first (4 s) and says which locator it was waiting for.
 setDefaultTimeout(20_000);
@@ -5611,6 +5611,35 @@ describe("a long journal", () => {
       await tab.close();
       await fresh.stop();
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("one page for every project (T313)", () => {
+  test("a card link written before the spaces finds its project, and the page offers the others", async () => {
+    const other = initRoot(realpathSync(mkdtempSync(join(tmpdir(), "sideco-t313-"))));
+    const otherId = workspaces()[other] ?? "";
+    const created = await fetch(`${running.base}/w/${otherId}/api/commands`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        actor: "agent",
+        commands: [{ kind: "create-board", board: "ailleurs-t313", title: "Ailleurs", format: "kanban" }],
+      }),
+    });
+    expect(created.status).toBe(200);
+    const tab = await browser.newPage();
+    try {
+      await tab.goto(`${running.base}/#/b/ailleurs-t313`);
+      await tab.waitForURL(`**/w/${otherId}/#/b/ailleurs-t313`);
+      const picker = tab.locator("select.space-picker");
+      await picker.waitFor();
+      expect(await picker.inputValue()).toBe(otherId);
+      await picker.selectOption(workspaces()[root] ?? "");
+      await tab.waitForURL(running.url + "/");
+    } finally {
+      await tab.close();
+      await fetch(`${running.base}/w/${otherId}/api/stop`, { method: "POST" });
     }
   });
 });
