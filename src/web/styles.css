@@ -641,7 +641,7 @@ input[type="text"] {
 }
 
 .tab:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: -2px;
   border-radius: 4px;
 }
@@ -1663,7 +1663,7 @@ kbd {
 }
 
 .layer-heads .lane-fold:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 3px;
   border-radius: 3px;
 }
