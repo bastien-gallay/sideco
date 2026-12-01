@@ -3253,6 +3253,31 @@ describe("a column folded by its reader (S307)", () => {
       return (await page.locator(".board-picker select").inputValue()) !== "repli";
     });
   });
+
+  test("Z on a column's name folds it, and leaves the page whole; the keyboard stays on the column (T339)", async () => {
+    const [, second] = await agent(
+      'board new "Repli clavier" --format kanban --id repli-clavier\nadd task "Brancher" --lane todo\nadd task "Écran" --lane doing',
+    );
+    await page.locator(".board-picker select").selectOption("repli-clavier");
+    await card(second).waitFor();
+    await page.locator(".layer-heads .lane-label", { hasText: /^Doing$/ }).focus();
+    await page.keyboard.press("z");
+    await card(second).waitFor({ state: "detached" });
+    expect(await page.locator("#app").evaluate((a) => a.classList.contains("zen"))).toBe(false);
+    expect(await fold("doing").getAttribute("aria-expanded")).toBe("false");
+    await until("the keyboard on the folded column", async () =>
+      page.evaluate(
+        () => document.activeElement?.closest("[data-fold]")?.getAttribute("data-fold") === "doing",
+      ),
+    );
+    // Enter on it opens it again, as before.
+    await page.keyboard.press("Enter");
+    await card(second).waitFor();
+    await agent("board rm repli-clavier");
+    await until("the page has left the board removed", async () => {
+      return (await page.locator(".board-picker select").inputValue()) !== "repli-clavier";
+    });
+  });
 });
 
 describe("a kanban's own lanes, from the page", () => {

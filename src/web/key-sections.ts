@@ -40,6 +40,7 @@ const WORDS: Record<Locale, Words> = {
         ["Shift + ← →", "Move the column"],
         ["+ or Alt + ← →", "Add a column beside it"],
         ["Delete", "Remove the column, when it is empty"],
+        ["Z", "Fold the column; Enter on it opens it again"],
       ],
     },
     axis: {
@@ -65,6 +66,7 @@ const WORDS: Record<Locale, Words> = {
         ["Maj + ← →", "Déplacer la colonne"],
         ["+ ou Alt + ← →", "Ajouter une colonne à côté"],
         ["Suppr", "Supprimer la colonne, si elle est vide"],
+        ["Z", "Replier la colonne ; Entrée la rouvre"],
       ],
     },
     axis: {

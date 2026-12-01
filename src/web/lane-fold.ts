@@ -9,6 +9,7 @@
 
 import type { View } from "../domain/layout/index.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
+import { foldsLane } from "./board-keys.ts";
 import { isCarry, stillFolded, toggled } from "./fold-rules.ts";
 import { windowed } from "./lane-scroll.ts";
 import { changed, shown, state } from "./store.ts";
@@ -117,6 +118,11 @@ export function mountLaneFold(root: SVGSVGElement, board: () => Board | undefine
       // ⌘↵ or Ctrl+Enter is the page's: it hands the turn over.
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (lane !== undefined && (event.key === "Enter" || event.key === " ")) toggle(event, lane, true);
+      // Z on the name of a column folds it, before the page takes Z for zen (T339).
+      const named = (event.target as Element | null)?.closest?.<SVGElement>("text.lane-label")?.dataset.lane;
+      const foldable =
+        named !== undefined && root.querySelector(`.lane-fold[data-fold="${CSS.escape(named)}"]`);
+      if (foldable && foldsLane(event)) toggle(event, named, true);
     },
     true,
   );

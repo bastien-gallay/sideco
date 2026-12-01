@@ -47,7 +47,9 @@ describe("the keys of the sheet, in sections (T282)", () => {
     const lane = keySections(rows("en", "kanban"), "en", "kanban").at(-1);
     expect(lane?.rows).toContainEqual(["Shift + Enter", "Write its subtitle"]);
     expect(lane?.rows).toContainEqual(["↓", "To the cards of the column"]);
-    expect(lane?.rows.length).toBe(7);
+    // Z folds the column (T339).
+    expect(lane?.rows).toContainEqual(["Z", "Fold the column; Enter on it opens it again"]);
+    expect(lane?.rows.length).toBe(8);
     const fr = keySections(rows("fr", "kanban"), "fr", "kanban").at(-1);
     expect(fr?.title).toBe("Un en-tête de colonne");
     expect(fr?.rows).toContainEqual(["Maj + Entrée", "Écrire son sous-titre"]);

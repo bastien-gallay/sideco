@@ -8,6 +8,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `Z` on the name of a kanban or retro column folds it; zen stays `Z`
+  everywhere else.
 - One of several cards chosen, carried to another column, takes them all
   there; one Undo brings them back.
 - With several cards chosen, `F` puts them all in the focus, or takes them

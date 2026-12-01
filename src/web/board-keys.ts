@@ -102,3 +102,7 @@ export function laneKey(e: Keyed): LaneKey | undefined {
   if (e.key === "Delete" || e.key === "Backspace") return { ask: "remove" };
   return undefined;
 }
+
+/** Z on the name of a lane folds it (T339): the reader's own, so on the past too. */
+export const foldsLane = (e: Keyed): boolean =>
+  (e.key === "z" || e.key === "Z") && !e.metaKey && !e.ctrlKey && !e.altKey;
