@@ -5,7 +5,7 @@
  * reaches the server through this module only.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Locale } from "../domain/i18n.ts";
 import { replay, type Workspace } from "../domain/workspace.ts";
 import { homeData, homeDir } from "./home.ts";
@@ -39,11 +39,12 @@ export interface Running {
  * Where a workspace keeps its boards: its own `.sideco/`, or the `.vico/` of a
  * workspace made before the rename, until it is moved; else its folder under
  * the home of Sideco once it is registered there. A root neither holds names
- * the `.sideco/` it would have.
+ * the `.sideco/` it would have. The folder that holds the home of Sideco (the
+ * user's own, by default) is no exception: that `.sideco/` is the home, not its boards.
  */
 export function dataDir(root: string): string {
   const current = join(root, ".sideco");
-  if (existsSync(current)) return current;
+  if (existsSync(current) && resolve(current) !== resolve(homeDir())) return current;
   const legacy = join(root, ".vico");
   if (existsSync(legacy)) return legacy;
   return homeData(root) ?? current;

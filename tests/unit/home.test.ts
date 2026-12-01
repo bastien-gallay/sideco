@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:f
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { findRoot, initRoot } from "../../src/cli/client.ts";
-import { dataDir, homeDir, workspaces } from "../../src/server/start.ts";
+import { companionNote, dataDir, homeDir, serverNote, workspaces } from "../../src/server/start.ts";
 
 let dir: string;
 let home: string;
@@ -43,6 +43,21 @@ test("a project that already has a .sideco folder keeps its boards there", () =>
   expect(initRoot(root)).toBe(root);
   expect(dataDir(root)).toBe(join(root, ".sideco"));
   expect(workspaces()[root]).toBeUndefined();
+});
+
+test("the folder that holds SIDECO_HOME is a project like any other, its boards under its id (T324)", () => {
+  const saved = process.env.SIDECO_HOME;
+  process.env.SIDECO_HOME = join(dir, ".sideco");
+  try {
+    const root = initRoot(dir);
+    const id = workspaces()[root];
+    expect(id).toMatch(/^sideco-home-/);
+    expect(dataDir(root)).toBe(join(dir, ".sideco", id ?? ""));
+    expect(serverNote(root)).not.toBe(companionNote());
+    expect(existsSync(join(dir, ".sideco", ".gitignore"))).toBe(false);
+  } finally {
+    process.env.SIDECO_HOME = saved;
+  }
 });
 
 test("findRoot finds a project kept under SIDECO_HOME from any folder inside it", () => {

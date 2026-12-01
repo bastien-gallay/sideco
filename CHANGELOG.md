@@ -90,6 +90,9 @@ All notable changes to Sideco are listed here. The format follows
 
 - `sideco export` writes a long export whole to a pipe: past 64 KB, a reader
   slow to read lost the end of it.
+- A project opened in your home folder keeps its boards under `~/.sideco`,
+  in a folder of its own: it took `~/.sideco` for its own `.sideco/`, and its
+  note there hid the companion from every other project (T324).
 
 ### Changed
 
