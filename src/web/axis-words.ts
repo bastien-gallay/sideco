@@ -1,10 +1,13 @@
 /**
  * The words of a plan's axes on the page (out of board-view.ts, T259): each a
  * key stop, and where the editor opens over one. board-view.ts opens the
- * editor and saves what is written.
+ * editor and saves what is written. Their names, for the sheet of keys, too
+ * (out of main.ts).
  */
+import { findFormat, planAxis } from "../domain/formats.ts";
 import type { Scene } from "../domain/layout/index.ts";
-import { t } from "./locale.ts";
+import type { Board } from "../domain/workspace.ts";
+import { locale, t } from "./locale.ts";
 
 /**
  * Where the editor opens on a word of an axis: over the word it replaces,
@@ -32,4 +35,21 @@ export function dressAxes(layer: SVGGElement, bands: Scene["bands"], live: boole
       word.setAttribute("aria-description", t.axisKeys);
     }
   }
+}
+
+/** A plan's axes as the board shows them, renamed or the workshop's: the keys say them by these names. */
+export function axesNamed(board: Board | undefined): { x: string; y: string } | undefined {
+  const format = board ? findFormat(board.format) : undefined;
+  const x = format && board ? planAxis(format, board, "x", locale) : undefined;
+  const y = format && board ? planAxis(format, board, "y", locale) : undefined;
+  return x && y ? { x: x.label.toLowerCase(), y: y.label.toLowerCase() } : undefined;
+}
+
+/** A plan's axes as the board names them, when it names one of them itself; otherwise undefined. */
+export function ownAxes(board: Board | undefined): { x: string; y: string } | undefined {
+  const format = board ? findFormat(board.format) : undefined;
+  if (!board || !format?.grid || !(board.axes?.x || board.axes?.y)) return undefined;
+  const x = planAxis(format, board, "x", locale);
+  const y = planAxis(format, board, "y", locale);
+  return x && y ? { x: x.label, y: y.label } : undefined;
 }

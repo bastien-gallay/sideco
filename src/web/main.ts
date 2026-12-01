@@ -4,13 +4,14 @@
  * Everything shown is a function of the journal; every gesture sends a command.
  */
 import type { Command } from "../domain/commands.ts";
-import { findFormat, planAxis } from "../domain/formats.ts";
+import { findFormat } from "../domain/formats.ts";
 import { formerly, WORDS } from "../domain/i18n.ts";
 import { SVG_STYLE } from "../domain/render/svg.ts";
 import { readerOf, shownSession, TURNS_SHOWN } from "../domain/sessions.ts";
-import { type Board, findBoard } from "../domain/workspace.ts";
+import { findBoard } from "../domain/workspace.ts";
 import { arrived, keepChosen } from "./address.ts";
 import { type Status, shownStatus } from "./agent-status.ts";
+import { axesNamed, ownAxes } from "./axis-words.ts";
 import { boardMenu, mountBoardMenu } from "./board-menu.ts";
 import { mountBoard } from "./board-view.ts";
 import {
@@ -629,23 +630,6 @@ const paintBoardMenu = mountBoardMenu({
   say: (text) => say(text),
   removed: (title) => say(t.boardRemoved(title), undoOffer()),
 });
-
-/** A plan's axes as the board shows them, renamed or the workshop's: the keys say them by these names. */
-function axesNamed(board: Board | undefined): { x: string; y: string } | undefined {
-  const format = board ? findFormat(board.format) : undefined;
-  const x = format && board ? planAxis(format, board, "x", locale) : undefined;
-  const y = format && board ? planAxis(format, board, "y", locale) : undefined;
-  return x && y ? { x: x.label.toLowerCase(), y: y.label.toLowerCase() } : undefined;
-}
-
-/** A plan's axes as the board names them, when it names one of them itself; otherwise undefined. */
-function ownAxes(board: Board | undefined): { x: string; y: string } | undefined {
-  const format = board ? findFormat(board.format) : undefined;
-  if (!board || !format?.grid || !(board.axes?.x || board.axes?.y)) return undefined;
-  const x = planAxis(format, board, "x", locale);
-  const y = planAxis(format, board, "y", locale);
-  return x && y ? { x: x.label, y: y.label } : undefined;
-}
 
 const paintPalette = region(palette, (m: PaletteModel) =>
   paletteContent(m, {
