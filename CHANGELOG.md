@@ -8,6 +8,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `1` to `5` open the tabs of the right panel, Session to Detail, and the
+  panel with them; each tab's title tells its key.
 - Zen, by `Z` or the `Zen` button: the board alone, to think about one
   subject. The bars step aside and come back while the keyboard is in them,
   the side panels when asked for; what Claude does stays as a word in a

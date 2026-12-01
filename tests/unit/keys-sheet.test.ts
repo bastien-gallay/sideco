@@ -137,3 +137,15 @@ describe("the zen mode on the sheet", () => {
     );
   });
 });
+
+describe("the tabs of the right panel on the sheet (T338)", () => {
+  test("tells 1 to 5 after Z, each tab by its name", () => {
+    const en = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en");
+    const keys = en.map(([key]) => key);
+    expect(keys[keys.indexOf("Z") + 1]).toBe("1 to 5");
+    expect(says(en)).toContain("1 to 5 = A tab on the right: Session, Notes, History, Notifications, Detail");
+    expect(says(withMoreKeys(MESSAGES.fr.shortcutList("graph", false), "fr"))).toContain(
+      "1 à 5 = Un onglet à droite : Session, Notes, Historique, Notifications, Détail",
+    );
+  });
+});

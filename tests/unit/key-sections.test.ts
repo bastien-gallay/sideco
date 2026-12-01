@@ -28,7 +28,7 @@ describe("the keys of the sheet, in sections (T282)", () => {
     expect(keysOf(sections[2])?.[0]).toBe("Enter or F2");
     expect(keysOf(sections[2])).toContain("Delete");
     expect(keysOf(sections[3])?.[0]).toBe("/ or ⌘K / Ctrl+K");
-    expect(keysOf(sections[3])?.at(-1)).toBe("Z");
+    expect(keysOf(sections[3])?.at(-1)).toBe("1 to 5");
   });
 
   test("a plan says what the keyboard does to an axis under its own heading, not among the gestures of the mouse (T304)", () => {

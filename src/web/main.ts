@@ -78,7 +78,7 @@ import {
   state,
   travelTo,
 } from "./store.ts";
-import { fitTabsIn, TABS, type Tab, tabIcon, tabKeys, tabName } from "./tabs.ts";
+import { fitTabsIn, nameTab, TABS, type Tab, tabIcon, tabKeys, tabName, titleOfTab } from "./tabs.ts";
 import { askBeforeUndo, lastGesture } from "./undo-ask.ts";
 import {
   agentStatus,
@@ -233,7 +233,7 @@ function paintTabs(): void {
     button.tabIndex = chosen ? 0 : -1;
     if (can[id]) button.removeAttribute("aria-disabled");
     else button.setAttribute("aria-disabled", "true");
-    if (id !== "notes") button.title = can[id] ? tabName(id) : t.detailTabEmpty;
+    if (id !== "notes") button.title = titleOfTab(id, can[id] ? tabName(id) : t.detailTabEmpty);
   }
   fitTabs();
   sessionPanel.hidden = tab !== "session";
@@ -848,8 +848,7 @@ function paintNotesTab(board: string | undefined, threads: Discussion[], live: b
   notesCount.hidden = threads.length === 0;
   notesCount.textContent = String(threads.length);
   notesCount.classList.toggle("is-yours", yours.length > 0);
-  tabButtons.notes.title = t.notesTab(threads.length, yours.length);
-  tabButtons.notes.setAttribute("aria-label", t.notesTab(threads.length, yours.length));
+  nameTab(tabButtons.notes, "notes", t.notesTab(threads.length, yours.length));
   const latest = yours.map((thread) => thread.notes.at(-1)?.id ?? thread.id);
   if (!board || !live || !caughtUpYet()) return;
   if (waitingSeen?.board !== board) {
@@ -1306,6 +1305,7 @@ mountPageKeys({
   focus: pointAtChosen,
   fold: toggleFold,
   zen: zen.toggle,
+  tab: chooseTab,
   undo: () => void undo(),
   redo: () => void redo(),
   send: () => {

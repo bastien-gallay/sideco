@@ -49,6 +49,10 @@ const MORE: Record<Locale, More[]> = {
       after: "< and >, or [ and ]",
       row: ["Z", "Zen: the board alone, the rest steps aside; Z again brings it back"],
     },
+    {
+      after: "< and >, or [ and ]",
+      row: ["1 to 5", "A tab on the right: Session, Notes, History, Notifications, Detail"],
+    },
   ],
   fr: [
     {
@@ -85,6 +89,10 @@ const MORE: Record<Locale, More[]> = {
     {
       after: "< et >, ou [ et ]",
       row: ["Z", "Zen : le tableau seul, le reste s'efface ; Z de nouveau le ramène"],
+    },
+    {
+      after: "< et >, ou [ et ]",
+      row: ["1 à 5", "Un onglet à droite : Session, Notes, Historique, Notifications, Détail"],
     },
   ],
 };

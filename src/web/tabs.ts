@@ -1,7 +1,7 @@
 /** The right panel's tabs: what Claude's session does, the discussions, time, what the page said, the chosen card. */
 import { h } from "./dom.ts";
 import { locale, t } from "./locale.ts";
-import { TABS, type Tab } from "./tab-keys.ts";
+import { keyOfTab, TABS, type Tab } from "./tab-keys.ts";
 
 export { TABS, type Tab };
 
@@ -27,6 +27,15 @@ export function tabName(id: Tab): string {
   return id === "notices" ? { en: "Notifications", fr: "Notifications" }[locale] : t.tabs[id];
 }
 
+/** What a tab's title says: its name, or what stands for it, with the key that opens it (T338). */
+export const titleOfTab = (id: Tab, words = tabName(id)): string => t.withKey(words, keyOfTab(id));
+
+/** A tab named by more than its name, as Notes by how many wait: heard so, and shown so with its key. */
+export function nameTab(button: HTMLButtonElement, id: Tab, words: string): void {
+  button.setAttribute("aria-label", words);
+  button.title = titleOfTab(id, words);
+}
+
 /**
  * Each tab is its icon, and the chosen one says its name beside it (S330).
  * Measured: where even that name does not fit, the icons stand alone, as in the folded rail.
@@ -47,13 +56,17 @@ const STEP: Record<string, (at: number, open: number) => number> = {
   End: (_, open) => open - 1,
 };
 
-/** The arrows go from tab to tab, past the one that has nothing to show yet; Home and End to the first and the last. */
+/**
+ * The arrows go from tab to tab, past the one that has nothing to show yet; Home and End to the first and the last.
+ * Each tab also tells the key of the page that opens it, 1 to 5 (T338).
+ */
 export function tabKeys(
   tabList: HTMLElement,
   buttons: Record<Tab, HTMLButtonElement>,
   current: () => Tab,
   choose: (tab: Tab) => void,
 ): void {
+  for (const id of TABS) buttons[id].setAttribute("aria-keyshortcuts", keyOfTab(id));
   tabList.addEventListener("keydown", (event) => {
     const open = TABS.filter((id) => buttons[id].getAttribute("aria-disabled") !== "true");
     const step = Object.hasOwn(STEP, event.key) ? STEP[event.key] : undefined;

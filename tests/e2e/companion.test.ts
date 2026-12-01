@@ -2338,7 +2338,8 @@ describe("the chosen card, read in the right panel", () => {
     const names = page.locator(".tabs .tab:not(#tab-notices) .tab-label");
     expect(await shown(names)).toEqual([true, false, false, false]);
     expect(await shown(page.locator(".tabs .tab-icon"))).toEqual([true, true, true, true, true]);
-    expect(await page.locator("#tab-history").getAttribute("title")).toBe("History");
+    // With the key that opens it (T338).
+    expect(await page.locator("#tab-history").getAttribute("title")).toBe("History (3)");
     expect(await page.getByRole("tab", { name: "History" }).count()).toBe(1);
     await page.locator("#tab-history").click();
     expect(await shown(names)).toEqual([false, false, true, false]);
@@ -4345,6 +4346,76 @@ describe("side panels folded away", () => {
     await page.keyboard.press("<");
     await page.keyboard.press(">");
     expect([await folded("left"), await folded("right")]).toEqual([false, false]);
+  });
+});
+
+describe("the right panel's tabs by their number (T338)", () => {
+  const chosen = async () => page.locator('.tabs [role="tab"][aria-selected="true"]').getAttribute("id");
+  const keyOn = () => page.evaluate(() => document.activeElement?.closest("g.card")?.getAttribute("data-id"));
+
+  test("1 to 5 open each tab, the panel too, and the keyboard stays on the board", async () => {
+    await page.locator(".board-picker select").selectOption("commande");
+    const board = (await workspace()).boards.find((b) => b.id === "commande");
+    const placed = board?.elements.find((e) => e.type === "event")?.id ?? "";
+    await card(placed).waitFor();
+    expect(await page.locator("#tab-history").getAttribute("title")).toBe("History (3)");
+    expect(await page.locator("#tab-history").getAttribute("aria-keyshortcuts")).toBe("3");
+
+    await card(placed).focus();
+    await page.keyboard.press("3");
+    expect(await chosen()).toBe("tab-history");
+    expect(await keyOn()).toBe(placed);
+    await page.keyboard.press("]");
+    await until("the right panel is folded", () =>
+      page.locator(".work").evaluate((w) => w.classList.contains("fold-right")),
+    );
+    await page.keyboard.press("2");
+    await until(
+      "the right panel is open again",
+      async () => !(await page.locator(".work").evaluate((w) => w.classList.contains("fold-right"))),
+    );
+    expect(await chosen()).toBe("tab-notes");
+
+    // Detail is quiet with no card chosen: 5 changes nothing; with one chosen, it reads it.
+    await page.keyboard.press("5");
+    expect(await chosen()).toBe("tab-notes");
+    await card(placed).click();
+    await until(
+      "Detail has the card",
+      async () => (await page.locator("#tab-detail").getAttribute("aria-disabled")) === null,
+    );
+    await page.keyboard.press("1");
+    expect(await chosen()).toBe("tab-session");
+    await page.keyboard.press("5");
+    expect(await chosen()).toBe("tab-detail");
+    await page.keyboard.press("Escape");
+
+    // A digit typed in a text is a digit.
+    await page.locator(".pass textarea").fill("");
+    await page.locator(".pass textarea").press("4");
+    expect(await page.locator(".pass textarea").inputValue()).toBe("4");
+    expect(await chosen()).not.toBe("tab-notices");
+    await page.locator(".pass textarea").fill("");
+  });
+
+  test("in zen, a number brings the right panel back on its tab", async () => {
+    await page.locator(".stage").click({ position: { x: 600, y: 600 } });
+    await page.keyboard.press("z");
+    await until("the page is zen", () => page.locator("#app").evaluate((a) => a.classList.contains("zen")));
+    await until("the right panel steps aside", () =>
+      page.locator(".work").evaluate((w) => w.classList.contains("away-right")),
+    );
+    await page.keyboard.press("4");
+    await until(
+      "the right panel is back",
+      async () => !(await page.locator(".work").evaluate((w) => w.classList.contains("away-right"))),
+    );
+    expect(await chosen()).toBe("tab-notices");
+    await page.keyboard.press("z");
+    await until(
+      "the page is whole again",
+      async () => !(await page.locator("#app").evaluate((a) => a.classList.contains("zen"))),
+    );
   });
 });
 

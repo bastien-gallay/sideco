@@ -5,6 +5,7 @@
  */
 
 import { toPicker } from "./picker-keys.ts";
+import { type Tab, tabOfKey } from "./tab-keys.ts";
 
 export interface PageKeys {
   /** `/` or Ctrl+K: the search. False where there is no board to search: the key is then the browser's. */
@@ -17,6 +18,8 @@ export interface PageKeys {
   fold(side: "left" | "right"): void;
   /** `Z`: the board alone, or the whole page again. */
   zen(): void;
+  /** `1` to `5`: a tab of the right panel, the panel with it; nothing for a tab with nothing to show. */
+  tab(tab: Tab): void;
   undo(): void;
   redo(): void;
   /** Ctrl+Enter: the turn goes to Claude, with the word in the field. False while it cannot be sent. */
@@ -32,8 +35,20 @@ function typing(target: EventTarget | null): boolean {
   );
 }
 
+/** A digit, by where it stands: the key of 1 writes & on a French keyboard (T338). Held down, it opens the tab once. */
+function tabAsked(event: KeyboardEvent, on: PageKeys): (() => unknown) | undefined {
+  const tab = tabOfKey(event);
+  if (!tab) return undefined;
+  return event.repeat ? () => undefined : () => on.tab(tab);
+}
+
 /** What a key alone asks for; undefined for a key the page does not take. */
-function plain(key: string, on: PageKeys): (() => unknown) | undefined {
+function plain(event: KeyboardEvent, on: PageKeys): (() => unknown) | undefined {
+  return byWhatItWrites(event.key, on) ?? tabAsked(event, on);
+}
+
+/** A key of the page by what it writes: on a layout where one stands on the row of digits, it keeps its own job. */
+function byWhatItWrites(key: string, on: PageKeys): (() => unknown) | undefined {
   if (key === "/") return on.find;
   if (key === "?") return on.keys;
   if (key === "f" || key === "F") return on.focus;
@@ -63,7 +78,7 @@ export function mountPageKeys(on: PageKeys): void {
   window.addEventListener("keydown", (event) => {
     if (event.altKey || typing(event.target)) return;
     const held = event.ctrlKey || event.metaKey;
-    const act = held ? chord(event.key.toLowerCase(), event.shiftKey, on) : plain(event.key, on);
+    const act = held ? chord(event.key.toLowerCase(), event.shiftKey, on) : plain(event, on);
     // A key held down points once: each repeat would put the card in and out again.
     // Nor does it open the sheet of keys again, which the same key closes.
     if (event.repeat && (act === on.focus || act === on.keys || act === on.zen))
