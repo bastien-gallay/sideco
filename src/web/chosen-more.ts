@@ -191,23 +191,26 @@ function chooseColumn(id: string): boolean {
 
 /** Where Shift+Space counts from: the card last chosen by Space or a click; the card chosen follows the arrows. */
 let anchor: string | undefined;
+/** The cards the last Shift+Space chose: the next one replaces them. */
+let ranged: string[] = [];
 
 /** Shift+Space on a card: every card from the anchor to this one, in their column (T339); elsewhere, this one. */
 function extendTo(id: string): boolean {
   const board = currentBoard();
-  if (!board || !state.selected) return false;
+  if (!board || !state.selected || !isLive() || state.linking) return false;
   const cards = laneCards(board, id);
-  // The anchor counts while it is in the column; else the card chosen does.
+  // The anchor counts while it is in the column; else the card chosen does, and becomes the anchor.
   const from = anchor !== undefined && cards.includes(anchor) ? anchor : state.selected;
   const [i, j] = [cards.indexOf(from), cards.indexOf(id)];
-  if (from === id) return false;
   if (i < 0 || j < 0) return id !== state.selected && toggle(id);
-  if (!isLive() || state.linking) return false;
-  if (kept.size === 0) asked = undefined;
-  // The range is made anew from the anchor: a second Shift+Space nearer to it makes it smaller.
-  kept.clear();
+  // The range is made anew, the cards chosen one by one kept: a Shift+Space nearer the anchor makes it smaller.
+  chosenCards(board);
+  for (const card of ranged) kept.delete(card);
+  ranged = cards.slice(Math.min(i, j), Math.max(i, j) + 1);
+  asked = undefined;
+  anchor = from;
   state.selected = id;
-  return keep(board, from, cards.slice(Math.min(i, j), Math.max(i, j) + 1), id);
+  return keep(board, from, ranged, id);
 }
 
 /** A key held with ⌘ or Ctrl, on a card. On a card of a column, ⌘A never selects the page's text. */

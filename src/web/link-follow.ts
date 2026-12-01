@@ -6,7 +6,7 @@
 import type { Board } from "../domain/workspace.ts";
 import { onCardKey } from "./card-key.ts";
 import { bringCard, cardNode } from "./lane-scroll.ts";
-import { currentBoard, state } from "./store.ts";
+import { changed, currentBoard, state } from "./store.ts";
 
 /** The card the following started from, and which of its links the keyboard is on. */
 let trail: { from: string; at: number } | undefined;
@@ -38,15 +38,19 @@ function back(board: Board, on: string): string | undefined {
 function go(id: string): void {
   if (state.selected && !state.linking) state.selected = id;
   // Its column brought to it: a card scrolled out of its window is drawn at the next painting.
-  bringCard(id);
-  // Two paintings, as lane-scroll.ts waits: the lane brought, then its cards drawn.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      const g = cardNode(id);
-      g?.focus({ preventScroll: true });
-      g?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }),
-  );
+  const to = (): void => {
+    const g = cardNode(id);
+    g?.focus({ preventScroll: true });
+    g?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+  // Drawn, it takes the keyboard at once; else its lane is brought, then its cards drawn: two paintings.
+  if (cardNode(id)) {
+    changed();
+    to();
+  } else {
+    bringCard(id);
+    requestAnimationFrame(() => requestAnimationFrame(to));
+  }
 }
 
 onCardKey("o", (event, on) => {
