@@ -28,6 +28,9 @@ export const FORMATS: readonly Format[] = [
 /** The prefix reserved for notes, on every board. */
 export const NOTE_PREFIX = "N";
 
+/** A board of columns, as a kanban or a retro: lanes of its own, side by side, not the cells of a grid. */
+export const hasColumns = (format: Format | undefined): boolean => Boolean(format?.ownLanes && !format.grid);
+
 export function findFormat(id: string): Format | undefined {
   return FORMATS.find((f) => f.id === id);
 }
