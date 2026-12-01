@@ -853,6 +853,31 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm suivre");
   });
 
+  test("R on a card opens the answer to its note; Shift+R resolves it (T339)", async () => {
+    const [a] = await agent('board new "Répondre" --format kanban --id repondre\nadd task "Un" --lane todo');
+    const [note] = await agent(`note "Qui s'en charge ?" --on ${a}`, "repondre");
+    await page.locator(".board-picker select").selectOption("repondre");
+    await card(a).waitFor();
+    await card(a).focus();
+    await page.keyboard.press("r");
+    await until("the keyboard in the answer", async () =>
+      page.evaluate((n) => document.activeElement?.getAttribute("name") === `reply-${n}`, note),
+    );
+    expect(await page.locator("#tab-notes").getAttribute("aria-selected")).toBe("true");
+    await card(a).focus();
+    await page.keyboard.press("Shift+R");
+    await until(
+      "the note resolved",
+      async () => (await page.locator(`li[data-resolved="${note}"]`).count()) === 1,
+    );
+    // What the reader did is read: the tests that follow count from nothing unread.
+    await agent("pass", "repondre");
+    await page.locator("#tab-session").click();
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("R1").waitFor();
+    await agent("board rm repondre");
+  });
+
   test("the cards chosen go to another board under their ids, whole (T331)", async () => {
     await agent('board new "Rangées" --format kanban --id rangees-t331');
     const [a, b, c] = await agent(

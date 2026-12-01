@@ -196,7 +196,8 @@ function onWheel(event: WheelEvent): void {
   scrollLane(lane, (event.deltaMode === 0 ? event.deltaY : event.deltaY * 40) / zoom, true);
 }
 
-const cardNode = (id: string): SVGGElement | null =>
+/** The card drawn on the board, if it is. */
+export const cardNode = (id: string): SVGGElement | null =>
   document.querySelector<SVGGElement>(`g.card[data-id="${CSS.escape(id)}"]`);
 
 /** Whether the card is drawn whole: not cut by an edge of its column's window. */

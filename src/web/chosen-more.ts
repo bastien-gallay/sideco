@@ -175,7 +175,7 @@ function keep(board: Board, first: string, ids: readonly string[], said: string)
   keptOn = board.id;
   kept.add(first);
   for (const id of ids) kept.add(id);
-  speak(w.added(said, kept.size));
+  speak(w.added(said, chosenCards(board).length));
   changed();
   return true;
 }
@@ -197,20 +197,26 @@ let anchor: string | undefined;
 /** Shift+Space on a card: every card from the anchor to this one, in their column (T339); elsewhere, this one. */
 function extendTo(id: string): boolean {
   const board = currentBoard();
-  const from = anchor ?? state.selected;
-  if (!board || !from || from === id) return false;
+  if (!board || !state.selected) return false;
   const cards = laneCards(board, id);
+  // The anchor counts while it is in the column; else the card chosen does.
+  const from = anchor !== undefined && cards.includes(anchor) ? anchor : state.selected;
   const [i, j] = [cards.indexOf(from), cards.indexOf(id)];
-  if (i < 0 || j < 0) return toggle(id);
+  if (from === id) return false;
+  if (i < 0 || j < 0) return id !== state.selected && toggle(id);
   if (!isLive() || state.linking) return false;
   if (kept.size === 0) asked = undefined;
   return keep(board, from, cards.slice(Math.min(i, j), Math.max(i, j) + 1), id);
 }
 
-/** A key held with ⌘ or Ctrl, on a card. */
-// On a card, ⌘A never selects the page's text: with no column to choose, it does nothing.
-const chordKey = (event: KeyboardEvent, on: string): boolean =>
-  event.key.toLowerCase() === "a" && !event.shiftKey && (chooseColumn(on) || true);
+/** A key held with ⌘ or Ctrl, on a card. On a card of a column, ⌘A never selects the page's text. */
+function chordKey(event: KeyboardEvent, on: string): boolean {
+  const board = currentBoard();
+  if (event.key.toLowerCase() !== "a" || event.shiftKey || !board || laneCards(board, on).length === 0)
+    return false;
+  chooseColumn(on);
+  return true;
+}
 
 /** A key alone, or with Shift, on a card. */
 function plainKey(event: KeyboardEvent, on: string): boolean {

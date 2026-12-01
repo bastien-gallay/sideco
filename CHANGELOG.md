@@ -8,6 +8,7 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `R` on a card answers its open note; `Shift` + `R` resolves it.
 - `O` on a card follows its links, one after another; `Shift` + `O` comes back.
 - `Shift` + `Space` chooses every card from the one chosen to the one under
   the keyboard; `⌘A` or `Ctrl+A` chooses the whole column of a card.
