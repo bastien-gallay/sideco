@@ -64,6 +64,7 @@ export function resolveAliases(command: Command, aliases: Aliases): Command {
     case "relink":
       return { ...command, src: id(command.src), dst: id(command.dst), to: id(command.to) };
     case "focus":
+    case "transfer":
       return { ...command, ids: command.ids.map(id) };
     case "place":
       return { ...command, cards: command.cards.map((card) => ({ ...card, id: id(card.id) })) };

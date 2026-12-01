@@ -80,6 +80,8 @@ export type Command =
   | { kind: "mark"; board: string; id: string; done: boolean }
   | { kind: "move"; board: string; id: string; col?: number; lane?: string; before?: string }
   | { kind: "remove"; board: string; id: string }
+  /** The cards go to board `to` under their ids, whole, with the links between them (T331). */
+  | { kind: "transfer"; board: string; ids: string[]; to: string; lane?: string }
   /**
    * Puts cards of a diagram where they are said to go, and the whole diagram by hand (S344).
    * `span`: the width the board has on the page, so that the other cards keep the places it shows.
@@ -300,6 +302,14 @@ export function parseCommand(input: unknown): Command {
         dst: idOrName(f, "dst"),
         end: oneOf(f, "end", ["src", "dst"] as const),
         to: idOrName(f, "to"),
+      };
+    case "transfer":
+      return {
+        kind,
+        board: boardId(f),
+        ids: list(f, "ids").map((id, i) => idOrName({ id }, "id", `ids[${i}]`)),
+        to: boardId({ board: f.to }),
+        lane: optional(f, "lane", (x, k) => text(x, k, 40)),
       };
     case "focus":
       return {

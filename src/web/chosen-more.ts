@@ -14,7 +14,7 @@ import { hasLabel, normalLabel } from "../domain/labels.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h, region } from "./dom.ts";
 import { locale } from "./locale.ts";
-import { changed, currentBoard, isLive, sendTogether, state } from "./store.ts";
+import { changed, currentBoard, isLive, send, sendTogether, state } from "./store.ts";
 
 type Act = "done" | "remove";
 
@@ -38,6 +38,7 @@ const WORDS: Record<
     lane: (cards: number) => string;
     laneHint: string;
     moved: (lane: string, cards: number) => string;
+    boards: string;
   }
 > = {
   en: {
@@ -50,10 +51,11 @@ const WORDS: Record<
     join: (head, gathered) => (gathered ? `Gather on ${head}` : `Attach to ${head}`),
     joined: (head, cards, gathered) =>
       `${cards} card${cards > 1 ? "s" : ""} ${gathered ? "gathered on" : "attached to"} ${head}: Undo takes it back at once`,
-    lane: (cards) => `Move the ${cards} cards chosen to a column`,
+    lane: (cards) => `Move the ${cards} cards chosen to a column or a board`,
     laneHint: "Move to…",
     moved: (lane, cards) =>
       `${cards} card${cards > 1 ? "s" : ""} moved to ${lane}: Undo takes it back at once`,
+    boards: "Another board, ids kept",
     done: "Mark done (D)",
     undone: "Mark not done (D)",
     remove: "Remove (Delete)",
@@ -73,10 +75,11 @@ const WORDS: Record<
     join: (head, gathered) => (gathered ? `Regrouper sur ${head}` : `Attacher à ${head}`),
     joined: (head, cards, gathered) =>
       `${cards} carte${cards > 1 ? "s" : ""} ${gathered ? "regroupée" : "attachée"}${cards > 1 ? "s" : ""} ${gathered ? "sur" : "à"} ${head} : Undo le défait d'un coup`,
-    lane: (cards) => `Déplacer les ${cards} cartes choisies vers une colonne`,
+    lane: (cards) => `Déplacer les ${cards} cartes choisies vers une colonne ou un tableau`,
     laneHint: "Déplacer vers…",
     moved: (lane, cards) =>
       `${cards} carte${cards > 1 ? "s" : ""} déplacée${cards > 1 ? "s" : ""} vers ${lane} : Undo ${cards > 1 ? "les" : "la"} ramène d'un coup`,
+    boards: "Un autre tableau, ids gardés",
     done: "Marquer faites (D)",
     undone: "Marquer non faites (D)",
     remove: "Supprimer (Suppr)",
@@ -279,14 +282,25 @@ function paintLanes(board: Board, cards: number): void {
   const lanes = isLive()
     ? lanesOf(board).map((id) => [id, laneName(format, board, id, locale)] as const)
     : [];
-  laneMenu.hidden = lanes.length === 0;
+  // The other boards of the project take the cards under their ids (T331): a kanban's done cards to its archive.
+  const others = isLive() ? state.live.boards.filter((b) => b.id !== board.id) : [];
+  laneMenu.hidden = lanes.length === 0 && others.length === 0;
   laneMenu.setAttribute("aria-label", w.lane(cards));
-  const now = JSON.stringify(lanes);
+  const now = JSON.stringify([lanes, others.map((b) => [b.id, b.title])]);
   if (now === listed) return;
   listed = now;
   laneMenu.replaceChildren(
     h("option", { value: "" }, w.laneHint),
     ...lanes.map(([id, name]) => h("option", { value: id }, name)),
+    ...(others.length > 0
+      ? [
+          h(
+            "optgroup",
+            { label: w.boards },
+            ...others.map((b) => h("option", { value: `board:${b.id}` }, b.title)),
+          ),
+        ]
+      : []),
   );
 }
 
@@ -312,6 +326,14 @@ laneMenu.addEventListener("change", () => {
   const name = laneMenu.selectedOptions[0]?.textContent ?? lane;
   laneMenu.value = "";
   if (!board || lane === "" || !isLive()) return;
+  if (lane.startsWith("board:")) {
+    const ids = chosen(board);
+    const to = lane.slice("board:".length);
+    void send({ kind: "transfer", board: board.id, ids, to }).then((answer) => {
+      if (answer !== undefined) speak(w.moved(name, ids.length));
+    });
+    return;
+  }
   // Only the cards that are elsewhere: what is said and what Undo takes back are the same.
   const ids = chosen(board).filter((id) => board.elements.find((e) => e.id === id)?.lane !== lane);
   if (ids.length === 0) return;

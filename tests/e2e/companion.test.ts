@@ -630,7 +630,7 @@ describe("the agent writes, the page follows", () => {
     expect(await bar.isVisible()).toBe(true);
     await card(a).focus();
     // The menu of the bar moves them all to a column, in their order; one Undo brings both back.
-    const toLane = bar.getByRole("combobox", { name: "Move the 2 cards chosen to a column" });
+    const toLane = bar.getByRole("combobox", { name: "Move the 2 cards chosen to a column or a board" });
     await toLane.selectOption({ label: "Doing" });
     await until("both moved", async () => (await lanes()) === `${a}:doing,${b}:doing,${c}:todo`);
     expect(await toLane.inputValue()).toBe("");
@@ -662,6 +662,28 @@ describe("the agent writes, the page follows", () => {
     await page.locator(".board-picker select").selectOption("commande");
     await card("R1").waitFor();
     await agent("board rm plusieurs");
+  });
+
+  test("the cards chosen go to another board under their ids, whole (T331)", async () => {
+    await agent('board new "Rangées" --format kanban --id rangees-t331');
+    const [a, b, c] = await agent(
+      'board new "Au travail" --format kanban --id travail-t331\nadd task "Un" --lane done --alias un\nadd task "Deux" --lane done --alias deux\nadd task "Trois"\nlink @un @deux',
+    );
+    await page.locator(".board-picker select").selectOption("travail-t331");
+    const ids = async (board: string) =>
+      ((await workspace()).boards.find((x) => x.id === board)?.elements ?? []).map((e) => e.id).join();
+    const bar = page.locator(".chosen-bar");
+    await card(a).click();
+    await card(b).click({ modifiers: ["Shift"] });
+    const menu = bar.getByRole("combobox", { name: "Move the 2 cards chosen to a column or a board" });
+    await menu.selectOption({ label: "Rangées" });
+    await until("gone to the other board", async () => (await ids("rangees-t331")) === `${a},${b}`);
+    expect(await ids("travail-t331")).toBe(c);
+    await bar.waitFor({ state: "hidden" });
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("R1").waitFor();
+    await agent("board rm travail-t331");
+    await agent("board rm rangees-t331");
   });
 });
 

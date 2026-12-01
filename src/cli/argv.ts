@@ -194,6 +194,12 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         if (at(0) !== "hand" && at(0) !== "auto") throw new UsageError("usage: placing hand|auto");
         return { command: { kind: "placing", board: target(), byHand: at(0) === "hand" } };
       case "move":
+        if (flags.has("to-board")) {
+          if (p.length === 0) throw new UsageError("usage: move ID... --to-board BOARD [--lane L]");
+          const to = flags.get("to-board") ?? "";
+          used = p.length;
+          return { command: { kind: "transfer", board: target(), ids: p, to, lane: flags.get("lane") } };
+        }
         if (p.length < 2 && !["lane", "col", "before"].some((name) => flags.has(name)))
           throw new UsageError("`move` needs where to: --lane L, --col N or --before ID");
         return {

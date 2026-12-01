@@ -28,6 +28,7 @@ import { reverse } from "./reverse.ts";
 import { decideOnSession } from "./session-decide.ts";
 import { addressee } from "./sessions.ts";
 import { threadOf } from "./threads.ts";
+import { heldElsewhere, transfer } from "./transfer.ts";
 import { type Board, findBoard, findSession, type Workspace } from "./workspace.ts";
 
 export interface Context {
@@ -74,7 +75,9 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
     const live = findBoard(ws, cmd.board);
     const board = live ?? ws.removed.find((b) => b.id === cmd.board);
     if (!board) throw noBoard(ws, cmd.board);
-    return reverse(board, live !== undefined, cmd, ctx.actor);
+    const reversal = reverse(board, live !== undefined, cmd, ctx.actor);
+    heldElsewhere(ws, board.id, reversal.events);
+    return reversal;
   }
   if (cmd.kind === "create-board") {
     if (findBoard(ws, cmd.board)) {
@@ -230,6 +233,8 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       const moved = move(board, format, cmd);
       return stays(board, format, moved) ? unchanged() : { events: [moved] };
     }
+    case "transfer":
+      return { events: transfer(ws, board, cmd) };
     case "remove":
       requireElement(board, cmd.id);
       return { events: [{ event: "ElementRemoved", board: b, id: cmd.id }] };

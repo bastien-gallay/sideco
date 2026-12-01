@@ -8,6 +8,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco move ID… --to-board B` passes cards to another board of the
+  project under their ids, with their detail, labels and the links between
+  them: a kanban's done cards to its archive, say. In the page, the "Move
+  to…" menu of the bar lists the other boards when several cards are chosen.
+  Undo takes it back on each board, the receiving board's first (T331).
 - A project picker, after the name at the top of the page, once the
   companion knows two projects: choosing one opens its page. The list of
   projects at the companion's own address follows a card link written before

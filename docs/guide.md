@@ -136,6 +136,7 @@ Claude runs `sideco` for you: in a session, the plugin puts it on the path of th
 | `sideco export BOARD --format md` | Writes one board as Markdown; also `html`, `svg`, `mermaid`, `json`, and `-o FILE` |
 | `sideco publish` | Writes every board as a static site under the `site/` folder of the workspace |
 | `sideco retitle "Title"`, `sideco purpose "Question?"` | Give the board another title, or its own question; the page does both from the `⋯` menu |
+| `sideco move ID... --to-board B [--lane L]`, or the bar's "Move to…" menu with several cards chosen | Pass the cards to another board of the project under their ids, with their detail, labels and the links between them; done cards to an archive, say. One undo on each board takes it back, the receiving board's first |
 | `sideco renumber ID`, `sideco retype ID TYPE` | Give a card another id, or another type; Claude only, the page has no gesture for them |
 | `sideco help` | Lists every command, those Claude uses to write a board included |
 
