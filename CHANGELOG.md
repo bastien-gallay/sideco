@@ -8,6 +8,7 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `M`, with several cards chosen, opens the menu that moves them to a column.
 - `Z` on the name of a kanban or retro column folds it; zen stays `Z`
   everywhere else.
 - One of several cards chosen, carried to another column, takes them all

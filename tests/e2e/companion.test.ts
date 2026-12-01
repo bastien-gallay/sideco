@@ -781,6 +781,27 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm glisser-plusieurs");
   });
 
+  test("M opens the menu that moves the cards chosen to a column; alone, a card has no such menu (T339)", async () => {
+    const [a, b] = await agent(
+      'board new "Menu à plusieurs" --format kanban --id menu-plusieurs\nadd task "Un" --lane todo\nadd task "Deux" --lane todo',
+    );
+    await page.locator(".board-picker select").selectOption("menu-plusieurs");
+    const onMenu = () =>
+      page.evaluate(() => document.activeElement?.classList.contains("chosen-lane") ?? false);
+    await card(a).click();
+    await page.keyboard.press("m");
+    expect(await onMenu()).toBe(false);
+    await card(b).click({ modifiers: ["Shift"] });
+    await page.locator(".chosen-bar").waitFor({ state: "visible" });
+    await card(b).focus();
+    await page.keyboard.press("m");
+    await until("the keyboard on the menu", onMenu);
+    await page.keyboard.press("Escape");
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("R1").waitFor();
+    await agent("board rm menu-plusieurs");
+  });
+
   test("the cards chosen go to another board under their ids, whole (T331)", async () => {
     await agent('board new "Rangées" --format kanban --id rangees-t331');
     const [a, b, c] = await agent(

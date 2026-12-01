@@ -218,6 +218,19 @@ document.addEventListener(
 
 const KEYS: Record<string, Act> = { d: "done", D: "done", Delete: "remove", Backspace: "remove" };
 
+/** M, with several chosen: the keyboard on the menu that moves them to a column, opened (T339). */
+function menuKey(key: string): boolean {
+  if ((key !== "m" && key !== "M") || chosenCards(currentBoard()).length === 0 || laneMenu.hidden)
+    return false;
+  laneMenu.focus();
+  try {
+    laneMenu.showPicker?.();
+  } catch {
+    // A browser that opens a menu only on a click: the keyboard is on it, the arrows open it.
+  }
+  return true;
+}
+
 // Before the card takes the key for itself alone: with several chosen, D and Delete are for them all.
 document.addEventListener(
   "keydown",
@@ -230,7 +243,7 @@ document.addEventListener(
     if (!on) return;
     const what = KEYS[event.key];
     const more = event.key === "x" || event.key === "X";
-    const taken = more ? on !== undefined && toggle(on) : what !== undefined && act(what);
+    const taken = more ? toggle(on) : what !== undefined ? act(what) : menuKey(event.key);
     if (!taken) return;
     event.stopImmediatePropagation();
     event.preventDefault();
