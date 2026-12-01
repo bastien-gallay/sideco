@@ -157,20 +157,67 @@ function menuKey(key: string): boolean {
   return true;
 }
 
+/** The cards of the lane of this card, in their order; none on a board that has no lanes. */
+function laneCards(board: Board, id: string): string[] {
+  const lane = findElement(board, id)?.lane;
+  return lane === undefined ? [] : board.elements.filter((e) => e.lane === lane).map((e) => e.id);
+}
+
+/** Chooses them, after the one chosen first, as one choice of several. */
+function keep(board: Board, first: string, ids: readonly string[], said: string): boolean {
+  chosenCards(board);
+  keptOn = board.id;
+  kept.add(first);
+  for (const id of ids) kept.add(id);
+  speak(w.added(said, new Set([...kept, first]).size));
+  changed();
+  return true;
+}
+
+/** ⌘A or Ctrl+A on a card: every card of its column, the card first (T339). */
+function chooseColumn(id: string): boolean {
+  const board = currentBoard();
+  const cards = board && isLive() && !state.linking ? laneCards(board, id) : [];
+  if (!board || cards.length < 2) return false;
+  kept.clear();
+  state.selected = id;
+  return keep(board, id, cards, id);
+}
+
+/** Shift+Space on a card: every card from the one chosen to this one, in their column (T339); elsewhere, this one. */
+function extendTo(id: string): boolean {
+  const board = currentBoard();
+  const from = state.selected;
+  if (!board || !from || from === id) return false;
+  const cards = laneCards(board, id);
+  const [i, j] = [cards.indexOf(from), cards.indexOf(id)];
+  if (i < 0 || j < 0) return toggle(id);
+  if (!isLive() || state.linking) return false;
+  return keep(board, from, cards.slice(Math.min(i, j), Math.max(i, j) + 1), id);
+}
+
+/** A key held with ⌘ or Ctrl, on a card. */
+const chordKey = (event: KeyboardEvent, on: string): boolean =>
+  event.key.toLowerCase() === "a" && !event.shiftKey && chooseColumn(on);
+
+/** A key alone, or with Shift, on a card. */
+function plainKey(event: KeyboardEvent, on: string): boolean {
+  if (event.key === " " && event.shiftKey) return extendTo(on);
+  if (event.key === "x" || event.key === "X") return toggle(on);
+  const what = KEYS[event.key];
+  return what !== undefined ? act(what) : menuKey(event.key);
+}
+
 // Before the card takes the key for itself alone: with several chosen, D and Delete are for them all.
 document.addEventListener(
   "keydown",
   (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     // A question asked in a dialog comes first: the keys are not for the cards behind it.
-    if (document.querySelector("dialog[open]")) return;
+    if (event.altKey || event.repeat || document.querySelector("dialog[open]")) return;
     const on = cardOf(event.target);
     // On a card only: a key pressed with the keyboard nowhere is not for the cards chosen.
     if (!on) return;
-    const what = KEYS[event.key];
-    const more = event.key === "x" || event.key === "X";
-    const taken = more ? toggle(on) : what !== undefined ? act(what) : menuKey(event.key);
-    if (!taken) return;
+    if (!(event.ctrlKey || event.metaKey ? chordKey(event, on) : plainKey(event, on))) return;
     event.stopImmediatePropagation();
     event.preventDefault();
   },

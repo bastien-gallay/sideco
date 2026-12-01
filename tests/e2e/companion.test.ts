@@ -802,6 +802,32 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm menu-plusieurs");
   });
 
+  test("Ctrl+A chooses the whole column of the card; Shift+Space every card from the one chosen to this one (T339)", async () => {
+    const [a, b, c, d] = await agent(
+      'board new "Choix au clavier" --format kanban --id choix-clavier\nadd task "Un" --lane todo\nadd task "Deux" --lane todo\nadd task "Trois" --lane todo\nadd task "Quatre" --lane todo\nadd task "Ailleurs" --lane doing',
+    );
+    await page.locator(".board-picker select").selectOption("choix-clavier");
+    const bar = page.locator(".chosen-bar");
+    await card(b).focus();
+    await page.keyboard.press("Control+a");
+    await until("the column chosen", async () =>
+      ((await bar.textContent()) ?? "").includes("4 cards chosen"),
+    );
+    await page.keyboard.press("Escape");
+    await bar.waitFor({ state: "hidden" });
+    await card(a).click();
+    await card(c).focus();
+    await page.keyboard.press("Shift+Space");
+    await until("from the one chosen to this one", async () =>
+      ((await bar.textContent()) ?? "").includes(`3 cards chosen — ${a}, ${b}, ${c}`),
+    );
+    expect(await card(d).evaluate((g) => g.classList.contains("is-also"))).toBe(false);
+    await page.keyboard.press("Escape");
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("R1").waitFor();
+    await agent("board rm choix-clavier");
+  });
+
   test("the cards chosen go to another board under their ids, whole (T331)", async () => {
     await agent('board new "Rangées" --format kanban --id rangees-t331');
     const [a, b, c] = await agent(
