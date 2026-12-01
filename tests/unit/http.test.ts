@@ -428,3 +428,43 @@ describe("showing the page", () => {
     expect(shown).toEqual([]);
   });
 });
+
+describe("POST /api/open-file (T327)", () => {
+  test("opens a file of the repository with the system's app, and only that", async () => {
+    const opened: string[] = [];
+    const here = mkdtempSync(join(tmpdir(), "sideco-open-"));
+    writeFileSync(join(here, "notes.md"), "x");
+    Bun.spawnSync(["git", "init", "-q"], { cwd: here });
+    Bun.spawnSync(["git", "add", "notes.md"], { cwd: here });
+    const open = handler({
+      hub,
+      page: { html: "", build: BUILD, worker: "" },
+      root: here,
+      siteDir: join(dir, "site"),
+      openFile: async (path) => {
+        opened.push(path);
+        return true;
+      },
+    });
+    const ask = (path: string, origin?: string) =>
+      open(
+        new Request(`${BASE}/api/open-file`, {
+          method: "POST",
+          headers: {
+            host: "127.0.0.1:4747",
+            "content-type": "application/json",
+            ...(origin ? { origin } : {}),
+          },
+          body: JSON.stringify({ path }),
+        }),
+      );
+    expect(await (await ask("notes.md:4")).json()).toEqual({ opened: true });
+    expect(opened).toEqual([join(here, "notes.md")]);
+    const refused = await ask("../x.md");
+    expect(refused.status).toBe(200);
+    expect(await refused.json()).toEqual({ opened: false, error: "../x.md is not a file of the repository" });
+    expect((await ask("notes.md", "http://evil.example")).status).toBe(403);
+    expect(opened).toHaveLength(1);
+    rmSync(here, { recursive: true, force: true });
+  });
+});

@@ -6,7 +6,15 @@
  * Screenshots go to $SIDECO_SHOTS when set.
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Browser, chromium, type Locator, type Page } from "playwright-core";
@@ -29,6 +37,8 @@ let running: Running;
 let browser: Browser;
 let page: Page;
 const problems: string[] = [];
+/** The files the page asked the companion to open (T327): a test opens none on this machine. */
+const openedFiles: string[] = [];
 
 /** The ids a batch made, in order. Ids are given once in the project: a test reads them, never guesses them. */
 type Made = [string, string, string, string, string, string, string, string, ...string[]];
@@ -129,7 +139,12 @@ async function slowDown(tab: Page): Promise<void> {
 
 beforeAll(async () => {
   root = initRoot(realpathSync(mkdtempSync(join(tmpdir(), "sideco-e2e-"))));
-  running = await start(root, 0);
+  running = await start(root, 0, {
+    openFile: async (path) => {
+      openedFiles.push(path);
+      return true;
+    },
+  });
   browser = await chromium.launch({ channel: "chrome", headless: true });
   page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   page.setDefaultTimeout(4000);
@@ -2175,6 +2190,32 @@ describe("the chosen card, read in the right panel", () => {
     expect(await shown.locator("b").count()).toBe(0);
     expect(await shown.locator("p").last().textContent()).toBe("<b>pas du gras</b>");
     await shot("56-card-panel-markdown");
+  });
+
+  test("a file of the repository named in the detail opens with its app; one the repository keeps out does not (T327)", async () => {
+    writeFileSync(join(root, "notes.md"), "# Notes");
+    writeFileSync(join(root, "secret.md"), "non suivi");
+    Bun.spawnSync(["git", "init", "-q"], { cwd: root });
+    Bun.spawnSync(["git", "add", "notes.md"], { cwd: root });
+    try {
+      await agent(`detail ${placed} "Voir \`notes.md\`, puis secret.md et docs/absent.md."`, "ajout-case");
+      const shown = panel().locator(".card-panel-detail");
+      const notes = shown.locator("a.file-link", { hasText: "notes.md" });
+      await notes.waitFor();
+      expect(await shown.locator("a.file-link").count()).toBe(2);
+      await notes.click();
+      await until("opened by the system", async () => openedFiles.includes(join(root, "notes.md")));
+      const absent = shown.locator("a.file-link", { hasText: "docs/absent.md" });
+      await absent.click();
+      await until(
+        "said refused on the link",
+        async () => (await absent.getAttribute("class"))?.includes("is-refused") ?? false,
+      );
+      expect(await absent.getAttribute("title")).toBe("docs/absent.md is not a file of the repository");
+      expect(openedFiles).toHaveLength(1);
+    } finally {
+      rmSync(join(root, ".git"), { recursive: true, force: true });
+    }
   });
 
   test("writes the detail where it is read, and Esc leaves it as it was", async () => {

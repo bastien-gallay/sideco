@@ -31,6 +31,8 @@ export interface SpacesOptions {
   base: string;
   dataDir: (root: string) => string;
   show?: (address: string) => Promise<boolean>;
+  /** Opens a file of a project with the system's own app (T327). */
+  openFile?: (path: string) => Promise<boolean>;
   /** Called when the last open space is closed: the companion is of no more use. */
   onEmpty?: () => void;
 }
@@ -59,8 +61,8 @@ export class Spaces {
     mkdirSync(dir, { recursive: true });
     const hub = new Hub(openJournal(dir));
     const prefix = `/w/${id}`;
-    const { page, show, base } = this.options;
-    const handle = handler({ hub, page, root, siteDir: join(dir, "site"), show, prefix });
+    const { page, show, openFile, base } = this.options;
+    const handle = handler({ hub, page, root, siteDir: join(dir, "site"), show, openFile, prefix });
     const url = `${base}${prefix}`;
     const port = Number(new URL(base).port);
     writeFileSync(

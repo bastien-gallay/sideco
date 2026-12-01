@@ -794,6 +794,11 @@ input[type="text"] {
   color: var(--accent-text);
 }
 
+.card-panel-detail a.file-link.is-refused {
+  color: var(--muted);
+  text-decoration-style: dotted;
+}
+
 .session {
   flex: 1 1 auto;
   min-height: 0;

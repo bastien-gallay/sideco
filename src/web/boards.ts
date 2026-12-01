@@ -12,6 +12,7 @@ import { boardLink, HOME_LINK } from "../domain/links.ts";
 import { type Board, findBoard, type Workspace } from "../domain/workspace.ts";
 import { h, region } from "./dom.ts";
 import { locale, t } from "./locale.ts";
+import "./file-links.ts";
 import "./space-picker.ts";
 import { isLive, openBoard, send, state } from "./store.ts";
 import { discussions } from "./view.ts";

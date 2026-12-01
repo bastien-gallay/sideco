@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A path of the repository in a card's detail (`src/x.ts:55`, a name in
+  backticks, or `[words](docs/guide.md)`) is a link: pressed, the companion
+  opens the file with its app, if git tracks it in the project and it would
+  not run (T327).
 - `sideco move ID… --to-board B` passes cards to another board of the
   project under their ids, with their detail, labels and the links between
   them: a kanban's done cards to its archive, say. In the page, the "Move

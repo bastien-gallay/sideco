@@ -131,3 +131,51 @@ describe("a detail read as simple markdown", () => {
     expect(parseMarkdown("\n\n")).toEqual([]);
   });
 });
+
+describe("a path of the repository in a detail is a link to the file (T327)", () => {
+  const inline = (text: string) => {
+    const block = parseMarkdown(text)[0];
+    return block?.kind === "p" ? block.lines[0] : undefined;
+  };
+
+  test("written bare, with a line or not, the path is the link and its words", () => {
+    expect(inline("voir src/domain/minting.ts:55, puis la suite.")).toEqual([
+      { kind: "text", text: "voir " },
+      {
+        kind: "file",
+        path: "src/domain/minting.ts:55",
+        children: [{ kind: "text", text: "src/domain/minting.ts:55" }],
+      },
+      { kind: "text", text: ", puis la suite." },
+    ]);
+    expect(inline("dans docs/guide.fr.md.")).toEqual([
+      { kind: "text", text: "dans " },
+      { kind: "file", path: "docs/guide.fr.md", children: [{ kind: "text", text: "docs/guide.fr.md" }] },
+      { kind: "text", text: "." },
+    ]);
+  });
+
+  test("in code, the name alone is enough; the code stays code", () => {
+    expect(inline("`board-view.ts`")).toEqual([
+      { kind: "file", path: "board-view.ts", children: [{ kind: "code", text: "board-view.ts" }] },
+    ]);
+    expect(inline("`null`")).toEqual([{ kind: "code", text: "null" }]);
+  });
+
+  test("a markdown link to a relative path opens the file; one going up or absolute stays words", () => {
+    expect(inline("[la règle](src/domain/minting.ts:55)")).toEqual([
+      { kind: "file", path: "src/domain/minting.ts:55", children: [{ kind: "text", text: "la règle" }] },
+    ]);
+    expect(inline("[le guide](README.md:12)")).toEqual([
+      { kind: "file", path: "README.md:12", children: [{ kind: "text", text: "le guide" }] },
+    ]);
+    expect(inline("[x](mailto:a@b.fr)")?.[0]?.kind).toBe("link");
+    expect(inline("[x](../secret.txt)")).toEqual([{ kind: "text", text: "[x](../secret.txt)" }]);
+    expect(inline("[x](/etc/hosts)")).toEqual([{ kind: "text", text: "[x](/etc/hosts)" }]);
+  });
+
+  test("words with a dot or a slash are not paths: e.g., et/ou, 1/2.5, an address", () => {
+    expect(inline("e.g. et/ou 1/2.5 v1.2")?.every((i) => i.kind === "text")).toBe(true);
+    expect(inline("https://example.org/a.md")?.some((i) => i.kind === "file")).toBe(false);
+  });
+});

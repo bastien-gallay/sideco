@@ -79,6 +79,8 @@ export function serverNote(root: string): string {
 export interface StartOptions {
   /** Opens an address in the user's browser, for shells that may not. */
   show?: (address: string) => Promise<boolean>;
+  /** Opens a file named in a card's detail with the system's own app (T327). */
+  openFile?: (path: string) => Promise<boolean>;
   /** The language the page opens in; each reader may pick another. */
   locale?: Locale;
   /**
@@ -98,7 +100,7 @@ export interface StartOptions {
 export async function start(
   root: string,
   preferredPort = DEFAULT_PORT,
-  { show, locale, idle, onEmpty }: StartOptions = {},
+  { show, openFile, locale, idle, onEmpty }: StartOptions = {},
 ): Promise<Running> {
   const page = await buildPage(locale);
   let handle: Handler = async () => new Response(null, { status: 503 });
@@ -114,6 +116,7 @@ export async function start(
     base,
     dataDir,
     show,
+    openFile,
     onEmpty: () => setTimeout(() => (onEmpty ?? stop)(), 0),
   });
   handle = companion(spaces);

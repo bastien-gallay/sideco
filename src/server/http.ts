@@ -17,6 +17,7 @@ import { ACTORS, type Actor } from "../domain/events.ts";
 import type { Presence } from "../domain/presence.ts";
 import { atCommand, BatchError, type Hub } from "./hub.ts";
 import type { Page } from "./page.ts";
+import { repoFile } from "./repo-file.ts";
 
 export interface Site {
   hub: Hub;
@@ -29,6 +30,8 @@ export interface Site {
   show?: (address: string) => Promise<boolean>;
   /** Where this workspace is served on a companion that serves several: `/w/<id>`. */
   prefix?: string;
+  /** Opens a file of this machine with the system's own app; absent when the server cannot (T327). */
+  openFile?: (path: string) => Promise<boolean>;
 }
 
 export interface ServerOptions extends Site {
@@ -47,7 +50,7 @@ const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache
 
 /** The whole HTTP behaviour, with no socket: the server and the tests call it the same way. */
 export function handler(site: Site): Handler {
-  const { hub, page, root, siteDir, show, prefix = "" } = site;
+  const { hub, page, root, siteDir, prefix = "" } = site;
   return async (request, keepOpen = () => {}) => {
     const url = new URL(request.url);
     const refusal = guard(request, url);
@@ -88,12 +91,34 @@ export function handler(site: Site): Handler {
       }
       if (url.pathname.startsWith("/pub/")) return published(siteDir, url.pathname.slice("/pub/".length));
     }
-    if (request.method === "POST" && url.pathname === "/api/commands") return commands(hub, request);
-    // A sandboxed shell cannot open a browser; this server, started outside it, can. Its own page only.
-    if (request.method === "POST" && url.pathname === "/api/open")
-      return json({ opened: show ? await show(`${url.origin}${prefix}`) : false });
+    if (request.method === "POST") return posted(site, request, url);
     return json({ error: "not found" }, 404);
   };
+}
+
+/** The writes: a batch of commands, the page shown, a file opened. */
+async function posted(site: Site, request: Request, url: URL): Promise<Response> {
+  const { hub, root, show, openFile, prefix = "" } = site;
+  switch (url.pathname) {
+    case "/api/commands":
+      return commands(hub, request);
+    // A sandboxed shell cannot open a browser; this server, started outside it, can. Its own page only.
+    case "/api/open":
+      return json({ opened: show ? await show(`${url.origin}${prefix}`) : false });
+    case "/api/open-file":
+      return opening(root, request, openFile);
+  }
+  return json({ error: "not found" }, 404);
+}
+
+/** A file a card's detail names, opened by the system's app if the repository tracks it (T327). */
+async function opening(root: string, request: Request, openFile: Site["openFile"]): Promise<Response> {
+  const body = (await request.json().catch(() => ({}))) as { path?: unknown };
+  if (typeof body.path !== "string") return json({ opened: false, error: "`path` must be a string" }, 400);
+  const found = repoFile(root, body.path);
+  // A refusal is an answer, not a fault: the page says it on the link.
+  if ("error" in found) return json({ opened: false, error: found.error });
+  return json({ opened: openFile ? await openFile(found.path) : false });
 }
 
 /** Listens on the loopback interface only. */

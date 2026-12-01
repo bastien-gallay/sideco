@@ -365,6 +365,8 @@ async function serveForeground(given: string, args: Args): Promise<number> {
   const graceMs = idleGraceMs();
   const running = await start(root, port, {
     show: openBrowser,
+    // The system's opener, never $BROWSER: the file opens in the app it belongs to.
+    openFile: (path) => openBrowser(path, ""),
     locale: language(args),
     idle: graceMs === undefined ? undefined : { graceMs, onIdle: () => stop() },
     onEmpty: () => stop(),

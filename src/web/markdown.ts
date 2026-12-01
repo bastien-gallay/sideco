@@ -1,7 +1,7 @@
 /**
  * A card's detail, read as a small markdown: paragraphs whose lines stay lines,
- * lists, fenced code, and inside a line bold, italic, code and links to the web
- * or a mail. Nothing else: HTML is words, never markup. The page builds the
+ * lists, fenced code, and inside a line bold, italic, code and links to the web,
+ * a mail, or a file of the repository (T327), which the companion opens. Nothing else: HTML is words, never markup. The page builds the
  * nodes itself, by `textContent`, so no string here ever reaches `innerHTML`.
  */
 
@@ -11,7 +11,8 @@ export type Inline =
   | { kind: "text"; text: string }
   | { kind: "code"; text: string }
   | { kind: "strong" | "em"; children: Inline[] }
-  | { kind: "link"; href: string; children: Inline[] };
+  | { kind: "link"; href: string; children: Inline[] }
+  | { kind: "file"; path: string; children: Inline[] };
 
 export type Block =
   | { kind: "p"; lines: Inline[][] }
@@ -24,6 +25,12 @@ const BULLET = /^\s*[-*+]\s+(.*)$/;
 const NUMBERED = /^\s*(\d{1,9})[.)]\s+(.*)$/;
 const LINK = /^\[([^\]\n]+)\]\(([^()\s]+)\)/;
 const SAFE_HREF = /^(https?:\/\/|mailto:)/i;
+/** A path of the repository, with its line: `docs/guide.md`, `src/x.ts:55`. Bare in a line, it needs a folder. */
+const PATH = String.raw`[\w.-]*[\w-]\.[A-Za-z][A-Za-z0-9]{0,7}(?::\d+){0,2}`;
+const BARE_FILE = new RegExp(String.raw`^(?:[\w-][\w.-]*\/)+${PATH}(?=$|[\s,;:)»!?]|\.(?:\s|$))`);
+const FILE = new RegExp(String.raw`^(?:[\w-][\w.-]*\/)*${PATH}$`);
+/** A link written to a path, not to the web: never up nor from the root. A path has no scheme: FILE allows no `//`. */
+const relative = (href: string): boolean => !href.startsWith("/") && !href.split("/").includes("..");
 
 export function parseMarkdown(text: string): Block[] {
   const lines = text.split("\n");
@@ -72,48 +79,72 @@ export function parseMarkdown(text: string): Block[] {
 
 export function parseInline(text: string): Inline[] {
   const out: Inline[] = [];
-  const words = (s: string): void => {
-    const last = out.at(-1);
-    if (last?.kind === "text") last.text += s;
-    else if (s) out.push({ kind: "text", text: s });
-  };
   let i = 0;
   while (i < text.length) {
-    const c = text[i] ?? "";
-    if (c === "`") {
-      const end = text.indexOf("`", i + 1);
-      if (end > i + 1) {
-        out.push({ kind: "code", text: text.slice(i + 1, end) });
-        i = end + 1;
-        continue;
-      }
-    } else if (c === "*" && text[i + 1] === "*") {
-      const end = closing(text, "**", i + 2);
-      if (end !== undefined) {
-        out.push({ kind: "strong", children: parseInline(text.slice(i + 2, end)) });
-        i = end + 2;
-        continue;
-      }
-    } else if ((c === "*" || c === "_") && opens(text, i)) {
-      const end = closing(text, c, i + 1);
-      if (end !== undefined) {
-        out.push({ kind: "em", children: parseInline(text.slice(i + 1, end)) });
-        i = end + 1;
-        continue;
-      }
-    } else if (c === "[") {
-      const link = LINK.exec(text.slice(i));
-      if (link && SAFE_HREF.test(link[2] ?? "")) {
-        out.push({ kind: "link", href: link[2] ?? "", children: parseInline(link[1] ?? "") });
-        i += link[0].length;
-        continue;
-      }
+    const read = READERS.reduce<Read | undefined>((found, reader) => found ?? reader(text, i), undefined);
+    if (read) {
+      out.push(read.inline);
+      i = read.next;
+      continue;
     }
-    words(c);
+    const last = out.at(-1);
+    if (last?.kind === "text") last.text += text[i];
+    else out.push({ kind: "text", text: text[i] ?? "" });
     i++;
   }
   return out;
 }
+
+/** What starts at `i`, read whole, and where reading goes on; undefined when it is only words. */
+type Read = { inline: Inline; next: number };
+
+/** Code; a path in code is a file, its code kept. */
+function codeAt(text: string, i: number): Read | undefined {
+  const end = text[i] === "`" ? text.indexOf("`", i + 1) : -1;
+  if (end <= i + 1) return undefined;
+  const code = text.slice(i + 1, end);
+  const inline: Inline = FILE.test(code)
+    ? { kind: "file", path: code, children: [{ kind: "code", text: code }] }
+    : { kind: "code", text: code };
+  return { inline, next: end + 1 };
+}
+
+function emphasisAt(text: string, i: number): Read | undefined {
+  const c = text[i] ?? "";
+  if (c === "*" && text[i + 1] === "*") {
+    const end = closing(text, "**", i + 2);
+    if (end !== undefined)
+      return { inline: { kind: "strong", children: parseInline(text.slice(i + 2, end)) }, next: end + 2 };
+    return undefined;
+  }
+  if ((c !== "*" && c !== "_") || !opens(text, i)) return undefined;
+  const end = closing(text, c, i + 1);
+  if (end === undefined) return undefined;
+  return { inline: { kind: "em", children: parseInline(text.slice(i + 1, end)) }, next: end + 1 };
+}
+
+/** A link to the web or a mail, or to a path of the repository. */
+function linkAt(text: string, i: number): Read | undefined {
+  const link = text[i] === "[" ? LINK.exec(text.slice(i)) : null;
+  const href = link?.[2] ?? "";
+  if (!link || !(SAFE_HREF.test(href) || (relative(href) && FILE.test(href)))) return undefined;
+  const children = parseInline(link[1] ?? "");
+  const inline: Inline = SAFE_HREF.test(href)
+    ? { kind: "link", href, children }
+    : { kind: "file", path: href, children };
+  return { inline, next: i + link[0].length };
+}
+
+/** A path written bare, from the start of a word: never the end of an address or of another path. */
+function bareFileAt(text: string, i: number): Read | undefined {
+  if (wordChar(text[i - 1]) || /[/.:]/.test(text[i - 1] ?? "")) return undefined;
+  const path = BARE_FILE.exec(text.slice(i))?.[0];
+  return path
+    ? { inline: { kind: "file", path, children: [{ kind: "text", text: path }] }, next: i + path.length }
+    : undefined;
+}
+
+const READERS = [codeAt, emphasisAt, linkAt, bareFileAt];
 
 const wordChar = (c: string | undefined): boolean => c !== undefined && /[\p{L}\p{N}]/u.test(c);
 
@@ -179,6 +210,13 @@ function inlineNode(inline: Inline): Node | string {
       return h(
         "a",
         { href: inline.href, target: "_blank", rel: "noopener noreferrer" },
+        ...inline.children.map(inlineNode),
+      );
+    case "file":
+      // No address: the companion opens it (file-links.ts), the page never reaches the disk.
+      return h(
+        "a",
+        { href: "#", class: "file-link", "data-path": inline.path },
         ...inline.children.map(inlineNode),
       );
   }

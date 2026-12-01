@@ -64,6 +64,7 @@ What Claude receives is net of back-and-forth: a card added then renamed reads a
 | Drag a card | Moves it to another step or column, or within its cell. On a `flow` or a `c4-context`, puts it where it is let go; Snap then keeps it there |
 | Select a card | Opens its action bar: rename, detail, a plus when the card leads to another, note for Claude; link, add a linked card, send to top or bottom, mark done and remove are under `⋯` |
 | `I` on a card | Reads its detail in the right panel, without opening it for writing |
+| A path in the detail, such as `src/web/markdown.ts:26` (in backticks, the name alone does) or `[words](docs/guide.md)` | Opens the file with its app on your machine, if git tracks it in the project; one that would run, or that git leaves out, is refused and the link says why |
 | `Shift` + `Home` or `End` on a card | Sends it to the top of its cell, or to its foot |
 | Reply in the Notes tab | Answers Claude in the thread of the card; `⌘` / `Ctrl` + Enter sends the reply and hands the turn back |
 | Undo and Redo, or `⌘Z` / `Ctrl+Z` | Takes back your last gesture, never one of Claude's |
