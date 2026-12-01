@@ -10,6 +10,7 @@ import type { Locale } from "../domain/i18n.ts";
 import { isBoardId, isElementId } from "../domain/ids.ts";
 import { boardLink, cardLink } from "../domain/links.ts";
 import type { Board } from "../domain/workspace.ts";
+import { chosenCards } from "./chosen-more.ts";
 import { h, region } from "./dom.ts";
 import { locale, t } from "./locale.ts";
 import { changed, currentBoard, isLive, send, state } from "./store.ts";
@@ -26,8 +27,8 @@ const WORDS: Record<
     show: string;
     into: string;
     out: string;
-    isIn: (id: string) => string;
-    isOut: (id: string) => string;
+    isIn: (ids: readonly string[]) => string;
+    isOut: (ids: readonly string[]) => string;
   }
 > = {
   en: {
@@ -40,8 +41,8 @@ const WORDS: Record<
     show: "Show it",
     into: "Put in the focus",
     out: "Take out of the focus",
-    isIn: (id) => `${id} is in the focus`,
-    isOut: (id) => `${id} is out of the focus`,
+    isIn: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "are" : "is"} in the focus`,
+    isOut: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "are" : "is"} out of the focus`,
   },
   fr: {
     copy: "Copier le lien",
@@ -53,8 +54,8 @@ const WORDS: Record<
     show: "Le montrer",
     into: "Mettre au focus",
     out: "Sortir du focus",
-    isIn: (id) => `${id} est au focus`,
-    isOut: (id) => `${id} est sorti du focus`,
+    isIn: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "sont" : "est"} au focus`,
+    isOut: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "sont sortis" : "est sorti"} du focus`,
   },
 };
 const w = WORDS[locale];
@@ -135,13 +136,19 @@ export function paintFocusBar(board: Board | undefined, live: boolean, say: (wor
   paintFocus({ board: board.id, ids, reason, live, aside: isAside(board) });
 }
 
-/** Puts the card in the focus, beside what is pointed at already and for the same reason, or takes it out. */
-export function toggleFocus(board: Board, id: string): void {
+/**
+ * Puts the cards in the focus, beside what is pointed at already and for the same reason; takes them out when
+ * they all are in it (T340: every card chosen at once).
+ */
+export function toggleFocus(board: Board, cards: readonly string[]): void {
   const ids = board.focus?.ids ?? [];
-  const next = ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
+  const out = cards.every((id) => ids.includes(id));
+  const next = out
+    ? ids.filter((id) => !cards.includes(id))
+    : [...ids, ...cards.filter((id) => !ids.includes(id))];
   // Pointing shows the focus again: what was put aside is no longer the one there.
   aside = undefined;
-  speak(ids.includes(id) ? w.isOut(id) : w.isIn(id));
+  speak(out ? w.isOut(cards) : w.isIn(cards));
   void send({
     kind: "focus",
     board: board.id,
@@ -151,16 +158,18 @@ export function toggleFocus(board: Board, id: string): void {
 }
 
 /**
- * F: the card under the keyboard, as the other keys of a card take it, else the
- * card chosen, is pointed at, or no longer. False with neither, or on a board
- * that cannot be written: the key is then the browser's.
+ * F: every card chosen when several are (T340), else the card under the keyboard,
+ * as the other keys of a card take it, else the card chosen, is pointed at, or no
+ * longer. False with none, or on a board that cannot be written: the key is then the browser's.
  */
 export function pointAtChosen(): boolean {
   const board = currentBoard();
   const under = document.activeElement?.closest<SVGGElement>("g.card")?.dataset.id;
-  const id = under ?? state.selected;
-  if (!board || !id || !isLive()) return false;
-  toggleFocus(board, id);
+  const one = under ?? state.selected;
+  const several = chosenCards(board);
+  const ids = several.length > 0 ? several : one ? [one] : [];
+  if (!board || ids.length === 0 || !isLive()) return false;
+  toggleFocus(board, ids);
   return true;
 }
 
@@ -173,7 +182,7 @@ export function focusButton(id: string, inFocus: boolean): HTMLElement {
     const board = currentBoard();
     if (!board) return;
     held = true;
-    toggleFocus(board, id);
+    toggleFocus(board, [id]);
   };
   const button = h("button", { type: "button", class: "quiet focus-toggle", onclick: press }, words);
   // Pressed, the button is drawn again with its other word: the keyboard stays on it.

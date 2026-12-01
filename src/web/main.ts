@@ -35,7 +35,7 @@ import {
   typingLabel,
 } from "./card-labels.ts";
 import { linkSection } from "./card-links.ts";
-import { chosenBar, paintChosen } from "./chosen-more.ts";
+import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
 import { clock, h, region } from "./dom.ts";
 import { describeEvent, sessionName } from "./event-words.ts";
 import { mountFind } from "./find-bar.ts";
@@ -379,7 +379,7 @@ const skip = h(
 /** The card chosen, its Detail tab opened, and the panel with it if it was folded. */
 function showDetail(id: string): void {
   // Not by chooseTab: the Detail tab is quiet until the repaint learns of the card.
-  state.selected = id;
+  state.selected = askDetail(id);
   openDetailTab();
   if (isFolded("right")) toggleFold("right");
   render();
@@ -979,7 +979,7 @@ function editDetail(id: string, from: "card" | "panel"): void {
   const element = currentBoard()?.elements.find((e) => e.id === id);
   if (!element || !isLive()) return;
   if (detailEdit?.id !== id) detailField.value = element.detail ?? "";
-  detailEdit = { id, from };
+  detailEdit = { id: askDetail(id), from };
   detailField.setAttribute("aria-label", t.detailOf(id));
   // Written in the Detail tab: it is opened, and the panel with it if it was folded.
   openDetailTab();
@@ -1400,7 +1400,7 @@ function render(): void {
     detailEdit = undefined;
   }
   const editing = live && detailEdit !== undefined;
-  const chosen = board?.elements.find((e) => e.id === (editing ? detailEdit?.id : state.selected));
+  const chosen = board?.elements.find((e) => e.id === (editing ? detailEdit?.id : cardRead(board)));
   // A card newly chosen shows its detail when the reader was only watching the session;
   // reading the notes or the history, they stay there. While it stays chosen, the tab is theirs.
   if (chosen && chosen.id !== detailFor && tab === "session") {

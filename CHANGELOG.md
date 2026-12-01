@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- With several cards chosen, `F` puts them all in the focus, or takes them
+  all out when they are in it already, and the `Detail` tab reads the one
+  chosen first.
 - `1` to `5` open the tabs of the right panel, Session to Detail, and the
   panel with them; each tab's title tells its key.
 - Zen, by `Z` or the `Zen` button: the board alone, to think about one

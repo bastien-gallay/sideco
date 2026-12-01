@@ -679,6 +679,63 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm plusieurs");
   });
 
+  test("F puts every card chosen in the focus, and takes them all out again (T340)", async () => {
+    const [a, b, c] = await agent(
+      'board new "Viser à plusieurs" --format kanban --id viser-plusieurs\nadd task "Un" --lane todo\nadd task "Deux" --lane todo\nadd task "Trois" --lane todo',
+    );
+    await page.locator(".board-picker select").selectOption("viser-plusieurs");
+    const focus = async () =>
+      (await workspace()).boards.find((x) => x.id === "viser-plusieurs")?.focus?.ids.join() ?? "";
+    await card(a).click();
+    await card(b).click({ modifiers: ["Shift"] });
+    await page.locator(".chosen-bar").waitFor({ state: "visible" });
+    await page.keyboard.press("f");
+    await until("both chosen in focus", async () => (await focus()) === `${a},${b}`);
+    // The page acts on the focus it shows: F again once it shows it.
+    const lit = (id: string) => card(id).evaluate((g) => g.classList.contains("is-focus"));
+    await until("the page shows both", async () => (await lit(a)) && (await lit(b)));
+    await page.keyboard.press("f");
+    await until("both out again", async () => (await focus()) === "");
+    // One of them in the focus already: F adds the others, and keeps it.
+    await agent(`focus ${b} --board viser-plusieurs`);
+    await until("Claude's focus", async () => (await focus()) === b && (await lit(b)));
+    await card(b).click();
+    await card(c).click({ modifiers: ["Shift"] });
+    await page.keyboard.press("f");
+    await until("the one missing added", async () => (await focus()) === `${b},${c}`);
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("R1").waitFor();
+    await agent("board rm viser-plusieurs");
+  });
+
+  test("with several cards chosen, Detail shows the one chosen first (T342)", async () => {
+    const [a, b] = await agent(
+      'board new "Lire à plusieurs" --format kanban --id lire-plusieurs\nadd task "Un" --lane todo\nadd task "Deux" --lane todo',
+    );
+    await page.locator(".board-picker select").selectOption("lire-plusieurs");
+    const name = () => page.locator(".card-panel .card-panel-name").textContent();
+    await card(a).click();
+    await page.keyboard.press("5");
+    await until("Detail reads the card", async () => (await name()) === "Un");
+    // X keeps it chosen; the arrow chooses the next one too, and the keyboard is on it.
+    await page.keyboard.press("x");
+    await page.keyboard.press("ArrowDown");
+    await until("two chosen", async () =>
+      ((await page.locator(".chosen-bar").textContent()) ?? "").includes(`2 cards chosen — ${a}, ${b}`),
+    );
+    await until("the page shows both chosen", () => card(a).evaluate((g) => g.classList.contains("is-also")));
+    expect(await name()).toBe("Un");
+    // The detail asked of another of them is read: I on the card under the keyboard.
+    await page.keyboard.press("i");
+    await until("Detail reads the card asked for", async () => (await name()) === "Deux");
+    // Alone again, the card chosen is the one read.
+    await card(b).click();
+    await until("Detail follows the one chosen", async () => (await name()) === "Deux");
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("R1").waitFor();
+    await agent("board rm lire-plusieurs");
+  });
+
   test("the cards chosen go to another board under their ids, whole (T331)", async () => {
     await agent('board new "Rangées" --format kanban --id rangees-t331');
     const [a, b, c] = await agent(

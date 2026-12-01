@@ -101,7 +101,10 @@ const kept = new Set<string>();
 let keptOn: string | undefined;
 let speak: (words: string) => void = () => {};
 
-/** Every card chosen on the board shown: those kept, then the one chosen. One card alone is no choice of several. */
+/**
+ * Every card chosen on the board shown: those kept, then the one chosen. One card alone is no choice of several.
+ * F points at them all (T340). Not a pure read: it forgets the cards gone, and a choice made on another board.
+ */
 export function chosenCards(board: Board | undefined): string[] {
   if (!board || !state.selected || board.id !== keptOn) kept.clear();
   const there = (id: string): boolean => board?.elements.some((e) => e.id === id) ?? false;
@@ -111,12 +114,29 @@ export function chosenCards(board: Board | undefined): string[] {
   return kept.size > 0 && ids.size > 1 ? [...ids] : [];
 }
 
+/** The card a gesture asked the detail of (I, ≡, T, E): read before the one chosen first, while it stays chosen. */
+let asked: string | undefined;
+
+/** Keeps the card a gesture asked the detail of, and gives it back. */
+export function askDetail(id: string): string {
+  asked = id;
+  return id;
+}
+
+/** The card the Detail tab reads: of several chosen, the one asked for, else the one chosen first (T342). */
+export function cardRead(board: Board | undefined): string | null {
+  const ids = chosenCards(board);
+  return (asked !== undefined && ids.includes(asked) ? asked : ids[0]) ?? state.selected;
+}
+
 /** Keeps the card among those chosen, with the one chosen, or lets it go. False when there is no card chosen. */
 function toggle(id: string): boolean {
   const board = currentBoard();
   if (!board || !isLive() || !state.selected || state.linking) return false;
   chosenCards(board);
   keptOn = board.id;
+  // A new choice of several reads the card chosen first, not one asked for before it.
+  if (kept.size === 0) asked = undefined;
   const was = kept.delete(id);
   // The card chosen first is told first.
   if (!was) kept.add(state.selected).add(id);
