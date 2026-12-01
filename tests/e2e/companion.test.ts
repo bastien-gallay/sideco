@@ -833,6 +833,12 @@ describe("the agent writes, the page follows", () => {
       ((await bar.textContent()) ?? "").includes(`3 cards chosen — ${a}, ${b}, ${c}`),
     );
     expect(await card(d).evaluate((g) => g.classList.contains("is-also"))).toBe(false);
+    // Nearer the anchor, Shift+Space makes the range smaller.
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Shift+Space");
+    await until("a smaller range", async () =>
+      ((await bar.textContent()) ?? "").includes(`2 cards chosen — ${a}, ${b}`),
+    );
     await page.keyboard.press("Escape");
     await page.locator(".board-picker select").selectOption("commande");
     await card("R1").waitFor();
@@ -4628,6 +4634,19 @@ describe("the right panel's tabs by their number (T338)", () => {
     expect(await page.locator(".pass textarea").inputValue()).toBe("4");
     expect(await chosen()).not.toBe("tab-notices");
     await page.locator(".pass textarea").fill("");
+  });
+
+  test("the history is one stop of Tab, the moment shown; the arrows go along it (IX11)", async () => {
+    await page.locator("#tab-history").click();
+    const moments = page.locator(".history-list button.moment");
+    await until("moments listed", async () => (await moments.count()) > 2);
+    expect(await page.locator('.history-list button.moment[tabindex="0"]').count()).toBe(1);
+    await page.locator('.history-list button.moment[aria-current="step"]').focus();
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.activeElement?.classList.contains("moment") ?? false)).toBe(
+      false,
+    );
+    await page.locator("#tab-session").click();
   });
 
   test("in zen, a number brings the right panel back on its tab", async () => {

@@ -36,7 +36,7 @@ import {
 } from "./card-labels.ts";
 import { linkSection } from "./card-links.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
-import { clock, h, region } from "./dom.ts";
+import { clock, h, region, stepShown } from "./dom.ts";
 import { describeEvent, sessionName } from "./event-words.ts";
 import { mountFind } from "./find-bar.ts";
 import { focusBar, focusButton, focusShown, paintFocusBar, pointAtChosen } from "./focus-bar.ts";
@@ -1219,7 +1219,7 @@ const paintHistoryList = region(historyList, (m: HistoryListModel) => {
         {
           type: "button",
           class: `moment by-${moment.by || "none"}${moment.missed ? " moment-missed" : ""}`,
-          "aria-current": shown(moment.seq, k) ? "step" : undefined,
+          ...stepShown(shown(moment.seq, k)),
           "aria-description": moment.missed ? t.changedSinceVisit : undefined,
           onclick: () => travelTo(moment.to),
         },

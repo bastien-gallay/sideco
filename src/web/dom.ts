@@ -48,3 +48,9 @@ export function clock(iso: string): string {
     ? ""
     : date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 }
+
+/** A step of a list that is its one stop of Tab: the one shown, the others reached by the arrows (IX11). */
+export const stepShown = (shown: boolean): Props => ({
+  "aria-current": shown ? "step" : undefined,
+  tabindex: shown ? 0 : -1,
+});

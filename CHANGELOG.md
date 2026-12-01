@@ -123,6 +123,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- The history list is one stop of `Tab`, the moment shown; the arrows go
+  along it.
 - `Escape` in the list under a card's `⋯` closes the list first, the keyboard
   back on `⋯`, the card still chosen.
 - `sideco export` writes a long export whole to a pipe: past 64 KB, a reader
