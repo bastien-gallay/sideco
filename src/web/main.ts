@@ -104,11 +104,17 @@ import {
   type Waiting,
   waitsNotice,
 } from "./view.ts";
+import { mountZen } from "./zen.ts";
 
 const TOOLS_SHOWN = 8;
 
 const app = document.getElementById("app");
 if (!app) throw new Error("the page has no #app");
+// Zen puts the side panels away: they open again by their keys, or by a tab or a detail asked for.
+const zen = mountZen(app, () => {
+  zenShown.left = zenShown.right = false;
+  paintFolds();
+});
 document.head.prepend(h("style", {}, SVG_STYLE));
 
 // ── Shell, built once ────────────────────────────────────────────────────────
@@ -427,13 +433,17 @@ const foldButton = (side: Side): HTMLButtonElement =>
   }) as HTMLButtonElement;
 const folds: Record<Side, HTMLButtonElement> = { left: foldButton("left"), right: foldButton("right") };
 
+/** In zen, a panel is away until opened for a while; what the reader folded otherwise is kept for after. */
+const zenShown: Record<Side, boolean> = { left: false, right: false };
+
 function isFolded(side: Side): boolean {
-  return (narrowFolds ?? chosenFolds)[side];
+  return zen.on ? !zenShown[side] : (narrowFolds ?? chosenFolds)[side];
 }
 
 function toggleFold(side: Side): void {
-  if (side === "right") unfoldedForCard = false;
-  if (narrowFolds) narrowFolds[side] = !narrowFolds[side];
+  if (side === "right" && !zen.on) unfoldedForCard = false;
+  if (zen.on) zenShown[side] = !zenShown[side];
+  else if (narrowFolds) narrowFolds[side] = !narrowFolds[side];
   else {
     chosenFolds[side] = !chosenFolds[side];
     try {
@@ -449,7 +459,9 @@ function paintFolds(): void {
   const work = app?.querySelector(".work");
   for (const side of ["left", "right"] as const) {
     const folded = isFolded(side);
-    work?.classList.toggle(`fold-${side}`, folded);
+    // Folded in zen, a panel is away, not a rail.
+    work?.classList.toggle(`fold-${side}`, folded && !zen.on);
+    work?.classList.toggle(`away-${side}`, folded && zen.on);
     const button = folds[side];
     button.setAttribute("aria-expanded", String(!folded));
     const label = folded ? t.showPanel[side] : t.hidePanel[side];
@@ -486,6 +498,7 @@ app.append(
         h("button", { type: "button", "aria-label": t.zoomIn, onclick: () => zoom(1) }, "+"),
       ),
       languagePicker,
+      zen.enter,
     ),
   ),
   banner,
@@ -513,6 +526,7 @@ app.append(
   removeSheet,
   keysSheet,
   spoken,
+  zen.leave,
 );
 
 paintFolds();
@@ -847,8 +861,8 @@ function paintNotesTab(board: string | undefined, threads: Discussion[], live: b
   if (arrived.length === 0 || tab === "notes" || writingElsewhere()) return;
   tab = "notes";
   tabBack = undefined;
-  if (isFolded("right")) toggleFold("right");
-  // Opened without being asked: said, so a screen reader is not left on a panel that changed.
+  if (isFolded("right") && !zen.on) toggleFold("right");
+  // Opened without being asked (in zen, the tab only): said, so a screen reader is not left on a panel that changed.
   speak(t.notesOpened);
 }
 
@@ -1291,6 +1305,7 @@ mountPageKeys({
   keys: () => openKeys(currentBoard(), axesNamed(currentBoard())),
   focus: pointAtChosen,
   fold: toggleFold,
+  zen: zen.toggle,
   undo: () => void undo(),
   redo: () => void redo(),
   send: () => {

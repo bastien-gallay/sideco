@@ -15,6 +15,8 @@ export interface PageKeys {
   focus(): boolean;
   /** `<` and `>`, or `[` and `]`: a side panel folds, or comes back. */
   fold(side: "left" | "right"): void;
+  /** `Z`: the board alone, or the whole page again. */
+  zen(): void;
   undo(): void;
   redo(): void;
   /** Ctrl+Enter: the turn goes to Claude, with the word in the field. False while it cannot be sent. */
@@ -41,6 +43,7 @@ function plain(key: string, on: PageKeys): (() => unknown) | undefined {
   // < and > a key away on a French keyboard, [ and ] on an American one (T201).
   if (key === "<" || key === "[") return () => on.fold("left");
   if (key === ">" || key === "]") return () => on.fold("right");
+  if (key === "z" || key === "Z") return on.zen;
   return undefined;
 }
 
@@ -63,7 +66,8 @@ export function mountPageKeys(on: PageKeys): void {
     const act = held ? chord(event.key.toLowerCase(), event.shiftKey, on) : plain(event.key, on);
     // A key held down points once: each repeat would put the card in and out again.
     // Nor does it open the sheet of keys again, which the same key closes.
-    if (event.repeat && (act === on.focus || act === on.keys)) return void event.preventDefault();
+    if (event.repeat && (act === on.focus || act === on.keys || act === on.zen))
+      return void event.preventDefault();
     if (act && act() !== false) event.preventDefault();
   });
 }

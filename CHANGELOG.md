@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- Zen, by `Z` or the `Zen` button: the board alone, to think about one
+  subject. The bars step aside and come back while the keyboard is in them,
+  the side panels when asked for; what Claude does stays as a word in a
+  corner, and every gesture still works.
 - Notes read the small markdown of a detail: bold, italic, code, lists,
   links to the web and files of the repository (T335).
 - A path of the repository in a card's detail (`src/x.ts:55`, a name in

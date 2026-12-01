@@ -125,3 +125,15 @@ describe("the sheet of keys", () => {
     expect(says(MESSAGES.en.mouseList("graph"))).not.toContain("subtitle");
   });
 });
+
+describe("the zen mode on the sheet", () => {
+  test("tells Z after the keys that fold the panels: the board alone, and back", () => {
+    const en = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en");
+    const keys = en.map(([key]) => key);
+    expect(keys[keys.indexOf("< and >, or [ and ]") + 1]).toBe("Z");
+    expect(says(en)).toContain("Z = Zen: the board alone, the rest steps aside; Z again brings it back");
+    expect(says(withMoreKeys(MESSAGES.fr.shortcutList("graph", false), "fr"))).toContain(
+      "Z = Zen : le tableau seul, le reste s'efface ; Z de nouveau le ramène",
+    );
+  });
+});

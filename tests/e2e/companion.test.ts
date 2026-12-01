@@ -4348,6 +4348,88 @@ describe("side panels folded away", () => {
   });
 });
 
+describe("zen: the board alone", () => {
+  const box = async (selector: string) => (await page.locator(selector).boundingBox()) ?? undefined;
+  const zen = () => page.locator("#app").evaluate((a) => a.classList.contains("zen"));
+  /** Seen: on the screen, with some room. The chrome that steps aside is moved out of the window or made 0 wide. */
+  const seen = async (selector: string): Promise<boolean> => {
+    const b = await box(selector);
+    return b !== undefined && b.width > 4 && b.height > 4 && b.y + b.height > 0 && b.y < 900;
+  };
+  // The page is shared: a test that stopped half way must not leave the next ones in zen.
+  afterAll(async () => {
+    if (await zen()) await page.locator("button.zen-exit").click();
+  });
+
+  test("Z leaves the board and a word of Claude, the same key or the button brings the rest back", async () => {
+    await page.locator(".board-picker select").selectOption("commande");
+    const board = (await workspace()).boards.find((b) => b.id === "commande");
+    const placed = board?.elements.find((e) => e.type === "event")?.id ?? "";
+    await card(placed).waitFor();
+    const stage = (await box(".stage"))?.width ?? 0;
+    const enter = page.locator(".top button.zen-enter");
+    expect(await enter.getAttribute("aria-pressed")).toBe("false");
+
+    await card(placed).focus();
+    await page.keyboard.press("z");
+    await until("the page is zen", zen);
+    await until("the top bar steps aside", async () => !(await seen(".top")));
+    await until("the panels step aside", async () => !(await seen(".left")) && !(await seen(".right")));
+    expect((await box(".stage"))?.width ?? 0).toBeGreaterThan(stage + 400);
+    // What Claude does stays, a word in a corner; what is said to it waits out of sight.
+    expect(await seen(".bottom .status")).toBe(true);
+    expect(await seen(".bottom .turn")).toBe(false);
+    const leave = page.locator("button.zen-exit");
+    expect(await leave.isVisible()).toBe(true);
+    expect(await leave.getAttribute("title")).toBe("Leave zen (Z)");
+    expect(await leave.getAttribute("aria-keyshortcuts")).toBe("Z");
+    // The keyboard stays where it was: the card can still be moved, renamed, linked.
+    expect(
+      await page.evaluate(() => document.activeElement?.closest("g.card")?.getAttribute("data-id")),
+    ).toBe(placed);
+    await shot("55-zen");
+
+    // A panel asked for comes back in zen, by its key as by a tab or a detail, and goes away by it.
+    await page.keyboard.press("]");
+    await until("the right panel is back", () => seen(".right"));
+    expect(await zen()).toBe(true);
+    await page.keyboard.press("]");
+    await until("the right panel is away again", async () => !(await seen(".right")));
+    // A note Claude leaves readies its tab, and does not open the panel unasked.
+    await agent(`note "Et si le stock manque ?" --on ${placed}`, "commande");
+    await until(
+      "the Notes tab is ready",
+      async () =>
+        (await page.locator('.tab[aria-selected="true"]').getAttribute("id"))?.includes("notes") ?? false,
+    );
+    expect(await seen(".right")).toBe(false);
+
+    // The board picker, reached by its key, brings the top bar back while it has the keyboard.
+    await page.keyboard.press("b");
+    await until("the top bar is back for the picker", () => seen(".top"));
+    await page.keyboard.press("Escape");
+    await card(placed).focus();
+    await until("the top bar steps aside again", async () => !(await seen(".top")));
+
+    await page.reload();
+    await card(placed).waitFor();
+    expect(await zen()).toBe(true);
+    await page.locator("button.zen-exit").click();
+    await until("the page is whole again", async () => !(await zen()));
+    expect(await seen(".top")).toBe(true);
+    expect(await seen(".bottom .turn")).toBe(true);
+    expect(await page.locator("button.zen-exit").isVisible()).toBe(false);
+
+    await enter.click();
+    await until("the button makes it zen", zen);
+    // The button it was pressed on steps aside: the keyboard goes to the way out, not out of sight.
+    expect(await page.evaluate(() => document.activeElement?.classList.contains("zen-exit"))).toBe(true);
+    await page.keyboard.press("z");
+    await until("Z brings the rest back", async () => !(await zen()));
+    expect(await enter.getAttribute("aria-pressed")).toBe("false");
+  });
+});
+
 describe("the card toolbar", () => {
   test("stands above its card, or under it when the card above would be hidden", async () => {
     const picker = page.locator(".board-picker select");

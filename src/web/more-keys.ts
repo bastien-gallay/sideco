@@ -45,6 +45,10 @@ const MORE: Record<Locale, More[]> = {
     { after: "E", row: ["T", "Add a label, in the right panel"] },
     { after: "Space", row: ["X", "Keep it chosen, and choose more"] },
     { after: "Space", row: ["F", "Put the card chosen in the focus, or take it out"] },
+    {
+      after: "< and >, or [ and ]",
+      row: ["Z", "Zen: the board alone, the rest steps aside; Z again brings it back"],
+    },
   ],
   fr: [
     {
@@ -78,6 +82,10 @@ const MORE: Record<Locale, More[]> = {
       row: ["X", "La garder choisie, en choisir d'autres"],
     },
     { after: "Espace", row: ["F", "Mettre la carte choisie au focus, ou l'en sortir"] },
+    {
+      after: "< et >, ou [ et ]",
+      row: ["Z", "Zen : le tableau seul, le reste s'efface ; Z de nouveau le ramène"],
+    },
   ],
 };
 
