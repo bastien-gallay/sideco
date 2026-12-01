@@ -354,6 +354,11 @@ laneMenu.addEventListener("change", () => {
     });
     return;
   }
+  moveChosen(board, lane, name);
+});
+
+/** The cards chosen go to the lane, as one gesture: one Undo brings them back. */
+function moveChosen(board: Board, lane: string, name: string): void {
   // Only the cards that are elsewhere: what is said and what Undo takes back are the same.
   const ids = chosenCards(board).filter((id) => board.elements.find((e) => e.id === id)?.lane !== lane);
   if (ids.length === 0) return;
@@ -361,7 +366,7 @@ laneMenu.addEventListener("change", () => {
   void sendTogether(commands).then((answer) => {
     if (answer !== undefined) speak(w.moved(name, ids.length));
   });
-});
+}
 
 /** A button of the bar was pressed and the bar is to be drawn again: the keyboard follows. */
 let moved = false;
