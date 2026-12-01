@@ -8,6 +8,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `G` then a digit takes the keyboard to that column of a kanban or a retro;
+  `C` on a label of the `Detail` tab opens the colours of its key.
 - `R` on a card answers its open note; `Shift` + `R` resolves it.
 - `O` on a card follows its links, one after another; `Shift` + `O` comes back.
 - `Shift` + `Space` chooses every card from the one chosen to the one under

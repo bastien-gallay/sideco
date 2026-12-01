@@ -190,6 +190,17 @@ colourRow.addEventListener("keydown", (event) => {
   close();
 });
 
+// C on a chip opens the colours of its key, as its dot does (T339).
+document.addEventListener("keydown", (event) => {
+  if ((event.key !== "c" && event.key !== "C") || event.ctrlKey || event.metaKey || event.altKey) return;
+  const dot = (event.target as Element | null)
+    ?.closest?.("li.label-chip")
+    ?.querySelector<HTMLButtonElement>(".label-colour");
+  if (!dot || event.repeat) return;
+  event.preventDefault();
+  dot.click();
+});
+
 /** The dot a chip wears before its words: it opens the colours of its key, or puts them away. */
 export function colourDot(
   label: string,

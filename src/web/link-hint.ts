@@ -9,7 +9,9 @@
 import type { Locale } from "../domain/i18n.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
-// Keys of a card held outside board-view.ts, at its ceiling (T339): O follows its links, R answers its note.
+// Keys of the board held outside board-view.ts, at its ceiling (T339): G and a digit to a column, O follows the
+// links of a card, R answers its note.
+import "./column-keys.ts";
 import "./link-follow.ts";
 import "./note-keys.ts";
 import { locale, t } from "./locale.ts";

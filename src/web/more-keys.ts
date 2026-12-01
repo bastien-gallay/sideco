@@ -24,6 +24,7 @@ const MORE: Record<Locale, More[]> = {
       columns: true,
       row: ["PgUp, PgDn, Home, End", "Along the column: a page further, its first card, its last"],
     },
+    { after: "← → ↑ ↓", columns: true, row: ["G, then 1 to 9", "To that column: its first card"] },
     // Where it lands is the board's to say: under the card, in the lane of its kind, at the next rank of a diagram.
     {
       after: "Alt +",
@@ -43,6 +44,7 @@ const MORE: Record<Locale, More[]> = {
       kanban: ["Shift + Home, End", "Send the card to the top of its column, or to its foot"],
     },
     { after: "E", row: ["T", "Add a label, in the right panel"] },
+    { after: "E", row: ["C", "On a label of the right panel: the colour of its key"] },
     { after: "L", row: ["O", "Follow its links, O again the next; Shift + O, back to it"] },
     { after: "N", row: ["R", "Answer its note, in the right panel; Shift + R resolves it"] },
     { after: "Space", row: ["X", "Keep it chosen, and choose more"] },
@@ -72,6 +74,7 @@ const MORE: Record<Locale, More[]> = {
         "Le long de la colonne : une page plus loin, sa première carte, sa dernière",
       ],
     },
+    { after: "← → ↑ ↓", columns: true, row: ["G, puis 1 à 9", "À cette colonne : sa première carte"] },
     {
       after: "Alt +",
       starts: true,
@@ -90,6 +93,7 @@ const MORE: Record<Locale, More[]> = {
       kanban: ["Maj + Début, Fin", "Envoyer la carte en haut de sa colonne, ou en bas"],
     },
     { after: "E", row: ["T", "Ajouter un label, dans le panneau de droite"] },
+    { after: "E", row: ["C", "Sur un label du panneau de droite : la couleur de sa clé"] },
     { after: "L", row: ["O", "Suivre ses liens, O encore le suivant ; Maj + O, y revenir"] },
     { after: "N", row: ["R", "Répondre à sa note, à droite ; Maj + R la résout"] },
     {

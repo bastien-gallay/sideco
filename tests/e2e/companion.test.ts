@@ -845,6 +845,28 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm choix-clavier");
   });
 
+  test("G then a digit takes the keyboard to that column; the digit alone stays a tab (T339)", async () => {
+    const [a, , c] = await agent(
+      'board new "Colonnes" --format kanban --id colonnes\nadd task "Un" --lane todo\nadd task "Deux" --lane doing\nadd task "Trois" --lane done',
+    );
+    await page.locator(".board-picker select").selectOption("colonnes");
+    await card(c).waitFor();
+    const on = () => page.evaluate(() => document.activeElement?.closest("g.card")?.getAttribute("data-id"));
+    const tab = () => page.locator('.tabs [role="tab"][aria-selected="true"]').getAttribute("id");
+    const before = await tab();
+    await card(a).focus();
+    await page.keyboard.press("g");
+    await page.keyboard.press("3");
+    await until("on the first card of the third column", async () => (await on()) === c);
+    expect(await tab()).toBe(before);
+    await page.keyboard.press("g");
+    await page.keyboard.press("1");
+    await until("back on the first column", async () => (await on()) === a);
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("R1").waitFor();
+    await agent("board rm colonnes");
+  });
+
   test("O follows the links of a card, either way and round; Shift+O comes back to it (T339)", async () => {
     const [a, b, c] = await agent(
       'board new "Suivre" --format kanban --id suivre\nadd task "Un" --lane todo\nadd task "Deux" --lane doing\nadd task "Trois" --lane done',
@@ -5683,6 +5705,12 @@ describe("labels on a card, from the page", () => {
     await row.waitFor({ state: "hidden" });
     expect(await dot.getAttribute("aria-expanded")).toBe("false");
     expect(await card(fix).evaluate((g) => g.classList.contains("is-selected"))).toBe(true);
+    // By the keyboard: C on a chip opens the colours of its key (T339).
+    await page.locator(".card-panel-labels .label-chip .label-filter-by").first().focus();
+    await page.keyboard.press("c");
+    await row.waitFor({ state: "visible" });
+    await page.keyboard.press("Escape");
+    await row.waitFor({ state: "hidden" });
     // The colours of a key do not follow the reader to a card that does not wear it.
     await agent(`add task "Sans label" --lane todo --board couleurs`);
     await dot.click();
