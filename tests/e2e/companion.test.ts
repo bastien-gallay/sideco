@@ -509,6 +509,14 @@ describe("the agent writes, the page follows", () => {
     await until("the card sent has the keyboard", () =>
       page.evaluate((id) => document.activeElement?.getAttribute("data-id") === id, third),
     );
+    // Escape closes the list under ⋯ first, the keyboard back on ⋯, the card still chosen (IX10).
+    const more = page.locator(".card-tools .card-more");
+    await more.locator("summary").click();
+    await more.locator(".menu-items button").first().focus();
+    await page.keyboard.press("Escape");
+    await until("the list closed", async () => !(await more.evaluate((d) => (d as HTMLDetailsElement).open)));
+    expect(await page.evaluate(() => document.activeElement?.closest(".card-more") !== null)).toBe(true);
+    expect(await card(third).getAttribute("class")).toContain("is-selected");
     await page.keyboard.press("Escape");
     await page.locator(".board-picker select").selectOption("commande");
     await card("R1").waitFor();

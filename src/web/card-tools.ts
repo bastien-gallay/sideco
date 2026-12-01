@@ -114,6 +114,14 @@ function moreMenu(card: CardShown, menu: MoreMenu, host: HTMLElement, on: CardAc
     {
       class: "menu card-more",
       open: menu.open,
+      // Escape closes the list first, as the board's menu does: the keyboard goes back to ⋯, the card stays (IX10).
+      onkeydown: (event: Event) => {
+        if ((event as KeyboardEvent).key !== "Escape" || !more.open) return;
+        event.stopPropagation();
+        menu.open = false;
+        more.open = false;
+        more.querySelector("summary")?.focus();
+      },
       ontoggle: () => {
         menu.open = more.open;
         if (!more.open) return;
