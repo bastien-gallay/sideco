@@ -123,6 +123,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- After a link drawn by the handle, the keyboard is on the card the wire left
+  from, not on the whole board.
 - The history list is one stop of `Tab`, the moment shown; the arrows go
   along it.
 - `Escape` in the list under a card's `⋯` closes the list first, the keyboard

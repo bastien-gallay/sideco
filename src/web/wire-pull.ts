@@ -9,6 +9,7 @@
  * (T267). Who mounts the dots says where they are and what a pull does.
  */
 import { svg } from "./dom.ts";
+import { cardNode } from "./lane-scroll.ts";
 import { arrowHead, edgePull } from "./wire-shape.ts";
 
 export interface Point {
@@ -159,6 +160,8 @@ class Pull {
     this.letGo(!target);
     // A dot pressed and not pulled asked for nothing: nothing is said.
     if (!pulled) return;
+    // The press gave the keyboard to the whole board: it goes back to the card the wire holds (IX14).
+    cardNode(grip.held)?.focus({ preventScroll: true });
     const said = grip.said(target);
     if (target) void grip.pulled(target).then((ok) => ok && this.hooks.say(said));
     else this.hooks.say(said);

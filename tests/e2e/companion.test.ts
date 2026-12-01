@@ -4064,6 +4064,10 @@ describe("a link drawn from the handle of the card chosen (S326)", () => {
     await page.mouse.up();
     await conn(ship, order).waitFor({ state: "attached" });
     expect(await page.locator("g.link-wire").count()).toBe(0);
+    // The keyboard is on the card the wire left from, not on the whole board (IX14).
+    await until("the keyboard on the card", async () =>
+      page.evaluate((id) => document.activeElement?.closest("g.card")?.getAttribute("data-id") === id, ship),
+    );
     const spoken = page.locator(".spoken");
     await until(
       "the link made is said",
