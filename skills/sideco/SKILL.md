@@ -123,7 +123,7 @@ sideco apply [FILE]   (a batch of the lines above, stdin by default; add … --a
 sideco changes                      sideco pass ["question"] [--to agent [--for SESSION]] (to another session)      sideco wait [--timeout SECONDS]
 sideco label ID type:bug @name · unlabel ID L (labels shared by every board; `sideco labels [KEY]` lists them) · sideco relabel OLD NEW (a label renamed on every card of every board) · sideco colour KEY blue|green|purple|orange|teal|pink|olive|grey|auto (the colour of every label of a key, on every board) · sideco find WORDS (cards holding every word, all boards) · sideco follow BOARD…                sideco unfollow BOARD…        (the boards whose changes you are told) · sideco sessions · sideco session name "Name" (with another session on the project, so the page tells you apart)
 sideco export [BOARD] --format md|html|svg|mermaid|json [-o FILE] [--lang L]   sideco import FILE [--id ID] (a model.json, as export --format json writes it)
-sideco publish [--out DIR] [--lang L]     sideco status     sideco url [BOARD | ID]   sideco open     sideco stop   sideco statusline [--install] (its address in Claude Code's status line)
+sideco publish [--out DIR] [--lang L]     sideco status     sideco url [BOARD | ID]   sideco open     sideco stop (the companion, every project)   sideco close (this project alone)   sideco statusline [--install] (its address in Claude Code's status line)
 ```
 
 With several boards, add `--board ID` to a command, or start a batch with

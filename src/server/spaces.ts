@@ -31,7 +31,7 @@ export interface SpacesOptions {
   base: string;
   dataDir: (root: string) => string;
   show?: (address: string) => Promise<boolean>;
-  /** Called when `sideco stop` closes the last open space: the companion is of no more use. */
+  /** Called when the last open space is closed: the companion is of no more use. */
   onEmpty?: () => void;
 }
 
@@ -77,8 +77,8 @@ export class Spaces {
   }
 
   /**
-   * Closes the space of one project, as `sideco stop` asks there: the others
-   * stay served. Says whether it was open.
+   * Closes the space of one project, as an older `sideco stop` asks there: the
+   * others stay served. Says whether it was open.
    */
   // ponytail: a page still streaming from the closed hub sees nothing more until it reloads; end its stream once Hub can close
   closeOne(id: string): boolean {
@@ -88,6 +88,12 @@ export class Spaces {
     this.open.delete(id);
     if (this.open.size === 0) this.options.onEmpty?.();
     return true;
+  }
+
+  /** Closes every space, as `sideco stop` asks (T326): the companion stops with the last. */
+  closeAll(): void {
+    if (this.open.size === 0) this.options.onEmpty?.();
+    for (const id of [...this.open.keys()]) this.closeOne(id);
   }
 
   /** Takes the notes away: an older command line must not find a companion that is gone. */
@@ -130,12 +136,21 @@ export function companion(spaces: Spaces): Handler {
     if (refusal) return refusal;
     const named = SPACE.exec(url.pathname);
     if (named) return inSpace(spaces, named[1] ?? "", named[2], request, keepOpen);
-    if (url.pathname === "/health")
-      return json({ ok: true, name: "sideco", protocol: PROTOCOL, pid: process.pid });
-    if (url.pathname === "/api/spaces") return json({ spaces: entries(spaces.all(), workspaces()) });
-    if (url.pathname === "/") return home(spaces, url);
-    return json({ error: "not found" }, 404);
+    return own(spaces, request, url);
   };
+}
+
+/** The companion's own routes, outside every space. */
+function own(spaces: Spaces, request: Request, url: URL): Response {
+  if (url.pathname === "/health")
+    return json({ ok: true, name: "sideco", protocol: PROTOCOL, pid: process.pid });
+  if (url.pathname === "/api/spaces") return json({ spaces: entries(spaces.all(), workspaces()) });
+  if (url.pathname === "/api/stop" && request.method === "POST") {
+    spaces.closeAll();
+    return json({ stopped: true });
+  }
+  if (url.pathname === "/") return home(spaces, url);
+  return json({ error: "not found" }, 404);
 }
 
 /** The companion's own address: the one project it serves, else the list of those it knows. */

@@ -235,7 +235,8 @@ sideco export --format md --lang fr   # le même, en français
 sideco export --format json -o commande.json   # le modèle, version 2 ; sideco import commande.json le refait (un fichier sans version se lit en version 1)
 sideco board rm brouillon         # supprime un tableau ; son histoire reste dans le journal
 sideco publish                    # tous les tableaux en site statique, sous le dossier site/ de l'espace
-sideco stop                       # arrête le compagnon ; le journal reste (il s'arrête aussi seul, 5 min après la dernière page et la dernière session)
+sideco close                      # ferme ce projet seul ; le compagnon sert encore les autres
+sideco stop                       # arrête le compagnon, tous projets ; les journaux restent (il s'arrête aussi seul, 5 min après la dernière page et la dernière session)
 ```
 
 L'agent, lui, écrit par lots, tout ou rien :
@@ -343,7 +344,7 @@ Les fichiers d'un projet sont rangés dans `~/.sideco/<id>/` (`$SIDECO_HOME` pou
 | `server.json` | L'adresse du compagnon en cours | ❌ ignoré |
 | `site/` | Le site publié | ❌ ignoré |
 
-Un seul compagnon sert tous les projets de la machine, chacun sous `/w/<id>/` avec son propre journal ; `http://127.0.0.1:4747` mène au seul projet ouvert, ou les liste. `sideco stop` ferme le projet où il est lancé, et le compagnon s'arrête avec le dernier. Une ligne de commande refuse un compagnon d'un autre protocole.
+Un seul compagnon sert tous les projets de la machine, chacun sous `/w/<id>/` avec son propre journal ; `http://127.0.0.1:4747` mène au seul projet ouvert, ou les liste. `sideco stop` arrête le compagnon, quels que soient les projets qu'il sert ; `sideco close` ferme seulement le projet où il est lancé, et le compagnon s'arrête avec le dernier. Une ligne de commande refuse un compagnon d'un autre protocole.
 
 Le compagnon n'écoute que sur `127.0.0.1` et refuse les requêtes d'une autre origine.
 

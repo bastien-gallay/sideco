@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { findServer, initRoot } from "../../src/cli/client.ts";
+import { closeProject, findServer, initRoot, stopServer } from "../../src/cli/client.ts";
 import { dataDir, PROTOCOL, type Running, start, workspaces } from "../../src/server/start.ts";
 
 const project = (name: string): string =>
@@ -131,4 +131,26 @@ test("the list of projects keeps an old card link and follows it to the one proj
   const list = await (await fetch(`${running.base}/`)).text();
   expect(list).toContain("location.replace");
   expect(list).toContain("location.hash");
+});
+
+test("`sideco stop` stops the companion, whichever projects it serves (T326)", async () => {
+  const shop = project("shop");
+  const blog = project("blog");
+  running = await start(shop, 0);
+  const base = running.base;
+  await fetch(`${base}/w/${workspaces()[blog]}/health`);
+  expect(await stopServer(blog)).toBe(`${base}/w/${workspaces()[blog]}`);
+  await expect(fetch(`${base}/health`)).rejects.toThrow();
+  expect(existsSync(join(dataDir(shop), "server.json"))).toBe(false);
+  running = undefined;
+});
+
+test("`sideco close` closes one project; the companion goes on with the others (T326)", async () => {
+  const shop = project("shop");
+  const blog = project("blog");
+  running = await start(shop, 0);
+  await fetch(`${running.base}/w/${workspaces()[blog]}/health`);
+  expect(await closeProject(blog)).toBe(`${running.base}/w/${workspaces()[blog]}`);
+  expect(await findServer(blog)).toBeUndefined();
+  expect((await fetch(`${running.url}/health`)).status).toBe(200);
 });

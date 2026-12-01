@@ -131,7 +131,8 @@ Claude runs `sideco` for you: in a session, the plugin puts it on the path of th
 | --- | --- |
 | `sideco url` | Prints the address of the page, starting the server if it is not running |
 | `sideco status` | Lists the boards, the sessions and the server: the output to join to an issue |
-| `sideco stop` | Stops the server; the log stays, and the next command starts it again |
+| `sideco stop` | Stops the companion, whichever projects it serves; the logs stay, and the next command starts it again |
+| `sideco close` | Closes this project alone; the companion goes on serving the others, and stops with the last |
 | `sideco export BOARD --format md` | Writes one board as Markdown; also `html`, `svg`, `mermaid`, `json`, and `-o FILE` |
 | `sideco publish` | Writes every board as a static site under the `site/` folder of the workspace |
 | `sideco retitle "Title"`, `sideco purpose "Question?"` | Give the board another title, or its own question; the page does both from the `⋯` menu |

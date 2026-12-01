@@ -29,6 +29,7 @@ import { openBrowser } from "./browser.ts";
 import { chooseBoard, defaultBoard, named } from "./choose.ts";
 import {
   ClientError,
+  closeProject,
   ensureServer,
   findRoot,
   findServer,
@@ -61,6 +62,7 @@ export const CLI_VERBS: ReadonlySet<string> = new Set([
   "data",
   "serve",
   "stop",
+  "close",
   "formats",
   "open",
   "url",
@@ -169,10 +171,13 @@ async function run(verb: string, rest: string[]): Promise<number> {
       console.log("opened in the browser");
       return 0;
     }
-    case "stop": {
-      const stopped = await stopServer(root);
+    case "stop":
+    case "close": {
+      const stopped = await (verb === "stop" ? stopServer : closeProject)(root);
       console.log(
-        stopped ? `stopped the companion at ${stopped}` : "no companion is running for this workspace",
+        stopped
+          ? `${verb === "stop" ? "stopped the companion" : "closed"} at ${stopped}`
+          : "no companion is running for this workspace",
       );
       return 0;
     }

@@ -6,8 +6,10 @@ export const HELP = `sideco — a visual companion for Claude Code
   sideco statusline                   its address for Claude Code's status line (the session's JSON on stdin)
   sideco statusline --install         put it in Claude Code's status line (~/.claude/settings.json)
   sideco serve [--port N] [--lang L]  run it in the foreground
-  sideco stop                         stop the companion; the journal stays. It also stops by itself
-                                      5 min after the last page and session leave ($SIDECO_IDLE_MS, or off)
+  sideco stop                         stop the companion, whichever projects it serves; the journals stay.
+                                      It also stops by itself 5 min after the last page and session leave
+                                      ($SIDECO_IDLE_MS, or off)
+  sideco close                        close this project alone; the companion goes on with the others
   sideco init                         create a workspace here: its boards go under ~/.sideco ($SIDECO_HOME),
                                     or in the project's .sideco/ when it has one
   sideco data                         the projects whose boards are under ~/.sideco, their weight, a folder gone

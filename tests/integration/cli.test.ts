@@ -163,7 +163,7 @@ describe("a workspace", () => {
       const taken = await sideco(["renumber", "T7", "T1", "--board", "b"], { cwd });
       expect(taken.err).toBe('sideco: T1 was already used on "a"; ids are never reused (next: T8)');
     } finally {
-      await sideco(["stop"], { cwd });
+      await sideco(["close"], { cwd });
       rmSync(cwd, { recursive: true, force: true });
     }
   });
@@ -527,7 +527,7 @@ describe("sharing", () => {
     const read = Number((await new Response(child.stdout).text()).trim());
     await child.exited;
     expect(read).toBeGreaterThanOrEqual(whole);
-    await sideco(["stop"], { cwd });
+    await sideco(["close"], { cwd });
   });
 
   test("exports are in English unless --lang or SIDECO_LANG says otherwise", async () => {
