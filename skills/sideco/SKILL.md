@@ -80,7 +80,7 @@ sideco wait
   thread. Close yours once the user has answered and you have acted on it;
   leave the user's own notes for them to close, unless they say otherwise.
 - **Link what you cite**: a board or card named in a reply is a link to
-  it in the page, `[T152](URL/#/b/backlog/T152)`, as `sideco url T152` prints it.
+  it in the page, its address as `sideco url T152` prints it, `/w/<id>/` included.
 - **Write in the user's language** on the board.
 - **Never touch the files under `~/.sideco` or `.sideco/`.** The journal is the history: do
   not edit, move or delete it. To clear the table, remove boards with

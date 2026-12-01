@@ -756,6 +756,16 @@ describe("the address of a board or a card in the page", () => {
     expect((await sideco(["url", BOARD])).out).toBe(`${origin}/#/b/${BOARD}`);
   });
 
+  test("`sideco url ID` finds the board of a card that only one board holds (T325)", async () => {
+    const origin = (await sideco(["url"])).out;
+    await sideco(["board", "new", "Ailleurs", "--id", "ailleurs", "--format", "kanban"]);
+    expect((await sideco(["url", "E1"])).out).toBe(`${origin}/#/b/${BOARD}/E1`);
+    const nowhere = await sideco(["url", "E999"]);
+    expect(nowhere.code).toBe(1);
+    expect(nowhere.err).toContain("which board?");
+    await sideco(["board", "rm", "ailleurs"]);
+  });
+
   test("an address is given only for what exists", async () => {
     const card = await sideco(["url", "E999", "--board", BOARD]);
     expect(card.code).toBe(1);

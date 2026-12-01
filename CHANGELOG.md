@@ -93,6 +93,8 @@ All notable changes to Sideco are listed here. The format follows
 - A project opened in your home folder keeps its boards under `~/.sideco`,
   in a folder of its own: it took `~/.sideco` for its own `.sideco/`, and its
   note there hid the companion from every other project (T324).
+- `sideco url T152` and `sideco show T152` find the board of a card that only
+  one board holds: they asked for `--board` as soon as there were two boards (T325).
 
 ### Changed
 
