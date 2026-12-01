@@ -102,7 +102,7 @@ let keptOn: string | undefined;
 let speak: (words: string) => void = () => {};
 
 /** Every card chosen on the board shown: those kept, then the one chosen. One card alone is no choice of several. */
-function chosen(board: Board | undefined): string[] {
+export function chosenCards(board: Board | undefined): string[] {
   if (!board || !state.selected || board.id !== keptOn) kept.clear();
   const there = (id: string): boolean => board?.elements.some((e) => e.id === id) ?? false;
   for (const id of kept) if (!there(id)) kept.delete(id);
@@ -115,7 +115,7 @@ function chosen(board: Board | undefined): string[] {
 function toggle(id: string): boolean {
   const board = currentBoard();
   if (!board || !isLive() || !state.selected || state.linking) return false;
-  chosen(board);
+  chosenCards(board);
   keptOn = board.id;
   const was = kept.delete(id);
   // The card chosen first is told first.
@@ -128,7 +128,7 @@ function toggle(id: string): boolean {
 /** Does it to every card chosen, as one gesture. False when fewer than two are chosen. */
 function act(what: Act): boolean {
   const board = currentBoard();
-  const ids = chosen(board);
+  const ids = chosenCards(board);
   if (!board || ids.length === 0 || !isLive()) return false;
   const all = ids.every((id) => {
     const element = board.elements.find((e) => e.id === id);
@@ -228,12 +228,12 @@ labelField.addEventListener("keydown", (event) => {
   const labels = labelField.value.split(",").map(normalLabel).filter(Boolean);
   if (!board || labels.length === 0 || !isLive()) return;
   // Only the cards that lack one of them are written to: what is said and what Undo takes back are the same.
-  const ids = chosen(board).filter((id) => {
+  const ids = chosenCards(board).filter((id) => {
     const element = board.elements.find((e) => e.id === id);
     return element !== undefined && labels.some((label) => !hasLabel(element, label));
   });
   if (ids.length === 0) {
-    if (chosen(board).length > 0) speak(w.worn(labels.join(", ")));
+    if (chosenCards(board).length > 0) speak(w.worn(labels.join(", ")));
     labelField.value = "";
     return;
   }
@@ -252,7 +252,7 @@ labelField.addEventListener("keydown", (event) => {
 function join(): void {
   const board = currentBoard();
   if (!board || !isLive()) return;
-  const ids = chosen(board);
+  const ids = chosenCards(board);
   const head = headOf(board, ids);
   const others = toJoin(board, ids);
   if (head === undefined || others.length === 0) return;
@@ -327,7 +327,7 @@ laneMenu.addEventListener("change", () => {
   laneMenu.value = "";
   if (!board || lane === "" || !isLive()) return;
   if (lane.startsWith("board:")) {
-    const ids = chosen(board);
+    const ids = chosenCards(board);
     const to = lane.slice("board:".length);
     void send({ kind: "transfer", board: board.id, ids, to }).then((answer) => {
       if (answer !== undefined) speak(w.moved(name, ids.length));
@@ -335,7 +335,7 @@ laneMenu.addEventListener("change", () => {
     return;
   }
   // Only the cards that are elsewhere: what is said and what Undo takes back are the same.
-  const ids = chosen(board).filter((id) => board.elements.find((e) => e.id === id)?.lane !== lane);
+  const ids = chosenCards(board).filter((id) => board.elements.find((e) => e.id === id)?.lane !== lane);
   if (ids.length === 0) return;
   const commands = ids.map((id): Command => ({ kind: "move", board: board.id, id, lane }));
   void sendTogether(commands).then((answer) => {
@@ -389,7 +389,7 @@ const paintBar = region(chosenSays, (m: Bar) => {
 export function paintChosen(canvas: Element, say: (words: string) => void): void {
   speak = say;
   const board = currentBoard();
-  const ids = chosen(board);
+  const ids = chosenCards(board);
   for (const g of canvas.querySelectorAll<SVGGElement>("g.card"))
     g.classList.toggle("is-also", ids.includes(g.dataset.id ?? "") && g.dataset.id !== state.selected);
   chosenBar.hidden = ids.length === 0;
