@@ -119,10 +119,10 @@ export function mountLaneFold(root: SVGSVGElement, board: () => Board | undefine
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (lane !== undefined && (event.key === "Enter" || event.key === " ")) toggle(event, lane, true);
       // Z on the name of a column folds it, before the page takes Z for zen (T339).
+      if (!foldsLane(event) || event.repeat) return;
       const named = (event.target as Element | null)?.closest?.<SVGElement>("text.lane-label")?.dataset.lane;
-      const foldable =
-        named !== undefined && root.querySelector(`.lane-fold[data-fold="${CSS.escape(named)}"]`);
-      if (foldable && foldsLane(event)) toggle(event, named, true);
+      if (named !== undefined && root.querySelector(`.lane-fold[data-fold="${CSS.escape(named)}"]`))
+        toggle(event, named, true);
     },
     true,
   );

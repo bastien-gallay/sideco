@@ -128,6 +128,7 @@ document.addEventListener(
   "pointerdown",
   (event) => {
     const pressed = event.button === 0 ? cardOf(event.target) : undefined;
+    if (pressed && !event.shiftKey) anchor = pressed;
     if (pressed && !event.shiftKey && kept.size > 0) aloneUnlessCarried(pressed);
     const id = event.shiftKey ? pressed : undefined;
     if (!id || id === state.selected || !toggle(id)) return;
@@ -149,18 +150,23 @@ function menuKey(key: string): boolean {
   if ((key !== "m" && key !== "M") || chosenCards(currentBoard()).length === 0 || laneMenu.hidden)
     return false;
   laneMenu.focus();
-  try {
-    laneMenu.showPicker?.();
-  } catch {
-    // A browser that opens a menu only on a click: the keyboard is on it, the arrows open it.
-  }
+  openLaneMenu();
   return true;
 }
 
-/** The cards of the lane of this card, in their order; none on a board that has no lanes. */
+/** Opens the menu where the browser lets a key do it; elsewhere the keyboard is on it, and the arrows open it. */
+function openLaneMenu(): void {
+  try {
+    laneMenu.showPicker?.();
+  } catch {}
+}
+
+/** The cards of the column of this card, in their order; none on a board that has no columns. */
 function laneCards(board: Board, id: string): string[] {
-  const lane = findElement(board, id)?.lane;
-  return lane === undefined ? [] : board.elements.filter((e) => e.lane === lane).map((e) => e.id);
+  // Columns only, as on a kanban or a retro: a timeline's or a diagram's cards are all in one lane, "".
+  const format = findFormat(board.format);
+  const lane = format?.ownLanes && !format.grid ? findElement(board, id)?.lane : undefined;
+  return lane ? board.elements.filter((e) => e.lane === lane).map((e) => e.id) : [];
 }
 
 /** Chooses them, after the one chosen first, as one choice of several. */
@@ -169,7 +175,7 @@ function keep(board: Board, first: string, ids: readonly string[], said: string)
   keptOn = board.id;
   kept.add(first);
   for (const id of ids) kept.add(id);
-  speak(w.added(said, new Set([...kept, first]).size));
+  speak(w.added(said, kept.size));
   changed();
   return true;
 }
@@ -180,29 +186,36 @@ function chooseColumn(id: string): boolean {
   const cards = board && isLive() && !state.linking ? laneCards(board, id) : [];
   if (!board || cards.length < 2) return false;
   kept.clear();
+  asked = undefined;
   state.selected = id;
   return keep(board, id, cards, id);
 }
 
-/** Shift+Space on a card: every card from the one chosen to this one, in their column (T339); elsewhere, this one. */
+/** Where Shift+Space counts from: the card last chosen by Space or a click; the card chosen follows the arrows. */
+let anchor: string | undefined;
+
+/** Shift+Space on a card: every card from the anchor to this one, in their column (T339); elsewhere, this one. */
 function extendTo(id: string): boolean {
   const board = currentBoard();
-  const from = state.selected;
+  const from = anchor ?? state.selected;
   if (!board || !from || from === id) return false;
   const cards = laneCards(board, id);
   const [i, j] = [cards.indexOf(from), cards.indexOf(id)];
   if (i < 0 || j < 0) return toggle(id);
   if (!isLive() || state.linking) return false;
+  if (kept.size === 0) asked = undefined;
   return keep(board, from, cards.slice(Math.min(i, j), Math.max(i, j) + 1), id);
 }
 
 /** A key held with ⌘ or Ctrl, on a card. */
+// On a card, ⌘A never selects the page's text: with no column to choose, it does nothing.
 const chordKey = (event: KeyboardEvent, on: string): boolean =>
-  event.key.toLowerCase() === "a" && !event.shiftKey && chooseColumn(on);
+  event.key.toLowerCase() === "a" && !event.shiftKey && (chooseColumn(on) || true);
 
 /** A key alone, or with Shift, on a card. */
 function plainKey(event: KeyboardEvent, on: string): boolean {
   if (event.key === " " && event.shiftKey) return extendTo(on);
+  if (event.key === " ") anchor = on;
   if (event.key === "x" || event.key === "X") return toggle(on);
   const what = KEYS[event.key];
   return what !== undefined ? act(what) : menuKey(event.key);
@@ -342,7 +355,7 @@ laneMenu.addEventListener("keydown", (event) => {
   if (!event.key.startsWith("Arrow") && event.key.length !== 1) return;
   if (event.key === " " || event.metaKey || event.ctrlKey || event.altKey) return;
   event.preventDefault();
-  laneMenu.showPicker?.();
+  openLaneMenu();
 });
 
 laneMenu.addEventListener("change", () => {

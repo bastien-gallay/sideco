@@ -815,8 +815,11 @@ describe("the agent writes, the page follows", () => {
     );
     await page.keyboard.press("Escape");
     await bar.waitFor({ state: "hidden" });
-    await card(a).click();
-    await card(c).focus();
+    // By the keyboard alone: the card chosen follows the arrows, Shift+Space counts from where it was chosen.
+    await card(a).focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Shift+Space");
     await until("from the one chosen to this one", async () =>
       ((await bar.textContent()) ?? "").includes(`3 cards chosen — ${a}, ${b}, ${c}`),
@@ -826,6 +829,28 @@ describe("the agent writes, the page follows", () => {
     await page.locator(".board-picker select").selectOption("commande");
     await card("R1").waitFor();
     await agent("board rm choix-clavier");
+  });
+
+  test("O follows the links of a card, either way and round; Shift+O comes back to it (T339)", async () => {
+    const [a, b, c] = await agent(
+      'board new "Suivre" --format kanban --id suivre\nadd task "Un" --lane todo\nadd task "Deux" --lane doing\nadd task "Trois" --lane done',
+    );
+    await agent(`link ${a} ${b} --board suivre\nlink ${c} ${a} --board suivre`);
+    await page.locator(".board-picker select").selectOption("suivre");
+    await card(c).waitFor();
+    const on = () => page.evaluate(() => document.activeElement?.closest("g.card")?.getAttribute("data-id"));
+    await card(a).focus();
+    await page.keyboard.press("o");
+    await until("on the card it points at", async () => (await on()) === b);
+    await page.keyboard.press("o");
+    await until("on the card that points at it", async () => (await on()) === c);
+    await page.keyboard.press("o");
+    await until("round again", async () => (await on()) === b);
+    await page.keyboard.press("Shift+O");
+    await until("back where it started", async () => (await on()) === a);
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("R1").waitFor();
+    await agent("board rm suivre");
   });
 
   test("the cards chosen go to another board under their ids, whole (T331)", async () => {

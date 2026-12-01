@@ -356,7 +356,7 @@ const en: Messages = {
   removeLane: (name) => `Remove the column ${name}`,
   laneHeading: (name, count) => `Column ${name}, ${count} card${count === 1 ? "" : "s"}`,
   laneKeys:
-    "Enter: rename · Shift + Enter: subtitle · Shift and an arrow: move · Delete: remove if empty · + or Alt and an arrow: add a column",
+    "Enter: rename · Shift + Enter: subtitle · Shift and an arrow: move · Delete: remove if empty · + or Alt and an arrow: add a column · Z: fold the column",
   laneMovedTo: (name, position, of) => `Column ${name} moved: ${position} of ${of}.`,
   laneNotEmpty: (name) => `Column ${name} still has cards: move or remove them first.`,
   laneRemoved: (name) => `Column ${name} removed.`,
@@ -666,7 +666,7 @@ const fr: Messages = {
   removeLane: (name) => `Supprimer la colonne ${name}`,
   laneHeading: (name, count) => `Colonne ${name}, ${count} carte${count > 1 ? "s" : ""}`,
   laneKeys:
-    "Entrée : renommer · Maj + Entrée : sous-titre · Maj et une flèche : déplacer · Suppr : supprimer si vide · + ou Alt et une flèche : ajouter une colonne",
+    "Entrée : renommer · Maj + Entrée : sous-titre · Maj et une flèche : déplacer · Suppr : supprimer si vide · + ou Alt et une flèche : ajouter une colonne · Z : replier la colonne",
   laneMovedTo: (name, position, of) => `Colonne ${name} déplacée : ${position} sur ${of}.`,
   laneNotEmpty: (name) => `La colonne ${name} a encore des cartes : déplace-les ou supprime-les d'abord.`,
   laneRemoved: (name) => `Colonne ${name} supprimée.`,

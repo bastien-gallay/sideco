@@ -43,10 +43,15 @@ const MORE: Record<Locale, More[]> = {
       kanban: ["Shift + Home, End", "Send the card to the top of its column, or to its foot"],
     },
     { after: "E", row: ["T", "Add a label, in the right panel"] },
+    { after: "L", row: ["O", "Follow its links, O again the next; Shift + O, back to it"] },
     { after: "Space", row: ["X", "Keep it chosen, and choose more"] },
     { after: "Space", row: ["M", "With several chosen: the menu that moves them to a column"] },
-    { after: "Space", row: ["Shift + Space", "Choose every card from the one chosen to this one"] },
-    { after: "Space", row: ["⌘A / Ctrl+A", "Choose every card of the column"] },
+    {
+      columns: true,
+      after: "Space",
+      row: ["Shift + Space", "Choose every card from the one chosen to this one"],
+    },
+    { columns: true, after: "Space", row: ["⌘A / Ctrl+A", "Choose every card of the column"] },
     { after: "Space", row: ["F", "Put the card chosen in the focus, or take it out; several, all of them"] },
     {
       after: "< and >, or [ and ]",
@@ -84,13 +89,18 @@ const MORE: Record<Locale, More[]> = {
       kanban: ["Maj + Début, Fin", "Envoyer la carte en haut de sa colonne, ou en bas"],
     },
     { after: "E", row: ["T", "Ajouter un label, dans le panneau de droite"] },
+    { after: "L", row: ["O", "Suivre ses liens, O encore le suivant ; Maj + O, y revenir"] },
     {
       after: "Espace",
       row: ["X", "La garder choisie, en choisir d'autres"],
     },
     { after: "Espace", row: ["M", "À plusieurs : le menu qui les envoie vers une colonne"] },
-    { after: "Espace", row: ["Maj + Espace", "Choisir toutes les cartes de celle choisie à celle-ci"] },
-    { after: "Espace", row: ["⌘A / Ctrl+A", "Choisir toutes les cartes de la colonne"] },
+    {
+      columns: true,
+      after: "Espace",
+      row: ["Maj + Espace", "Choisir toutes les cartes de celle choisie à celle-ci"],
+    },
+    { columns: true, after: "Espace", row: ["⌘A / Ctrl+A", "Choisir toutes les cartes de la colonne"] },
     { after: "Espace", row: ["F", "Mettre la carte choisie au focus, ou l'en sortir ; plusieurs, toutes"] },
     {
       after: "< et >, ou [ et ]",

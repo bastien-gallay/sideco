@@ -9,6 +9,8 @@
 import type { Locale } from "../domain/i18n.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
+// O follows the links from a card (T339): the gestures of links, by the keyboard.
+import "./link-follow.ts";
 import { locale, t } from "./locale.ts";
 import { changed, send, state } from "./store.ts";
 

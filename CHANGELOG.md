@@ -8,6 +8,7 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `O` on a card follows its links, one after another; `Shift` + `O` comes back.
 - `Shift` + `Space` chooses every card from the one chosen to the one under
   the keyboard; `⌘A` or `Ctrl+A` chooses the whole column of a card.
 - `M`, with several cards chosen, opens the menu that moves them to a column.
