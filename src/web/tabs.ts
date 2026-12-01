@@ -1,9 +1,9 @@
 /** The right panel's tabs: what Claude's session does, the discussions, time, what the page said, the chosen card. */
 import { h } from "./dom.ts";
 import { locale, t } from "./locale.ts";
+import { TABS, type Tab } from "./tab-keys.ts";
 
-export type Tab = "session" | "notes" | "history" | "notices" | "detail";
-export const TABS: Tab[] = ["session", "notes", "history", "notices", "detail"];
+export { TABS, type Tab };
 
 /** One drawing per tab, on one grid and one stroke: a terminal, a speech bubble, a clock, a bell, a page. */
 const TAB_ICON: Record<Tab, string> = {
