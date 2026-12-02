@@ -4694,8 +4694,21 @@ describe("the right panel's tabs by P and a letter (T338, T353)", () => {
     );
     expect(await chosen()).toBe("tab-notes");
 
-    // Detail is quiet with no card chosen: P then D changes nothing; with one chosen, it reads it.
+    // With none chosen and the keyboard on a card, P then D chooses that card and reads it.
     await pressBoth("p", "d");
+    await until("Detail reads the card under the keyboard", async () => (await chosen()) === "tab-detail");
+    expect(await page.locator("g.card.is-selected").getAttribute("data-id")).toBe(placed);
+    // With none chosen and the keyboard on none, the box says why Detail does not open.
+    await page.keyboard.press("Escape");
+    await until("no card chosen", async () => (await page.locator("g.card.is-selected").count()) === 0);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await pressBoth("p", "n");
+    await page.keyboard.press("p");
+    expect(await page.locator(".chord-hint .chord-off").textContent()).toContain("Detail");
+    await page.keyboard.press("d");
+    await until("the box says to choose a card", async () =>
+      ((await page.locator(".chord-hint").textContent()) ?? "").includes("Choose a card first"),
+    );
     expect(await chosen()).toBe("tab-notes");
     await card(placed).click();
     await until(

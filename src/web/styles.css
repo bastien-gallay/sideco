@@ -3201,3 +3201,8 @@ button.zen-exit {
 .chord-key {
   color: var(--ink);
 }
+
+/* What cannot follow here and now, as Detail with no card chosen: said, and dimmed. */
+.chord-off {
+  opacity: 0.55;
+}

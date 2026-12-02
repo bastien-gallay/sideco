@@ -15,8 +15,8 @@ export interface Lead {
   leads(target: EventTarget | null): boolean;
   /** The key that follows: its gesture, or undefined for a key the lead does not know. */
   follow(event: KeyboardEvent): Follow | undefined;
-  /** What can follow, as the box shows it: a key and its words. */
-  hints(): readonly (readonly [string, string])[];
+  /** What can follow, as the box shows it: a key, its words, and whether it can do nothing here and now. */
+  hints(): readonly (readonly [string, string, boolean?])[];
 }
 
 /** Two keys pressed one after the other, as titles and the sheet write them: P then H. */
@@ -50,10 +50,23 @@ function arm(key: string, next: Lead): void {
     h("kbd", { class: "chord-lead" }, key.toUpperCase()),
     ...next
       .hints()
-      .map(([k, words]) =>
-        h("span", { class: "chord-follow" }, h("kbd", { class: "chord-key" }, k), ` ${words}`),
+      .map(([k, words, off]) =>
+        h(
+          "span",
+          { class: off ? "chord-follow chord-off" : "chord-follow" },
+          h("kbd", { class: "chord-key" }, k),
+          ` ${words}`,
+        ),
       ),
   );
+  box.hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(letGo, WAIT_MS);
+}
+
+/** Says in the box why the key after a lead did nothing, for as long as a lead waits. */
+export function tell(words: string): void {
+  box.replaceChildren(words);
   box.hidden = false;
   clearTimeout(timer);
   timer = setTimeout(letGo, WAIT_MS);

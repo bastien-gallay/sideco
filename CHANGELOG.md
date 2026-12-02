@@ -127,6 +127,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- `P` then `D` with no card chosen opens Detail on the card that holds the
+  keyboard; with none, the box says to choose a card first, instead of
+  doing nothing.
 - Folding a column by the keyboard keeps the keyboard on its fold, so that
   the next key is still the column's.
 - In the dark theme, the focus outline of a tab and of a column's fold

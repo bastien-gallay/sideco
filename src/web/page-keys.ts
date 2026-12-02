@@ -6,9 +6,11 @@
 
 import type { Locale } from "../domain/i18n.ts";
 import { removeShownBoard } from "./board-menu.ts";
-import { lead } from "./chords.ts";
+import { cardOf } from "./card-key.ts";
+import { lead, tell } from "./chords.ts";
 import { locale } from "./locale.ts";
 import { toPicker } from "./picker-keys.ts";
+import { changed, state } from "./store.ts";
 import { LETTERED, letterOfTab, type Tab, tabOfLetter } from "./tab-keys.ts";
 import { tabName } from "./tabs.ts";
 
@@ -78,10 +80,37 @@ export function mountPageKeys(on: PageKeys): void {
   });
 }
 
-const WORDS: Record<Locale, { zen: string; remove: string; boards: string }> = {
-  en: { zen: "zen: the board alone", remove: "remove the board", boards: "the list of boards" },
-  fr: { zen: "zen : le tableau seul", remove: "supprimer le tableau", boards: "la liste des tableaux" },
+const WORDS: Record<Locale, { zen: string; remove: string; boards: string; noCard: string }> = {
+  en: {
+    zen: "zen: the board alone",
+    remove: "remove the board",
+    boards: "the list of boards",
+    noCard: "Choose a card first: Detail reads the card chosen",
+  },
+  fr: {
+    zen: "zen : le tableau seul",
+    remove: "supprimer le tableau",
+    boards: "la liste des tableaux",
+    noCard: "Choisis d'abord une carte : Detail lit la carte choisie",
+  },
 };
+
+/** Detail waits for a card chosen: with none, the card that holds the keyboard is chosen for it. */
+const detailOff = (): boolean =>
+  document.querySelector("#tab-detail")?.getAttribute("aria-disabled") === "true" &&
+  cardOf(document.activeElement) === undefined;
+
+/** P then D: Detail, of the card chosen, else of the card that holds the keyboard, chosen then (T353). */
+function toDetail(on: PageKeys): void {
+  const held = cardOf(document.activeElement);
+  if (detailOff()) tell(w.noCard);
+  else if (!state.selected && held) {
+    state.selected = held;
+    changed();
+    // The tab can be chosen once the page has drawn the card chosen: two paintings later.
+    requestAnimationFrame(() => requestAnimationFrame(() => on.tab("detail")));
+  } else on.tab("detail");
+}
 const w = WORDS[locale];
 
 /** The leading letters of the page (T353): B for the board, P for the right panel; anywhere but in a text. */
@@ -101,8 +130,10 @@ function mountLeads(on: PageKeys): void {
     leads: anywhere,
     follow: (event) => {
       const tab = tabOfLetter(event.key);
+      if (tab === "detail") return () => toDetail(on);
       return tab ? () => on.tab(tab) : undefined;
     },
-    hints: () => LETTERED.map((tab) => [letterOfTab(tab), tabName(tab)] as const),
+    hints: () =>
+      LETTERED.map((tab) => [letterOfTab(tab), tabName(tab), tab === "detail" && detailOff()] as const),
   });
 }
