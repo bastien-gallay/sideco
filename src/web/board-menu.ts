@@ -44,6 +44,10 @@ function picked(act: () => unknown): () => void {
 }
 
 export function mountBoardMenu(acts: BoardMenuActs): (m: BoardMenuModel) => void {
+  return menuOf(acts);
+}
+
+function menuOf(acts: BoardMenuActs): (m: BoardMenuModel) => void {
   const exportAs = (format: ExportFormat): void => {
     const board = currentBoard();
     if (board) downloadBoard(board, format);
