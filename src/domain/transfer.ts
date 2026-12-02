@@ -33,7 +33,7 @@ export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[
       event: "ElementRestored",
       board: to.id,
       id: el.id,
-      type: el.type,
+      type: findType(format, el.type)?.id ?? el.type,
       label: el.label,
       col,
       lane,

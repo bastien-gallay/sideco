@@ -1,5 +1,5 @@
 /**
- * A story map: activities along a timeline, the tasks under them and the stories
+ * A story map: activities along a timeline, the steps under them and the stories
  * that slice them.
  */
 import { DARK, type Format, LIGHT, t } from "./types.ts";
@@ -13,7 +13,7 @@ export const STORY_MAP: Format = {
   ),
   layout: "timeline",
   lanes: [],
-  backbone: ["activity", "task"],
+  backbone: ["activity", "step"],
   sliced: "story",
   types: [
     {
@@ -26,9 +26,12 @@ export const STORY_MAP: Format = {
       hint: t("A broad user goal", "Un grand but de l'utilisateur"),
     },
     {
-      id: "task",
-      label: t("Task", "Tâche"),
-      prefix: "T",
+      // A step, not a task: a kanban's task is a piece of work, this one a moment of the journey.
+      id: "step",
+      label: t("Step", "Étape"),
+      prefix: "J",
+      formerIds: ["task"],
+      formerPrefixes: ["T"],
       fill: "#6FCF97",
       ink: DARK,
       shape: "sticky",

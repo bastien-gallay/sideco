@@ -105,8 +105,15 @@ export function wearsDone(board: { format: string }, el: { done?: boolean }): bo
   return !findFormat(board.format)?.doneLast && el.done === true;
 }
 
+/** The kind named `typeId` on this format, under its name now or one it had before. */
 export function findType(format: Format, typeId: string): ElementType | undefined {
-  return format.types.find((t) => t.id === typeId);
+  return format.types.find((t) => t.id === typeId) ?? format.types.find((t) => t.formerIds?.includes(typeId));
+}
+
+/** The name a card's kind has now on a board of this format: a former one read as the current. */
+export function kindNow(formatId: string, typeId: string): string {
+  const format = findFormat(formatId);
+  return (format && findType(format, typeId)?.id) ?? typeId;
 }
 
 export function typeOfId(format: Format, elementId: string): ElementType | undefined {

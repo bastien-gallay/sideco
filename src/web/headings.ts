@@ -13,7 +13,7 @@ import { t } from "./locale.ts";
 
 const LANE_HEAD = 38;
 const LANE_HEAD_HINTED = 44;
-/** What a story map's step numbers take more, once they say their activity and task. */
+/** What a story map's step numbers take more, once they say their activity and step card. */
 const BACKBONE_H = 36;
 /** What a lane heading keeps beside its name: the inset on the left and the count on the right. */
 const LANE_COUNT_ROOM = 56;
@@ -130,7 +130,7 @@ export function holdInView(at: Held): void {
   const sy = scroll.scrollTop / zoom;
   const steps = heads.querySelector(".heads-steps");
   steps?.setAttribute("transform", `translate(0 ${sy})`);
-  // On a story map, once the activities have scrolled under the numbers, each step says its activity and task.
+  // On a story map, once the activities have scrolled under the numbers, each step says its activity and step card.
   const backbone = scene.backbone !== undefined && sy > scene.backbone - frozen.top;
   steps?.classList.toggle("shows-backbone", backbone);
   holdSteps(at);

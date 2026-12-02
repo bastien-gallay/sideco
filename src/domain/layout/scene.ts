@@ -71,7 +71,7 @@ export interface Band {
   room?: number;
   folded?: boolean;
   foldSaid?: string;
-  /** A step of a story map: the activity and the task it belongs to, one line each. */
+  /** A step of a story map: the activity and the step card it belongs to, one line each. */
   caption?: string[];
   /** An axis: the words for where it starts and where it ends. */
   low?: string;

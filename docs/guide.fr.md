@@ -194,7 +194,7 @@ Un atelier est une donnée (un fichier par atelier dans `src/domain/formats/`, l
 | `event-storming` | Que se passe-t-il dans le domaine, dans quel ordre ? | étapes | `actor` `P`, `command` `C`, `aggregate` `G`, `event` `E`, `policy` `R`, `readmodel` `V`, `system` `X`, `hotspot` `H` |
 | `flow` | Par où passe-t-on, où le chemin se sépare-t-il ? | graphe | `step` `F`, `decision` `D`, `outcome` `O` |
 | `kanban` | Où en est le travail, qu'est-ce qui le bloque ? | colonnes | `story` `S`, `task` `T`, `blocker` `B` |
-| `story-map` | Quel parcours, que livre-t-on d'abord ? | étapes | `activity` `A`, `task` `T`, `story` `S` |
+| `story-map` | Quel parcours, que livre-t-on d'abord ? | étapes | `activity` `A`, `step` `J`, `story` `S` |
 | `retro` | Que garde-t-on, qu'arrête-t-on, qu'essaie-t-on ? | colonnes | `point` `Q`, `action` `T` |
 | `impact-effort` | Que fait-on d'abord, pour ce que ça rapporte et ce que ça coûte ? | colonnes, en plan 2 × 2 | `item` `I` |
 | `c4-context` | Qui utilise le système, et de quoi dépend-il ? (C4, niveau 1) | graphe | `person` `P`, `system` `Y`, `external` `X` |
@@ -205,7 +205,7 @@ Un `flow` ou un `c4-context` peut aussi passer en **Snap** : ses cartes restent 
 
 Sur un `c4-context`, le détail d'une carte est sa description : la carte en montre le début sous son nom, en plus petit, trois lignes au plus (`sideco detail Y1 "Catalogue, panier, paiement"`). Une personne porte une tête et des épaules au-dessus de son nom. Exporté en `svg`, `md` ou `html`, un C4 part avec son titre (« Contexte du système : Boutique ») et sa légende, les trois sortes de cartes nommées, comme le demande la notation.
 
-Sur une `story-map`, quand le tableau défile vers le bas et que les activités passent sous les numéros d'étape, chaque numéro affiche dessous l'activité et la tâche de son étape ; l'activité court jusqu'à l'étape qui en a une autre.
+Sur une `story-map`, quand le tableau défile vers le bas et que les activités passent sous les numéros d'étape, chaque numéro affiche dessous l'activité et l'étape (`step`) de sa colonne ; l'activité court jusqu'à l'étape qui en a une autre.
 
 Une `story-map` se découpe en tranches : `sideco slice add "Lot 1" [--before slice-N]` trace sous les stories un trait pointillé nommé ; ce qui est au-dessus se livre d'abord. `sideco slice rm slice-N` le retire, et Undo reprend l'un comme l'autre. ⚠️ Premier pas : ranger une story dans une tranche, et le faire depuis la page, viendront ensuite.
 

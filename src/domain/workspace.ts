@@ -7,7 +7,7 @@
  */
 import { columnAfterMove } from "./columns.ts";
 import type { Recorded } from "./events.ts";
-import { LANE_PREFIX, lanesOf, SLICE_PREFIX } from "./formats.ts";
+import { kindNow, LANE_PREFIX, lanesOf, SLICE_PREFIX } from "./formats.ts";
 import { handledAll } from "./handled-all.ts";
 import { applyToProject } from "./label-colour.ts";
 import { hasLabel, sameLabel } from "./labels.ts";
@@ -179,7 +179,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       remember(board, e.id);
       board.elements.push({
         id: e.id,
-        type: e.type,
+        type: kindNow(board.format, e.type),
         label: e.label,
         detail: e.detail,
         col: e.col,
@@ -251,7 +251,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       board.retired = board.retired.filter((id) => id !== e.id);
       const el: Element = {
         id: e.id,
-        type: e.type,
+        type: kindNow(board.format, e.type),
         label: e.label,
         detail: e.detail,
         done: e.done || undefined,

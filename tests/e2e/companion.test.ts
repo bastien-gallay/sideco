@@ -3781,7 +3781,7 @@ describe("a story map scrolled down", () => {
   test("keeps each step's activity and task in sight under its number", async () => {
     const stories = Array.from({ length: 14 }, (_, i) => `add story "Story ${i + 1}" --col 1`).join("\n");
     await agent(
-      `board new "Carte" --format story-map --id carte-longue\nadd activity "Trouver un livre" --col 1\nadd task "Chercher par titre" --col 1\n${stories}`,
+      `board new "Carte" --format story-map --id carte-longue\nadd activity "Trouver un livre" --col 1\nadd step "Chercher par titre" --col 1\n${stories}`,
     );
     await page.locator(".board-picker select").selectOption("carte-longue");
     await page.locator("g.card", { hasText: "Story 14" }).waitFor();

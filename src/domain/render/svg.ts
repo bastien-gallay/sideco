@@ -106,7 +106,7 @@ export function bandMarkup(b: Band): string {
   const mid = b.y + b.h / 2;
   switch (b.kind) {
     case "step": {
-      // A story map's step also says its activity and task, shown only once those rows have scrolled away.
+      // A story map's step also says its activity and step card, shown only once those rows have scrolled away.
       const caption = (b.caption ?? [])
         .map(
           (line, i) =>

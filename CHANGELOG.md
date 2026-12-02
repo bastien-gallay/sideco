@@ -151,6 +151,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- A story map's step of the journey is a `step` minted under `J`: a kanban's
+  task is a piece of work, and the two no longer share a name or a letter.
+  `add task` on a story map still makes a step, a journal's `task` cards are
+  read as steps, and `sideco renumber --all` gives them a `J`.
 - The tabs of the right panel stand Detail, Notes, Notifications, History,
   Session: the card chosen first, the session last.
 - A gesture of the page or of a column takes two keys in a row, a letter

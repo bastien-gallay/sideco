@@ -106,7 +106,7 @@ Event storming and flow are in the README's first picture; the others follow.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/sideco-journey-dark.png">
-  <img alt="A story map: activities, tasks and stories above the line of the first release" src="img/sideco-journey.png">
+  <img alt="A story map: activities, steps and stories above the line of the first release" src="img/sideco-journey.png">
 </picture>
 
 <picture>

@@ -47,12 +47,12 @@ add step "Commencer"`);
 
 test("an id on two boards stays on the kanban, whose ids the commits cite", () => {
   const t = table(`board new "Carte" --format story-map --id carte
-add task "Choisir"
+add story "Choisir"
 board new "Archive" --format kanban --id archive`);
-  older(t, "archive", "T1", "task");
-  expect(sharedIds(t.ws)).toEqual([{ id: "T1", boards: ["archive", "carte"] }]);
+  older(t, "archive", "S1", "story");
+  expect(sharedIds(t.ws)).toEqual([{ id: "S1", boards: ["archive", "carte"] }]);
   expect(renumbering(t.ws)).toEqual([
-    { board: "carte", id: "T1", to: "T2", why: "shared", keptBy: "archive" },
+    { board: "carte", id: "S1", to: "S2", why: "shared", keptBy: "archive" },
   ]);
 });
 

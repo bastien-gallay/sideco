@@ -44,6 +44,8 @@ export interface ElementType {
    * format holds it now.
    */
   formerPrefixes?: string[];
+  /** The names the kind had before: a journal written then is read under this one, and `add` still takes them. */
+  formerIds?: string[];
   /** On a format drawn in outline: this kind's colour on a dark page, as legible there as `fill` is on white. */
   dark?: string;
 }

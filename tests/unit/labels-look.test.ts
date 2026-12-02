@@ -115,11 +115,11 @@ describe("a card with labels", () => {
     const map = layoutBoard(
       table(`board new "Carte" --format story-map --id carte
 add activity "Choisir" --col 1
-add task "Chercher" --col 1
-label T1 ux
+add step "Chercher" --col 1
+label J1 ux
 add story "Filtre" --col 1`).board(),
     ).cards;
-    const [task, story] = ["T1", "S1"].map((id) => map.find((c) => c.id === id));
+    const [task, story] = ["J1", "S1"].map((id) => map.find((c) => c.id === id));
     expect(task?.labels).toEqual(["ux"]);
     if (task && story && task.x === story.x) expect(story.y).toBeGreaterThanOrEqual(task.y + task.h);
     const flow = layoutBoard(

@@ -6,7 +6,7 @@
  */
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent, Recorded } from "./events.ts";
-import { type Format, findType } from "./formats.ts";
+import { type Format, findType, kindNow } from "./formats.ts";
 import { requireElement } from "./guards.ts";
 import { claim, mint, remember } from "./minting.ts";
 import type { Board, Workspace } from "./workspace.ts";
@@ -47,7 +47,7 @@ export function renumber(board: Board, e: Renumbered): void {
     ? el.formerIds.filter((id) => id !== e.to)
     : [...(el.formerIds ?? []), e.id];
   el.id = e.to;
-  if (e.type) el.type = e.type;
+  if (e.type) el.type = kindNow(board.format, e.type);
   el.changedSeq = e.seq;
   if (former.length > 0) el.formerIds = former;
   else delete el.formerIds;

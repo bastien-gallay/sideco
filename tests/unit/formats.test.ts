@@ -76,7 +76,7 @@ const LETTERS: Record<string, Record<string, string>> = {
   "c4-context": { person: "P", system: "Y", external: "X" },
   flow: { step: "F", decision: "D", outcome: "O" },
   retro: { point: "Q", action: "T" },
-  "story-map": { activity: "A", task: "T", story: "S" },
+  "story-map": { activity: "A", step: "J", story: "S" },
   kanban: { story: "S", task: "T", blocker: "B" },
   "impact-effort": { item: "I" },
 };

@@ -378,7 +378,7 @@ add story "Première" --col 1
 add story "Deuxième" --col 1
 add story "Troisième" --col 1
 add story "Ailleurs" --col 2
-add task "Une tâche" --col 1
+add step "Une étape" --col 1
 `;
   const cell = (t: Table, col: number): string[] =>
     t
@@ -401,7 +401,7 @@ add task "Une tâche" --col 1
   test("the card named must share the cell: same column, same row", () => {
     const t = table(STORIES);
     expect(() => t.script("move S1 --col 1 --before S4")).toThrow("S4 is not in column 1");
-    expect(() => t.script("move S1 --before T1")).toThrow("T1 is not a story");
+    expect(() => t.script("move S1 --before J1")).toThrow("J1 is not a story");
     expect(() => t.script("move S1 --before S1")).toThrow("cannot be placed before itself");
     expect(() => t.script("move S1 --before S9")).toThrow("S9");
   });
