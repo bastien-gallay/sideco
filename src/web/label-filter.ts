@@ -56,6 +56,9 @@ export function wearing(board: Board, by: string): { shown: number; of: number }
 }
 
 export const filteredBy = (by: string): boolean => label !== undefined && sameLabel(label, by);
+/** Whether the filter, if one holds, leaves this card drawn. */
+export const keptByFilter = (e: { labels?: readonly string[] }): boolean =>
+  label === undefined || hasLabel(e as Parameters<typeof hasLabel>[0], label);
 export const filterName = (by: string): string => w.only(chipText(by));
 
 /** Filters by this label; pressed again, the same label lets go. */

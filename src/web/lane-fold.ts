@@ -41,7 +41,7 @@ function keep(board: string, lanes: string[]): void {
   }
 }
 
-const foldedOn = (board: string): string[] => {
+export const foldedOn = (board: string): string[] => {
   const lanes = read()[board];
   return Array.isArray(lanes) ? lanes.filter((lane) => typeof lane === "string") : [];
 };

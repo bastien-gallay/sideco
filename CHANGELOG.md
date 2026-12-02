@@ -153,12 +153,6 @@ All notable changes to Sideco are listed here. The format follows
   to fold a column, `C` then `A` to choose it, `P` then a letter for a tab of
   the right panel. A box says what can follow the first key. `Z` and the
   digits alone do nothing any more.
-- A gesture of the page or of a column takes two keys in a row, a letter
-  alone staying for moving about and drawing: `B` then `Z` for zen, `B` then
-  `D` to remove the board, `B` then `B` for the list of boards, `C` then `Z`
-  to fold a column, `C` then `A` to choose it, `P` then a letter for a tab of
-  the right panel. A box says what can follow the first key. `Z` and the
-  digits alone do nothing any more.
 - One letter per concept in the whole project: a card's letter says what it is,
   on any board. Event Storming: actor P (was X), policy R (was P), read model V
   (was R), aggregate G (was A), external system X (was G). C4 context: system Y

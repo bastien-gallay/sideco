@@ -16,7 +16,8 @@ const WORDS: Record<Locale, { enter: string; leave: string }> = {
 };
 const w = WORDS[locale];
 const KEPT = "sideco.zen";
-const KEY = keysInRow("B", "Z");
+const KEYS = ["B", "Z"] as const;
+const KEY = keysInRow(...KEYS);
 
 export interface Zen {
   /** In the top bar: into zen. */
@@ -44,7 +45,12 @@ const zenButton = (look: string, words: string, ...shown: Child[]): HTMLButtonEl
 export function mountZen(app: HTMLElement, changed: () => void): Zen {
   let on = kept();
   const enter = zenButton("zen-enter", w.enter, "Zen");
-  const leave = zenButton("zen-exit quiet", w.leave, w.leave, h("kbd", { "aria-hidden": "true" }, "B Z"));
+  const leave = zenButton(
+    "zen-exit quiet",
+    w.leave,
+    w.leave,
+    h("kbd", { "aria-hidden": "true" }, KEYS.join(" ")),
+  );
   enter.onclick = toggle;
   leave.onclick = toggle;
 

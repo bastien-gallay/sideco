@@ -14,6 +14,8 @@ import { type Board, findElement } from "../domain/workspace.ts";
 import { cardOf } from "./card-key.ts";
 import { type Act, WORDS } from "./chosen-words.ts";
 import { h, region } from "./dom.ts";
+import { keptByFilter } from "./label-filter.ts";
+import { foldedOn } from "./lane-fold.ts";
 import { locale } from "./locale.ts";
 import { changed, currentBoard, isLive, send, sendTogether, state } from "./store.ts";
 
@@ -185,16 +187,20 @@ function keep(board: Board, first: string, ids: readonly string[], said: string)
   return true;
 }
 
-/** ⌘A or Ctrl+A on a card: every card of its column, the card first (T339). */
 /** Every card of the column of this one chosen, by ⌘A or C then A (T339, T353). */
 export function chooseColumn(id: string): boolean {
   const board = currentBoard();
   const cards = board && isLive() && !state.linking ? laneCards(board, id) : [];
-  if (!board || cards.length < 2) return false;
+  return board !== undefined && chooseThese(board, id, cards);
+}
+
+/** These cards chosen anew, the keyboard staying on `on`; none for fewer than two, or the past, or a link drawn. */
+function chooseThese(board: Board, on: string, cards: readonly string[]): boolean {
+  if (!isLive() || state.linking || cards.length < 2) return false;
   letGoKept();
   asked = undefined;
-  state.selected = anchor = id;
-  return keep(board, id, cards, id);
+  state.selected = anchor = on;
+  return keep(board, on, cards, on);
 }
 
 /** Where Shift+Space counts from: the card last chosen by Space or a click; the card chosen follows the arrows. */
@@ -227,25 +233,31 @@ function shrinkToAnchor(): boolean {
   return true;
 }
 
-/** A key held with ⌘ or Ctrl, on a card. On a card of a column, ⌘A never selects the page's text. */
-/** ⌘A or Ctrl+A on a card: its column; once more, the column all chosen, or on a board of no columns, the board (T354). */
+/**
+ * ⌘A or Ctrl+A on a card: its column; once more, the column all chosen, or on a board of no columns, every card
+ * drawn: none of a folded column, none the label filter hides (T354). On a card of a column, ⌘A never selects the
+ * page's text, even when nothing can be chosen.
+ */
 function chordKey(event: KeyboardEvent, on: string): boolean {
   const board = currentBoard();
   if (event.key.toLowerCase() !== "a" || event.shiftKey || !board) return false;
   const column = laneCards(board, on);
   const all = chosenCards(board);
-  if (column.length > 1 && !column.every((id) => all.includes(id))) return chooseColumn(on);
-  return chooseAll(board, on);
-}
-
-/** Every card of the board chosen, the keyboard staying on this one. */
-function chooseAll(board: Board, on: string): boolean {
-  const cards = board.elements.map((e) => e.id);
-  if (!isLive() || state.linking || cards.length < 2) return false;
-  letGoKept();
-  asked = undefined;
-  state.selected = anchor = on;
-  return keep(board, on, cards, on);
+  if (column.length > 1 && !column.every((id) => all.includes(id))) chooseColumn(on);
+  else {
+    const folded = foldedOn(board.id);
+    const drawn = board.elements.filter((e) => keptByFilter(e) && !folded.includes(e.lane ?? ""));
+    if (
+      !chooseThese(
+        board,
+        on,
+        drawn.map((e) => e.id),
+      ) &&
+      column.length === 0
+    )
+      return false;
+  }
+  return true;
 }
 
 /** A key alone, or with Shift, on a card. */

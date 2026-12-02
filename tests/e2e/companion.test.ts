@@ -4860,6 +4860,37 @@ describe("zen: the board alone", () => {
     await ask.getByRole("button", { name: "Cancel" }).click();
     await ask.waitFor({ state: "hidden" });
     expect((await workspace()).boards.some((b) => b.id === "commande")).toBe(true);
+    // Shift before the letter keeps the lead: B, then Shift+Z, is zen and back.
+    await card(placed).focus();
+    await page.keyboard.press("b");
+    await page.keyboard.press("Shift+Z");
+    await until("zen by B then Shift+Z", zen);
+    await page.keyboard.press("b");
+    await page.keyboard.press("z");
+    await until("the page whole again", async () => !(await zen()));
+  });
+
+  test("B then D asks before removing the board even with several cards chosen, which D alone marks done (T353)", async () => {
+    const [a, b] = await agent(
+      'board new "Plusieurs et B" --format kanban --id plusieurs-b\nadd task "Un" --lane todo\nadd task "Deux" --lane todo',
+    );
+    await page.locator(".board-picker select").selectOption("plusieurs-b");
+    await card(a).click();
+    await page.keyboard.press("x");
+    await page.keyboard.press("ArrowDown");
+    await until("two chosen", async () =>
+      ((await page.locator(".chosen-bar").textContent()) ?? "").includes("2 cards chosen"),
+    );
+    await page.keyboard.press("b");
+    await page.keyboard.press("d");
+    const ask = page.locator("dialog[open]");
+    await ask.waitFor({ state: "visible" });
+    await ask.getByRole("button", { name: "Cancel" }).click();
+    const board = (await workspace()).boards.find((x) => x.id === "plusieurs-b");
+    expect(board?.elements.filter((e) => e.done).map((e) => e.id)).toEqual([]);
+    expect(board?.elements.map((e) => e.id)).toEqual([a, b]);
+    await page.locator(".board-picker select").selectOption("commande");
+    await agent("board rm plusieurs-b");
   });
 });
 

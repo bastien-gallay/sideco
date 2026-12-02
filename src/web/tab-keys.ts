@@ -8,6 +8,9 @@ export const TABS: Tab[] = ["session", "notes", "history", "notices", "detail"];
 
 const LETTERS: Record<Tab, string> = { detail: "D", notes: "N", history: "H", notices: "A", session: "S" };
 
+/** The tabs in the order of their letters, as the sheet and the box after P tell them: Detail first. */
+export const LETTERED = Object.keys(LETTERS) as Tab[];
+
 /** The letter a tab is opened by after P, as the sheet and its title say it. */
 export const letterOfTab = (tab: Tab): string => LETTERS[tab];
 

@@ -52,9 +52,15 @@ function toColumn(n: number): void {
   else document.querySelector<SVGElement>(`text.lane-label[data-lane="${CSS.escape(lane)}"]`)?.focus();
 }
 
+/** On a board of columns, as a kanban or a retro. */
+const onColumns = (target: EventTarget | null): boolean => {
+  const board = currentBoard();
+  return onBoard(target) && board !== undefined && hasColumns(findFormat(board.format));
+};
+
 // A digit after G goes to its column, even one the board has not.
 lead("g", {
-  leads: onBoard,
+  leads: onColumns,
   follow: (event) => {
     const n = digitOfKey(event);
     return n === undefined ? undefined : () => toColumn(n);
@@ -63,10 +69,7 @@ lead("g", {
 });
 
 lead("c", {
-  leads: (target) => {
-    const board = currentBoard();
-    return onBoard(target) && board !== undefined && hasColumns(findFormat(board.format));
-  },
+  leads: onColumns,
   follow: (event) => {
     const key = event.key.toLowerCase();
     if (key === "z")

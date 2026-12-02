@@ -26,7 +26,7 @@ export const keysInRow = (first: string, then: string): string =>
 /** How long a leading letter waits for its next key. */
 const WAIT_MS = 2500;
 const leads = new Map<string, Lead>();
-let armed: { lead: Lead; until: number } | undefined;
+let armed: Lead | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const box = h("div", { class: "chord-hint", role: "status", hidden: true });
@@ -45,7 +45,7 @@ function letGo(): void {
 }
 
 function arm(key: string, next: Lead): void {
-  armed = { lead: next, until: Date.now() + WAIT_MS };
+  armed = next;
   box.replaceChildren(
     h("kbd", { class: "chord-lead" }, key.toUpperCase()),
     ...next
@@ -59,13 +59,17 @@ function arm(key: string, next: Lead): void {
   timer = setTimeout(letGo, WAIT_MS);
 }
 
-document.addEventListener(
+/** A key that only changes the next one: Shift before a capital, a dead key before an accent. */
+const MODIFIERS = new Set(["Shift", "CapsLock", "Control", "Meta", "Alt", "AltGraph", "Dead"]);
+
+// On the window, in the capture: before every key of the board and of the cards chosen, which listen on the document.
+window.addEventListener(
   "keydown",
   (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || MODIFIERS.has(event.key)) return;
     if (document.querySelector("dialog[open]")) return;
-    const now = armed && Date.now() < armed.until ? armed.lead : undefined;
-    if (now || armed) letGo();
+    const now = armed;
+    if (now) letGo();
     const follow = now?.follow(event);
     // Escape after a leading letter only lets it go.
     if (follow || (now && event.key === "Escape")) {
@@ -82,4 +86,4 @@ document.addEventListener(
   },
   true,
 );
-document.addEventListener("pointerdown", () => armed && letGo(), true);
+window.addEventListener("pointerdown", () => armed && letGo(), true);

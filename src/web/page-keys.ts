@@ -9,7 +9,7 @@ import { removeShownBoard } from "./board-menu.ts";
 import { lead } from "./chords.ts";
 import { locale } from "./locale.ts";
 import { toPicker } from "./picker-keys.ts";
-import { letterOfTab, TABS, type Tab, tabOfLetter } from "./tab-keys.ts";
+import { LETTERED, letterOfTab, type Tab, tabOfLetter } from "./tab-keys.ts";
 import { tabName } from "./tabs.ts";
 
 export interface PageKeys {
@@ -103,6 +103,6 @@ function mountLeads(on: PageKeys): void {
       const tab = tabOfLetter(event.key);
       return tab ? () => on.tab(tab) : undefined;
     },
-    hints: () => TABS.map((tab) => [letterOfTab(tab), tabName(tab)] as const),
+    hints: () => LETTERED.map((tab) => [letterOfTab(tab), tabName(tab)] as const),
   });
 }
