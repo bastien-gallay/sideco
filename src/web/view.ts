@@ -195,7 +195,7 @@ export interface Discussion {
   on: { id: string; label: string | undefined } | undefined;
   /** Who is waited for: whoever did not speak last. */
   waits: "you" | "claude";
-  notes: { id: string; by: Actor; text: string }[];
+  notes: { id: string; by: Actor; text: string; at: string }[];
 }
 
 /** The board's open discussions, in the order they were opened. */
@@ -219,7 +219,7 @@ const asDiscussion =
     id: thread.id,
     on: thread.target ? { id: thread.target, label: findElement(board, thread.target)?.label } : undefined,
     waits: thread.notes.at(-1)?.by === "human" ? "claude" : "you",
-    notes: thread.notes.map(({ id, by, text }) => ({ id, by, text })),
+    notes: thread.notes.map(({ id, by, text, at }) => ({ id, by, text, at })),
   });
 
 /** A card found by the page's search, with the board it is on. */

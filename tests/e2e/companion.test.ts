@@ -1995,7 +1995,12 @@ describe("talking it through, note by note", () => {
     await replyField(rest).fill("Brouillon en cours");
     const [again] = await agent(`reply ${asked} "Toujours l'entrepôt ?"`, BOARD);
     await said(asked).nth(2).waitFor();
-    expect(await said(asked).allTextContents()).toEqual([
+    // Each note says when it was written: today, the time alone.
+    const when = await said(asked).locator(".thread-when").allTextContents();
+    expect(when).toHaveLength(3);
+    for (const time of when) expect(time).toMatch(/^\d\d:\d\d( [AP]M)?$/);
+    const texts = await said(asked).allTextContents();
+    expect(texts.map((text, i) => text.replace(when[i] ?? "", ""))).toEqual([
       `Claude${asked}Qui réserve ?`,
       `You${answer}L'entrepôtde Lyon`,
       `Claude${again}Toujours l'entrepôt ?`,

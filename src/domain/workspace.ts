@@ -310,6 +310,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
         thread: e.thread,
         by: e.actor,
         seq: e.seq,
+        at: e.ts,
         resolved: false,
       });
       break;

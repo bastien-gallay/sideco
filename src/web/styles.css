@@ -1139,7 +1139,8 @@ kbd {
 }
 
 .thread-author,
-.thread-id {
+.thread-id,
+.thread-when {
   color: var(--muted);
   font-size: 11px;
 }
@@ -1148,7 +1149,8 @@ kbd {
   font-weight: 600;
 }
 
-.thread-id {
+.thread-id,
+.thread-when {
   margin-left: 6px;
   font-variant-numeric: tabular-nums;
 }

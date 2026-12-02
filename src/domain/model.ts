@@ -42,6 +42,8 @@ export interface Note {
   thread?: string;
   by: Actor;
   seq: number;
+  /** When it was written, as the journal recorded it (ISO 8601). */
+  at: string;
   resolved: boolean;
 }
 

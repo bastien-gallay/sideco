@@ -24,7 +24,7 @@ import {
   undoTarget,
   unreadOn,
 } from "../../src/web/view.ts";
-import { FLOW, KANBAN, ORDERING, type Table, table } from "../support.ts";
+import { FLOW, KANBAN, ORDERING, T0, type Table, table } from "../support.ts";
 
 function withSession(script = ORDERING): Table {
   const t = table(script);
@@ -388,11 +388,16 @@ describe("discussions are the open notes as the page shows them, thread by threa
         on: { id: "R1", label: "Quand commande passée, réserver le stock" },
         waits: "claude",
         notes: [
-          { id: "N1", by: "agent", text: "Qui réserve ?" },
-          { id: "N3", by: "human", text: "L'entrepôt" },
+          { id: "N1", by: "agent", text: "Qui réserve ?", at: T0 },
+          { id: "N3", by: "human", text: "L'entrepôt", at: T0 },
         ],
       },
-      { id: "N2", on: undefined, waits: "you", notes: [{ id: "N2", by: "agent", text: "Et le reste ?" }] },
+      {
+        id: "N2",
+        on: undefined,
+        waits: "you",
+        notes: [{ id: "N2", by: "agent", text: "Et le reste ?", at: T0 }],
+      },
     ]);
   });
 
