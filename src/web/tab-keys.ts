@@ -4,12 +4,13 @@
  */
 
 export type Tab = "session" | "notes" | "history" | "notices" | "detail";
-export const TABS: Tab[] = ["session", "notes", "history", "notices", "detail"];
+/** Detail first, of the card chosen; Session last, seldom looked at (T348). */
+export const TABS: Tab[] = ["detail", "notes", "notices", "history", "session"];
 
-const LETTERS: Record<Tab, string> = { detail: "D", notes: "N", history: "H", notices: "A", session: "S" };
+const LETTERS: Record<Tab, string> = { detail: "D", notes: "N", notices: "A", history: "H", session: "S" };
 
-/** The tabs in the order of their letters, as the sheet and the box after P tell them: Detail first. */
-export const LETTERED = Object.keys(LETTERS) as Tab[];
+/** The tabs as the sheet and the box after P tell them: in their order. */
+export const LETTERED = TABS;
 
 /** The letter a tab is opened by after P, as the sheet and its title say it. */
 export const letterOfTab = (tab: Tab): string => LETTERS[tab];

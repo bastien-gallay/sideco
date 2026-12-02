@@ -68,7 +68,7 @@ const MORE: Record<Locale, More[]> = {
     },
     {
       after: "< and >, or [ and ]",
-      row: ["P then D, N, H, A, S", "A tab on the right: Detail, Notes, History, Notifications, Session"],
+      row: ["P then D, N, A, H, S", "A tab on the right: Detail, Notes, Notifications, History, Session"],
     },
   ],
   fr: [
@@ -129,7 +129,7 @@ const MORE: Record<Locale, More[]> = {
     },
     {
       after: "< et >, ou [ et ]",
-      row: ["P puis D, N, H, A, S", "Un onglet à droite : Détail, Notes, Historique, Notifications, Session"],
+      row: ["P puis D, N, A, H, S", "Un onglet à droite : Détail, Notes, Notifications, Historique, Session"],
     },
   ],
 };

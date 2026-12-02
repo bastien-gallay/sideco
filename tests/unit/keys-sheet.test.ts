@@ -142,12 +142,12 @@ describe("the tabs of the right panel on the sheet (T338)", () => {
   test("tells P then a letter after B then Z, each tab by its name (T353)", () => {
     const en = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en");
     const keys = en.map(([key]) => key);
-    expect(keys[keys.indexOf("B then Z") + 1]).toBe("P then D, N, H, A, S");
+    expect(keys[keys.indexOf("B then Z") + 1]).toBe("P then D, N, A, H, S");
     expect(says(en)).toContain(
-      "P then D, N, H, A, S = A tab on the right: Detail, Notes, History, Notifications, Session",
+      "P then D, N, A, H, S = A tab on the right: Detail, Notes, Notifications, History, Session",
     );
     expect(says(withMoreKeys(MESSAGES.fr.shortcutList("graph", false), "fr"))).toContain(
-      "P puis D, N, H, A, S = Un onglet à droite : Détail, Notes, Historique, Notifications, Session",
+      "P puis D, N, A, H, S = Un onglet à droite : Détail, Notes, Notifications, Historique, Session",
     );
   });
 });

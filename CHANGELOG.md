@@ -150,6 +150,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- The tabs of the right panel stand Detail, Notes, Notifications, History,
+  Session: the card chosen first, the session last.
 - A gesture of the page or of a column takes two keys in a row, a letter
   alone staying for moving about and drawing: `B` then `Z` for zen, `B` then
   `D` to remove the board, `B` then `B` for the list of boards, `C` then `Z`

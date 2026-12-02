@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { digitOfKey, letterOfTab, tabOfLetter } from "../../src/web/tab-keys.ts";
+import { digitOfKey, LETTERED, letterOfTab, TABS, tabOfLetter } from "../../src/web/tab-keys.ts";
 
 describe("the right panel's tab P and a letter ask for (T338, T353)", () => {
+  test("the tabs stand Detail, Notes, Notifications, History, Session, and the box after P tells them so (T348)", () => {
+    expect(TABS).toEqual(["detail", "notes", "notices", "history", "session"]);
+    expect(LETTERED).toEqual(TABS);
+  });
+
   test("a letter a tab, in either case", () => {
     const tabs = ["d", "n", "h", "a", "s"].map(tabOfLetter);
     expect(tabs).toEqual(["detail", "notes", "history", "notices", "session"]);

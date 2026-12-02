@@ -2527,13 +2527,13 @@ describe("the chosen card, read in the right panel", () => {
     await detail.click({ force: true });
     expect(await page.locator("#tab-session").getAttribute("aria-selected")).toBe("true");
     await page.locator("#tab-session").focus();
+    // From Session, the last, round past the quiet Detail to Notes (T348).
     await page.keyboard.press("ArrowRight");
     expect(await page.evaluate(() => document.activeElement?.id)).toBe("tab-notes");
     await page.keyboard.press("ArrowRight");
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe("tab-history");
-    await page.keyboard.press("ArrowRight");
     expect(await page.evaluate(() => document.activeElement?.id)).toBe("tab-notices");
-    // From Notifications, past the quiet Detail, back round to Session.
+    await page.keyboard.press("ArrowRight");
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe("tab-history");
     await page.keyboard.press("ArrowRight");
     expect(await page.evaluate(() => document.activeElement?.id)).toBe("tab-session");
     await shot("57-tabs");
@@ -2584,7 +2584,7 @@ describe("the chosen card, read in the right panel", () => {
     // Every tab shows its icon; the tab chosen alone spells its name, the others say it on hover and to a screen reader.
     await page.locator("#tab-session").click();
     const names = page.locator(".tabs .tab:not(#tab-notices) .tab-label");
-    expect(await shown(names)).toEqual([true, false, false, false]);
+    expect(await shown(names)).toEqual([false, false, false, true]);
     expect(await shown(page.locator(".tabs .tab-icon"))).toEqual([true, true, true, true, true]);
     // With the keys that open it (T338, T353).
     expect(await page.locator("#tab-history").getAttribute("title")).toBe("History (P then H)");
@@ -2602,7 +2602,7 @@ describe("the chosen card, read in the right panel", () => {
     await page.keyboard.press("]");
     await until("the right panel is open again", async () => !(await foldedRight()));
     // The name of the tab chosen comes back once the panel has its width again, measured after the unfolding.
-    await until("the chosen name back", async () => (await shown(names))[0] === true);
+    await until("the chosen name back", async () => (await shown(names))[3] === true);
   });
 
   test("in a narrow window, a card chosen unfolds its detail, and folds it back once left", async () => {
