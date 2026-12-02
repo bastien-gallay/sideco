@@ -64,7 +64,7 @@ function arm(key: string, next: Lead): void {
   timer = setTimeout(letGo, WAIT_MS);
 }
 
-/** Says in the box why the key after a lead did nothing, for as long as a lead waits. */
+/** Says in the box why the key after a lead did nothing: until the next key or press, or as long as a lead waits. */
 export function tell(words: string): void {
   box.replaceChildren(words);
   box.hidden = false;
@@ -82,7 +82,7 @@ window.addEventListener(
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || MODIFIERS.has(event.key)) return;
     if (document.querySelector("dialog[open]")) return;
     const now = armed;
-    if (now) letGo();
+    if (now || !box.hidden) letGo();
     const follow = now?.follow(event);
     // Escape after a leading letter only lets it go.
     if (follow || (now && event.key === "Escape")) {
@@ -99,4 +99,4 @@ window.addEventListener(
   },
   true,
 );
-window.addEventListener("pointerdown", () => armed && letGo(), true);
+window.addEventListener("pointerdown", () => (armed || !box.hidden) && letGo(), true);

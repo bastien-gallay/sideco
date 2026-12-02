@@ -8,9 +8,9 @@ import type { Locale } from "../domain/i18n.ts";
 import { removeShownBoard } from "./board-menu.ts";
 import { cardOf } from "./card-key.ts";
 import { lead, tell } from "./chords.ts";
+import { cardNode } from "./lane-scroll.ts";
 import { locale } from "./locale.ts";
 import { toPicker } from "./picker-keys.ts";
-import { changed, state } from "./store.ts";
 import { LETTERED, letterOfTab, type Tab, tabOfLetter } from "./tab-keys.ts";
 import { tabName } from "./tabs.ts";
 
@@ -91,25 +91,29 @@ const WORDS: Record<Locale, { zen: string; remove: string; boards: string; noCar
     zen: "zen : le tableau seul",
     remove: "supprimer le tableau",
     boards: "la liste des tableaux",
-    noCard: "Choisis d'abord une carte : Detail lit la carte choisie",
+    noCard: "Choisis d'abord une carte : Détail lit la carte choisie",
   },
 };
 
-/** Detail waits for a card chosen: with none, the card that holds the keyboard is chosen for it. */
-const detailOff = (): boolean =>
-  document.querySelector("#tab-detail")?.getAttribute("aria-disabled") === "true" &&
-  cardOf(document.activeElement) === undefined;
+/** The card that holds the keyboard, as an element: P then D reads it, as I does. */
+const heldCard = (): SVGGElement | null | undefined =>
+  cardOf(document.activeElement) === undefined ? undefined : document.activeElement?.closest("g.card");
 
-/** P then D: Detail, of the card chosen, else of the card that holds the keyboard, chosen then (T353). */
+/** Whether P then D can do nothing here: no card holds the keyboard, and Detail waits for a card chosen. */
+const detailOff = (): boolean =>
+  !heldCard() && document.querySelector("#tab-detail")?.getAttribute("aria-disabled") === "true";
+
+/**
+ * P then D (T353): on a card, its detail, by the path of I, which chooses it as a click would; the keyboard then
+ * stays on the card, where I would have taken it into the panel. Elsewhere the tab, or why it cannot open.
+ */
 function toDetail(on: PageKeys): void {
-  const held = cardOf(document.activeElement);
-  if (detailOff()) tell(w.noCard);
-  else if (!state.selected && held) {
-    state.selected = held;
-    changed();
-    // The tab can be chosen once the page has drawn the card chosen: two paintings later.
-    requestAnimationFrame(() => requestAnimationFrame(() => on.tab("detail")));
-  } else on.tab("detail");
+  const held = heldCard();
+  if (held) {
+    held.dispatchEvent(new KeyboardEvent("keydown", { key: "i", bubbles: true, cancelable: true }));
+    cardNode(held.dataset.id ?? "")?.focus({ preventScroll: true });
+  } else if (detailOff()) tell(w.noCard);
+  else on.tab("detail");
 }
 const w = WORDS[locale];
 
