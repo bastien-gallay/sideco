@@ -57,7 +57,10 @@ const MORE: Record<Locale, More[]> = {
     {
       columns: true,
       after: "Space",
-      row: ["⌘A / Ctrl+A, or C then A", "Choose every card of the column; ⌘A again, the whole board"],
+      row: [
+        "⌘A / Ctrl+A, or C then A",
+        "Choose every card of the column; ⌘A again, the board but folded or faded cards",
+      ],
     },
     { columns: true, after: "Space", row: ["C then Z", "Fold the column, or open it"] },
     { after: "Space", row: ["F", "Put the card chosen in the focus, or take it out; several, all of them"] },
@@ -117,7 +120,7 @@ const MORE: Record<Locale, More[]> = {
       after: "Espace",
       row: [
         "⌘A / Ctrl+A, ou C puis A",
-        "Choisir toutes les cartes de la colonne ; ⌘A encore, tout le tableau",
+        "Choisir toute la colonne ; ⌘A encore, le tableau sauf repliées ou estompées",
       ],
     },
     { columns: true, after: "Espace", row: ["C puis Z", "Replier la colonne, ou l'ouvrir"] },

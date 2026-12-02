@@ -9,24 +9,25 @@ All notable changes to Sideco are listed here. The format follows
 ### Added
 
 - `⌘A` / `Ctrl+A` once more, the column all chosen, chooses every card of
-  the board.
+  the board but those of a folded column or faded by the label filter.
 - `G` then a digit takes the keyboard to that column of a kanban or a retro;
   `C` on a label of the `Detail` tab opens the colours of its key.
 - `R` on a card answers its open note; `Shift` + `R` resolves it.
 - `O` on a card follows its links, one after another; `Shift` + `O` comes back.
 - `Shift` + `Space` chooses every card from the one chosen to the one under
-  the keyboard; `⌘A` or `Ctrl+A` chooses the whole column of a card.
+  the keyboard; `⌘A` or `Ctrl+A`, or `C` then `A`, chooses the whole column
+  of a card.
 - `M`, with several cards chosen, opens the menu that moves them to a column.
-- `Z` on the name of a kanban or retro column folds it; zen stays `Z`
-  everywhere else.
+- `C` then `Z` on a card or the name of a kanban or retro column folds it,
+  or opens it.
 - One of several cards chosen, carried to another column, takes them all
   there; one Undo brings them back.
 - With several cards chosen, `F` puts them all in the focus, or takes them
   all out when they are in it already, and the `Detail` tab reads the one
   chosen first.
-- `1` to `5` open the tabs of the right panel, Session to Detail, and the
-  panel with them; each tab's title tells its key.
-- Zen, by `Z` or the `Zen` button: the board alone, to think about one
+- `P` then `D`, `N`, `A`, `H` or `S` opens a tab of the right panel, Detail
+  to Session, and the panel with it; each tab's title tells its keys.
+- Zen, by `B` then `Z` or the `Zen` button: the board alone, to think about one
   subject. The bars step aside and come back while the keyboard is in them,
   the side panels when asked for; what Claude does stays as a word in a
   corner, and every gesture still works.
@@ -104,7 +105,7 @@ All notable changes to Sideco are listed here. The format follows
   card linked from it; `Shift` with `Home` or `End`, or Send to top and Send to
   bottom under `⋯`, sends it to an end of its cell. A card just added has the
   keyboard.
-- `B` gives the keyboard to the list of boards and `S` to the list of Claude's
+- `B` then `B` gives the keyboard to the list of boards and `S` to the list of Claude's
   sessions, where there are several; `Esc` leaves the list for the card it came
   from.
 - The sheet of keys (`?`) is in two columns in a wide window, and puts each key
