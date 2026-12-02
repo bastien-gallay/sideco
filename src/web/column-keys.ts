@@ -1,17 +1,47 @@
 /**
- * G, then a digit, on a board of columns (T339): the keyboard goes to that column, on its first card, or on its
- * name when it has none. The digits alone are the tabs of the right panel (T338): G comes first, so they stay so.
+ * The leading letters of the board (T339, T353), on a card or a lane's name:
+ * - G, then a digit, on a board of columns: the keyboard goes to that column, on its first card, or on its name
+ *   when it has none;
+ * - C, then Z: the column folds, or opens; then A: every card of it is chosen.
  */
+
 import { findFormat, hasColumns, lanesOf } from "../domain/formats.ts";
+import type { Locale } from "../domain/i18n.ts";
+import { findElement } from "../domain/workspace.ts";
 import { cardOf } from "./card-key.ts";
 import { lead } from "./chords.ts";
+import { chooseColumn } from "./chosen-more.ts";
+import { foldLane } from "./lane-fold.ts";
 import { focusCardInView } from "./lane-scroll.ts";
+import { locale } from "./locale.ts";
 import { currentBoard } from "./store.ts";
 import { digitOfKey } from "./tab-keys.ts";
 
-/** Whether the keyboard is on the board: on a card or on the name of a lane. */
+const WORDS: Record<Locale, { column: string; fold: string; choose: string }> = {
+  en: { column: "to that column", fold: "fold the column, or open it", choose: "choose the whole column" },
+  fr: {
+    column: "à cette colonne",
+    fold: "replier la colonne, ou l'ouvrir",
+    choose: "choisir toute la colonne",
+  },
+};
+const w = WORDS[locale];
+
+const laneHead = (target: EventTarget | null): SVGElement | null =>
+  (target as Element | null)?.closest?.<SVGElement>("text.lane-label, .lane-fold") ?? null;
+
+/** Whether the keyboard is on the board: on a card, the name of a lane or its fold. */
 export const onBoard = (target: EventTarget | null): boolean =>
-  cardOf(target) !== undefined || Boolean((target as Element | null)?.closest?.("text.lane-label"));
+  cardOf(target) !== undefined || laneHead(target) !== null;
+
+/** The column the keyboard is in: the card's, or the lane whose name or fold it is on. */
+function laneOf(target: EventTarget | null): string | undefined {
+  const card = cardOf(target);
+  const board = currentBoard();
+  if (card) return board ? findElement(board, card)?.lane : undefined;
+  const head = laneHead(target);
+  return head?.dataset.lane ?? head?.dataset.fold;
+}
 
 function toColumn(n: number): void {
   const board = currentBoard();
@@ -22,11 +52,40 @@ function toColumn(n: number): void {
   else document.querySelector<SVGElement>(`text.lane-label[data-lane="${CSS.escape(lane)}"]`)?.focus();
 }
 
-// A digit after G goes to its column, even one the board has not, never to a tab.
+// A digit after G goes to its column, even one the board has not.
 lead("g", {
   leads: onBoard,
   follow: (event) => {
     const n = digitOfKey(event);
-    return n === undefined ? undefined : () => toColumn(n) ?? true;
+    return n === undefined ? undefined : () => toColumn(n);
   },
+  hints: () => [["1–9", w.column]],
+});
+
+lead("c", {
+  leads: (target) => {
+    const board = currentBoard();
+    return onBoard(target) && board !== undefined && hasColumns(findFormat(board.format));
+  },
+  follow: (event) => {
+    const key = event.key.toLowerCase();
+    if (key === "z")
+      return (target) => {
+        const board = currentBoard();
+        const lane = laneOf(target);
+        if (board && lane !== undefined) foldLane(board, lane);
+      };
+    if (key === "a")
+      return (target) => {
+        const board = currentBoard();
+        const lane = laneOf(target);
+        const card = cardOf(target) ?? board?.elements.find((e) => e.lane === lane)?.id;
+        if (card) chooseColumn(card);
+      };
+    return undefined;
+  },
+  hints: () => [
+    ["Z", w.fold],
+    ["A", w.choose],
+  ],
 });

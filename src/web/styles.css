@@ -3168,3 +3168,36 @@ button.zen-exit {
     transition: none;
   }
 }
+
+/* After a leading letter (T353): what can follow, in a box at the foot of the page, out of the board's way. */
+.chord-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  max-width: calc(100vw - 32px);
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+}
+
+.chord-lead {
+  font-weight: 600;
+}
+
+.chord-follow {
+  color: var(--muted);
+}
+
+.chord-key {
+  color: var(--ink);
+}

@@ -1,7 +1,9 @@
 /** The right panel's tabs: what Claude's session does, the discussions, time, what the page said, the chosen card. */
+
+import { keysInRow } from "./chords.ts";
 import { h } from "./dom.ts";
 import { locale, t } from "./locale.ts";
-import { keyOfTab, TABS, type Tab } from "./tab-keys.ts";
+import { letterOfTab, TABS, type Tab } from "./tab-keys.ts";
 
 export { TABS, type Tab };
 
@@ -28,7 +30,8 @@ export function tabName(id: Tab): string {
 }
 
 /** What a tab's title says: its name, or what stands for it, with the key that opens it (T338). */
-export const titleOfTab = (id: Tab, words = tabName(id)): string => t.withKey(words, keyOfTab(id));
+export const titleOfTab = (id: Tab, words = tabName(id)): string =>
+  t.withKey(words, keysInRow("P", letterOfTab(id)));
 
 /** A tab named by more than its name, as Notes by how many wait: heard so, and shown so with its key. */
 export function nameTab(button: HTMLButtonElement, id: Tab, words: string): void {
@@ -58,7 +61,7 @@ const STEP: Record<string, (at: number, open: number) => number> = {
 
 /**
  * The arrows go from tab to tab, past the one that has nothing to show yet; Home and End to the first and the last.
- * Each tab also tells the key of the page that opens it, 1 to 5 (T338).
+ * Each tab also tells, in its title, the keys of the page that open it: P, then its letter (T353).
  */
 export function tabKeys(
   tabList: HTMLElement,
@@ -66,7 +69,6 @@ export function tabKeys(
   current: () => Tab,
   choose: (tab: Tab) => void,
 ): void {
-  for (const id of TABS) buttons[id].setAttribute("aria-keyshortcuts", keyOfTab(id));
   tabList.addEventListener("keydown", (event) => {
     const open = TABS.filter((id) => buttons[id].getAttribute("aria-disabled") !== "true");
     const step = Object.hasOwn(STEP, event.key) ? STEP[event.key] : undefined;

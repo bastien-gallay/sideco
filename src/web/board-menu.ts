@@ -43,7 +43,17 @@ function picked(act: () => unknown): () => void {
   };
 }
 
+/** What the menu was given to say a board removed: B then D says it as the menu's own item does (T353). */
+let saidRemoved: (title: string) => void = () => {};
+
+/** B then D: the board shown removed, as by the menu, once the page has asked. */
+export function removeShownBoard(): void {
+  const board = currentBoard();
+  if (board) askToRemove(board.id, saidRemoved);
+}
+
 export function mountBoardMenu(acts: BoardMenuActs): (m: BoardMenuModel) => void {
+  saidRemoved = acts.removed;
   return menuOf(acts);
 }
 

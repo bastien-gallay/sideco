@@ -4,8 +4,13 @@
  * says which key asks for it.
  */
 
+import type { Locale } from "../domain/i18n.ts";
+import { removeShownBoard } from "./board-menu.ts";
+import { lead } from "./chords.ts";
+import { locale } from "./locale.ts";
 import { toPicker } from "./picker-keys.ts";
-import { type Tab, tabOfKey } from "./tab-keys.ts";
+import { letterOfTab, TABS, type Tab, tabOfLetter } from "./tab-keys.ts";
+import { tabName } from "./tabs.ts";
 
 export interface PageKeys {
   /** `/` or Ctrl+K: the search. False where there is no board to search: the key is then the browser's. */
@@ -16,9 +21,9 @@ export interface PageKeys {
   focus(): boolean;
   /** `<` and `>`, or `[` and `]`: a side panel folds, or comes back. */
   fold(side: "left" | "right"): void;
-  /** `Z`: the board alone, or the whole page again. */
+  /** B then Z: the board alone, or the whole page again. */
   zen(): void;
-  /** `1` to `5`: a tab of the right panel, the panel with it; nothing for a tab with nothing to show. */
+  /** P then a letter: a tab of the right panel, the panel with it; nothing for a tab with nothing to show. */
   tab(tab: Tab): void;
   undo(): void;
   redo(): void;
@@ -35,30 +40,16 @@ function typing(target: EventTarget | null): boolean {
   );
 }
 
-/** A digit, by where it stands: the key of 1 writes & on a French keyboard (T338). Held down, it opens the tab once. */
-function tabAsked(event: KeyboardEvent, on: PageKeys): (() => unknown) | undefined {
-  const tab = tabOfKey(event);
-  if (!tab) return undefined;
-  return event.repeat ? () => undefined : () => on.tab(tab);
-}
-
-/** What a key alone asks for; undefined for a key the page does not take. */
-function plain(event: KeyboardEvent, on: PageKeys): (() => unknown) | undefined {
-  return byWhatItWrites(event.key, on) ?? tabAsked(event, on);
-}
-
-/** A key of the page by what it writes: on a layout where one stands on the row of digits, it keeps its own job. */
-function byWhatItWrites(key: string, on: PageKeys): (() => unknown) | undefined {
+/** What a key alone asks for, by what it writes; undefined for a key the page does not take. */
+function plain(key: string, on: PageKeys): (() => unknown) | undefined {
   if (key === "/") return on.find;
   if (key === "?") return on.keys;
   if (key === "f" || key === "F") return on.focus;
-  // The lists of boards and of sessions need nothing of main.ts: they are found where they stand.
-  if (key === "b" || key === "B") return () => toPicker("board");
+  // The list of sessions needs nothing of main.ts: it is found where it stands.
   if (key === "s" || key === "S") return () => toPicker("session");
   // < and > a key away on a French keyboard, [ and ] on an American one (T201).
   if (key === "<" || key === "[") return () => on.fold("left");
   if (key === ">" || key === "]") return () => on.fold("right");
-  if (key === "z" || key === "Z") return on.zen;
   return undefined;
 }
 
@@ -75,14 +66,43 @@ function chord(key: string, shift: boolean, on: PageKeys): (() => unknown) | und
 
 /** Listens to the keys of the page. A key whose action answers false was not taken: the browser keeps it. */
 export function mountPageKeys(on: PageKeys): void {
+  mountLeads(on);
   window.addEventListener("keydown", (event) => {
     if (event.altKey || typing(event.target)) return;
     const held = event.ctrlKey || event.metaKey;
-    const act = held ? chord(event.key.toLowerCase(), event.shiftKey, on) : plain(event, on);
+    const act = held ? chord(event.key.toLowerCase(), event.shiftKey, on) : plain(event.key, on);
     // A key held down points once: each repeat would put the card in and out again.
     // Nor does it open the sheet of keys again, which the same key closes.
-    if (event.repeat && (act === on.focus || act === on.keys || act === on.zen))
-      return void event.preventDefault();
+    if (event.repeat && (act === on.focus || act === on.keys)) return void event.preventDefault();
     if (act && act() !== false) event.preventDefault();
+  });
+}
+
+const WORDS: Record<Locale, { zen: string; remove: string; boards: string }> = {
+  en: { zen: "zen: the board alone", remove: "remove the board", boards: "the list of boards" },
+  fr: { zen: "zen : le tableau seul", remove: "supprimer le tableau", boards: "la liste des tableaux" },
+};
+const w = WORDS[locale];
+
+/** The leading letters of the page (T353): B for the board, P for the right panel; anywhere but in a text. */
+function mountLeads(on: PageKeys): void {
+  const anywhere = (target: EventTarget | null): boolean => !typing(target);
+  const BOARD: Record<string, () => unknown> = { z: on.zen, d: removeShownBoard, b: () => toPicker("board") };
+  lead("b", {
+    leads: anywhere,
+    follow: (event) => BOARD[event.key.toLowerCase()],
+    hints: () => [
+      ["Z", w.zen],
+      ["D", w.remove],
+      ["B", w.boards],
+    ],
+  });
+  lead("p", {
+    leads: anywhere,
+    follow: (event) => {
+      const tab = tabOfLetter(event.key);
+      return tab ? () => on.tab(tab) : undefined;
+    },
+    hints: () => TABS.map((tab) => [letterOfTab(tab), tabName(tab)] as const),
   });
 }

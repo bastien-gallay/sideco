@@ -28,7 +28,7 @@ describe("the keys of the sheet, in sections (T282)", () => {
     expect(keysOf(sections[2])?.[0]).toBe("Enter or F2");
     expect(keysOf(sections[2])).toContain("Delete");
     expect(keysOf(sections[3])?.[0]).toBe("/ or ⌘K / Ctrl+K");
-    expect(keysOf(sections[3])?.at(-1)).toBe("1 to 5");
+    expect(keysOf(sections[3])?.at(-1)).toBe("P then D, N, H, A, S");
   });
 
   test("a plan says what the keyboard does to an axis under its own heading, not among the gestures of the mouse (T304)", () => {
@@ -47,8 +47,8 @@ describe("the keys of the sheet, in sections (T282)", () => {
     const lane = keySections(rows("en", "kanban"), "en", "kanban").at(-1);
     expect(lane?.rows).toContainEqual(["Shift + Enter", "Write its subtitle"]);
     expect(lane?.rows).toContainEqual(["↓", "To the cards of the column"]);
-    // Z folds the column (T339).
-    expect(lane?.rows).toContainEqual(["Z", "Fold the column; Enter on it opens it again"]);
+    // C then Z folds the column (T339, T353).
+    expect(lane?.rows).toContainEqual(["C then Z", "Fold the column; Enter on its fold opens it again"]);
     expect(lane?.rows.length).toBe(8);
     const fr = keySections(rows("fr", "kanban"), "fr", "kanban").at(-1);
     expect(fr?.title).toBe("Un en-tête de colonne");

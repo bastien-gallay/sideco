@@ -8,6 +8,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `⌘A` / `Ctrl+A` once more, the column all chosen, chooses every card of
+  the board.
 - `G` then a digit takes the keyboard to that column of a kanban or a retro;
   `C` on a label of the `Detail` tab opens the colours of its key.
 - `R` on a card answers its open note; `Shift` + `R` resolves it.
@@ -125,6 +127,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- Folding a column by the keyboard keeps the keyboard on its fold, so that
+  the next key is still the column's.
 - In the dark theme, the focus outline of a tab and of a column's fold
   button is drawn in the light accent, as every other one.
 - After a link drawn by the handle, the keyboard is on the card the wire left
@@ -143,6 +147,18 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- A gesture of the page or of a column takes two keys in a row, a letter
+  alone staying for moving about and drawing: `B` then `Z` for zen, `B` then
+  `D` to remove the board, `B` then `B` for the list of boards, `C` then `Z`
+  to fold a column, `C` then `A` to choose it, `P` then a letter for a tab of
+  the right panel. A box says what can follow the first key. `Z` and the
+  digits alone do nothing any more.
+- A gesture of the page or of a column takes two keys in a row, a letter
+  alone staying for moving about and drawing: `B` then `Z` for zen, `B` then
+  `D` to remove the board, `B` then `B` for the list of boards, `C` then `Z`
+  to fold a column, `C` then `A` to choose it, `P` then a letter for a tab of
+  the right panel. A box says what can follow the first key. `Z` and the
+  digits alone do nothing any more.
 - One letter per concept in the whole project: a card's letter says what it is,
   on any board. Event Storming: actor P (was X), policy R (was P), read model V
   (was R), aggregate G (was A), external system X (was G). C4 context: system Y

@@ -723,7 +723,8 @@ describe("the agent writes, the page follows", () => {
     await page.locator(".board-picker select").selectOption("lire-plusieurs");
     const name = () => page.locator(".card-panel .card-panel-name").textContent();
     await card(a).click();
-    await page.keyboard.press("5");
+    await page.keyboard.press("p");
+    await page.keyboard.press("d");
     await until("Detail reads the card", async () => (await name()) === "Un");
     // X keeps it chosen; the arrow chooses the next one too, and the keyboard is on it.
     await page.keyboard.press("x");
@@ -819,6 +820,18 @@ describe("the agent writes, the page follows", () => {
     await card(b).focus();
     await page.keyboard.press("Control+a");
     await until("the column chosen", async () =>
+      ((await bar.textContent()) ?? "").includes("4 cards chosen"),
+    );
+    // Once more, the column all chosen: every card of the board (T354).
+    await page.keyboard.press("Control+a");
+    await until("the board chosen", async () => ((await bar.textContent()) ?? "").includes("5 cards chosen"));
+    await page.keyboard.press("Escape");
+    await bar.waitFor({ state: "hidden" });
+    // C then A chooses the column too, as Ctrl+A (T353).
+    await card(b).focus();
+    await page.keyboard.press("c");
+    await page.keyboard.press("a");
+    await until("the column chosen by C then A", async () =>
       ((await bar.textContent()) ?? "").includes("4 cards chosen"),
     );
     await page.keyboard.press("Escape");
@@ -2573,8 +2586,8 @@ describe("the chosen card, read in the right panel", () => {
     const names = page.locator(".tabs .tab:not(#tab-notices) .tab-label");
     expect(await shown(names)).toEqual([true, false, false, false]);
     expect(await shown(page.locator(".tabs .tab-icon"))).toEqual([true, true, true, true, true]);
-    // With the key that opens it (T338).
-    expect(await page.locator("#tab-history").getAttribute("title")).toBe("History (3)");
+    // With the keys that open it (T338, T353).
+    expect(await page.locator("#tab-history").getAttribute("title")).toBe("History (P then H)");
     expect(await page.getByRole("tab", { name: "History" }).count()).toBe(1);
     await page.locator("#tab-history").click();
     expect(await shown(names)).toEqual([false, false, true, false]);
@@ -3387,13 +3400,17 @@ describe("a column folded by its reader (S307)", () => {
     });
   });
 
-  test("Z on a column's name folds it, and leaves the page whole; the keyboard stays on the column (T339)", async () => {
+  test("C then Z folds a column, from its name or a card, and leaves the page whole; the keyboard stays on the column (T353)", async () => {
     const [, second] = await agent(
       'board new "Repli clavier" --format kanban --id repli-clavier\nadd task "Brancher" --lane todo\nadd task "Écran" --lane doing',
     );
     await page.locator(".board-picker select").selectOption("repli-clavier");
     await card(second).waitFor();
     await page.locator(".layer-heads .lane-label", { hasText: /^Doing$/ }).focus();
+    // Z alone is no longer a gesture of the page: it folds nothing, nor goes zen.
+    await page.keyboard.press("z");
+    expect(await fold("doing").getAttribute("aria-expanded")).toBe("true");
+    await page.keyboard.press("c");
     await page.keyboard.press("z");
     await card(second).waitFor({ state: "detached" });
     expect(await page.locator("#app").evaluate((a) => a.classList.contains("zen"))).toBe(false);
@@ -3403,7 +3420,38 @@ describe("a column folded by its reader (S307)", () => {
         () => document.activeElement?.closest("[data-fold]")?.getAttribute("data-fold") === "doing",
       ),
     );
-    // Enter on it opens it again, as before.
+    // C then Z on it opens it again, the keyboard still there (T352); Enter does too.
+    await page.keyboard.press("c");
+    await page.keyboard.press("z");
+    await card(second).waitFor();
+    expect(await fold("doing").getAttribute("aria-expanded")).toBe("true");
+    await until("the keyboard back on the fold", async () =>
+      page.evaluate(() => document.activeElement?.classList.contains("lane-fold") ?? false),
+    );
+    await page.keyboard.press("c");
+    await page.keyboard.press("z");
+    await card(second).waitFor({ state: "detached" });
+    await until("the keyboard on the fold again", async () =>
+      page.evaluate(() => document.activeElement?.classList.contains("lane-fold") ?? false),
+    );
+    await page.keyboard.press("Enter");
+    await card(second).waitFor();
+    // From a card, its own column: once the card drawn anew holds the keyboard.
+    await until("the keyboard on the card", async () => {
+      await card(second).focus();
+      return page.evaluate(
+        (id) => document.activeElement?.closest("g.card")?.getAttribute("data-id") === id,
+        second,
+      );
+    });
+    await page.keyboard.press("c");
+    await page.keyboard.press("z");
+    await card(second).waitFor({ state: "detached" });
+    await until("the keyboard on the column folded from its card", async () =>
+      page.evaluate(
+        () => document.activeElement?.closest("[data-fold]")?.getAttribute("data-fold") === "doing",
+      ),
+    );
     await page.keyboard.press("Enter");
     await card(second).waitFor();
     await agent("board rm repli-clavier");
@@ -4613,51 +4661,58 @@ describe("side panels folded away", () => {
   });
 });
 
-describe("the right panel's tabs by their number (T338)", () => {
+describe("the right panel's tabs by P and a letter (T338, T353)", () => {
   const chosen = async () => page.locator('.tabs [role="tab"][aria-selected="true"]').getAttribute("id");
   const keyOn = () => page.evaluate(() => document.activeElement?.closest("g.card")?.getAttribute("data-id"));
 
-  test("1 to 5 open each tab, the panel too, and the keyboard stays on the board", async () => {
+  test("P then a letter opens each tab, the panel too, and the keyboard stays on the board; a digit alone opens none", async () => {
     await page.locator(".board-picker select").selectOption("commande");
     const board = (await workspace()).boards.find((b) => b.id === "commande");
     const placed = board?.elements.find((e) => e.type === "event")?.id ?? "";
     await card(placed).waitFor();
-    expect(await page.locator("#tab-history").getAttribute("title")).toBe("History (3)");
-    expect(await page.locator("#tab-history").getAttribute("aria-keyshortcuts")).toBe("3");
+    expect(await page.locator("#tab-history").getAttribute("title")).toBe("History (P then H)");
+    const pressBoth = async (first: string, second: string) => {
+      await page.keyboard.press(first);
+      await page.keyboard.press(second);
+    };
 
     await card(placed).focus();
+    const before = await chosen();
     await page.keyboard.press("3");
+    expect(await chosen()).toBe(before);
+    await pressBoth("p", "h");
     expect(await chosen()).toBe("tab-history");
     expect(await keyOn()).toBe(placed);
     await page.keyboard.press("]");
     await until("the right panel is folded", () =>
       page.locator(".work").evaluate((w) => w.classList.contains("fold-right")),
     );
-    await page.keyboard.press("2");
+    await pressBoth("p", "n");
     await until(
       "the right panel is open again",
       async () => !(await page.locator(".work").evaluate((w) => w.classList.contains("fold-right"))),
     );
     expect(await chosen()).toBe("tab-notes");
 
-    // Detail is quiet with no card chosen: 5 changes nothing; with one chosen, it reads it.
-    await page.keyboard.press("5");
+    // Detail is quiet with no card chosen: P then D changes nothing; with one chosen, it reads it.
+    await pressBoth("p", "d");
     expect(await chosen()).toBe("tab-notes");
     await card(placed).click();
     await until(
       "Detail has the card",
       async () => (await page.locator("#tab-detail").getAttribute("aria-disabled")) === null,
     );
-    await page.keyboard.press("1");
+    await pressBoth("p", "s");
     expect(await chosen()).toBe("tab-session");
-    await page.keyboard.press("5");
+    await pressBoth("p", "d");
     expect(await chosen()).toBe("tab-detail");
     await page.keyboard.press("Escape");
 
-    // A digit typed in a text is a digit.
+    // P typed in a text is a letter.
     await page.locator(".pass textarea").fill("");
-    await page.locator(".pass textarea").press("4");
-    expect(await page.locator(".pass textarea").inputValue()).toBe("4");
+    await page.locator(".pass textarea").press("p");
+    await page.locator(".pass textarea").press("a");
+    expect(await page.locator(".pass textarea").inputValue()).toBe("pa");
     expect(await chosen()).not.toBe("tab-notices");
     await page.locator(".pass textarea").fill("");
   });
@@ -4675,19 +4730,22 @@ describe("the right panel's tabs by their number (T338)", () => {
     await page.locator("#tab-session").click();
   });
 
-  test("in zen, a number brings the right panel back on its tab", async () => {
+  test("in zen, P and a letter bring the right panel back on its tab", async () => {
     await page.locator(".stage").click({ position: { x: 600, y: 600 } });
+    await page.keyboard.press("b");
     await page.keyboard.press("z");
     await until("the page is zen", () => page.locator("#app").evaluate((a) => a.classList.contains("zen")));
     await until("the right panel steps aside", () =>
       page.locator(".work").evaluate((w) => w.classList.contains("away-right")),
     );
-    await page.keyboard.press("4");
+    await page.keyboard.press("p");
+    await page.keyboard.press("a");
     await until(
       "the right panel is back",
       async () => !(await page.locator(".work").evaluate((w) => w.classList.contains("away-right"))),
     );
     expect(await chosen()).toBe("tab-notices");
+    await page.keyboard.press("b");
     await page.keyboard.press("z");
     await until(
       "the page is whole again",
@@ -4709,7 +4767,7 @@ describe("zen: the board alone", () => {
     if (await zen()) await page.locator("button.zen-exit").click();
   });
 
-  test("Z leaves the board and a word of Claude, the same key or the button brings the rest back", async () => {
+  test("B then Z leaves the board and a word of Claude, the same keys or the button bring the rest back", async () => {
     await page.locator(".board-picker select").selectOption("commande");
     const board = (await workspace()).boards.find((b) => b.id === "commande");
     const placed = board?.elements.find((e) => e.type === "event")?.id ?? "";
@@ -4719,6 +4777,7 @@ describe("zen: the board alone", () => {
     expect(await enter.getAttribute("aria-pressed")).toBe("false");
 
     await card(placed).focus();
+    await page.keyboard.press("b");
     await page.keyboard.press("z");
     await until("the page is zen", zen);
     await until("the top bar steps aside", async () => !(await seen(".top")));
@@ -4729,8 +4788,7 @@ describe("zen: the board alone", () => {
     expect(await seen(".bottom .turn")).toBe(false);
     const leave = page.locator("button.zen-exit");
     expect(await leave.isVisible()).toBe(true);
-    expect(await leave.getAttribute("title")).toBe("Leave zen (Z)");
-    expect(await leave.getAttribute("aria-keyshortcuts")).toBe("Z");
+    expect(await leave.getAttribute("title")).toBe("Leave zen (B then Z)");
     // The keyboard stays where it was: the card can still be moved, renamed, linked.
     expect(
       await page.evaluate(() => document.activeElement?.closest("g.card")?.getAttribute("data-id")),
@@ -4752,7 +4810,8 @@ describe("zen: the board alone", () => {
     );
     expect(await seen(".right")).toBe(false);
 
-    // The board picker, reached by its key, brings the top bar back while it has the keyboard.
+    // The board picker, reached by B then B, brings the top bar back while it has the keyboard.
+    await page.keyboard.press("b");
     await page.keyboard.press("b");
     await until("the top bar is back for the picker", () => seen(".top"));
     await page.keyboard.press("Escape");
@@ -4772,9 +4831,35 @@ describe("zen: the board alone", () => {
     await until("the button makes it zen", zen);
     // The button it was pressed on steps aside: the keyboard goes to the way out, not out of sight.
     expect(await page.evaluate(() => document.activeElement?.classList.contains("zen-exit"))).toBe(true);
+    await page.keyboard.press("b");
     await page.keyboard.press("z");
-    await until("Z brings the rest back", async () => !(await zen()));
+    await until("B then Z brings the rest back", async () => !(await zen()));
     expect(await enter.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("after a leading letter, a box says what can follow; B then D asks before removing the board (T353)", async () => {
+    await page.locator(".board-picker select").selectOption("commande");
+    const board = (await workspace()).boards.find((b) => b.id === "commande");
+    const placed = board?.elements.find((e) => e.type === "event")?.id ?? "";
+    await card(placed).focus();
+    const hint = page.locator(".chord-hint");
+    await page.keyboard.press("b");
+    await hint.waitFor({ state: "visible" });
+    expect(await hint.textContent()).toContain("Z");
+    expect(await hint.textContent()).toContain("zen");
+    // Another key lets the lead go: the box goes with it, and the key does its own job.
+    await page.keyboard.press("ArrowDown");
+    await hint.waitFor({ state: "hidden" });
+    expect(await zen()).toBe(false);
+    await card(placed).focus();
+    await page.keyboard.press("b");
+    await page.keyboard.press("d");
+    const ask = page.locator("dialog[open]");
+    await ask.waitFor({ state: "visible" });
+    expect(await ask.textContent()).toContain("Remove");
+    await ask.getByRole("button", { name: "Cancel" }).click();
+    await ask.waitFor({ state: "hidden" });
+    expect((await workspace()).boards.some((b) => b.id === "commande")).toBe(true);
   });
 });
 
@@ -5128,6 +5213,7 @@ describe("two sessions on one project", () => {
         shown,
       )) as string;
     await card(first).focus();
+    await page.keyboard.press("b");
     await page.keyboard.press("b");
     await until("the list of boards holds the keyboard", async () => (await holds()) === "board");
     await boards.selectOption(other);

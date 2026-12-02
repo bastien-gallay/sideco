@@ -1,13 +1,19 @@
 /**
- * The right panel's tabs in their order, and the key that opens each (T338):
- * 1 to 5, on the row of digits or the keypad. Plain rules, tested without a page.
+ * The right panel's tabs in their order, and the letter that opens each after P (T338, T353): a letter, not a
+ * digit, as the tabs and their order are not settled yet. Plain rules, tested without a page.
  */
 
 export type Tab = "session" | "notes" | "history" | "notices" | "detail";
 export const TABS: Tab[] = ["session", "notes", "history", "notices", "detail"];
 
-/** The key a tab is opened by, as the sheet and its title say it. */
-export const keyOfTab = (tab: Tab): string => String(TABS.indexOf(tab) + 1);
+const LETTERS: Record<Tab, string> = { detail: "D", notes: "N", history: "H", notices: "A", session: "S" };
+
+/** The letter a tab is opened by after P, as the sheet and its title say it. */
+export const letterOfTab = (tab: Tab): string => LETTERS[tab];
+
+/** The tab a letter asks for after P, in either case. */
+export const tabOfLetter = (key: string): Tab | undefined =>
+  TABS.find((tab) => LETTERS[tab] === key.toUpperCase());
 
 /**
  * The digit of a key, 1 to 9, read by where the key stands (`code`), not what it writes:
@@ -18,10 +24,4 @@ export function digitOfKey({ code, key }: Pick<KeyboardEvent, "code" | "key">): 
   const [, pad, digit] = /^(Digit|Numpad)([1-9])$/.exec(code) ?? [];
   if (digit === undefined || (pad === "Numpad" && key !== digit)) return undefined;
   return Number(digit);
-}
-
-/** The tab a key asks for: its digit, in the order of the tabs. */
-export function tabOfKey(event: Pick<KeyboardEvent, "code" | "key">): Tab | undefined {
-  const digit = digitOfKey(event);
-  return digit === undefined ? undefined : TABS[digit - 1];
 }

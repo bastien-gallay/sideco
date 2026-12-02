@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cardKey, foldsLane, type Keyed, laneKey } from "../../src/web/board-keys.ts";
+import { cardKey, type Keyed, laneKey } from "../../src/web/board-keys.ts";
 
 const key = (k: string, mods: Partial<Keyed> = {}): Keyed => ({
   key: k,
@@ -97,12 +97,4 @@ test("on a lane's name, Enter renames, Shift+Enter writes its hint, Delete remov
   expect(laneKey(key("Delete"))).toEqual({ ask: "remove" });
   expect(laneKey(key("Backspace"))).toEqual({ ask: "remove" });
   expect(laneKey(key("a"))).toBeUndefined();
-});
-
-test("on a lane's name, Z folds it, Shift or not; not with Ctrl, ⌘ or Alt (T339)", () => {
-  expect(foldsLane(key("z"))).toBe(true);
-  expect(foldsLane(key("Z", { shiftKey: true }))).toBe(true);
-  expect(foldsLane(key("z", { ctrlKey: true }))).toBe(false);
-  expect(foldsLane(key("z", { altKey: true }))).toBe(false);
-  expect(foldsLane(key("x"))).toBe(false);
 });

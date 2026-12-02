@@ -1,25 +1,32 @@
 import { describe, expect, test } from "bun:test";
-import { tabOfKey } from "../../src/web/tab-keys.ts";
+import { digitOfKey, letterOfTab, tabOfLetter } from "../../src/web/tab-keys.ts";
 
-describe("the right panel's tab a key asks for (T338)", () => {
-  test("1 to 5 in the order of the tabs, on the row of digits or the keypad", () => {
-    const digits = ["1", "2", "3", "4", "5"].map((n) => tabOfKey({ code: `Digit${n}`, key: n }));
-    expect(digits).toEqual(["session", "notes", "history", "notices", "detail"]);
-    expect(tabOfKey({ code: "Numpad3", key: "3" })).toBe("history");
+describe("the right panel's tab P and a letter ask for (T338, T353)", () => {
+  test("a letter a tab, in either case", () => {
+    const tabs = ["d", "n", "h", "a", "s"].map(tabOfLetter);
+    expect(tabs).toEqual(["detail", "notes", "history", "notices", "session"]);
+    expect(tabOfLetter("H")).toBe("history");
   });
 
+  test("each tab says its letter, as its title and the sheet write it", () => {
+    expect(letterOfTab("notices")).toBe("A");
+    expect(letterOfTab("detail")).toBe("D");
+  });
+
+  test("no tab for another letter or a digit", () => {
+    expect(tabOfLetter("x")).toBeUndefined();
+    expect(tabOfLetter("1")).toBeUndefined();
+  });
+});
+
+describe("the digit of a key, for G and a column (T339)", () => {
   test("by where the key stands, not what it writes: & on a French keyboard is 1", () => {
-    expect(tabOfKey({ code: "Digit1", key: "&" })).toBe("session");
+    expect(digitOfKey({ code: "Digit1", key: "&" })).toBe(1);
+    expect(digitOfKey({ code: "Numpad3", key: "3" })).toBe(3);
   });
 
-  test("the keypad with Num Lock off is arrows and End, not tabs", () => {
-    expect(tabOfKey({ code: "Numpad4", key: "ArrowLeft" })).toBeUndefined();
-    expect(tabOfKey({ code: "Numpad1", key: "End" })).toBeUndefined();
-  });
-
-  test("no tab for another digit or another key", () => {
-    expect(tabOfKey({ code: "Digit6", key: "6" })).toBeUndefined();
-    expect(tabOfKey({ code: "Digit0", key: "0" })).toBeUndefined();
-    expect(tabOfKey({ code: "KeyA", key: "a" })).toBeUndefined();
+  test("the keypad with Num Lock off is arrows and End, not digits", () => {
+    expect(digitOfKey({ code: "Numpad4", key: "ArrowLeft" })).toBeUndefined();
+    expect(digitOfKey({ code: "Digit0", key: "0" })).toBeUndefined();
   });
 });

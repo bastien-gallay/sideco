@@ -9,7 +9,6 @@
 
 import type { View } from "../domain/layout/index.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
-import { foldsLane } from "./board-keys.ts";
 import { isCarry, stillFolded, toggled } from "./fold-rules.ts";
 import { windowed } from "./lane-scroll.ts";
 import { changed, shown, state } from "./store.ts";
@@ -72,6 +71,20 @@ export function toggleLane(board: Board, lane: string): void {
   changed();
 }
 
+/** Folds the lane, or opens it, and keeps the keyboard on its fold, once drawn again two paintings later (T352). */
+export function foldLane(board: Board, lane: string): void {
+  const fold = document.querySelector<SVGElement>(`.lane-fold[data-fold="${CSS.escape(lane)}"]`);
+  if (!fold) return;
+  // A card of the column holding the keyboard would keep it open: the keyboard goes to the fold first.
+  fold.focus({ preventScroll: true });
+  toggleLane(board, lane);
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() =>
+      document.querySelector<SVGElement>(`.lane-fold[data-fold="${CSS.escape(lane)}"]`)?.focus(),
+    ),
+  );
+}
+
 /**
  * Answers the fold buttons drawn in `root`, for the board on screen: live or in
  * the past, a fold changes what the reader sees, not the board. The button
@@ -87,11 +100,8 @@ export function mountLaneFold(root: SVGSVGElement, board: () => Board | undefine
     // The board's own click would choose nothing, and its keys would rename the lane.
     event.stopPropagation();
     event.preventDefault();
-    toggleLane(on, lane);
-    if (refocus)
-      requestAnimationFrame(() =>
-        root.querySelector<SVGElement>(`.lane-fold[data-fold="${CSS.escape(lane)}"]`)?.focus(),
-      );
+    if (refocus) foldLane(on, lane);
+    else toggleLane(on, lane);
   };
   root.addEventListener("pointerdown", (event) => {
     pressed = { x: event.clientX, y: event.clientY };
@@ -118,11 +128,6 @@ export function mountLaneFold(root: SVGSVGElement, board: () => Board | undefine
       // ⌘↵ or Ctrl+Enter is the page's: it hands the turn over.
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (lane !== undefined && (event.key === "Enter" || event.key === " ")) toggle(event, lane, true);
-      // Z on the name of a column folds it, before the page takes Z for zen (T339).
-      if (!foldsLane(event) || event.repeat) return;
-      const named = (event.target as Element | null)?.closest?.<SVGElement>("text.lane-label")?.dataset.lane;
-      if (named !== undefined && root.querySelector(`.lane-fold[data-fold="${CSS.escape(named)}"]`))
-        toggle(event, named, true);
     },
     true,
   );

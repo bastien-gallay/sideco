@@ -6,6 +6,7 @@
  * this page alone, and this browser keeps it.
  */
 import type { Locale } from "../domain/i18n.ts";
+import { keysInRow } from "./chords.ts";
 import { type Child, h } from "./dom.ts";
 import { locale, t } from "./locale.ts";
 
@@ -15,7 +16,7 @@ const WORDS: Record<Locale, { enter: string; leave: string }> = {
 };
 const w = WORDS[locale];
 const KEPT = "sideco.zen";
-const KEY = "Z";
+const KEY = keysInRow("B", "Z");
 
 export interface Zen {
   /** In the top bar: into zen. */
@@ -35,19 +36,15 @@ function kept(): boolean {
   }
 }
 
-/** A button that toggles zen: its words with the key in its tooltip, the key told to a screen reader. */
+/** A button that toggles zen: its words with its keys in its tooltip, B then Z (T353). */
 const zenButton = (look: string, words: string, ...shown: Child[]): HTMLButtonElement =>
-  h(
-    "button",
-    { type: "button", class: look, title: t.withKey(words, KEY), "aria-keyshortcuts": KEY },
-    ...shown,
-  ) as HTMLButtonElement;
+  h("button", { type: "button", class: look, title: t.withKey(words, KEY) }, ...shown) as HTMLButtonElement;
 
 /** `changed` runs after each toggle: the folds of the side panels follow. */
 export function mountZen(app: HTMLElement, changed: () => void): Zen {
   let on = kept();
   const enter = zenButton("zen-enter", w.enter, "Zen");
-  const leave = zenButton("zen-exit quiet", w.leave, w.leave, h("kbd", { "aria-hidden": "true" }, KEY));
+  const leave = zenButton("zen-exit quiet", w.leave, w.leave, h("kbd", { "aria-hidden": "true" }, "B Z"));
   enter.onclick = toggle;
   leave.onclick = toggle;
 

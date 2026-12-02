@@ -35,7 +35,7 @@ const MORE: Record<Locale, More[]> = {
     { after: "E", row: ["I", "Read its detail, in the right panel"] },
     {
       after: "/ or ⌘K / Ctrl+K",
-      row: ["B, S", "To the boards; to Claude's sessions"],
+      row: ["B then B, S", "To the boards; to Claude's sessions"],
     },
     {
       after: "Shift + ← → ↑ ↓",
@@ -54,15 +54,21 @@ const MORE: Record<Locale, More[]> = {
       after: "Space",
       row: ["Shift + Space", "Choose every card from the one chosen to this one"],
     },
-    { columns: true, after: "Space", row: ["⌘A / Ctrl+A", "Choose every card of the column"] },
+    {
+      columns: true,
+      after: "Space",
+      row: ["⌘A / Ctrl+A, or C then A", "Choose every card of the column; ⌘A again, the whole board"],
+    },
+    { columns: true, after: "Space", row: ["C then Z", "Fold the column, or open it"] },
     { after: "Space", row: ["F", "Put the card chosen in the focus, or take it out; several, all of them"] },
+    { after: "< and >, or [ and ]", row: ["B then D", "Remove the board, once asked"] },
     {
       after: "< and >, or [ and ]",
-      row: ["Z", "Zen: the board alone, the rest steps aside; Z again brings it back"],
+      row: ["B then Z", "Zen: the board alone, the rest steps aside; again, it comes back"],
     },
     {
       after: "< and >, or [ and ]",
-      row: ["1 to 5", "A tab on the right: Session, Notes, History, Notifications, Detail"],
+      row: ["P then D, N, H, A, S", "A tab on the right: Detail, Notes, History, Notifications, Session"],
     },
   ],
   fr: [
@@ -84,7 +90,7 @@ const MORE: Record<Locale, More[]> = {
     { after: "E", row: ["I", "Lire son détail, dans le panneau de droite"] },
     {
       after: "/ ou ⌘K / Ctrl+K",
-      row: ["B, S", "Aux tableaux ; aux sessions de Claude"],
+      row: ["B puis B, S", "Aux tableaux ; aux sessions de Claude"],
     },
     {
       after: "Maj + ← → ↑ ↓",
@@ -106,15 +112,24 @@ const MORE: Record<Locale, More[]> = {
       after: "Espace",
       row: ["Maj + Espace", "Choisir toutes les cartes de celle choisie à celle-ci"],
     },
-    { columns: true, after: "Espace", row: ["⌘A / Ctrl+A", "Choisir toutes les cartes de la colonne"] },
+    {
+      columns: true,
+      after: "Espace",
+      row: [
+        "⌘A / Ctrl+A, ou C puis A",
+        "Choisir toutes les cartes de la colonne ; ⌘A encore, tout le tableau",
+      ],
+    },
+    { columns: true, after: "Espace", row: ["C puis Z", "Replier la colonne, ou l'ouvrir"] },
     { after: "Espace", row: ["F", "Mettre la carte choisie au focus, ou l'en sortir ; plusieurs, toutes"] },
+    { after: "< et >, ou [ et ]", row: ["B puis D", "Supprimer le tableau, après confirmation"] },
     {
       after: "< et >, ou [ et ]",
-      row: ["Z", "Zen : le tableau seul, le reste s'efface ; Z de nouveau le ramène"],
+      row: ["B puis Z", "Zen : le tableau seul, le reste s'efface ; de nouveau, il revient"],
     },
     {
       after: "< et >, ou [ et ]",
-      row: ["1 à 5", "Un onglet à droite : Session, Notes, Historique, Notifications, Détail"],
+      row: ["P puis D, N, H, A, S", "Un onglet à droite : Détail, Notes, Historique, Notifications, Session"],
     },
   ],
 };

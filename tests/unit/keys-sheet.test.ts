@@ -80,7 +80,7 @@ describe("the sheet of keys", () => {
           how !== "graph",
         )) {
           expect(does.length).toBeLessThanOrEqual(80);
-          if (["X", "A", "B, S"].includes(key)) expect(does.length).toBeLessThanOrEqual(38);
+          if (["X", "A", "B then B, S"].includes(key)) expect(does.length).toBeLessThanOrEqual(38);
         }
   });
 
@@ -96,11 +96,11 @@ describe("the sheet of keys", () => {
     );
   });
 
-  test("tells B and S, which reach the lists of boards and of sessions, after the search (T275, T273)", () => {
+  test("tells B then B, and S, which reach the lists of boards and of sessions, after the search (T275, T273, T353)", () => {
     const en = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en").map(([keys]) => keys);
-    expect(en[en.indexOf("/ or ⌘K / Ctrl+K") + 1]).toBe("B, S");
+    expect(en[en.indexOf("/ or ⌘K / Ctrl+K") + 1]).toBe("B then B, S");
     expect(says(withMoreKeys(MESSAGES.fr.shortcutList("graph", true), "fr"))).toContain(
-      "B, S = Aux tableaux ; aux sessions de Claude",
+      "B puis B, S = Aux tableaux ; aux sessions de Claude",
     );
   });
 
@@ -127,25 +127,27 @@ describe("the sheet of keys", () => {
 });
 
 describe("the zen mode on the sheet", () => {
-  test("tells Z after the keys that fold the panels: the board alone, and back", () => {
+  test("tells B then D and B then Z after the keys that fold the panels: the board removed, alone, and back (T353)", () => {
     const en = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en");
     const keys = en.map(([key]) => key);
-    expect(keys[keys.indexOf("< and >, or [ and ]") + 1]).toBe("Z");
-    expect(says(en)).toContain("Z = Zen: the board alone, the rest steps aside; Z again brings it back");
+    expect(keys.slice(keys.indexOf("< and >, or [ and ]") + 1).slice(0, 2)).toEqual(["B then D", "B then Z"]);
+    expect(says(en)).toContain("B then Z = Zen: the board alone, the rest steps aside; again, it comes back");
     expect(says(withMoreKeys(MESSAGES.fr.shortcutList("graph", false), "fr"))).toContain(
-      "Z = Zen : le tableau seul, le reste s'efface ; Z de nouveau le ramène",
+      "B puis Z = Zen : le tableau seul, le reste s'efface ; de nouveau, il revient",
     );
   });
 });
 
 describe("the tabs of the right panel on the sheet (T338)", () => {
-  test("tells 1 to 5 after Z, each tab by its name", () => {
+  test("tells P then a letter after B then Z, each tab by its name (T353)", () => {
     const en = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en");
     const keys = en.map(([key]) => key);
-    expect(keys[keys.indexOf("Z") + 1]).toBe("1 to 5");
-    expect(says(en)).toContain("1 to 5 = A tab on the right: Session, Notes, History, Notifications, Detail");
+    expect(keys[keys.indexOf("B then Z") + 1]).toBe("P then D, N, H, A, S");
+    expect(says(en)).toContain(
+      "P then D, N, H, A, S = A tab on the right: Detail, Notes, History, Notifications, Session",
+    );
     expect(says(withMoreKeys(MESSAGES.fr.shortcutList("graph", false), "fr"))).toContain(
-      "1 à 5 = Un onglet à droite : Session, Notes, Historique, Notifications, Détail",
+      "P puis D, N, H, A, S = Un onglet à droite : Détail, Notes, Historique, Notifications, Session",
     );
   });
 });
