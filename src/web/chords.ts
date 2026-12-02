@@ -79,6 +79,8 @@ const MODIFIERS = new Set(["Shift", "CapsLock", "Control", "Meta", "Alt", "AltGr
 window.addEventListener(
   "keydown",
   (event) => {
+    // A word in the box goes at the next key, whatever it is; a lead waits through Shift.
+    if (!armed && !box.hidden && !MODIFIERS.has(event.key)) letGo();
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || MODIFIERS.has(event.key)) return;
     if (document.querySelector("dialog[open]")) return;
     const now = armed;

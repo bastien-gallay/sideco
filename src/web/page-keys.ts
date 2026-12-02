@@ -11,6 +11,7 @@ import { lead, tell } from "./chords.ts";
 import { cardNode } from "./lane-scroll.ts";
 import { locale } from "./locale.ts";
 import { toPicker } from "./picker-keys.ts";
+import { state } from "./store.ts";
 import { LETTERED, letterOfTab, type Tab, tabOfLetter } from "./tab-keys.ts";
 import { tabName } from "./tabs.ts";
 
@@ -99,21 +100,24 @@ const WORDS: Record<Locale, { zen: string; remove: string; boards: string; noCar
 const heldCard = (): SVGGElement | null | undefined =>
   cardOf(document.activeElement) === undefined ? undefined : document.activeElement?.closest("g.card");
 
-/** Whether P then D can do nothing here: no card holds the keyboard, and Detail waits for a card chosen. */
-const detailOff = (): boolean =>
-  !heldCard() && document.querySelector("#tab-detail")?.getAttribute("aria-disabled") === "true";
+/** Whether the Detail tab waits for a card chosen. */
+const tabOff = (): boolean => document.querySelector("#tab-detail")?.getAttribute("aria-disabled") === "true";
+
+/** Whether P then D can do nothing here: Detail waits for a card, and none holds the keyboard, or a link is drawn. */
+const detailOff = (): boolean => tabOff() && (!heldCard() || state.linking !== null);
 
 /**
- * P then D (T353): on a card, its detail, by the path of I, which chooses it as a click would; the keyboard then
+ * P then D (T353): Detail, of the card chosen; with none, of the card under the keyboard, by the path of I, which chooses it as a click would; the keyboard then
  * stays on the card, where I would have taken it into the panel. Elsewhere the tab, or why it cannot open.
  */
 function toDetail(on: PageKeys): void {
   const held = heldCard();
-  if (held) {
+  if (!tabOff()) on.tab("detail");
+  else if (detailOff() || !held) tell(w.noCard);
+  else {
     held.dispatchEvent(new KeyboardEvent("keydown", { key: "i", bubbles: true, cancelable: true }));
     cardNode(held.dataset.id ?? "")?.focus({ preventScroll: true });
-  } else if (detailOff()) tell(w.noCard);
-  else on.tab("detail");
+  }
 }
 const w = WORDS[locale];
 
