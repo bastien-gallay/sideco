@@ -79,6 +79,7 @@ import {
   travelTo,
 } from "./store.ts";
 import { fitTabsIn, nameTab, TABS, type Tab, tabIcon, tabKeys, tabName, titleOfTab } from "./tabs.ts";
+import { noteItem } from "./thread-note.ts";
 import { askBeforeUndo, lastGesture } from "./undo-ask.ts";
 import {
   agentStatus,
@@ -779,19 +780,7 @@ function threadItem(boardId: string, thread: Discussion, m: NotesModel, resolved
       },
       on ? (on.label === undefined ? t.cardGone(on.id) : `${on.id} · ${on.label}`) : t.wholeBoard,
     ),
-    h(
-      "ol",
-      { class: "thread-notes" },
-      ...thread.notes.map((note) =>
-        h(
-          "li",
-          { class: `by-${note.by}`, "data-note": note.id },
-          h("span", { class: "thread-author" }, t.author[note.by]),
-          h("span", { class: "thread-id" }, note.id),
-          h("div", { class: "thread-text" }, ...markdownNodes(note.text)),
-        ),
-      ),
-    ),
+    h("ol", { class: "thread-notes" }, ...thread.notes.map(noteItem)),
     m.unread.includes(thread.id) && h("p", { class: "thread-unread" }, t.unread),
     m.live &&
       h(
