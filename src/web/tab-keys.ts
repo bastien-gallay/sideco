@@ -3,11 +3,11 @@
  * digit, as the tabs and their order are not settled yet. Plain rules, tested without a page.
  */
 
-export type Tab = "session" | "notes" | "history" | "notices" | "detail";
-/** Detail first, of the card chosen; Session last, seldom looked at (T348). */
-export const TABS: Tab[] = ["detail", "notes", "notices", "history", "session"];
+export type Tab = "session" | "notes" | "history" | "detail";
+/** Detail first, of the card chosen; Session last, seldom looked at (T348). History keeps the notifications (T356). */
+export const TABS: Tab[] = ["detail", "notes", "history", "session"];
 
-const LETTERS: Record<Tab, string> = { detail: "D", notes: "N", notices: "A", history: "H", session: "S" };
+const LETTERS: Record<Tab, string> = { detail: "D", notes: "N", history: "H", session: "S" };
 
 /** The tabs as the sheet and the box after P tell them: in their order. */
 export const LETTERED = TABS;

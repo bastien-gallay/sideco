@@ -179,14 +179,15 @@ const tabButtons: Record<Tab, HTMLButtonElement> = Object.fromEntries(
         role: "tab",
         class: "tab",
         id: `tab-${id}`,
-        "aria-label": id === "notices" ? tabName(id) : undefined,
+        // History's name stays its name, whatever its count of notifications unseen.
+        "aria-label": id === "history" ? tabName(id) : undefined,
         "aria-controls": `tab-${id}-panel`,
         onclick: () => chooseTab(id),
       },
       tabIcon(id),
       h("span", { class: "tab-label" }, tabName(id)),
       id === "notes" && notesCount,
-      id === "notices" && notices.count,
+      id === "history" && notices.count,
     ),
   ]),
 ) as Record<Tab, HTMLButtonElement>;
@@ -219,7 +220,6 @@ function paintTabs(): void {
     session: true,
     notes: true,
     history: true,
-    notices: true,
     detail: !cardPanel.dataset.empty,
   };
   // The card left, the reader gets back the tab they were on before its detail.
@@ -240,7 +240,6 @@ function paintTabs(): void {
   sessionPanel.hidden = tab !== "session";
   notes.hidden = tab !== "notes";
   historyPanel.hidden = tab !== "history";
-  notices.panel.hidden = tab !== "notices";
   cardPanel.hidden = tab !== "detail";
   notices.paint();
 }
@@ -272,7 +271,10 @@ const historyScope = h(
   h("option", { value: "board" }, t.thisBoard),
   h("option", { value: "everything" }, t.everything),
 );
-/** The board's history, a tab of the right panel: where it stands, how far it reaches, and its events. */
+/**
+ * The History tab: what the page said lately, when it said anything (T356); then the board's history,
+ * where it stands, how far it reaches, and its events.
+ */
 const historyPanel = h(
   "section",
   {
@@ -282,6 +284,7 @@ const historyPanel = h(
     "aria-labelledby": "tab-history",
     hidden: true,
   },
+  notices.panel,
   h(
     "div",
     { class: "history" },
@@ -516,7 +519,6 @@ app.append(
       sessionPanel,
       notes,
       historyPanel,
-      notices.panel,
       cardPanel,
     ),
   ),

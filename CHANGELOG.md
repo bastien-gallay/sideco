@@ -25,8 +25,13 @@ All notable changes to Sideco are listed here. The format follows
 - With several cards chosen, `F` puts them all in the focus, or takes them
   all out when they are in it already, and the `Detail` tab reads the one
   chosen first.
-- `P` then `D`, `N`, `A`, `H` or `S` opens a tab of the right panel, Detail
+- `P` then `D`, `N`, `H` or `S` opens a tab of the right panel, Detail
   to Session, and the panel with it; each tab's title tells its keys.
+- What the page said on its own is kept at the head of the `History` tab,
+  newest first with its time: the latest three, `Show all` for the rest, and
+  what a message offered (`Undo`, `Reload`) still pressable there until the
+  next gesture. The tab counts what you have not seen, in red for an error
+  (T356).
 - Zen, by `B` then `Z` or the `Zen` button: the board alone, to think about one
   subject. The bars step aside and come back while the keyboard is in them,
   the side panels when asked for; what Claude does stays as a word in a
@@ -155,8 +160,8 @@ All notable changes to Sideco are listed here. The format follows
   task is a piece of work, and the two no longer share a name or a letter.
   `add task` on a story map still makes a step, a journal's `task` cards are
   read as steps, and `sideco renumber --all` gives them a `J`.
-- The tabs of the right panel stand Detail, Notes, Notifications, History,
-  Session: the card chosen first, the session last.
+- The tabs of the right panel stand Detail, Notes, History, Session: the card
+  chosen first, the session last.
 - A gesture of the page or of a column takes two keys in a row, a letter
   alone staying for moving about and drawing: `B` then `Z` for zen, `B` then
   `D` to remove the board, `B` then `B` for the list of boards, `C` then `Z`

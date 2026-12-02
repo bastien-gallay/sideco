@@ -1258,11 +1258,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* Notifications is a bell with its count: its name goes to a screen reader and a hover, the other four keep the room. */
-#tab-notices .tab-label {
-  display: none;
-}
-
 .fold-left .left .type {
   justify-content: center;
   padding: 4px 0;
@@ -2474,11 +2469,28 @@ legend {
   display: none;
 }
 
-/* What the page said, newest first: its time, its words, what it still offers. */
+/*
+ * What the page said, newest first, at the head of History (T356): its time, its words, what it
+ * still offers. The latest three; all of them scroll within, so the history keeps its room.
+ */
 .notices {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.notices-heading {
+  margin-bottom: 2px;
+}
+
+.notices-list.is-all {
+  max-height: min(40vh, 240px);
   overflow-y: auto;
+}
+
+/* Quiet, as the history's own "Earlier" under it. */
+.notices-more {
+  margin-top: 4px;
 }
 
 .notices-list {
@@ -2487,13 +2499,18 @@ legend {
   list-style: none;
 }
 
+/* Set as the moments of the history below, so the two parts read as one tab. */
 .notices-list li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--rule);
+  padding: 5px 0;
+  font-size: 12.5px;
+}
+
+.notice + .notice {
+  border-top: 1px solid var(--rule);
 }
 
 .notices-list time {
@@ -2505,12 +2522,6 @@ legend {
 .notices-list li.is-error span::before {
   content: "⚠ ";
   color: var(--danger);
-}
-
-.notices-list li.notices-none {
-  display: block;
-  border: 0;
-  color: var(--muted);
 }
 
 .tab-count.is-error {
@@ -2584,7 +2595,8 @@ legend {
   margin-top: 4px;
 }
 
-.history button {
+.history button,
+.notices-list button {
   padding: 3px 7px;
   font-size: 11px;
 }

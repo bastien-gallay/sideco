@@ -2536,8 +2536,6 @@ describe("the chosen card, read in the right panel", () => {
     await page.keyboard.press("ArrowRight");
     expect(await page.evaluate(() => document.activeElement?.id)).toBe("tab-notes");
     await page.keyboard.press("ArrowRight");
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe("tab-notices");
-    await page.keyboard.press("ArrowRight");
     expect(await page.evaluate(() => document.activeElement?.id)).toBe("tab-history");
     await page.keyboard.press("ArrowRight");
     expect(await page.evaluate(() => document.activeElement?.id)).toBe("tab-session");
@@ -2588,22 +2586,23 @@ describe("the chosen card, read in the right panel", () => {
       locator.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().width > 4));
     // Every tab shows its icon; the tab chosen alone spells its name, the others say it on hover and to a screen reader.
     await page.locator("#tab-session").click();
-    const names = page.locator(".tabs .tab:not(#tab-notices) .tab-label");
+    const names = page.locator(".tabs .tab .tab-label");
     expect(await shown(names)).toEqual([false, false, false, true]);
-    expect(await shown(page.locator(".tabs .tab-icon"))).toEqual([true, true, true, true, true]);
+    expect(await shown(page.locator(".tabs .tab-icon"))).toEqual([true, true, true, true]);
     // With the keys that open it (T338, T353).
     expect(await page.locator("#tab-history").getAttribute("title")).toBe("History (P then H)");
     expect(await page.getByRole("tab", { name: "History" }).count()).toBe(1);
     await page.locator("#tab-history").click();
     expect(await shown(names)).toEqual([false, false, true, false]);
     await page.locator("#tab-session").click();
-    expect(await page.locator("#tab-notices").getAttribute("aria-label")).toBe("Notifications");
-    expect(await page.locator(".tabs .tab-icon svg").count()).toBe(5);
+    // Its count of notifications unseen leaves History's name alone (T356).
+    expect(await page.locator("#tab-history").getAttribute("aria-label")).toBe("History");
+    expect(await page.locator(".tabs .tab-icon svg").count()).toBe(4);
     // Folded, the rail keeps the icons alone.
     await page.keyboard.press("]");
     await until("the right panel is folded", foldedRight);
-    expect(await shown(page.locator(".tabs .tab-label"))).toEqual([false, false, false, false, false]);
-    expect(await shown(page.locator(".tabs .tab-icon"))).toEqual([true, true, true, true, true]);
+    expect(await shown(page.locator(".tabs .tab-label"))).toEqual([false, false, false, false]);
+    expect(await shown(page.locator(".tabs .tab-icon"))).toEqual([true, true, true, true]);
     await page.keyboard.press("]");
     await until("the right panel is open again", async () => !(await foldedRight()));
     // The name of the tab chosen comes back once the panel has its width again, measured after the unfolding.
@@ -3188,14 +3187,14 @@ describe("every board at a glance (T90)", () => {
   });
 });
 
-describe("what the page said, kept in its tab (T89)", () => {
+describe("what the page said, kept at the head of History (T89, T356)", () => {
   const BOARD = "avis";
-  const tab = () => page.locator("#tab-notices");
+  const tab = () => page.locator("#tab-history");
   const items = () => page.locator(".notices-list li");
 
   let [one, two] = ["", ""];
 
-  test("a notice said over an offer leaves the offer in the Notifications tab, still pressable", async () => {
+  test("a notice said over an offer leaves the offer in History's Notifications, still pressable", async () => {
     [one, two] = await agent(
       `board new "Avis" --id ${BOARD}\nadd event "Un" --col 1\nadd event "Deux" --col 2`,
     );
@@ -3236,12 +3235,10 @@ describe("what the page said, kept in its tab (T89)", () => {
     await until("the rename is saved", async () => (await elementOf(BOARD, one))?.label === "Un bis");
     await page.locator(".toast button").waitFor({ state: "detached" });
     await tab().click();
-    expect(
-      await items()
-        .filter({ hasText: `${two} removed.` })
-        .getByRole("button")
-        .count(),
-    ).toBe(0);
+    // The line is there, so its button's absence is the offer withdrawn, not the line left out.
+    const removed = items().filter({ hasText: `${two} removed.` });
+    expect(await removed.count()).toBe(1);
+    expect(await removed.getByRole("button").count()).toBe(0);
     await agent(`board rm ${BOARD}`);
   });
 
@@ -3250,6 +3247,15 @@ describe("what the page said, kept in its tab (T89)", () => {
     await page.locator(".board-picker select").selectOption("panne");
     await card(before).getByText("Avant").waitFor();
     const errors = page.locator(".notices-list li.is-error");
+    // Every notification, not the latest three, so the count reaches the earlier errors too.
+    await tab().click();
+    // Shown in full by its own state, not its words: aria-expanded says it.
+    const more = page.locator(".notices-more");
+    const expand = async (): Promise<void> => {
+      if ((await more.isVisible()) && (await more.getAttribute("aria-expanded")) === "false")
+        await more.click();
+    };
+    await expand();
     const already = await errors.count();
     await page.route("**/api/commands", (route) => void route.abort("connectionrefused"));
     await card(before).dblclick();
@@ -3266,11 +3272,34 @@ describe("what the page said, kept in its tab (T89)", () => {
     await card(during).waitFor();
     expect(await bar.isVisible()).toBe(true);
     await tab().click();
+    await expand();
     expect(await errors.count()).toBe(already + 1);
     await shot("63-error-bar");
     await bar.getByRole("button", { name: "Dismiss" }).click();
     await bar.waitFor({ state: "hidden" });
+    if ((await more.getAttribute("aria-expanded")) === "true") await more.click();
     await agent("board rm panne");
+  });
+
+  test("more unseen than the latest three: History shows them all, so none is seen unshown (T356)", async () => {
+    // On a board: from the list of boards, a board Claude creates is no toast.
+    await agent(`board new "Quatre" --id quatre`);
+    await page.locator(".board-picker select").selectOption("quatre");
+    await tab().click();
+    await page.locator("#tab-session").click();
+    const ids = ["quatre-a", "quatre-b", "quatre-c", "quatre-d"];
+    for (const id of ids) {
+      await agent(`board new "${id}" --id ${id}`);
+      await page.locator(".toast", { hasText: `“${id}”` }).waitFor();
+    }
+    await tab().locator(".tab-count", { hasText: "4" }).waitFor();
+    await tab().click();
+    const more = page.locator(".notices-more");
+    expect(await more.getAttribute("aria-expanded")).toBe("true");
+    expect(await items().count()).toBeGreaterThanOrEqual(4);
+    await tab().locator(".tab-count").waitFor({ state: "hidden" });
+    await more.click();
+    await agent([...ids, "quatre"].map((id) => `board rm ${id}`).join("\n"));
   });
 });
 
@@ -4729,9 +4758,9 @@ describe("the right panel's tabs by P and a letter (T338, T353)", () => {
     // P typed in a text is a letter.
     await page.locator(".pass textarea").fill("");
     await page.locator(".pass textarea").press("p");
-    await page.locator(".pass textarea").press("a");
-    expect(await page.locator(".pass textarea").inputValue()).toBe("pa");
-    expect(await chosen()).not.toBe("tab-notices");
+    await page.locator(".pass textarea").press("h");
+    expect(await page.locator(".pass textarea").inputValue()).toBe("ph");
+    expect(await chosen()).not.toBe("tab-history");
     await page.locator(".pass textarea").fill("");
   });
 
@@ -4757,12 +4786,12 @@ describe("the right panel's tabs by P and a letter (T338, T353)", () => {
       page.locator(".work").evaluate((w) => w.classList.contains("away-right")),
     );
     await page.keyboard.press("p");
-    await page.keyboard.press("a");
+    await page.keyboard.press("h");
     await until(
       "the right panel is back",
       async () => !(await page.locator(".work").evaluate((w) => w.classList.contains("away-right"))),
     );
-    expect(await chosen()).toBe("tab-notices");
+    expect(await chosen()).toBe("tab-history");
     await page.keyboard.press("b");
     await page.keyboard.press("z");
     await until(

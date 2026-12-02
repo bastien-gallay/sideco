@@ -2,17 +2,17 @@
  * What the page says on its own (T89). Briefly, at the bottom, to everyone: the
  * toast. Until it is resolved: an error, in a bar of its own. To a screen
  * reader only: what the eye already sees on the board. And all of it but the
- * last, kept in the Notifications tab, newest first, with what it offered while
- * that still holds. Its words live here, in each language, as messages.ts is
- * at its ceiling.
+ * last, kept at the head of the History tab, newest first, with what it offered
+ * while that still holds (T356): the latest three, and the rest on asking. Its
+ * words live here, in each language, as messages.ts is at its ceiling.
  */
 import type { Locale } from "../domain/i18n.ts";
-import { h } from "./dom.ts";
+import { clock, h } from "./dom.ts";
 import { locale } from "./locale.ts";
 
 /**
  * Something to press beside what is said: it keeps the toast up longer. It can
- * be pressed, in the toast or the tab, while `holds` says so and until taken.
+ * be pressed, in the toast or the list, while `holds` says so and until taken.
  */
 export type Offer = { label: string; run: () => void; holds?: () => boolean };
 
@@ -21,7 +21,7 @@ export interface Notices {
   readonly bottom: HTMLDivElement;
   /** The live region only a screen reader hears. */
   readonly spoken: HTMLDivElement;
-  /** The Notifications tab's panel, and the count its tab button carries. */
+  /** The Notifications part of the History tab, hidden while nothing was said; and the count its tab button carries. */
   readonly panel: HTMLElement;
   readonly count: HTMLSpanElement;
   /** Says one thing, briefly, and keeps it. With an `offer`, it stays longer: there is something to press. */
@@ -30,27 +30,31 @@ export interface Notices {
   speak(text: string): void;
   /** The error now, or none: shown until resolved or dismissed, kept once each time it comes. */
   showError(text: string | null): void;
-  /** Repaints the tab and takes back the offers that no longer hold. */
+  /** Repaints the list and takes back the offers that no longer hold. */
   paint(): void;
 }
 
 interface Said {
-  at: Date;
+  /** When it was said, as ISO: the time's `datetime`, and its clock. */
+  at: string;
   text: string;
   error: boolean;
   offer?: Offer;
   taken: boolean;
 }
 
-const WORDS: Record<Locale, { dismiss: string; none: string }> = {
-  en: { dismiss: "Dismiss", none: "Nothing said yet." },
-  fr: { dismiss: "Fermer", none: "Rien de dit pour l'instant." },
-};
+const WORDS: Record<Locale, { dismiss: string; heading: string; all: (n: number) => string; fewer: string }> =
+  {
+    en: { dismiss: "Dismiss", heading: "Notifications", all: (n) => `Show all (${n})`, fewer: "Show fewer" },
+    fr: { dismiss: "Fermer", heading: "Notifications", all: (n) => `Tout voir (${n})`, fewer: "Voir moins" },
+  };
 
 const SHOWN_MS = 5000;
 const OFFERED_MS = 10000;
 /** ponytail: a page open for days keeps only the latest; the journal keeps the rest. */
 const KEPT = 100;
+/** Above the history, the latest few; the rest on asking. */
+const LATEST = 3;
 
 const holds = (said: Said): boolean => !!said.offer && !said.taken && (said.offer.holds?.() ?? true);
 
@@ -60,17 +64,24 @@ export function mountNotices(onDismiss: () => void): Notices {
   const toast = h("div", { class: "toast", role: "alert", hidden: true });
   const errorBar = h("div", { class: "error-bar", role: "alert", hidden: true });
   const spoken = h("div", { class: "spoken", role: "status", "aria-live": "polite" });
-  const list = h("ul", { class: "notices-list" });
+  const list = h("ul", { class: "notices-list", id: "notices-list" });
+  /** The reader asked for every notification, not the latest three. Kept while the page is open. */
+  let all = false;
+  const more = h("button", {
+    type: "button",
+    class: "quiet notices-more",
+    "aria-controls": "notices-list",
+    onclick: () => {
+      all = !all;
+      paint();
+    },
+  });
   const panel = h(
     "section",
-    {
-      class: "notices",
-      id: "tab-notices-panel",
-      role: "tabpanel",
-      "aria-labelledby": "tab-notices",
-      hidden: true,
-    },
+    { class: "notices", "aria-labelledby": "notices-heading", hidden: true },
+    h("h2", { class: "notices-heading", id: "notices-heading" }, w.heading),
     list,
+    more,
   );
   const count = h("span", { class: "tab-count", hidden: true });
   const kept: Said[] = [];
@@ -96,26 +107,34 @@ export function mountNotices(onDismiss: () => void): Notices {
 
   function paint(): void {
     if (inToast && !holds(inToast)) toast.querySelector("button")?.remove();
-    if (panel.checkVisibility()) unseen = 0;
+    // Shown first, so a notification said while History is open is seen at once.
+    panel.hidden = kept.length === 0;
+    if (panel.checkVisibility()) {
+      // More unseen than the latest three: all are shown, so none is counted seen without being on screen.
+      if (unseen > LATEST) all = true;
+      unseen = 0;
+    }
     count.hidden = unseen === 0;
     count.textContent = String(unseen);
     count.classList.toggle(
       "is-error",
       kept.slice(0, unseen).some((s) => s.error),
     );
-    const clock = (at: Date): string => at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+    more.hidden = kept.length <= LATEST;
+    more.textContent = all ? w.fewer : w.all(kept.length);
+    more.setAttribute("aria-expanded", String(all));
+    list.classList.toggle("is-all", all);
     list.replaceChildren(
-      ...(kept.length === 0
-        ? [h("li", { class: "notices-none" }, w.none)]
-        : kept.map((said) =>
-            h(
-              "li",
-              { class: said.error ? "is-error" : undefined },
-              h("time", { datetime: said.at.toISOString() }, clock(said.at)),
-              h("span", {}, said.text),
-              button(said),
-            ),
-          )),
+      ...(all ? kept : kept.slice(0, LATEST)).map((said) =>
+        h(
+          "li",
+          { class: said.error ? "notice is-error" : "notice" },
+          // On the history's clock, 24 hours, so the two parts of the tab tell time alike.
+          h("time", { datetime: said.at }, clock(said.at)),
+          h("span", {}, said.text),
+          button(said),
+        ),
+      ),
     );
   }
 
@@ -126,7 +145,7 @@ export function mountNotices(onDismiss: () => void): Notices {
     count,
     paint,
     say(text, offer) {
-      const said: Said = { at: new Date(), text, error: false, offer, taken: false };
+      const said: Said = { at: new Date().toISOString(), text, error: false, offer, taken: false };
       keep(said);
       inToast = said;
       toast.replaceChildren(text);
@@ -155,7 +174,7 @@ export function mountNotices(onDismiss: () => void): Notices {
         onDismiss();
       };
       errorBar.replaceChildren(text, h("button", { type: "button", onclick: dismiss }, w.dismiss));
-      keep({ at: new Date(), text, error: true, taken: false });
+      keep({ at: new Date().toISOString(), text, error: true, taken: false });
       paint();
     },
   };
