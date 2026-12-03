@@ -7,7 +7,7 @@
 import { lastColumn } from "../columns.ts";
 import type { Format } from "../formats.ts";
 import type { Locale } from "../i18n.ts";
-import type { Slice } from "../model.ts";
+import { sliceName, sliceOf, slicesOf } from "../slices.ts";
 import type { Board, Element } from "../workspace.ts";
 import {
   type Band,
@@ -29,8 +29,6 @@ const CAPTION_CHARS = 26;
 const ROW_PAD = 12;
 const STACK_GAP = 8;
 const EMPTY_ROW_H = 44;
-/** The room a slice takes under the stories: its line, its name, and a little air. */
-const SLICE_H = 44;
 /**
  * How far either side of the rule between two steps their headings offer a
  * column: the half of its "+" and a little more. The rest of a heading is the
@@ -42,6 +40,8 @@ interface Row {
   type: string;
   y: number;
   h: number;
+  /** The slice of the stories this row holds, when the board has slices (S376). */
+  slice?: string;
 }
 
 export interface TimelineGrid {
@@ -51,15 +51,37 @@ export interface TimelineGrid {
 
 export function timelineGrid(board: Board, format: Format): TimelineGrid {
   let y = TOP_H;
-  const rows = format.types.map((type) => {
-    const tallest = Math.max(0, ...cellHeights(board.elements.filter((e) => e.type === type.id)));
+  const rowOf = (type: string, cards: Element[], slice?: string): Row => {
+    const tallest = Math.max(0, ...cellHeights(cards));
     const h = tallest === 0 ? EMPTY_ROW_H : 2 * ROW_PAD + tallest;
-    const row = { type: type.id, y, h };
+    const row = { type, y, h, ...(slice === undefined ? {} : { slice }) };
     y += h;
     return row;
+  };
+  const slices = format.sliced ? slicesOf(board) : [];
+  const rows = format.types.flatMap((type) => {
+    const cards = board.elements.filter((e) => e.type === type.id);
+    // A sliced row is one band per slice, its stories in it (S376).
+    if (type.id !== format.sliced || slices.length === 0) return [rowOf(type.id, cards)];
+    return slices.map((slice) =>
+      rowOf(
+        type.id,
+        cards.filter((e) => sliceOf(board, e) === slice.id),
+        slice.id,
+      ),
+    );
   });
   return { rows, columns: lastColumn(board) + 1 };
 }
+
+/** The row a card sits in: its type's, and in a sliced row, its slice's. */
+function rowFor(board: Board, rows: readonly Row[], e: Pick<Element, "type" | "lane">): Row | undefined {
+  return rows.find((row) => row.type === e.type && inRow(board, row, e));
+}
+
+/** Whether a card of the row's type is in that row: of a sliced row, in its slice. */
+const inRow = (board: Board, row: Row, e: Pick<Element, "lane">): boolean =>
+  row.slice === undefined || row.slice === sliceOf(board, e);
 
 /** Per column, the room its stack takes: each card as tall as its label, a gap between two. */
 function cellHeights(elements: Element[]): number[] {
@@ -79,14 +101,11 @@ export function layoutTimeline(
 ): Scene {
   const grid = timelineGrid(board, format);
   const width = HEADER_W + grid.columns * COL_W + MARGIN;
-  const rowsEnd = grid.rows.reduce((max, row) => Math.max(max, row.y + row.h), TOP_H);
-  // The slices go under the last row, the stories', one under the other.
-  const slices = format.sliced ? (board.slices ?? []) : [];
-  const bottom = rowsEnd + slices.length * SLICE_H;
+  const bottom = grid.rows.reduce((max, row) => Math.max(max, row.y + row.h), TOP_H);
   const bands = [
     ...stepBands(grid.columns, captionsOf(board, format, grid.columns), bottom),
     ...rowBands(grid.rows, format, width, locale),
-    ...sliceBands(slices, rowsEnd, width),
+    ...sliceBands(board, grid.rows, width, locale),
   ];
   const first = grid.rows.find((row) => row.type === format.backbone?.[0]);
   return {
@@ -120,7 +139,9 @@ function stepBands(columns: number, captions: string[][] | undefined, bottom: nu
 
 /** One band per row, the whole width, named by its type. */
 function rowBands(rows: readonly Row[], format: Format, width: number, locale: Locale): Band[] {
-  return rows.map((row) => {
+  return rows.flatMap((row) => {
+    // A row cut into slices is drawn by its slices.
+    if (row.slice !== undefined) return [];
     const type = format.types.find((t) => t.id === row.type);
     return {
       kind: "row",
@@ -135,21 +156,14 @@ function rowBands(rows: readonly Row[], format: Format, width: number, locale: L
   });
 }
 
-/** One band per slice, under the rows, one under the other. */
-function sliceBands(
-  slices: readonly { id: string; label: string }[],
-  rowsEnd: number,
-  width: number,
-): Band[] {
-  return slices.map((slice, index) => ({
-    kind: "slice",
-    id: slice.id,
-    label: slice.label,
-    x: 0,
-    y: rowsEnd + index * SLICE_H,
-    w: width,
-    h: SLICE_H,
-  }));
+/** One band per slice, the whole width, its stories in it; the default one, unnamed, says so in the reader's language. */
+function sliceBands(board: Board, rows: readonly Row[], width: number, locale: Locale): Band[] {
+  return rows.flatMap((row) => {
+    const slice = row.slice === undefined ? undefined : slicesOf(board).find((s) => s.id === row.slice);
+    if (!slice) return [];
+    const label = sliceName(slice, locale);
+    return [{ kind: "slice" as const, id: slice.id, label, x: 0, y: row.y, w: width, h: row.h }];
+  });
 }
 
 /** Each card in its cell, below the ones already placed there, in board order. */
@@ -162,9 +176,9 @@ function placeCards(
   /** Per cell, where its next card goes, below the ones already placed. */
   const filled = new Map<string, number>();
   for (const e of board.elements) {
-    const row = rows.find((candidate) => candidate.type === e.type);
+    const row = rowFor(board, rows, e);
     if (!row) continue;
-    const cell = `${e.type}:${e.col}`;
+    const cell = `${e.type}:${e.col}:${row.slice ?? ""}`;
     const above = filled.get(cell) ?? 0;
     const x = columnX(e.col) + (COL_W - CARD_W) / 2;
     const placed = card(e, x, row.y + ROW_PAD + above);
@@ -224,7 +238,7 @@ export function locateInTimeline(
   // The stack as it would be without the card in the hand: the drop lands before the first card whose upper half is under the pointer.
   let top = row.y + ROW_PAD;
   const before = board.elements
-    .filter((e) => e.col === col && e.type === row.type && e.id !== moving)
+    .filter((e) => e.col === col && e.type === row.type && e.id !== moving && inRow(board, row, e))
     .find((e) => {
       const h = elementHeight(e);
       const under = y < top + h / 2;
@@ -237,9 +251,12 @@ export function locateInTimeline(
 /** The free room of a cell: under its stack, or from the top of an empty cell, down to the foot of its row. */
 export function roomInTimeline(board: Board, format: Format, col: number, type: string): Room | undefined {
   const grid = timelineGrid(board, format);
-  const row = grid.rows.find((candidate) => candidate.type === type);
+  // A new story goes in the default slice: its band holds the room.
+  const row = rowFor(board, grid.rows, { type, lane: "" });
   if (!row || col < 1 || col > grid.columns) return undefined;
-  const [stack] = cellHeights(board.elements.filter((e) => e.type === type && e.col === col));
+  const [stack] = cellHeights(
+    board.elements.filter((e) => e.type === type && e.col === col && inRow(board, row, e)),
+  );
   const y = stack === undefined ? row.y : row.y + ROW_PAD + stack;
   return { x: columnX(col) + (COL_W - CARD_W) / 2, y, w: CARD_W, h: row.y + row.h - y };
 }

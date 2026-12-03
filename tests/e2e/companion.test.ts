@@ -4139,23 +4139,31 @@ describe("a story map scrolled down", () => {
 });
 
 describe("a story map cut into slices", () => {
-  test("draws each slice as a line under the stories, its name in the frozen margin", async () => {
+  test("draws each slice as a band of stories, its name in the frozen margin; a story moves between them (S376)", async () => {
     const [, , search] = await agent(
       `board new "Lots" --format story-map --id lots\nadd activity "Acheter" --col 1\nadd task "Chercher" --col 1\nadd story "Recherche simple" --col 1\nslice add "Lot 1"\nslice add "Plus tard"`,
     );
     await page.locator(".board-picker select").selectOption("lots");
     await card(search).waitFor();
-    const name = page.locator(".heads-rows .slice-label", { hasText: "Lot 1" });
-    await name.waitFor();
-    await page.locator(".heads-rows .slice-label", { hasText: "Plus tard" }).waitFor();
+    await page.locator(".heads-rows .slice-label", { hasText: "Lot 1" }).waitFor();
+    await page.locator(".heads-rows .slice-label", { hasText: /To sort|À trier/ }).waitFor();
+    const later = page.locator(".heads-rows .slice-label", { hasText: "Plus tard" });
+    const name = await later.boundingBox();
     const story = await card(search).boundingBox();
-    const line = await name.boundingBox();
-    if (!story || !line) throw new Error("no story or no slice name");
-    expect(line.y).toBeGreaterThan(story.y + story.height);
+    if (!story || !name) throw new Error("no story or no slice name");
+    // Of no slice, the story is in the default one, under the others.
+    expect(story.y).toBeGreaterThan(name.y);
+    await agent(`move ${search} --lane slice-1`, "lots");
+    await until("the story goes up to its slice", async () => {
+      const moved = await card(search).boundingBox();
+      const under = await later.boundingBox();
+      return !!moved && !!under && moved.y + moved.height < under.y;
+    });
     await shot("50-story-map-slices");
     await agent("board rm lots");
+    // Whatever boards the tests before left: alone, this one leaves none, and no picker.
     await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "lots";
+      return !(await page.evaluate(() => location.hash)).startsWith("#/b/lots");
     });
   });
 });

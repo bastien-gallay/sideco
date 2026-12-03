@@ -111,6 +111,10 @@ function english(e: Recorded, to: string, lane: LaneCalled): string {
       return `${does("add")} the slice “${e.label}”`;
     case "SliceRemoved":
       return `${does("remove")} the slice ${e.slice}`;
+    case "SliceNamed":
+      return e.label
+        ? `${does("name")} the slice ${e.slice} “${e.label}”`
+        : `${does("give")} the slice ${e.slice} its default name back`;
     case "BoardRemoved":
       return `${does("remove")} the board “${e.title}”`;
     case "BoardRestored":
@@ -252,6 +256,10 @@ function french(e: Recorded, to: string, lane: LaneCalled): string {
       return `${verb("ajoutes", "ajoute")} la tranche « ${e.label} »`;
     case "SliceRemoved":
       return `${verb("supprimes", "supprime")} la tranche ${e.slice}`;
+    case "SliceNamed":
+      return e.label
+        ? `${verb("nommes", "nomme")} la tranche ${e.slice} « ${e.label} »`
+        : `${verb("rends", "rend")} à la tranche ${e.slice} son nom par défaut`;
     case "BoardRemoved":
       return `${verb("supprimes", "supprime")} le tableau « ${e.title} »`;
     case "BoardRestored":

@@ -9,6 +9,7 @@ import { type Command, CommandError, type Spot } from "../commands.ts";
 import { type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { isElementId } from "../ids.ts";
 import { heldBy, highestUsed, idNumber } from "../minting.ts";
+import { DEFAULT_SLICE, slicesOf } from "../slices.ts";
 import type { Board, Workspace } from "../workspace.ts";
 
 export interface ModelElement {
@@ -63,14 +64,15 @@ export function toModel(board: Board): Model {
     ...(board.purpose ? { purpose: board.purpose } : {}),
     ...(board.hints && Object.keys(board.hints).length > 0 ? { hints: { ...board.hints } } : {}),
     ...(board.axes && Object.keys(board.axes).length > 0 ? { axes: structuredClone(board.axes) } : {}),
-    ...(board.slices?.length ? { slices: board.slices.map((s) => ({ id: s.id, label: s.label })) } : {}),
+    ...(slicesOf(board).length ? { slices: slicesOf(board).map((s) => ({ id: s.id, label: s.label })) } : {}),
     ...(board.byHand ? { byHand: true as const } : {}),
     elements: board.elements.map((e) => ({
       id: e.id,
       type: e.type,
       label: e.label,
       ...(layout === "timeline" ? { col: e.col } : {}),
-      ...(layout === "columns" ? { lane: e.lane } : {}),
+      // A story map's story keeps its slice (S376).
+      ...(layout === "columns" || e.lane ? { lane: e.lane } : {}),
       ...(e.detail ? { detail: e.detail } : {}),
       ...(wearsDone(board, e) ? { done: true } : {}),
       ...(e.labels?.length ? { labels: [...e.labels] } : {}),
@@ -148,17 +150,7 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
         commands.push({ kind: "name-axis", board, axis, label: said.label, ...word("low"), ...word("high") });
     }
 
-  if (format?.sliced && Array.isArray(model.slices))
-    for (const raw of model.slices) {
-      const slice = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
-      if (typeof slice.label !== "string") continue;
-      commands.push({
-        kind: "add-slice",
-        board,
-        label: slice.label,
-        ...(typeof slice.id === "string" ? { slice: slice.id } : {}),
-      });
-    }
+  if (format?.sliced && Array.isArray(model.slices)) commands.push(...sliceCommands(board, model.slices));
 
   const elements = Array.isArray(model.elements) ? model.elements.map((e, i) => readElement(e, i, v1)) : [];
   // An id the project already holds, or under a letter its kind no longer takes, is given anew; links follow.
@@ -177,7 +169,7 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
       label: e.label,
       id,
       col: layout === "timeline" && e.col !== undefined ? e.col + (v1 ? 1 : 0) : undefined,
-      lane: layout === "columns" ? e.lane : undefined,
+      lane: layout === "columns" || e.lane ? e.lane : undefined,
       detail: e.detail,
     });
     // On a kanban, done is the lane the card is in: a mark would move it.
@@ -274,4 +266,34 @@ function readEdge(input: unknown, v1: boolean): [string, string, string | undefi
     );
   }
   return [edge.src, edge.dst, typeof edge.label === "string" && edge.label ? edge.label : undefined];
+}
+
+/**
+ * The commands that give a board the slices of a model, top to bottom. The default
+ * slice comes with the first (S376): it is named when the model names it, and taken
+ * away when the model has it no more.
+ */
+function sliceCommands(board: string, raws: readonly unknown[]): Command[] {
+  const slices = raws
+    .map((raw) => (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>)
+    .filter((slice) => typeof slice.label === "string")
+    .map((slice) => ({
+      label: slice.label as string,
+      id: typeof slice.id === "string" ? slice.id : undefined,
+    }));
+  const commands: Command[] = slices
+    .filter((slice) => slice.id !== DEFAULT_SLICE)
+    .map((slice) => ({
+      kind: "add-slice",
+      board,
+      label: slice.label,
+      ...(slice.id ? { slice: slice.id } : {}),
+    }));
+  const kept = slices.find((slice) => slice.id === DEFAULT_SLICE);
+  // The default slice alone, named: it is the board's one slice.
+  if (commands.length === 0)
+    return kept?.label ? [{ kind: "add-slice", board, label: kept.label, slice: DEFAULT_SLICE }] : [];
+  if (!kept) commands.push({ kind: "remove-slice", board, slice: DEFAULT_SLICE });
+  else if (kept.label) commands.push({ kind: "name-slice", board, slice: DEFAULT_SLICE, label: kept.label });
+  return commands;
 }

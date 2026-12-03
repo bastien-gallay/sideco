@@ -6,7 +6,8 @@ import { lastColumn } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
 import { type ElementType, type Format, lanesOf } from "./formats.ts";
-import { refuse, requireElement, requireLane } from "./guards.ts";
+import { refuse, requireElement, requireLane, requireSlice } from "./guards.ts";
+import { sliceOf } from "./slices.ts";
 import { type Board, type Element, findElement } from "./workspace.ts";
 
 /** A new card goes before `anchor` only if they share a cell: a lane, or a column and a row. */
@@ -37,8 +38,10 @@ export function placeNew(
 ): { col: number; lane: string } {
   switch (format.layout) {
     case "timeline":
-      refuse(cmd.lane, "lane", format, "cards are placed by column");
-      return { col: cmd.col ?? lastColumn(board) + 1, lane: "" };
+      return {
+        col: cmd.col ?? lastColumn(board) + 1,
+        lane: sliceGiven(board, format, type.id, cmd.lane) ?? "",
+      };
     case "columns":
       refuse(cmd.col, "col", format, "cards are placed by column (--lane)");
       return { col: 1, lane: requireLane(board, format, cmd.lane ?? homeOf(board, type)) };
@@ -55,8 +58,7 @@ export function move(board: Board, format: Format, cmd: Extract<Command, { kind:
   const el = requireElement(board, cmd.id);
   switch (format.layout) {
     case "timeline":
-      refuse(cmd.lane, "lane", format, "cards move between columns");
-      return moveInTimeline(board, el, cmd);
+      return moveInTimeline(board, format, el, cmd);
     case "columns": {
       refuse(cmd.col, "col", format, "cards move between columns (--lane)");
       const lane = requireLane(board, format, cmd.lane ?? el.lane);
@@ -99,14 +101,41 @@ function homeOf(board: Board, type: ElementType): string {
  * To a column, last in its cell; or before a card of that cell, which says the
  * column when none is named. A cell is a column and a row: the cards of one type.
  */
-function moveInTimeline(board: Board, el: Element, cmd: Extract<Command, { kind: "move" }>): Moved {
+function moveInTimeline(
+  board: Board,
+  format: Format,
+  el: Element,
+  cmd: Extract<Command, { kind: "move" }>,
+): Moved {
   const anchor = cmd.before === undefined ? undefined : requireElement(board, cmd.before);
-  const col = cmd.col ?? anchor?.col;
+  const given = sliceGiven(board, format, el.type, cmd.lane);
+  // A story sent to a slice keeps its column; before a card, it takes that card's cell.
+  const col = cmd.col ?? anchor?.col ?? (given === undefined ? undefined : el.col);
   if (col === undefined) throw new CommandError(`moving ${el.id} needs a column`);
+  const lane = given ?? anchor?.lane ?? el.lane;
   if (anchor) {
     if (anchor.id === el.id) throw new CommandError(`${el.id} cannot be placed before itself`);
     if (anchor.type !== el.type) throw new CommandError(`${anchor.id} is not a ${el.type}, like ${el.id}`);
     if (anchor.col !== col) throw new CommandError(`${anchor.id} is not in column ${col}`);
+    const target = sliceOf(board, { lane });
+    if (sliceOf(board, anchor) !== target) throw new CommandError(`${anchor.id} is not in slice ${target}`);
   }
-  return { event: "ElementMoved", board: board.id, id: el.id, col, lane: el.lane, before: anchor?.id };
+  return { event: "ElementMoved", board: board.id, id: el.id, col, lane, before: anchor?.id };
+}
+
+/** The slice a card is sent to (S376): only a story goes in one, and only one the board has. */
+function sliceGiven(
+  board: Board,
+  format: Format,
+  type: string,
+  lane: string | undefined,
+): string | undefined {
+  if (lane === undefined) return undefined;
+  if (type !== format.sliced)
+    throw new CommandError(
+      format.sliced
+        ? `only a ${format.sliced} goes in a slice; cards move between columns`
+        : `${format.name.en} boards take no \`lane\`: cards are placed by column`,
+    );
+  return requireSlice(board, lane);
 }

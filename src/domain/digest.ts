@@ -102,6 +102,7 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
   "lane-removed": (c) => `− lane ${c.lane} removed`,
   "slice-added": (c) => `+ slice ${c.slice} ${quote(c.label)} added${placed(c.before)}`,
   "slice-removed": (c) => `− slice ${c.slice} removed`,
+  "slice-named": (c) => `~ slice ${c.slice} named ${quote(c.label)}`,
   "lane-moved": (c) => `~ lane ${c.lane} moved ${c.before ? `before ${c.before}` : "to the end"}`,
   "board-removed": () => "− board removed",
   "board-restored": () => "+ board restored",

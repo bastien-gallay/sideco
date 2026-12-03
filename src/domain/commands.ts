@@ -51,6 +51,7 @@ export type Command =
   | { kind: "add-lane"; board: string; label: string; before?: string; lane?: string }
   | { kind: "add-slice"; board: string; label: string; before?: string; slice?: string }
   | { kind: "remove-slice"; board: string; slice: string }
+  | { kind: "name-slice"; board: string; slice: string; label: string }
   | { kind: "remove-lane"; board: string; lane: string }
   /** Before `before`, else last. */
   | { kind: "move-lane"; board: string; lane: string; before?: string }
@@ -216,6 +217,8 @@ export function parseCommand(input: unknown): Command {
       };
     case "remove-slice":
       return { kind, board: boardId(f), slice: text(f, "slice", 40) };
+    case "name-slice":
+      return { kind, board: boardId(f), slice: text(f, "slice", 40), label: text(f, "label", LIMITS.title) };
     case "move-lane":
       return {
         kind,

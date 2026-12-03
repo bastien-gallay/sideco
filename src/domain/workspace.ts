@@ -15,6 +15,7 @@ import { remember } from "./minting.ts";
 import type { Board, Element, Workspace } from "./model.ts";
 import { renumber } from "./renumber.ts";
 import { applyToSession, follow, type Session, type SessionRecorded } from "./sessions.ts";
+import { slicesOf, withoutSlice, withSlice } from "./slices.ts";
 import { followCard, threadOf } from "./threads.ts";
 import { invert, leaveBehind, remapColumns, remember as rememberGesture, supersede } from "./undo.ts";
 
@@ -148,16 +149,18 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       break;
     }
     case "SliceAdded": {
-      const order = (board.slices ?? []).filter((slice) => slice.id !== e.slice);
-      const at = e.before === undefined ? -1 : order.findIndex((slice) => slice.id === e.before);
-      order.splice(at === -1 ? order.length : at, 0, { id: e.slice, label: e.label });
-      board.slices = order;
+      board.slices = withSlice(slicesOf(board), { id: e.slice, label: e.label }, e.before);
       const n = /^slice-(\d+)$/.exec(e.slice)?.[1];
       if (n) board.minted[SLICE_PREFIX] = Math.max(board.minted[SLICE_PREFIX] ?? 0, Number(n));
       break;
     }
     case "SliceRemoved":
-      board.slices = (board.slices ?? []).filter((slice) => slice.id !== e.slice);
+      board.slices = withoutSlice(slicesOf(board), e.slice);
+      break;
+    case "SliceNamed":
+      board.slices = slicesOf(board).map((slice) =>
+        slice.id === e.slice ? { ...slice, label: e.label } : slice,
+      );
       break;
     case "LaneRemoved":
       board.laneOrder = lanesOf(board).filter((lane) => lane !== e.lane);

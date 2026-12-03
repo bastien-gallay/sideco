@@ -69,6 +69,8 @@ type BoardFact =
   | { event: "AxisNamed"; board: string; axis: "x" | "y"; label: string; low?: string; high?: string }
   | { event: "SliceAdded"; board: string; slice: string; label: string; before?: string }
   | { event: "SliceRemoved"; board: string; slice: string }
+  /** The board calls a slice its own way; an empty label gives the default slice its reader's word back (S376). */
+  | { event: "SliceNamed"; board: string; slice: string; label: string }
   /** An empty lane leaves the board, its name with it. */
   | { event: "LaneRemoved"; board: string; lane: string }
   /** A lane goes before `before`, else last; its cards go with it. */
@@ -199,6 +201,7 @@ const BOARD_EVENTS: ReadonlySet<string> = new Set<BoardEvent["event"]>([
   "AxisNamed",
   "SliceAdded",
   "SliceRemoved",
+  "SliceNamed",
   "LaneRemoved",
   "LaneMoved",
   "BoardRemoved",

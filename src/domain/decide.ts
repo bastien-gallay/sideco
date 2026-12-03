@@ -27,6 +27,7 @@ import { renumbering } from "./renumber.ts";
 import { reverse } from "./reverse.ts";
 import { decideOnSession } from "./session-decide.ts";
 import { addressee } from "./sessions.ts";
+import { sliceOf, slicesOf } from "./slices.ts";
 import { threadOf } from "./threads.ts";
 import { copy, heldElsewhere, transfer } from "./transfer.ts";
 import { type Board, findBoard, findSession, type Workspace } from "./workspace.ts";
@@ -146,7 +147,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       requireSliced(format);
       if (cmd.before !== undefined) requireSlice(board, cmd.before);
       const slice = cmd.slice ?? `${SLICE_PREFIX}${(board.minted[SLICE_PREFIX] ?? 0) + 1}`;
-      if ((board.slices ?? []).some((s) => s.id === slice))
+      if (slicesOf(board).some((s) => s.id === slice))
         throw new CommandError(`slice ${slice} is already on "${b}"`);
       return {
         events: [{ event: "SliceAdded", board: b, slice, label: cmd.label, before: cmd.before }],
@@ -156,8 +157,19 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
     case "remove-slice": {
       requireSliced(format);
       const slice = requireSlice(board, cmd.slice);
+      // A story is always in a slice: a slice that holds some keeps them until they move (S376).
+      const inside = board.elements.filter((el) => el.type === format.sliced && sliceOf(board, el) === slice);
+      if (inside.length > 0)
+        throw new CommandError(
+          `slice ${slice} still has ${inside.length} stor${inside.length > 1 ? "ies" : "y"} (${inside.map((el) => el.id).join(", ")}): move them first`,
+        );
       return { events: [{ event: "SliceRemoved", board: b, slice }] };
     }
+    case "name-slice":
+      requireSliced(format);
+      return {
+        events: [{ event: "SliceNamed", board: b, slice: requireSlice(board, cmd.slice), label: cmd.label }],
+      };
     case "remove-lane": {
       requireOwnLanes(format, "remove");
       const lane = requireLane(board, format, cmd.lane);

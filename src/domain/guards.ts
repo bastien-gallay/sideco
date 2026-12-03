@@ -5,6 +5,7 @@
  */
 import { CommandError } from "./commands.ts";
 import { type Format, findFormat, lanesOf } from "./formats.ts";
+import { slicesOf } from "./slices.ts";
 import { type Board, type Element, findElement, type Note, type Workspace } from "./workspace.ts";
 
 export function noBoard(ws: Workspace, id: string): CommandError {
@@ -39,7 +40,7 @@ export function requireSliced(format: Format): void {
 }
 
 export function requireSlice(board: Board, slice: string): string {
-  const ids = (board.slices ?? []).map((s) => s.id);
+  const ids = slicesOf(board).map((s) => s.id);
   if (!ids.includes(slice))
     throw new CommandError(`no slice "${slice}" on "${board.id}" (slices: ${ids.join(", ") || "none"})`);
   return slice;

@@ -147,7 +147,18 @@ export function boardAction(tokens: readonly string[], board: string | undefined
           };
         if (at(0) === "rm")
           return { command: { kind: "remove-slice", board: target(), slice: need(1, "a slice") } };
-        throw new UsageError('usage: slice add "Name" [--before SLICE] | slice rm SLICE');
+        if (at(0) === "rename")
+          return {
+            command: {
+              kind: "name-slice",
+              board: target(),
+              slice: need(1, "a slice"),
+              label: need(2, "a name"),
+            },
+          };
+        throw new UsageError(
+          'usage: slice add "Name" [--before SLICE] | slice rm SLICE | slice rename SLICE "Name"',
+        );
       case "add":
         return {
           command: {

@@ -33,6 +33,7 @@ describe("adding a slice", () => {
       { id: "slice-1", label: "Lot 1" },
       { id: "slice-3", label: "Lot 2" },
       { id: "slice-2", label: "Plus tard" },
+      { id: "slice-0", label: "" },
     ]);
   });
 
@@ -43,24 +44,33 @@ describe("adding a slice", () => {
 
   test("removed by `slice rm`; an id is never given twice", () => {
     const t = table(MAP).script('slice add "Lot 1"\nslice rm slice-1\nslice add "Lot 2"');
-    expect(slices(t)).toEqual([{ id: "slice-2", label: "Lot 2" }]);
+    expect(slices(t)).toEqual([
+      { id: "slice-2", label: "Lot 2" },
+      { id: "slice-0", label: "" },
+    ]);
     expect(() => t.script("slice rm slice-1")).toThrow('no slice "slice-1"');
   });
 });
 
 describe("a slice on the board", () => {
-  test("is a line across the board under the stories, one under the other, each with its name", () => {
+  test("cuts the story row into bands, one per slice, each holding its stories (S376)", () => {
     const t = table(MAP);
     const before = layoutBoard(t.board());
     const stories = before.bands.find((b) => b.kind === "row" && b.id === "story");
     if (!stories) throw new Error("no story row");
-    t.script('slice add "Lot 1"\nslice add "Lot 2"');
-    const after = layoutBoard(t.board());
-    const [first, second] = sliceBands(t);
-    expect(first).toMatchObject({ id: "slice-1", label: "Lot 1", x: 0, y: stories.y + stories.h });
-    expect(first?.w).toBe(after.width);
+    t.script('slice add "Lot 1"\nslice add "Lot 2"\nmove S1 --lane slice-2');
+    const after = layoutBoard(t.board(), "fr");
+    expect(after.bands.some((b) => b.kind === "row" && b.id === "story")).toBe(false);
+    const [first, second, rest] = after.bands.filter((b) => b.kind === "slice");
+    expect(first).toMatchObject({ id: "slice-1", label: "Lot 1", x: 0, y: stories.y, w: after.width });
     expect(second?.y).toBe((first?.y ?? 0) + (first?.h ?? 0));
-    expect(after.height).toBe(before.height + (first?.h ?? 0) + (second?.h ?? 0));
+    expect(rest?.id).toBe("slice-0");
+    expect(after.bands.find((b) => b.id === "slice-0")?.label).toBe("À trier");
+    // The story is drawn in its slice's band.
+    const card = after.cards.find((c) => c.id === "S1");
+    if (!card || !second) throw new Error("no story or no band");
+    expect(card.y).toBeGreaterThanOrEqual(second.y);
+    expect(card.y + card.h).toBeLessThanOrEqual(second.y + second.h);
   });
 
   test("is drawn as a rule with its name", () => {
@@ -78,12 +88,16 @@ describe("taking a slice back", () => {
   test("undo removes the slice added, and puts back the one removed, in its place and under its name", () => {
     const t = table(MAP).script('slice add "Lot 1"\nslice add "Lot 2"', "human");
     undo(t);
-    expect(slices(t)).toEqual([{ id: "slice-1", label: "Lot 1" }]);
+    expect(slices(t)).toEqual([
+      { id: "slice-1", label: "Lot 1" },
+      { id: "slice-0", label: "" },
+    ]);
     t.script('slice add "Lot 3"\nslice rm slice-1', "human");
     undo(t);
     expect(slices(t)).toEqual([
       { id: "slice-1", label: "Lot 1" },
       { id: "slice-3", label: "Lot 3" },
+      { id: "slice-0", label: "" },
     ]);
   });
 });
@@ -117,7 +131,10 @@ describe("the slices, told and kept", () => {
   test("a model read back keeps them, in their order", () => {
     const t = table(MAP).script('slice add "Lot 1"\nslice add "Lot 2" --before slice-1\nslice rm slice-1');
     const model = JSON.parse(JSON.stringify(toModel(t.board())));
-    expect(model.slices).toEqual([{ id: "slice-2", label: "Lot 2" }]);
+    expect(model.slices).toEqual([
+      { id: "slice-2", label: "Lot 2" },
+      { id: "slice-0", label: "" },
+    ]);
     const back = table();
     for (const command of fromModel(model, "copy")) back.do(command);
     expect(slices(back)).toEqual(slices(t));

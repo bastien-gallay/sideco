@@ -28,6 +28,7 @@ export type Change =
   | { kind: "lane-added"; lane: string; label: string; before?: string }
   | { kind: "slice-added"; slice: string; label: string; before?: string }
   | { kind: "slice-removed"; slice: string }
+  | { kind: "slice-named"; slice: string; label: string }
   | { kind: "lane-removed"; lane: string }
   | { kind: "lane-moved"; lane: string; before?: string }
   | { kind: "board-removed" }
@@ -210,6 +211,7 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
       c.entries.delete(c.k("slice", e.slice));
     else c.put("slice", e.slice, { kind: "slice-removed", slice: e.slice });
   },
+  SliceNamed: (c, e) => c.put("slice-name", e.slice, { kind: "slice-named", slice: e.slice, label: e.label }),
   LaneMoved: (c, e) => c.put("lane-place", e.lane, { kind: "lane-moved", lane: e.lane, before: e.before }),
   ElementAdded: (c, e) => {
     c.added.add(c.k("el", e.id));

@@ -9,6 +9,7 @@
 import type { Actor, BoardEvent, Recorded } from "./events.ts";
 import { findFormat, lanesOf } from "./formats.ts";
 import { relaid } from "./relink.ts";
+import { slicesOf } from "./slices.ts";
 import type { Board, Element } from "./workspace.ts";
 
 /** How many gestures an author can take back on one board. */
@@ -78,8 +79,17 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
       return [{ event: "LaneMoved", board: b, lane: e.lane, before: laneAfter(board, e.lane) }];
     case "SliceAdded":
       return [{ event: "SliceRemoved", board: b, slice: e.slice }];
+    case "SliceNamed":
+      return [
+        {
+          event: "SliceNamed",
+          board: b,
+          slice: e.slice,
+          label: slicesOf(board).find((s) => s.id === e.slice)?.label ?? "",
+        },
+      ];
     case "SliceRemoved": {
-      const slices = board.slices ?? [];
+      const slices = slicesOf(board);
       const at = slices.findIndex((s) => s.id === e.slice);
       const slice = slices[at];
       return (
@@ -280,6 +290,8 @@ export function nameOf(board: Board, e: BoardEvent): string {
       return `slice add ${q(e.label)}`;
     case "SliceRemoved":
       return `slice rm ${e.slice}`;
+    case "SliceNamed":
+      return `slice rename ${e.slice} ${q(e.label)}`;
     case "BoardRemoved":
       return `board rm ${e.board}`;
     case "BoardRestored":
@@ -360,6 +372,8 @@ function writes(e: BoardEvent): string[] {
     case "SliceAdded":
     case "SliceRemoved":
       return [`slice:${e.slice}.*`];
+    case "SliceNamed":
+      return [`slice:${e.slice}.label`];
     case "ColumnInserted":
     case "ColumnMoved":
       return ["columns"];

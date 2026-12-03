@@ -6,9 +6,17 @@
  * Lines carry a sign so the meaning survives without colour.
  */
 import { CommandError } from "./commands.ts";
-import { findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
+import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
+import { DEFAULT_SLICE, sliceName, sliceOf, slicesOf } from "./slices.ts";
 import { threads } from "./threads.ts";
-import { type Board, type Element, findElement, type Thread, type Workspace } from "./workspace.ts";
+import {
+  type Board,
+  type Element,
+  findElement,
+  type Slice,
+  type Thread,
+  type Workspace,
+} from "./workspace.ts";
 
 /** A part of a board to read instead of the whole; the fields combine. */
 export interface Part {
@@ -83,15 +91,8 @@ export function describeBoard(board: Board, part: Part = {}): string {
   if (part.notes) {
     // The notes alone: the cards are left out.
   } else if (elements.length === 0) lines.push("(empty)");
-  else if (format?.layout === "timeline") {
-    const columns = [...new Set(elements.map((e) => e.col))].sort((a, b) => a - b);
-    for (const col of columns) {
-      lines.push(`col ${col}`);
-      for (const type of format.types) {
-        for (const e of elements) if (e.col === col && e.type === type.id) lines.push(show(e));
-      }
-    }
-  } else if (format?.layout === "columns") {
+  else if (format?.layout === "timeline") lines.push(...timelineLines(board, format, elements, show));
+  else if (format?.layout === "columns") {
     for (const id of ["x", "y"] as const) {
       const axis = narrowed ? undefined : planAxis(format, board, id, "en");
       if (axis) lines.push(`axis ${id} ${quote(axis.label)} (${axis.low} → ${axis.high})`);
@@ -108,9 +109,8 @@ export function describeBoard(board: Board, part: Part = {}): string {
     for (const e of elements) lines.push(show(e));
   }
 
-  const slices = board.slices ?? [];
-  if (slices.length > 0 && !narrowed)
-    lines.push(`slices: ${slices.map((slice) => `${slice.id} ${quote(slice.label)}`).join(", ")}`);
+  const slices = slicesOf(board);
+  if (slices.length > 0 && !narrowed) lines.push(`slices: ${slices.map(sliceSaid).join(", ")}`);
   // Of a part, the links and the notes that touch a card shown.
   const edges = part.notes
     ? []
@@ -126,13 +126,54 @@ export function describeBoard(board: Board, part: Part = {}): string {
   return lines.join("\n");
 }
 
+/** A slice as the agent reads it: its id and its name; the default one says it is. */
+const sliceSaid = (slice: Slice): string =>
+  `${slice.id} ${quote(sliceName(slice, "en"))}${slice.id === DEFAULT_SLICE ? " (default)" : ""}`;
+
+/** A timeline column by column, its rows in order. */
+function timelineLines(
+  board: Board,
+  format: Format,
+  elements: readonly Element[],
+  show: (e: Element) => string,
+): string[] {
+  const columns = [...new Set(elements.map((e) => e.col))].sort((a, b) => a - b);
+  return columns.flatMap((col) => [
+    `col ${col}`,
+    ...format.types.flatMap((type) =>
+      cellLines(
+        board,
+        type.id === format.sliced,
+        elements.filter((e) => e.col === col && e.type === type.id),
+        show,
+      ),
+    ),
+  ]);
+}
+
+/** The cards of one cell; of a sliced row, slice by slice, each named before its stories (S376). */
+function cellLines(
+  board: Board,
+  sliced: boolean,
+  here: readonly Element[],
+  show: (e: Element) => string,
+): string[] {
+  const slices = sliced ? slicesOf(board) : [];
+  if (slices.length === 0) return here.map(show);
+  return slices.flatMap((slice) => {
+    const inside = here.filter((e) => sliceOf(board, e) === slice.id);
+    return inside.length > 0 ? [`  slice ${sliceSaid(slice)}`, ...inside.map(show)] : [];
+  });
+}
+
 /** One card: its line, where it is, its links, and its threads, closed ones included. */
 export function describeCard(board: Board, id: string): string {
   const e = findElement(board, id);
   if (!e) throw new CommandError(`no card ${id} on "${board.id}"`);
   const format = findFormat(board.format);
   const lines = [heading(board, [`card ${id}`]), cardLine(board, e)];
-  if (format?.layout === "timeline") lines.push(`  in col ${e.col}`);
+  const slice = format?.sliced === e.type ? sliceOf(board, e) : undefined;
+  if (format?.layout === "timeline") lines.push(`  in col ${e.col}${slice ? `, slice ${slice}` : ""}`);
   else if (format?.layout === "columns")
     lines.push(`  in lane ${e.lane} (${laneName(format, board, e.lane, "en")})`);
   const edges = board.edges.filter((edge) => edge.src === id || edge.dst === id);
