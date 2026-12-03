@@ -1,0 +1,20 @@
+/**
+ * Which board a command means, as the command line and the MCP tools both say it:
+ * the one it names, else the only one there is. Each caller turns a refusal into its
+ * own kind of error, and the command line reads SIDECO_BOARD first.
+ */
+import { type Board, findBoard, findElement, type Workspace } from "./workspace.ts";
+
+/** The board `id` names, else the only board; or why there is none, in words that list the boards. */
+export function boardChoice(ws: Workspace, id: string | undefined): Board | string {
+  const chosen = id ?? (ws.boards.length === 1 ? ws.boards[0]?.id : undefined);
+  const known = `(boards: ${ws.boards.map((b) => b.id).join(", ") || "none yet"})`;
+  if (!chosen) return `which board? ${known}`;
+  return findBoard(ws, chosen) ?? `no board "${chosen}" ${known}`;
+}
+
+/** The board that holds `card`, when only one does. */
+export function holderOf(ws: Workspace, card: string): string | undefined {
+  const holding = ws.boards.filter((b) => findElement(b, card));
+  return holding.length === 1 ? holding[0]?.id : undefined;
+}

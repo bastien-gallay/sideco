@@ -3,8 +3,10 @@
  * `--board`, else `SIDECO_BOARD`, else the only board there is. A board or a
  * card that is not there is refused in words that list what is.
  */
+
+import { boardChoice, holderOf } from "../domain/choose-board.ts";
 import { asElementId, type ElementId } from "../domain/ids.ts";
-import { type Board, findBoard, findElement, type Workspace } from "../domain/workspace.ts";
+import type { Board, Workspace } from "../domain/workspace.ts";
 import { type Args, UsageError } from "./argv.ts";
 import { readSetting } from "./setting.ts";
 
@@ -30,22 +32,13 @@ export function named(ws: Workspace, args: Args): { board: Board; card?: Element
   const card = asElementId(args.positional[0] ?? "");
   if (!card) return { board: chooseBoard(ws, args.positional[0] ?? args.flags.get("board")) };
   return {
-    board: chooseBoard(ws, args.flags.get("board") ?? setting("SIDECO_BOARD") ?? holder(ws, card)),
+    board: chooseBoard(ws, args.flags.get("board") ?? setting("SIDECO_BOARD") ?? holderOf(ws, card)),
     card,
   };
 }
 
-/** The board that holds `card`, when only one does. */
-function holder(ws: Workspace, card: ElementId): string | undefined {
-  const holding = ws.boards.filter((b) => findElement(b, card));
-  return holding.length === 1 ? holding[0]?.id : undefined;
-}
-
 export function chooseBoard(ws: Workspace, id: string | undefined): Board {
-  const chosen = id ?? setting("SIDECO_BOARD") ?? (ws.boards.length === 1 ? ws.boards[0]?.id : undefined);
-  const known = `(boards: ${ws.boards.map((b) => b.id).join(", ") || "none yet"})`;
-  if (!chosen) throw new UsageError(`which board? ${known}`);
-  const board = findBoard(ws, chosen);
-  if (!board) throw new UsageError(`no board "${chosen}" ${known}`);
+  const board = boardChoice(ws, id ?? setting("SIDECO_BOARD"));
+  if (typeof board === "string") throw new UsageError(board);
   return board;
 }
