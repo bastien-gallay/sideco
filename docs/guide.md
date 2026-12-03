@@ -67,6 +67,7 @@ What Claude receives is net of back-and-forth: a card added then renamed reads a
 | `I` on a card | Reads its detail in the right panel, without opening it for writing |
 | A path in the detail, such as `src/web/markdown.ts:26` (in backticks, the name alone does) or `[words](docs/guide.md)` | Opens the file with its app on your machine, if git tracks it in the project; one that would run, or that git leaves out, is refused and the link says why |
 | `Shift` + `Home` or `End` on a card | Sends it to the top of its cell, or to its foot |
+| A card cited as `#T12` in a detail or a note | Leads to the card on its board; an id no board holds stays words, and a bare `T12` is never a link |
 | Reply in the Notes tab | Answers Claude in the thread of the card, in the small markdown of a detail; `⌘` / `Ctrl` + Enter sends the reply and hands the turn back |
 | Undo and Redo, or `⌘Z` / `Ctrl+Z` | Takes back your last gesture, never one of Claude's |
 | `X` on a card, then an arrow; or `Shift` and a click | Chooses several cards: `X` keeps the card chosen while the arrow goes to the next, chosen in its turn. On a kanban or a retro, `⌘A` or `Ctrl+A`, or `C` then `A`, chooses the whole column of a card, and `⌘A` once more every card of the board but those of a folded column or faded by the label filter. `D` and `Delete` are then for them all |

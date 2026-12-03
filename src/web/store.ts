@@ -3,10 +3,11 @@
  * what the human is looking at. The page folds events with the same `apply` the
  * server uses, so both always agree on what a board is.
  */
+import { holderOf } from "../domain/choose-board.ts";
 import type { Command } from "../domain/commands.ts";
 import type { Recorded } from "../domain/events.ts";
 import { handledAll } from "../domain/handled-all.ts";
-import { asBoardId, asElementId } from "../domain/ids.ts";
+import { asBoardId, asElementId, type BoardId, type ElementId } from "../domain/ids.ts";
 import { boardLink, cardLink, HOME_LINK, readLink } from "../domain/links.ts";
 import type { Opening } from "../domain/opening.ts";
 import type { Presence } from "../domain/presence.ts";
@@ -290,6 +291,12 @@ function closeBoard(): void {
 /** The workspace on screen: the past when scrubbing, otherwise live. */
 export function shown(): Workspace {
   return state.past ?? state.live;
+}
+
+/** The board a card cited by `#ID` is on (T343), when one board alone holds it. */
+export function cardBoard(id: ElementId): BoardId | undefined {
+  const board = holderOf(shown(), id);
+  return board ? asBoardId(board) : undefined;
 }
 
 export function currentBoard(): Board | undefined {

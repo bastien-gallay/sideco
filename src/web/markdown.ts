@@ -1,10 +1,13 @@
 /**
  * A card's detail, read as a small markdown: paragraphs whose lines stay lines,
  * lists, fenced code, and inside a line bold, italic, code and links to the web,
- * a mail, or a file of the repository (T327), which the companion opens. Nothing else: HTML is words, never markup. The page builds the
+ * a mail, or a file of the repository (T327), which the companion opens, and a
+ * card cited by `#ID` (T343), which leads to it on its board. Nothing else: HTML is words, never markup. The page builds the
  * nodes itself, by `textContent`, so no string here ever reaches `innerHTML`.
  */
 
+import { type BoardId, type ElementId, isElementId } from "../domain/ids.ts";
+import { cardLink } from "../domain/links.ts";
 import { h } from "./dom.ts";
 
 export type Inline =
@@ -12,7 +15,8 @@ export type Inline =
   | { kind: "code"; text: string }
   | { kind: "strong" | "em"; children: Inline[] }
   | { kind: "link"; href: string; children: Inline[] }
-  | { kind: "file"; path: string; children: Inline[] };
+  | { kind: "file"; path: string; children: Inline[] }
+  | { kind: "card"; id: ElementId };
 
 export type Block =
   | { kind: "p"; lines: Inline[][] }
@@ -144,7 +148,14 @@ function bareFileAt(text: string, i: number): Read | undefined {
     : undefined;
 }
 
-const READERS = [codeAt, emphasisAt, linkAt, bareFileAt];
+/** A card cited by `#ID`, never by its bare id: F42, L3 or D9 are words too. */
+function cardAt(text: string, i: number): Read | undefined {
+  if (text[i] !== "#" || wordChar(text[i - 1])) return undefined;
+  const id = /^#([A-Z][0-9]+)(?![\p{L}\p{N}_])/u.exec(text.slice(i))?.[1] ?? "";
+  return isElementId(id) ? { inline: { kind: "card", id }, next: i + 1 + id.length } : undefined;
+}
+
+const READERS = [codeAt, emphasisAt, linkAt, bareFileAt, cardAt];
 
 const wordChar = (c: string | undefined): boolean => c !== undefined && /[\p{L}\p{N}]/u.test(c);
 
@@ -171,12 +182,16 @@ function closing(text: string, mark: string, from: number): number | undefined {
   return undefined;
 }
 
+/** The board that holds a card, when the workspace knows it: a card it does not know stays words. */
+type CardBoard = (id: ElementId) => BoardId | undefined;
+
 /** The detail as the page shows it: nodes made one by one, the words always as text. */
-export function markdownNodes(text: string): HTMLElement[] {
-  return parseMarkdown(text).map(blockNode);
+export function markdownNodes(text: string, boardOf: CardBoard): HTMLElement[] {
+  return parseMarkdown(text).map((block) => blockNode(block, boardOf));
 }
 
-function blockNode(block: Block): HTMLElement {
+function blockNode(block: Block, boardOf: CardBoard): HTMLElement {
+  const inlineNode = (inline: Inline): Node | string => nodeOf(inline, boardOf);
   switch (block.kind) {
     case "p":
       return h(
@@ -197,7 +212,8 @@ function blockNode(block: Block): HTMLElement {
   }
 }
 
-function inlineNode(inline: Inline): Node | string {
+function nodeOf(inline: Inline, boardOf: CardBoard): Node | string {
+  const inlineNode = (child: Inline): Node | string => nodeOf(child, boardOf);
   switch (inline.kind) {
     case "text":
       return inline.text;
@@ -219,5 +235,11 @@ function inlineNode(inline: Inline): Node | string {
         { href: "#", class: "file-link", "data-path": inline.path },
         ...inline.children.map(inlineNode),
       );
+    case "card": {
+      const board = boardOf(inline.id);
+      return board
+        ? h("a", { href: cardLink(board, inline.id), class: "card-link" }, `#${inline.id}`)
+        : `#${inline.id}`;
+    }
   }
 }

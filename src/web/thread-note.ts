@@ -4,6 +4,7 @@ import { h } from "./dom.ts";
 import { locale, t } from "./locale.ts";
 import { markdownNodes } from "./markdown.ts";
 import { noteWhen } from "./note-when.ts";
+import { cardBoard } from "./store.ts";
 import type { Discussion } from "./view.ts";
 
 export function noteItem(note: Discussion["notes"][number]): HTMLElement {
@@ -13,6 +14,6 @@ export function noteItem(note: Discussion["notes"][number]): HTMLElement {
     h("span", { class: "thread-author" }, t.author[note.by]),
     h("span", { class: "thread-id" }, note.id),
     h("time", { class: "thread-when", datetime: note.at }, noteWhen(note.at, locale)),
-    h("div", { class: "thread-text" }, ...markdownNodes(note.text)),
+    h("div", { class: "thread-text" }, ...markdownNodes(note.text, cardBoard)),
   );
 }

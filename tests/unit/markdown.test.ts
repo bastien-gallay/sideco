@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { parseMarkdown } from "../../src/web/markdown.ts";
+import type { ElementId } from "../../src/domain/ids.ts";
+import { parseInline, parseMarkdown } from "../../src/web/markdown.ts";
 
 describe("a detail read as simple markdown", () => {
   test("plain words are one paragraph, and its lines stay lines", () => {
@@ -177,5 +178,26 @@ describe("a path of the repository in a detail is a link to the file (T327)", ()
   test("words with a dot or a slash are not paths: e.g., et/ou, 1/2.5, an address", () => {
     expect(inline("e.g. et/ou 1/2.5 v1.2")?.every((i) => i.kind === "text")).toBe(true);
     expect(inline("https://example.org/a.md")?.some((i) => i.kind === "file")).toBe(false);
+  });
+});
+
+describe("a card cited by #ID (T343)", () => {
+  test("#ID is a card, from the start of a word to its end", () => {
+    expect(parseInline("Voir #T343, puis #S1.")).toEqual([
+      { kind: "text", text: "Voir " },
+      { kind: "card", id: "T343" as ElementId },
+      { kind: "text", text: ", puis " },
+      { kind: "card", id: "S1" as ElementId },
+      { kind: "text", text: "." },
+    ]);
+  });
+
+  test("never a bare id, nor # inside a word or before what is not an id", () => {
+    for (const text of ["F42 et L3", "a#T1", "#T1b", "#t1", "#T0", "# T1", "#1"])
+      expect(parseInline(text)).toEqual([{ kind: "text", text }]);
+  });
+
+  test("in code it stays code", () => {
+    expect(parseInline("`#T1`")).toEqual([{ kind: "code", text: "#T1" }]);
   });
 });

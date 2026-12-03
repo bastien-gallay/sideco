@@ -2603,6 +2603,32 @@ describe("the chosen card, read in the right panel", () => {
     }
   });
 
+  test("a card cited by #ID leads to it on its board; an id no board holds stays words (T343)", async () => {
+    const [cited] = await agent('board new "Citée" --format kanban --id citee\nadd task "Ailleurs"');
+    await agent(`detail ${placed} "Voir #${cited} et #Z9, pas ${cited}."`, "ajout-case");
+    const shown = panel().locator(".card-panel-detail");
+    const link = shown.locator("a.card-link");
+    await link.waitFor();
+    expect(await link.count()).toBe(1);
+    expect(await link.textContent()).toBe(`#${cited}`);
+    expect(await shown.textContent()).toContain("#Z9");
+    await link.click();
+    await until("the page is on the card cited", async () =>
+      page.evaluate(() => location.hash).then((hash) => hash === `#/b/citee/${cited}`),
+    );
+    await card(cited).waitFor();
+    // Back on the card the next tests read, by its address, before the board cited goes: leaving it is the page's own move.
+    await page.evaluate((hash) => {
+      location.hash = hash;
+    }, `#/b/ajout-case/${placed}`);
+    await panel().locator(".card-panel-detail", { hasText: "Voir" }).waitFor();
+    await agent("board rm citee");
+    await until(
+      "the board cited is gone",
+      async () => !(await workspace()).boards.some((b) => b.id === "citee"),
+    );
+  });
+
   test("writes the detail where it is read, and Esc leaves it as it was", async () => {
     const field = panel().locator("textarea.card-panel-editor");
     await panel().locator("button", { hasText: "Edit the detail" }).click();

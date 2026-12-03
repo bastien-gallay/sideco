@@ -63,6 +63,7 @@ import {
 } from "./session-picker.ts";
 import { repaintAtSilence } from "./silence-watch.ts";
 import {
+  cardBoard,
   caughtUpYet,
   changed,
   currentBoard,
@@ -955,7 +956,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
       ]
     : [
         m.detail
-          ? h("div", { class: "card-panel-detail" }, ...markdownNodes(m.detail))
+          ? h("div", { class: "card-panel-detail" }, ...markdownNodes(m.detail, cardBoard))
           : h("p", { class: "hint card-panel-detail" }, t.noDetail),
         m.live &&
           h(
