@@ -81,13 +81,18 @@ export function initRoot(given: string): string {
     register(root);
     return root;
   }
-  const ignore = join(dataDir(found), ".gitignore");
-  if (dataDir(found).startsWith(found) && !existsSync(ignore))
+  if (dataDir(found).startsWith(found)) keepTracesOut(dataDir(found));
+  return found;
+}
+
+/** Leaves the traces of the sessions out of the boards a project commits, in `dir`, its `.sideco/`. */
+export function keepTracesOut(dir: string): void {
+  const ignore = join(dir, ".gitignore");
+  if (!existsSync(ignore))
     writeFileSync(
       ignore,
       "# Prompts and commands of your sessions stay on this machine.\nsessions.jsonl\nserver.json\nsite/\n",
     );
-  return found;
 }
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
