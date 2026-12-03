@@ -27,13 +27,11 @@ import {
   scene,
   spot,
   text,
-  todo,
-  whole,
 } from "./command-fields.ts";
-import type { Todo } from "./events.ts";
 import { type BoardId, isBoardId } from "./ids.ts";
 
 import { LABEL_COLOUR_NAMES, type LabelColourName } from "./render/labels.ts";
+import { parseSessionCommand, type SessionCommand } from "./session-commands.ts";
 import { laneOfSlice } from "./story-lanes.ts";
 
 export { CommandError, LIMITS, referredName };
@@ -118,21 +116,7 @@ export type Command =
   | { kind: "redo"; board: string }
   /** Every label of this key wears this colour, on every board; without one, the colour chance gave it. */
   | { kind: "colour-label"; key: string; colour?: LabelColourName }
-  | { kind: "session-start"; cwd?: string }
-  | { kind: "name-session"; name: string }
-  /** The session takes these boards, or lets go of them: it is told what the human changes on the boards it follows. */
-  | { kind: "follow"; boards: string[] }
-  | { kind: "unfollow"; boards: string[] }
-  | { kind: "prompt"; text: string }
-  | { kind: "tool-start"; call: string; tool: string; summary: string }
-  | { kind: "tool-finish"; call: string; ok: boolean }
-  | { kind: "todos"; todos: Todo[] }
-  | { kind: "task-created"; id: string; text: string }
-  | { kind: "task-completed"; id: string }
-  | { kind: "notify"; message: string }
-  | { kind: "turn-end" }
-  | { kind: "session-end" }
-  | { kind: "delivered"; upTo: number };
+  | SessionCommand;
 
 /** A card and the point of the scene it goes to. */
 export interface Spot {
@@ -368,38 +352,10 @@ export function parseCommand(input: unknown): Command {
         key: text(f, "key", LIMITS.label),
         colour: optional(f, "colour", (x, k) => oneOf(x, k, LABEL_COLOUR_NAMES)),
       };
-    case "name-session":
-      return { kind, name: text(f, "name", LIMITS.sessionName) };
-    case "session-start":
-      return { kind, cwd: optional(f, "cwd", (x, k) => text(x, k, 1000)) };
-    case "follow":
-    case "unfollow":
-      return { kind, boards: list(f, "boards").map((board) => boardId({ board })) };
-    case "prompt":
-      return { kind, text: text(f, "text", LIMITS.prompt, true) };
-    case "tool-start":
-      return {
-        kind,
-        call: text(f, "call", 200),
-        tool: text(f, "tool", 100),
-        summary: text(f, "summary", LIMITS.summary, true),
-      };
-    case "tool-finish":
-      return { kind, call: text(f, "call", 200), ok: flag(f, "ok") };
-    case "todos":
-      return { kind, todos: list(f, "todos").map(todo) };
-    case "task-created":
-      return { kind, id: text(f, "id", 200), text: text(f, "text", LIMITS.label) };
-    case "task-completed":
-      return { kind, id: text(f, "id", 200) };
-    case "notify":
-      return { kind, message: text(f, "message", LIMITS.note) };
-    case "turn-end":
-    case "session-end":
-      return { kind };
-    case "delivered":
-      return { kind, upTo: whole(f, "upTo", 0, Number.MAX_SAFE_INTEGER) };
-    default:
+    default: {
+      const session = parseSessionCommand(f);
+      if (session) return session;
       throw new CommandError(`unknown command kind: ${JSON.stringify(kind)}`);
+    }
   }
 }

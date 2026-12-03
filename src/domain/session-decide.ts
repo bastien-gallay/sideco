@@ -1,15 +1,9 @@
-/**
- * Commands about a terminal session, not a board, become events here: what it
- * follows, what it is called, what its turn and its tools do.
- */
-import type { Command } from "./commands.ts";
 import { CommandError } from "./commands.ts";
 import type { Context } from "./decide.ts";
 import type { SidecoEvent, Todo } from "./events.ts";
 import { noBoard } from "./guards.ts";
+import type { SessionCommand } from "./session-commands.ts";
 import { findBoard, findSession, type Workspace } from "./workspace.ts";
-
-export type SessionCommand = Exclude<Command, { board: string } | { kind: "colour-label" }>;
 
 export function decideOnSession(ws: Workspace, cmd: SessionCommand, ctx: Context): SidecoEvent[] {
   if (!ctx.session) throw new CommandError(`\`${cmd.kind}\` needs a session`);
