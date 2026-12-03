@@ -6,7 +6,9 @@
  */
 import { spaceOf } from "../domain/links.ts";
 
-const LAST_FOCUSED = `sideco.last-focused:${spaceOf(location.pathname) ?? ""}`;
+/** This page's space, which names what it keeps for its tabs alone. */
+export const SPACE = spaceOf(location.pathname) ?? "";
+const LAST_FOCUSED = `sideco.last-focused:${SPACE}`;
 const tab = crypto.randomUUID();
 
 function remember(value: string | null): void {

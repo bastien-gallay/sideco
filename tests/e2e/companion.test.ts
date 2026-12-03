@@ -6667,3 +6667,69 @@ describe("a link from the terminal brings the page already open to the card (T37
     });
   });
 });
+
+describe("a system notification when Claude points while the page is hidden (T379)", () => {
+  const BOARD = "prevenir";
+
+  test("asked once from the focus bar, then told while hidden, and a click opens the card", async () => {
+    // The browser's own notifications cannot be seen from here: a stand-in notes them, permission not yet asked.
+    await page.evaluate(() => {
+      const told: { title: string; body?: string; tag?: string }[] = [];
+      class Stand {
+        static permission: NotificationPermission = "default";
+        static async requestPermission(): Promise<NotificationPermission> {
+          Stand.permission = "granted";
+          return "granted";
+        }
+        onclick: (() => void) | null = null;
+        constructor(title: string, options: NotificationOptions = {}) {
+          told.push({ title, body: options.body, tag: options.tag });
+          Object.assign(window, { lastTold: this });
+        }
+        close(): void {}
+      }
+      Object.assign(window, { Notification: Stand, told });
+    });
+    const [first, second] = await agent(
+      `board new "Prévenir" --id ${BOARD} --format kanban\nadd task "Livrer" --lane todo\nadd task "Facturer" --lane todo`,
+    );
+    await page.evaluate((board) => {
+      location.hash = `#/b/${board}`;
+    }, BOARD);
+    await agent(`focus ${first} --why "Qui livre ?"`, BOARD);
+    const ask = page.getByRole("button", {
+      name: /Tell me when Claude points|Me prévenir quand Claude pointe/,
+    });
+    await ask.click();
+    await until("the button goes once allowed", async () => (await ask.count()) === 0);
+
+    await page.evaluate(() =>
+      Object.defineProperty(document, "visibilityState", { get: () => "hidden", configurable: true }),
+    );
+    await agent(`focus ${second} --why "Qui facture ?"`, BOARD);
+    await until("the hidden page tells", async () => {
+      const told = await page.evaluate(() => (window as unknown as { told: unknown[] }).told.length);
+      return told === 1;
+    });
+    const told = await page.evaluate(
+      () => (window as unknown as { told: { title: string; body?: string; tag?: string }[] }).told[0],
+    );
+    expect(told?.title).toMatch(/(« Facturer »|“Facturer”)/);
+    expect(told?.body).toBe("Qui facture ?");
+    expect(told?.tag).toMatch(/^sideco-focus:/);
+
+    await page.evaluate(() => {
+      Reflect.deleteProperty(document, "visibilityState");
+      location.hash = "#/boards";
+      (window as unknown as { lastTold: { onclick: () => void } }).lastTold.onclick();
+    });
+    await until(
+      "a click opens the card",
+      async () => (await page.evaluate(() => location.hash)) === `#/b/${BOARD}/${second}`,
+    );
+    await agent(`board rm ${BOARD}`);
+    await until("the page has left the board removed", async () => {
+      return !(await page.evaluate(() => location.hash)).startsWith(`#/b/${BOARD}`);
+    });
+  });
+});

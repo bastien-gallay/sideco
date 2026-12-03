@@ -346,7 +346,8 @@ function french(e: Recorded, to: string, lane: LaneCalled): string {
   }
 }
 
-function clip(text: string): string {
+/** A text on one line, cut with an ellipsis past `max` characters. */
+export function clip(text: string, max = MAX_LINE): string {
   const line = text.replace(/\s+/g, " ").trim();
-  return line.length > MAX_LINE ? `${line.slice(0, MAX_LINE - 1)}…` : line;
+  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
 }

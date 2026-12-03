@@ -13,6 +13,7 @@ import type { Opening } from "../domain/opening.ts";
 import type { Presence } from "../domain/presence.ts";
 import { type Session, shownSession } from "../domain/sessions.ts";
 import { apply, type Board, emptyWorkspace, findBoard, replay, type Workspace } from "../domain/workspace.ts";
+import { tellHidden } from "./focus-notify.ts";
 import { followGo } from "./go-follow.ts";
 import { watchFocus } from "./last-tab.ts";
 import { t } from "./locale.ts";
@@ -211,6 +212,7 @@ function announce(event: Recorded): void {
   if ("board" in event && "id" in event && event.event !== "ElementRemoved")
     markFresh(`${event.board}/${event.event === "ElementRenumbered" ? event.to : event.id}`);
   followRenumbered(event);
+  tellHidden(event, state.live, openBoard);
   if (event.event === "BoardRemoved") {
     if (event.actor === "agent") state.notice = t.agentRemovedBoard(event.title);
     leaveMissingBoard();

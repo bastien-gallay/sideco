@@ -12,6 +12,7 @@ import { boardLink, cardLink } from "../domain/links.ts";
 import type { Board } from "../domain/workspace.ts";
 import { chosenCards } from "./chosen-more.ts";
 import { h, region } from "./dom.ts";
+import { askToTell, canAsk } from "./focus-notify.ts";
 import { locale, t } from "./locale.ts";
 import { changed, currentBoard, isLive, send, state } from "./store.ts";
 
@@ -29,6 +30,8 @@ const WORDS: Record<
     out: string;
     isIn: (ids: readonly string[]) => string;
     isOut: (ids: readonly string[]) => string;
+    ask: string;
+    askTitle: string;
   }
 > = {
   en: {
@@ -43,6 +46,8 @@ const WORDS: Record<
     out: "Take out of the focus",
     isIn: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "are" : "is"} in the focus`,
     isOut: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "are" : "is"} out of the focus`,
+    ask: "Tell me when Claude points",
+    askTitle: "A system notification while this page is hidden, when Claude points or hands over",
   },
   fr: {
     copy: "Copier le lien",
@@ -56,6 +61,8 @@ const WORDS: Record<
     out: "Sortir du focus",
     isIn: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "sont" : "est"} au focus`,
     isOut: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "sont sortis" : "est sorti"} du focus`,
+    ask: "Me prévenir quand Claude pointe",
+    askTitle: "Une notification système quand la page est cachée et que Claude pointe ou passe la main",
   },
 };
 const w = WORDS[locale];
@@ -92,6 +99,8 @@ interface BarModel {
   reason?: string;
   live: boolean;
   aside: boolean;
+  /** The reader was never asked for notifications (T379). */
+  ask: boolean;
 }
 
 let speak: (words: string) => void = () => {};
@@ -121,6 +130,8 @@ const paintFocus = region(focusBar, (m: BarModel) => {
       board && button(w.copy, () => void copyLink(board, m.ids, speak)),
       button(w.aside, () => setAside(true), w.asideTitle),
       m.live && button(t.clearFocus, () => void send({ kind: "focus", board: m.board, ids: [] })),
+      // Asked once, on the reader's gesture: the next focus finds them even with the page hidden (T379).
+      m.ask && button(w.ask, () => void askToTell().finally(() => changed()), w.askTitle),
     ),
   ];
 });
@@ -133,7 +144,7 @@ export function paintFocusBar(board: Board | undefined, live: boolean, say: (wor
   if (board && !board.focus && aside?.startsWith(`${board.id} `)) aside = undefined;
   if (!board?.focus) return;
   const { ids, reason } = board.focus;
-  paintFocus({ board: board.id, ids, reason, live, aside: isAside(board) });
+  paintFocus({ board: board.id, ids, reason, live, aside: isAside(board), ask: canAsk() });
 }
 
 /**
