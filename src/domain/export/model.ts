@@ -1,9 +1,12 @@
 /**
  * The interchange file: one JSON object per board, which `sideco import` turns
- * back into a board. It says its `version`. Version 2, written here, counts `col`
- * from 1 as the board does, and edges are `{src, dst, label}`. A file with no
- * version is version 1 and still loads: `col` from 0, edges also as `[src, dst]`
- * pairs, and `external` read as `system`. Unknown fields are ignored on the way in.
+ * back into a board. It says its `version`. Version 3, written here, says a story
+ * map's slices whole, its default one `slice-0` with them (absent, it was removed),
+ * and each story's slice as its `lane` (S376). Version 2 counts `col` from 1 as the
+ * board does, and edges are `{src, dst, label}`; its default slice goes unsaid, and
+ * is kept. A file with no version is version 1 and still loads: `col` from 0, edges
+ * also as `[src, dst]` pairs, and `external` read as `system`. Unknown fields are
+ * ignored on the way in.
  */
 import { type Command, CommandError, type Spot } from "../commands.ts";
 import { type Format, findFormat, findType, wearsDone } from "../formats.ts";
@@ -26,7 +29,7 @@ export interface ModelElement {
 }
 
 /** The version of the file `toModel` writes. */
-export const MODEL_VERSION = 2;
+export const MODEL_VERSION = 3;
 
 export interface Model {
   version: number;
@@ -98,7 +101,8 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
     throw new CommandError("a model file is a JSON object");
   }
   const model = input as Record<string, unknown>;
-  const v1 = readVersion(model.version) === 1;
+  const version = readVersion(model.version);
+  const v1 = version === 1;
   const formatId = typeof model.format === "string" ? model.format : "event-storming";
   const format = findFormat(formatId);
   const layout = format?.layout;
@@ -150,7 +154,8 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
         commands.push({ kind: "name-axis", board, axis, label: said.label, ...word("low"), ...word("high") });
     }
 
-  if (format?.sliced && Array.isArray(model.slices)) commands.push(...sliceCommands(board, model.slices));
+  if (format?.sliced && Array.isArray(model.slices))
+    commands.push(...sliceCommands(board, model.slices, version >= 3));
 
   const elements = Array.isArray(model.elements) ? model.elements.map((e, i) => readElement(e, i, v1)) : [];
   // An id the project already holds, or under a letter its kind no longer takes, is given anew; links follow.
@@ -217,7 +222,7 @@ function readVersion(input: unknown): number {
     throw new CommandError("`version` is a whole number");
   if (input < 1 || input > MODEL_VERSION) {
     throw new CommandError(
-      `this model file is version ${input}; this Sideco reads versions 1 and ${MODEL_VERSION}`,
+      `this model file is version ${input}; this Sideco reads versions 1 to ${MODEL_VERSION}`,
     );
   }
   return input;
@@ -271,9 +276,9 @@ function readEdge(input: unknown, v1: boolean): [string, string, string | undefi
 /**
  * The commands that give a board the slices of a model, top to bottom. The default
  * slice comes with the first (S376): it is named when the model names it, and taken
- * away when the model has it no more.
+ * away when a model that says its slices `whole` (version 3) has it no more.
  */
-function sliceCommands(board: string, raws: readonly unknown[]): Command[] {
+function sliceCommands(board: string, raws: readonly unknown[], whole: boolean): Command[] {
   const slices = raws
     .map((raw) => (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>)
     .filter((slice) => typeof slice.label === "string")
@@ -293,7 +298,8 @@ function sliceCommands(board: string, raws: readonly unknown[]): Command[] {
   // The default slice alone, named: it is the board's one slice.
   if (commands.length === 0)
     return kept?.label ? [{ kind: "add-slice", board, label: kept.label, slice: DEFAULT_SLICE }] : [];
-  if (!kept) commands.push({ kind: "remove-slice", board, slice: DEFAULT_SLICE });
-  else if (kept.label) commands.push({ kind: "name-slice", board, slice: DEFAULT_SLICE, label: kept.label });
+  // Before version 3, a file never said the default slice: it was not removed.
+  if (!kept && whole) commands.push({ kind: "remove-slice", board, slice: DEFAULT_SLICE });
+  else if (kept?.label) commands.push({ kind: "name-slice", board, slice: DEFAULT_SLICE, label: kept.label });
   return commands;
 }

@@ -23,6 +23,64 @@ add story "Paiement" --col 1
 /** A story map with no story yet: its default slice may go. */
 const EMPTY = 'board new "Carte" --format story-map --id carte\nadd activity "Acheter" --col 1';
 
+/** From .sideco/boards.jsonl, board types-de-boards: the slice was drawn under all the stories. */
+const TYPES_DE_BOARDS: Recorded[] = [
+  {
+    seq: 998,
+    ts: "2026-11-18T18:04:38.385Z",
+    actor: "human",
+    event: "BoardCreated",
+    board: "types-de-boards",
+    title: "Types de boards",
+    format: "story-map",
+  },
+  {
+    seq: 1007,
+    ts: "2026-11-18T18:04:50.379Z",
+    actor: "human",
+    event: "ElementAdded",
+    board: "types-de-boards",
+    id: "A1",
+    type: "activity",
+    label: "Concevoir un produit",
+    col: 1,
+    lane: "",
+  },
+  {
+    seq: 1073,
+    ts: "2026-11-18T18:10:34.961Z",
+    actor: "human",
+    event: "ElementAdded",
+    board: "types-de-boards",
+    id: "S1",
+    type: "story",
+    label: "Rendre plus fluide l'organisation des colonnes (ordre)",
+    col: 1,
+    lane: "",
+  },
+  {
+    seq: 1080,
+    ts: "2026-11-18T18:11:42.103Z",
+    actor: "human",
+    event: "ElementAdded",
+    board: "types-de-boards",
+    id: "S2",
+    type: "story",
+    label: "Améliorer le positionnement entre les activities et les tasks (hiérarchie)",
+    col: 1,
+    lane: "",
+  },
+  {
+    seq: 41121,
+    ts: "2026-12-03T12:34:09.034Z",
+    actor: "agent",
+    event: "SliceAdded",
+    board: "types-de-boards",
+    slice: "slice-1",
+    label: "v0.2.0",
+  },
+] as Recorded[];
+
 const slices = (t: Table): { id: string; label: string }[] => t.board().slices ?? [];
 const story = (t: Table, id: string) => {
   const found = findElement(t.board(), id);
@@ -49,63 +107,7 @@ describe("the default slice", () => {
   });
 
   test("the journal of a story map sliced before T362 puts every story in it, and its slice empty", () => {
-    // From .sideco/boards.jsonl, board types-de-boards: the slice was drawn under all the stories.
-    const journal: Recorded[] = [
-      {
-        seq: 998,
-        ts: "2026-11-18T18:04:38.385Z",
-        actor: "human",
-        event: "BoardCreated",
-        board: "types-de-boards",
-        title: "Types de boards",
-        format: "story-map",
-      },
-      {
-        seq: 1007,
-        ts: "2026-11-18T18:04:50.379Z",
-        actor: "human",
-        event: "ElementAdded",
-        board: "types-de-boards",
-        id: "A1",
-        type: "activity",
-        label: "Concevoir un produit",
-        col: 1,
-        lane: "",
-      },
-      {
-        seq: 1073,
-        ts: "2026-11-18T18:10:34.961Z",
-        actor: "human",
-        event: "ElementAdded",
-        board: "types-de-boards",
-        id: "S1",
-        type: "story",
-        label: "Rendre plus fluide l'organisation des colonnes (ordre)",
-        col: 1,
-        lane: "",
-      },
-      {
-        seq: 1080,
-        ts: "2026-11-18T18:11:42.103Z",
-        actor: "human",
-        event: "ElementAdded",
-        board: "types-de-boards",
-        id: "S2",
-        type: "story",
-        label: "Améliorer le positionnement entre les activities et les tasks (hiérarchie)",
-        col: 1,
-        lane: "",
-      },
-      {
-        seq: 41121,
-        ts: "2026-12-03T12:34:09.034Z",
-        actor: "agent",
-        event: "SliceAdded",
-        board: "types-de-boards",
-        slice: "slice-1",
-        label: "v0.2.0",
-      },
-    ] as Recorded[];
+    const journal = TYPES_DE_BOARDS;
     const ws = emptyWorkspace();
     for (const event of journal) apply(ws, event);
     const board = findBoard(ws, "types-de-boards");
@@ -249,4 +251,37 @@ test("in the page, a drop finds the card before it in its own slice, and a card 
   expect(room?.y).toBe(s3.y + s3.h);
   expect((room?.y ?? 0) + (room?.h ?? 0)).toBe(below.y + below.h);
   expect(band("slice-1").y).toBeLessThan(below.y);
+});
+
+describe("the slices in a model file (T364)", () => {
+  const replayed = () => {
+    const ws = emptyWorkspace();
+    for (const event of TYPES_DE_BOARDS) apply(ws, event);
+    const board = findBoard(ws, "types-de-boards");
+    if (!board) throw new Error("no board");
+    return board;
+  };
+  const storiesOf = (board: ReturnType<typeof replayed>) =>
+    board.elements.filter((el) => el.type === "story").map((el) => sliceOf(board, el));
+
+  test("written and read back, types-de-boards keeps every story in « To sort », its slice empty", () => {
+    const model = JSON.parse(JSON.stringify(toModel(replayed())));
+    expect(model.version).toBe(3);
+    const back = table();
+    for (const command of fromModel(model, "copie")) back.do(command);
+    expect(back.board("copie").slices).toEqual([
+      { id: "slice-1", label: "v0.2.0" },
+      { id: "slice-0", label: "" },
+    ]);
+    expect(storiesOf(back.board("copie"))).toEqual(["slice-0", "slice-0"]);
+  });
+
+  test("a version 2 file, written before stories had a slice, has its default slice unsaid: it is kept", () => {
+    const model = { ...JSON.parse(JSON.stringify(toModel(replayed()))), version: 2 };
+    model.slices = [{ id: "slice-1", label: "v0.2.0" }];
+    const back = table();
+    for (const command of fromModel(model, "copie")) back.do(command);
+    expect(back.board("copie").slices?.map((slice) => slice.id)).toEqual(["slice-1", "slice-0"]);
+    expect(storiesOf(back.board("copie"))).toEqual(["slice-0", "slice-0"]);
+  });
 });

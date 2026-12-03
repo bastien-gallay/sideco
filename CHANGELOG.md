@@ -6,6 +6,13 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The JSON export is version 3: a story map says its slices whole, the
+  default `slice-0` with them, and each story's slice as its `lane`. A
+  version 2 file still loads, its default slice kept; an older Sideco refuses
+  a version 3 file with a clear message instead of guessing.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

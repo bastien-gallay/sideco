@@ -1,5 +1,6 @@
 {
-  "config": { "MD013": false, "MD033": false },
+  // A changelog repeats its headings from one version to the next: a heading is unique among its siblings.
+  "config": { "MD013": false, "MD033": false, "MD024": { "siblings_only": true } },
   // What a .gitignore ignores is not the repo's to lint: notes a tool leaves in the clone made `bun run check` fail there.
   "gitignore": true,
   "ignores": ["node_modules/**", "dist/**"]

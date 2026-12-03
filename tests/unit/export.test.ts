@@ -169,8 +169,8 @@ describe("model file", () => {
   });
 
   test("a version this Sideco does not know is refused, not guessed", () => {
-    expect(() => fromModel({ version: 3, elements: [] }, "x")).toThrow(
-      "this model file is version 3; this Sideco reads versions 1 and 2",
+    expect(() => fromModel({ version: 4, elements: [] }, "x")).toThrow(
+      "this model file is version 4; this Sideco reads versions 1 to 3",
     );
     expect(() => fromModel({ version: "2", elements: [] }, "x")).toThrow("`version` is a whole number");
   });
