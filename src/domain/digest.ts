@@ -162,24 +162,8 @@ function named(change: Change): { elements: string[]; thread?: string } {
       return { elements: change.target ? [change.target] : [], thread: change.thread ?? change.id };
     case "resolved":
       return { elements: [], thread: change.id };
-    case "placing":
-    case "board-created":
-    case "board-retitled":
-    case "board-purposed":
-    case "lane-named":
-    case "lane-hinted":
-    case "axis-named":
-    case "lane-added":
-    case "lane-removed":
-    case "lane-moved":
-    case "slice-added":
-    case "slice-removed":
-    case "board-removed":
-    case "board-restored":
-    case "passed":
-    case "column-inserted":
-    case "column-removed":
-    case "column-moved":
+    // The board, its columns, lanes and slices, a turn passed: no card, no thread.
+    default:
       return { elements: [] };
   }
 }
