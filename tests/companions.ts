@@ -12,13 +12,20 @@ import { join } from "node:path";
 
 const MAIN = join(import.meta.dir, "..", "src", "cli", "main.ts");
 const GRACE_MS = 2000;
+const PS_DEADLINE_MS = 2000;
 
 let blind = false;
 
 /** The processes as `ps` lists them; none where it may not run, as in a sandbox: the guard is off there. */
 function processes(): string {
   try {
-    return Bun.spawnSync(["ps", "axww", "-o", "pid=,command="], { stderr: "ignore" }).stdout.toString();
+    // Synchronous, it holds the run and its timers while it lasts: a deadline of its own (T396).
+    const listed = Bun.spawnSync(["ps", "axww", "-o", "pid=,command="], {
+      stderr: "ignore",
+      timeout: PS_DEADLINE_MS,
+    });
+    if (listed.exitedDueToTimeout) throw new Error(`no answer within ${PS_DEADLINE_MS / 1000} s`);
+    return listed.stdout.toString();
   } catch (error) {
     if (!blind)
       console.warn(`tests/companions.ts: ps could not run (${error}); companions left by tests go unseen`);

@@ -16,23 +16,21 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dataDir, workspaces } from "../../src/server/start.ts";
+import { type Ran, ran } from "../ran.ts";
 
 const SIDECO = join(import.meta.dir, "..", "..", "bin", "sideco");
 
 let root: string;
 let url: string;
 
-interface Ran {
-  code: number;
-  out: string;
-  err: string;
-}
+/** Longer than the longest wait a test asks for (20 s): past it, the command is stopped and named (T396). */
+const DEADLINE_MS = 25_000;
 
-async function sideco(
+function sideco(
   args: string[],
   options: { stdin?: string; env?: Record<string, string>; cwd?: string } = {},
 ): Promise<Ran> {
-  const child = Bun.spawn([SIDECO, ...args], {
+  return ran([SIDECO, ...args], {
     cwd: options.cwd ?? root,
     env: {
       ...process.env,
@@ -50,16 +48,9 @@ async function sideco(
       SIDECO_AGY: "",
       ...options.env,
     },
-    stdin: options.stdin === undefined ? "ignore" : new Blob([options.stdin]),
-    stdout: "pipe",
-    stderr: "pipe",
+    stdin: options.stdin,
+    deadlineMs: DEADLINE_MS,
   });
-  const [out, err, code] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  return { code, out: out.trim(), err: err.trim() };
 }
 
 /** What the page does when the human edits: a batch posted as `human`. */
@@ -108,9 +99,9 @@ afterAll(() => {
 
 describe("a workspace", () => {
   test("outside one, a command says how to make one", async () => {
-    const ran = await sideco(["boards"]);
-    expect(ran.code).toBe(1);
-    expect(ran.err).toBe("sideco: no Sideco workspace here or above; run `sideco init` or `sideco open`");
+    const result = await sideco(["boards"]);
+    expect(result.code).toBe(1);
+    expect(result.err).toBe("sideco: no Sideco workspace here or above; run `sideco init` or `sideco open`");
   });
 
   test("a hook outside a workspace is silent and harmless", async () => {
@@ -122,8 +113,8 @@ describe("a workspace", () => {
   });
 
   test("init creates it under the home of Sideco, leaving the project's folder as it was", async () => {
-    const ran = await sideco(["init"]);
-    expect(ran).toEqual({ code: 0, out: `workspace ready: ${dataDir(root)}`, err: "" });
+    const result = await sideco(["init"]);
+    expect(result).toEqual({ code: 0, out: `workspace ready: ${dataDir(root)}`, err: "" });
     expect(dataDir(root).startsWith(process.env.SIDECO_HOME ?? "?")).toBe(true);
     expect(existsSync(join(root, ".sideco"))).toBe(false);
     expect((await sideco(["status"])).out).toContain("server     not running");
@@ -173,9 +164,9 @@ describe("a workspace", () => {
 
 describe("the agent models from the terminal", () => {
   test("the first write starts the companion and prints where to look", async () => {
-    const ran = await sideco(["board", "new", "Passage de commande", "--format", "event-storming"]);
-    expect(ran.err).toBe("");
-    expect(ran.out).toMatch(
+    const result = await sideco(["board", "new", "Passage de commande", "--format", "event-storming"]);
+    expect(result.err).toBe("");
+    expect(result.out).toMatch(
       /^passage-de-commande \(http:\/\/127\.0\.0\.1:\d+\/w\/[\w.-]+\/#\/b\/passage-de-commande\)$/,
     );
     url = note().url;
@@ -197,22 +188,22 @@ describe("the agent models from the terminal", () => {
   });
 
   test("a batch on stdin is applied whole and reports its ids", async () => {
-    const ran = await sideco(["apply"], {
+    const result = await sideco(["apply"], {
       stdin:
         'add event "Commande passée" --col 1\nadd policy "Réserver le stock" --col 2\nlink C1 E1\nlink E1 R1\n',
     });
-    expect(ran).toEqual({ code: 0, out: "applied 4 commands (seq 7): E1 R1", err: "" });
+    expect(result).toEqual({ code: 0, out: "applied 4 commands (seq 7): E1 R1", err: "" });
   });
 
   test("a batch with one bad line changes nothing and names the line", async () => {
-    const ran = await sideco(["apply"], { stdin: 'add event "Payée" --col 3\nlink E2 Z9\n' });
-    expect(ran.code).toBe(1);
-    expect(ran.err).toStartWith("sideco: command 2: ");
+    const result = await sideco(["apply"], { stdin: 'add event "Payée" --col 3\nlink E2 Z9\n' });
+    expect(result.code).toBe(1);
+    expect(result.err).toStartWith("sideco: command 2: ");
     expect((await sideco(["show"])).out).not.toContain("Payée");
   });
 
   test("a batch names the cards it adds and links them in the same round trip", async () => {
-    const ran = await sideco(["apply"], {
+    const result = await sideco(["apply"], {
       stdin: `board new "Checkout" --id checkout
 add event "Order placed" --col 1 --alias placed
 add policy "Reserve stock" --col 2 --alias reserve
@@ -223,7 +214,7 @@ add command "Pay" --col 3 --from @placed
 `,
     });
     // An id is given once in the project: E1, R1 and C1 are on the board before.
-    expect(ran).toEqual({ code: 0, out: "applied 7 commands (seq 15): E2 R2 N1 C2", err: "" });
+    expect(result).toEqual({ code: 0, out: "applied 7 commands (seq 15): E2 R2 N1 C2", err: "" });
     const shown = (await sideco(["show", "checkout"])).out;
     for (const piece of ["E2 -> R2", "E2 -> C2", "Emitted by the checkout", "N1 by agent on R2"])
       expect(shown).toContain(piece);
@@ -233,10 +224,10 @@ add command "Pay" --col 3 --from @placed
   test("a batch that refers to a name it never gave changes nothing and names the line", async () => {
     try {
       const before = (await sideco(["show", "checkout"])).out;
-      const ran = await sideco(["apply", "--board", "checkout"], {
+      const result = await sideco(["apply", "--board", "checkout"], {
         stdin: 'add event "Shipped" --col 4 --alias shipped\nlink @shipped @nowhere\n',
       });
-      expect(ran).toEqual({
+      expect(result).toEqual({
         code: 1,
         out: "",
         err: "sideco: command 2: nothing is named @nowhere earlier in this batch (names so far: shipped)",
@@ -275,10 +266,10 @@ add command "Pay" --col 3 --from @placed
   });
 
   test("a mistake is explained on stderr with exit code 1", async () => {
-    const ran = await sideco(["add", "wizard", "Merlin"]);
-    expect(ran.code).toBe(1);
-    expect(ran.err).toStartWith("sideco: ");
-    expect(ran.out).toBe("");
+    const result = await sideco(["add", "wizard", "Merlin"]);
+    expect(result.code).toBe(1);
+    expect(result.err).toStartWith("sideco: ");
+    expect(result.out).toBe("");
   });
 });
 
@@ -316,37 +307,37 @@ describe("the human answers on the board", () => {
       { kind: "move", board: "passage-de-commande", id: "H1", col: 1 },
       { kind: "pass", board: "passage-de-commande", to: "agent", message: "à toi" },
     );
-    const ran = await waiting;
-    expect(ran.code).toBe(0);
-    expect(ran.out).toContain("H1");
-    expect(ran.out).toContain("à toi");
+    const result = await waiting;
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("H1");
+    expect(result.out).toContain("à toi");
   }, 30_000);
 
   test("wait gives up politely at its timeout", async () => {
-    const ran = await sideco(["wait", "--timeout", "0.3"]);
-    expect(ran.code).toBe(0);
-    expect(ran.out).toContain("no hand-over yet");
+    const result = await sideco(["wait", "--timeout", "0.3"]);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("no hand-over yet");
   });
 });
 
 describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
   test("SessionStart links the session, tells Claude where the board is and exports the session id", async () => {
     const envFile = join(root, "claude-env");
-    const ran = await hook(
+    const result = await hook(
       { hook_event_name: "SessionStart", source: "startup" },
       { CLAUDE_ENV_FILE: envFile },
     );
-    expect(ran.code).toBe(0);
-    expect(ran.out).toContain(url);
-    expect(ran.out).toContain("passage-de-commande (event-storming)");
+    expect(result.code).toBe(0);
+    expect(result.out).toContain(url);
+    expect(result.out).toContain("passage-de-commande (event-storming)");
     expect(readFileSync(envFile, "utf8")).toStartWith("export SIDECO_SESSION='s1'\nexport PATH='");
   });
 
   test("UserPromptSubmit hands Claude the human's edits as additional context", async () => {
     await human({ kind: "note", board: "passage-de-commande", text: "Qui réserve ?", target: "R1" });
-    const ran = await hook({ hook_event_name: "UserPromptSubmit", prompt: "Continue le modèle" });
-    expect(ran.code).toBe(0);
-    const output = JSON.parse(ran.out) as {
+    const result = await hook({ hook_event_name: "UserPromptSubmit", prompt: "Continue le modèle" });
+    expect(result.code).toBe(0);
+    const output = JSON.parse(result.out) as {
       hookSpecificOutput: { hookEventName: string; additionalContext: string };
     };
     expect(output.hookSpecificOutput.hookEventName).toBe("UserPromptSubmit");
@@ -455,10 +446,10 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
       { kind: "rename", board: "passage-de-commande", id: "R1", label: "Réserver le stock sous 5 min" },
       { kind: "pass", board: "passage-de-commande", to: "agent" },
     );
-    const ran = await parked;
-    expect(ran.code).toBe(2);
-    expect(ran.out).toBe("");
-    expect(ran.err).toContain("Réserver le stock sous 5 min");
+    const result = await parked;
+    expect(result.code).toBe(2);
+    expect(result.out).toBe("");
+    expect(result.err).toContain("Réserver le stock sous 5 min");
     page.abort();
     await stream.body?.cancel().catch(() => {});
   });
@@ -546,23 +537,23 @@ describe("sharing", () => {
   });
 
   test("a file that cannot be written is one plain line on stderr, not a stack trace", async () => {
-    const ran = await sideco([
+    const result = await sideco([
       "export",
       "--format",
       "md",
       "--out",
       join(root, "no", "such", "dir", "note.md"),
     ]);
-    expect(ran.code).toBe(1);
-    expect(ran.err.split("\n")).toHaveLength(1);
-    expect(ran.err).toMatch(/^sideco: ENOENT: no such file or directory/);
+    expect(result.code).toBe(1);
+    expect(result.err.split("\n")).toHaveLength(1);
+    expect(result.err).toMatch(/^sideco: ENOENT: no such file or directory/);
   });
 
   test("an exported model imports as a new board with the same elements and links", async () => {
     const file = join(root, "copie.model.json");
     await sideco(["export", "--format", "json", "--out", file]);
-    const ran = await sideco(["import", file, "--id", "copie"]);
-    expect(ran.out).toStartWith("imported as board copie");
+    const result = await sideco(["import", file, "--id", "copie"]);
+    expect(result.out).toStartWith("imported as board copie");
     // The model carries the design, not the conversation: open notes stay behind.
     // An id is given once in the project, so the copy's cards take new ones: compare without them.
     const body = (text: string): string =>
@@ -574,8 +565,8 @@ describe("sharing", () => {
   });
 
   test("publish writes a static site that the companion serves", async () => {
-    const ran = await sideco(["publish"]);
-    expect(ran.out).toContain(`served at ${url}/pub/`);
+    const result = await sideco(["publish"]);
+    expect(result.out).toContain(`served at ${url}/pub/`);
     for (const file of [
       "index.html",
       "passage-de-commande.md",
@@ -686,8 +677,8 @@ describe("opening the page, by the agent as well as the human", () => {
       await sideco(["stop"], { cwd: dir, env: apartHome(dir) });
       const env = { ...recorder(dir), ...apartHome(dir), SIDECO_PAGE_RETURN_MS: "400" };
       const began = Date.now();
-      const ran = await sideco(["open"], { cwd: dir, env });
-      expect(ran.out).toEndWith("opened in the browser");
+      const result = await sideco(["open"], { cwd: dir, env });
+      expect(result.out).toEndWith("opened in the browser");
       expect(Date.now() - began).toBeGreaterThanOrEqual(400);
       expect(visited(dir)).toHaveLength(2);
     }));
@@ -706,10 +697,10 @@ describe("opening the page, by the agent as well as the human", () => {
 
   test("when neither the shell nor the companion can open a browser, open says so and fails", () =>
     elsewhere(async (dir) => {
-      const ran = await sideco(["open"], { cwd: dir, env: { BROWSER: "false", ...apartHome(dir) } });
-      expect(ran.code).toBe(1);
-      expect(ran.out).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/w\/[\w.-]+$/);
-      expect(ran.err).toBe(
+      const result = await sideco(["open"], { cwd: dir, env: { BROWSER: "false", ...apartHome(dir) } });
+      expect(result.code).toBe(1);
+      expect(result.out).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/w\/[\w.-]+$/);
+      expect(result.err).toBe(
         "sideco: could not open the browser, from this shell or from the companion (a sandbox blocks it, or no browser is set). Run `sideco open` outside the sandbox, or give the user the address above.",
       );
     }));
@@ -943,9 +934,9 @@ describe("tidying up", () => {
   });
 
   test("`board rm` without an id removes nothing", async () => {
-    const ran = await sideco(["board", "rm"]);
-    expect(ran.code).toBe(1);
-    expect(ran.err).toContain("`board rm` needs the id of the board");
+    const result = await sideco(["board", "rm"]);
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("`board rm` needs the id of the board");
     expect((await sideco(["boards"])).out).toContain("passage-de-commande");
   });
 });
@@ -960,7 +951,7 @@ describe("history", () => {
     expect((await sideco(["status"])).out).toContain("server     not running");
     expect((await sideco(["show", "passage-de-commande"])).out).toBe(before);
 
-    const ran = await sideco([
+    const result = await sideco([
       "add",
       "event",
       "Stock réservé",
@@ -969,7 +960,7 @@ describe("history", () => {
       "--board",
       "passage-de-commande",
     ]);
-    expect(ran.out).toMatch(/^E\d+$/);
+    expect(result.out).toMatch(/^E\d+$/);
     url = note().url;
     expect(Number(/seq (\d+)/.exec((await sideco(["status"])).out)?.[1])).toBe(seq + 1);
   });
