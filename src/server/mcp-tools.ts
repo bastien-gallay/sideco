@@ -5,13 +5,13 @@
  * sideco_turn's other actions come with T351 (mcp-turn.ts), the writing tools with T350.
  */
 
-import { boardChoice, holderOf } from "../domain/choose-board.ts";
+import { holderOf } from "../domain/choose-board.ts";
 import { CommandError } from "../domain/commands.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/describe.ts";
 import { asElementId } from "../domain/ids.ts";
 import { describeFind } from "../domain/project-digest.ts";
-import type { Board, Workspace } from "../domain/workspace.ts";
 import type { Hub } from "./hub.ts";
+import { type Args, chosen, text } from "./mcp-args.ts";
 import { Refused } from "./refused.ts";
 
 /** What a tool runs with: the companion's hub, and the session the call is for (D6). */
@@ -19,8 +19,6 @@ export interface ToolContext {
   hub: Hub;
   session: string;
 }
-
-type Args = Record<string, unknown>;
 
 export interface Tool {
   name: string;
@@ -130,14 +128,4 @@ function show({ hub, session }: ToolContext, args: Args): string {
   // Reading a board is following it, as `sideco show` does.
   hub.dispatch([{ kind: "follow", boards: [board.id] }], { actor: "agent", session });
   return shown;
-}
-
-const text = (args: Args, key: string): string | undefined =>
-  typeof args[key] === "string" && args[key] !== "" ? args[key] : undefined;
-
-/** The board a call means: the one it names, else the only one there is; refused in words that list them. */
-function chosen(ws: Workspace, id: string | undefined): Board {
-  const board = boardChoice(ws, id);
-  if (typeof board === "string") throw new Refused(board);
-  return board;
 }
