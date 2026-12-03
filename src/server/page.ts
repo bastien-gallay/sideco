@@ -20,6 +20,8 @@ export interface Page {
   build: string;
   /** The shared worker that holds the page's only event stream, whatever the number of tabs. */
   worker: string;
+  /** The language it opens in, until the reader picks one: the closing tab of a link says it too (T378). */
+  locale?: Locale;
 }
 
 /** Where the document says which build it is; empty in the source, and while it is fingerprinted. */
@@ -46,5 +48,5 @@ export async function buildPage(locale: Locale = DEFAULT_LOCALE): Promise<Page> 
     .replace("/*__STYLES__*/", () => styles)
     .replace("/*__SCRIPT__*/", () => script.replace(/<\/script/gi, "<\\/script"));
   const build = fingerprint(unsigned, worker);
-  return { html: unsigned.replace(signature(""), () => signature(build)), build, worker };
+  return { html: unsigned.replace(signature(""), () => signature(build)), build, worker, locale };
 }

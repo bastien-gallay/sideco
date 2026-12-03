@@ -191,7 +191,7 @@ function context(event: string, text: string, lead = ""): HookResult {
  * of the session start is gone.
  */
 export function reminder(url: string): string {
-  return `Sideco runs at ${url}. When a reply cites a board or one of its cards, link it: [E1](${url}/#/b/BOARD/E1), [BOARD](${url}/#/b/BOARD).`;
+  return `Sideco runs at ${url}. When a reply cites a board or one of its cards, link it: [E1](${url}/go/BOARD/E1), [BOARD](${url}/go/BOARD).`;
 }
 
 async function welcome(server: Server): Promise<string> {

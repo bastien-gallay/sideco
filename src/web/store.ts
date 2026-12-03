@@ -13,6 +13,7 @@ import type { Opening } from "../domain/opening.ts";
 import type { Presence } from "../domain/presence.ts";
 import { type Session, shownSession } from "../domain/sessions.ts";
 import { apply, type Board, emptyWorkspace, findBoard, replay, type Workspace } from "../domain/workspace.ts";
+import { followGo, watchFocus } from "./go-follow.ts";
 import { t } from "./locale.ts";
 import { needsPast, withPast } from "./past.ts";
 import { postCommands } from "./post.ts";
@@ -93,6 +94,8 @@ let onChange: () => void = () => {};
 export function start(render: () => void): void {
   onChange = render;
   follow();
+  // A link from the terminal goes to the tab last focused (T378).
+  watchFocus();
   window.addEventListener("hashchange", () => {
     state.boardId = boardFromHash();
     state.home = location.hash === HOME_LINK;
@@ -129,6 +132,9 @@ function hear(frame: Frame): void {
     case "event":
       // A frame is a batch: applied whole before the page paints (T380).
       receive(JSON.parse(frame.data) as Recorded[]);
+      return;
+    case "go":
+      followGo(frame.data, openBoard);
       return;
     case "reset":
       // Another run of the companion answered: its journal may not be the one folded here.

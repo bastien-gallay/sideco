@@ -6558,3 +6558,25 @@ describe("one page for every project (T313)", () => {
     }
   });
 });
+
+describe("a link from the terminal brings the page already open to the card (T378)", () => {
+  const BOARD = "renvoi";
+
+  test("the open page goes to the card and says so, and the link's tab is told to close", async () => {
+    const [id] = await agent(
+      `board new "Renvoi" --id ${BOARD} --format kanban\nadd task "Livrer" --lane todo`,
+    );
+    // As a terminal opens it: a request of its own, the page meanwhile open in its tab.
+    const response = await fetch(`${running.url}/go/${BOARD}/${id}`);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("window.close()");
+    await until("the page shows the card", async () => {
+      return (await page.evaluate(() => location.hash)) === `#/b/${BOARD}/${id}`;
+    });
+    await agent(`board rm ${BOARD}`);
+    // Whatever boards the tests before left: alone, this one leaves none.
+    await until("the page has left the board removed", async () => {
+      return !(await page.evaluate(() => location.hash)).startsWith(`#/b/${BOARD}`);
+    });
+  });
+});

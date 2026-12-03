@@ -259,7 +259,7 @@ describe("bringing the human's changes back to the agent", () => {
     expect(told.startsWith(reminder(BASE))).toBe(true);
     expect(told).toContain("Commande validée");
     expect(reminder(BASE)).toContain(BASE);
-    expect(reminder(BASE)).toContain(`(${BASE}/#/b/BOARD/E1)`);
+    expect(reminder(BASE)).toContain(`(${BASE}/go/BOARD/E1)`);
     expect(reminder(BASE).split("\n")).toHaveLength(1);
   });
 

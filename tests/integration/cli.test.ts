@@ -760,14 +760,14 @@ describe("the address of a board or a card in the page", () => {
   test("`sideco url ID` is the card's, `sideco url BOARD` the board's, `sideco url` the companion's", async () => {
     const origin = (await sideco(["url"])).out;
     expect(origin).toBe(note().url);
-    expect((await sideco(["url", "E1", "--board", BOARD])).out).toBe(`${origin}/#/b/${BOARD}/E1`);
-    expect((await sideco(["url", BOARD])).out).toBe(`${origin}/#/b/${BOARD}`);
+    expect((await sideco(["url", "E1", "--board", BOARD])).out).toBe(`${origin}/go/${BOARD}/E1`);
+    expect((await sideco(["url", BOARD])).out).toBe(`${origin}/go/${BOARD}`);
   });
 
   test("`sideco url ID` finds the board of a card that only one board holds (T325)", async () => {
     const origin = (await sideco(["url"])).out;
     await sideco(["board", "new", "Ailleurs", "--id", "ailleurs", "--format", "kanban"]);
-    expect((await sideco(["url", "E1"])).out).toBe(`${origin}/#/b/${BOARD}/E1`);
+    expect((await sideco(["url", "E1"])).out).toBe(`${origin}/go/${BOARD}/E1`);
     const nowhere = await sideco(["url", "E999"]);
     expect(nowhere.code).toBe(1);
     expect(nowhere.err).toContain("which board?");
@@ -786,7 +786,7 @@ describe("the address of a board or a card in the page", () => {
   test("`sideco show ID` gives the card's address under its first line", async () => {
     const lines = (await sideco(["show", "E1", "--board", BOARD])).out.split("\n");
     expect(lines[0]).toEndWith("· part: card E1");
-    expect(lines[1]).toBe(`  ${note().url}/#/b/${BOARD}/E1`);
+    expect(lines[1]).toBe(`  ${note().url}/go/${BOARD}/E1`);
   });
 });
 

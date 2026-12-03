@@ -17,7 +17,9 @@ export type Frame =
   | { kind: "event"; data: string }
   | { kind: "presence"; data: string }
   /** Another run of the companion answered: drop what was folded, the replay starts over. */
-  | { kind: "reset" };
+  | { kind: "reset" }
+  /** A link sends the page to a card (T378): said once, to the tabs there now, never kept. */
+  | { kind: "go"; data: string };
 
 /**
  * What a tab tells the relay: it leaves when hidden into the back-forward cache,
@@ -32,6 +34,7 @@ export interface SourceHandlers {
   event(data: string): void;
   snapshot(data: string): void;
   presence(data: string): void;
+  go(data: string): void;
 }
 
 export type OpenSource = (handlers: SourceHandlers) => { close(): void };
@@ -86,6 +89,7 @@ export class Relay {
       event: (data) => live() && this.said({ kind: "event", data }),
       snapshot: (data) => live() && this.said({ kind: "snapshot", data }),
       presence: (data) => live() && this.heard(data),
+      go: (data) => live() && this.broadcast({ kind: "go", data }),
     });
   }
 
@@ -156,5 +160,6 @@ export const eventSource =
     source.addEventListener("presence", (message) =>
       handlers.presence((message as MessageEvent<string>).data),
     );
+    source.addEventListener("go", (message) => handlers.go((message as MessageEvent<string>).data));
     return source;
   };

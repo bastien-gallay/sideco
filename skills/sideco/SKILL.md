@@ -88,7 +88,8 @@ sideco wait
   thread. Close yours once the user has answered and you have acted on it;
   leave the user's own notes for them to close, unless they say otherwise.
 - **Link what you cite**: a board or card named in a reply is a link to
-  it in the page, its address as `sideco url T152` prints it, `/w/<id>/` included.
+  it in the page, its address as `sideco url T152` prints it, `/w/<id>/go/`
+  included: clicked, it brings the page already open to it.
   On the board, in a detail or a note, cite a card as `#T152`: the page makes it a link.
 - **Write in the user's language** on the board.
 - **Never touch the files under `~/.sideco` or `.sideco/`.** The journal is the history: do

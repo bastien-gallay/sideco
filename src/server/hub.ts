@@ -11,6 +11,7 @@ import type { Recorded, SidecoEvent } from "../domain/events.ts";
 import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/opening.ts";
 import { concerns, forThePage } from "../domain/sessions.ts";
 import { apply, findSession, replay, type Turn, type Workspace } from "../domain/workspace.ts";
+import { Guide } from "./go.ts";
 
 /**
  * The port the hub keeps its events through: everything recorded so far, in
@@ -68,6 +69,8 @@ function asGesture(ctx: Context, before: Recorded | undefined, events: SidecoEve
 export class Hub {
   /** This run of the companion. A page that meets another run starts over from the journal. */
   readonly run: string = crypto.randomUUID();
+  /** The open pages a link sends to a card (T378). */
+  readonly guide = new Guide();
   readonly events: Recorded[];
   workspace: Workspace;
   private readonly listeners = new Set<Listener>();

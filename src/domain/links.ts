@@ -10,12 +10,24 @@ export interface Linked {
   card?: ElementId;
 }
 
+/** Where a link sends the page already open, and the word it answers with (T378). */
+export interface Go extends Linked {
+  nonce: string;
+}
+
 /** Every board at a glance: the home page (T90). */
 export const HOME_LINK = "#/boards";
 
 export const boardLink = (board: BoardId): string => `#/b/${board}`;
 
 export const cardLink = (board: BoardId, card: ElementId): string => `${boardLink(board)}/${card}`;
+
+/**
+ * The link a reply gives, under the space: the companion sends the page already
+ * open to the board or the card, and the link's own tab closes (T378).
+ */
+export const goLink = (board: BoardId, card?: ElementId): string =>
+  card ? `go/${board}/${card}` : `go/${board}`;
 
 /** The board and the card an address names; nothing when it is not one of ours. */
 export function readLink(hash: string): Linked | undefined {

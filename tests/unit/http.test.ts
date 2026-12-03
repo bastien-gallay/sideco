@@ -6,6 +6,7 @@ import { parseBatch } from "../../src/cli/argv.ts";
 import { type Handler, handler } from "../../src/server/http.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
+import { frames } from "../sse.ts";
 import { ORDERING, T0 } from "../support.ts";
 
 const BASE = "http://127.0.0.1:4747";
@@ -42,34 +43,6 @@ function post(body: unknown, headers: Record<string, string> = {}): Promise<Resp
 
 const say = (script: string, actor = "agent", session?: string): Promise<Response> =>
   post({ actor, session, commands: parseBatch(script, "commande") });
-
-/** Reads Server-Sent Events frames off a response, one at a time. */
-function frames(response: Response): {
-  next(): Promise<{ id?: string; event?: string; data: unknown }>;
-  close(): Promise<void>;
-} {
-  const reader = (response.body as ReadableStream<Uint8Array>).getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  return {
-    async next() {
-      for (;;) {
-        const end = buffer.indexOf("\n\n");
-        if (end !== -1) {
-          const raw = buffer.slice(0, end);
-          buffer = buffer.slice(end + 2);
-          const field = (name: string): string | undefined =>
-            new RegExp(`^${name}: (.*)$`, "m").exec(raw)?.[1];
-          return { id: field("id"), event: field("event"), data: JSON.parse(field("data") ?? "null") };
-        }
-        const chunk = await reader.read();
-        if (chunk.done) throw new Error("the stream ended");
-        buffer += decoder.decode(chunk.value, { stream: true });
-      }
-    },
-    close: () => reader.cancel(),
-  };
-}
 
 describe("reading", () => {
   test("the page, the health note and the workspace", async () => {

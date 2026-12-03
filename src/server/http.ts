@@ -14,8 +14,10 @@ import { existsSync, statSync } from "node:fs";
 import { join, normalize, sep } from "node:path";
 import { type Command, parseCommand } from "../domain/commands.ts";
 import { ACTORS, type Actor } from "../domain/events.ts";
+import { DEFAULT_LOCALE } from "../domain/i18n.ts";
 import type { Presence } from "../domain/presence.ts";
 import { heldElsewhere } from "./claims.ts";
+import { going } from "./go.ts";
 import { atCommand, BatchError, type Hub } from "./hub.ts";
 import { mcp } from "./mcp.ts";
 import type { Page } from "./page.ts";
@@ -34,6 +36,8 @@ export interface Site {
   prefix?: string;
   /** Opens a file of this machine with the system's own app; absent when the server cannot (T327). */
   openFile?: (path: string) => Promise<boolean>;
+  /** How long a link waits for the open page to say it went (T378); GO_WAIT_MS unless a test says otherwise. */
+  goWaitMs?: number;
   /** Binds a session to this workspace; returns the other workspace that holds it, if one does (T314). */
   claim?: (session: string) => string | undefined;
 }
@@ -107,7 +111,15 @@ function got(
       return wait(site, request, url);
   }
   if (url.pathname.startsWith("/pub/")) return published(siteDir, url.pathname.slice("/pub/".length));
+  if (url.pathname.startsWith("/go/")) return goFrom(site, url);
   return undefined;
+}
+
+/** A link sent to the page already open (T378); its tab speaks as the page does. */
+function goFrom(site: Site, url: URL): Promise<Response> {
+  const path = url.pathname.slice("/go/".length);
+  const served = site.page.locale ?? DEFAULT_LOCALE;
+  return going(site.hub.guide, site.hub.workspace, path, site.prefix ?? "", served, site.goWaitMs);
 }
 
 /** The writes: a batch of commands, the page shown, a file opened. */
@@ -125,6 +137,12 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
       return json({ opened: show ? await show(`${url.origin}${prefix}`) : false });
     case "/api/open-file":
       return opening(root, request, openFile);
+    case "/api/go-ack": {
+      const { nonce } = (await request.json().catch(() => ({}))) as { nonce?: unknown };
+      return typeof nonce === "string" && site.hub.guide.went(nonce)
+        ? json({ ok: true })
+        : json({ error: "no link waits for this answer" }, 404);
+    }
   }
   return json({ error: "not found" }, 404);
 }
@@ -240,7 +258,7 @@ function stream(hub: Hub, build: string, request: Request, url: URL): Response {
 function listen(hub: Hub, build: string, send: (text: string) => void): () => void {
   const presence = (listening: number): void => {
     const said: Presence = { listening, run: hub.run, build };
-    send(`event: presence\ndata: ${JSON.stringify(said)}\n\n`);
+    send(named("presence", said));
   };
   presence(hub.listening);
   // A batch is one frame: the page applies it whole, then paints once (T380).
@@ -249,10 +267,13 @@ function listen(hub: Hub, build: string, send: (text: string) => void): () => vo
     if (last) send(frame(last.seq, events));
   });
   const stopPresence = hub.onPresence(presence);
+  // Where a link sends the page (T378): no journal event, so never kept nor replayed.
+  const stopGo = hub.guide.follow((go) => send(named("go", go)));
   const keepalive = setInterval(() => send(": keepalive\n\n"), KEEPALIVE_MS);
   return () => {
     stopEvents();
     stopPresence();
+    stopGo();
     clearInterval(keepalive);
   };
 }
@@ -263,6 +284,9 @@ function history(hub: Hub, url: URL): Response {
   if (!/^\d+$/.test(upTo)) return json({ error: "upTo must be a sequence number" }, 400);
   return json({ events: hub.pageEventsUpTo(Number(upTo)) });
 }
+
+/** A frame of its own kind, outside the journal: no id, so a page never resumes from it. */
+const named = (event: string, data: unknown): string => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
 function frame(seq: number, data: unknown): string {
   return `id: ${seq}\ndata: ${JSON.stringify(data)}\n\n`;
