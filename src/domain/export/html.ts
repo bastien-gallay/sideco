@@ -3,7 +3,7 @@
  * tables, no script and no network. This is what `sideco publish` serves.
  */
 import { boardPurpose, findFormat, laneName } from "../formats.ts";
-import { DEFAULT_LOCALE, WORDS } from "../i18n.ts";
+import { DEFAULT_LOCALE, type Locale, WORDS } from "../i18n.ts";
 import { layoutBoard } from "../layout/index.ts";
 import { esc, sceneToSvg } from "../render/svg.ts";
 import { threads } from "../threads.ts";
@@ -37,26 +37,12 @@ footer { margin-top: 40px; color: var(--sideco-faint); font-size: 13px; }
 export function toHtml(board: Board, meta: ExportMeta): string {
   const format = findFormat(board.format);
   const layout = format?.layout;
-  const type = (id: string) => format?.types.find((t) => t.id === id);
   const locale = meta.locale ?? DEFAULT_LOCALE;
   const w = WORDS[locale];
   const title = diagramTitle(board, locale);
-  const lane = (id: string): string => laneName(format, board, id, locale);
   const where = layout === "timeline" || layout === "columns" ? w.column : undefined;
 
-  const rows = [...board.elements]
-    .sort((a, b) => a.col - b.col)
-    .map((e) => {
-      const t = type(e.type);
-      const place =
-        layout === "timeline"
-          ? `<td>${e.col}</td>`
-          : layout === "columns"
-            ? `<td>${esc(lane(e.lane))}</td>`
-            : "";
-      return `<tr><td class="id">${esc(e.id)}</td><td><span class="swatch" style="background:${esc(t?.fill ?? "#E8EEF4")}"></span>${esc(t?.label[locale] ?? e.type)}</td><td>${esc(labelSaid(board, e))}</td>${place}<td>${esc(e.detail ?? "")}</td><td>${w.who[e.by]}</td></tr>`;
-    })
-    .join("\n");
+  const rows = cardRows(board, locale);
 
   const links = board.edges
     .map(
@@ -105,6 +91,28 @@ ${notes ? `<h2>${w.openQuestions}</h2>\n<ul>\n${notes}\n</ul>` : ""}
 </body>
 </html>
 `;
+}
+
+/** The table of cards, a row per card in the order of the columns. */
+function cardRows(board: Board, locale: Locale): string {
+  const format = findFormat(board.format);
+  const layout = format?.layout;
+  const type = (id: string) => format?.types.find((t) => t.id === id);
+  const w = WORDS[locale];
+  const lane = (id: string): string => laneName(format, board, id, locale);
+  return [...board.elements]
+    .sort((a, b) => a.col - b.col)
+    .map((e) => {
+      const t = type(e.type);
+      const place =
+        layout === "timeline"
+          ? `<td>${e.col}</td>`
+          : layout === "columns"
+            ? `<td>${esc(lane(e.lane))}</td>`
+            : "";
+      return `<tr><td class="id">${esc(e.id)}</td><td><span class="swatch" style="background:${esc(t?.fill ?? "#E8EEF4")}"></span>${esc(t?.label[locale] ?? e.type)}</td><td>${esc(labelSaid(board, e))}</td>${place}<td>${esc(e.detail ?? "")}</td><td>${w.who[e.by]}</td></tr>`;
+    })
+    .join("\n");
 }
 
 export interface IndexEntry {
