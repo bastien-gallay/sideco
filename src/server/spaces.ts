@@ -12,6 +12,7 @@ import { Hub } from "./hub.ts";
 import { openJournal } from "./journal.ts";
 import { entries, lobby } from "./lobby.ts";
 import type { Page } from "./page.ts";
+import { Refused } from "./refused.ts";
 
 /**
  * What the companion and a command line must agree on to talk. A command line
@@ -110,7 +111,7 @@ export class Spaces {
 }
 
 /** A project whose journal another companion, still alive, writes. */
-export class Held extends Error {
+export class Held extends Refused {
   constructor(readonly root: string) {
     super(`another companion holds ${root}; stop it (sideco stop) and ask again`);
   }
@@ -182,7 +183,8 @@ async function inSpace(
   try {
     space = spaces.byId(id);
   } catch (error) {
-    if (error instanceof Held) return json({ error: error.message }, 409);
+    // A journal held elsewhere, or one to mend first (T358): the command line says why.
+    if (error instanceof Refused) return json({ error: error.message }, 409);
     throw error;
   }
   return space ? space.handle(request, keepOpen) : json({ error: `no project has the id ${id}` }, 404);
