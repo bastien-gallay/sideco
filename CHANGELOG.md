@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A class diagram exports to Mermaid as a `classDiagram`: a class a card,
+  its properties as written, `+ - # ~` left for Mermaid to read; a link an
+  association named by its label (T411).
 - A class lists its properties on its card, one per line, from the left,
   under a rule that parts them from its name; a line too long is cut with
   `…`, and past eight the last says how many more (T410).

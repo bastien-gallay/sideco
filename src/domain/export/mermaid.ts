@@ -15,6 +15,7 @@ export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE): string
   if (format.layout === "columns") return kanban(board, format, locale);
   const c4 = C4_DIAGRAMS[format.id as keyof typeof C4_DIAGRAMS];
   if (c4) return c4Diagram(board, c4);
+  if (format.id === "class-diagram") return classDiagram(board);
   return flowchart(board, format, locale);
 }
 
@@ -124,6 +125,31 @@ function kanban(board: Board, format: Format, locale: Locale): string {
 /** A card's label as a text export says it: a card marked done wears the sign, since nothing is struck through there. */
 export function labelSaid(board: { format: string }, e: { label: string; done?: boolean }): string {
   return wearsDone(board, e) ? `✓ ${e.label}` : e.label;
+}
+
+/**
+ * Mermaid's classDiagram (T411): a class a card, its properties as written, one a
+ * line, which Mermaid reads itself (+ - # ~ and the rest); a link an association
+ * named by its label. A brace would end the class: it is left out.
+ */
+function classDiagram(board: Board): string {
+  const lines = ["---", `title: ${plain(board.title)}`, "---", "classDiagram"];
+  for (const e of board.elements) {
+    const name = `  class ${e.id}["${text(labelSaid(board, e))}"]`;
+    const props = (e.detail ?? "")
+      .split("\n")
+      .map((line) => line.replace(/[{}]/g, "").trim())
+      .filter(Boolean);
+    lines.push(props.length === 0 ? name : [`${name} {`, ...props.map((p) => `    ${p}`), "  }"].join("\n"));
+  }
+  for (const edge of board.edges)
+    lines.push(`  ${edge.src} --> ${edge.dst}${edge.label ? ` : ${relationLabel(edge.label)}` : ""}`);
+  return lines.join("\n");
+}
+
+/** A relation's label, after its colon, where ; and : end it for Mermaid (checked with mmdc). */
+function relationLabel(label: string): string {
+  return label.replace(/[;:]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 /** Inside a quoted Mermaid label. */
