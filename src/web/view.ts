@@ -609,7 +609,7 @@ export function addOffers(
     target.kind === "slot"
       ? laneRemoval(board, target.lane, locale, span)
       : target.kind === "cell"
-        ? stepRemoval(board, target.col, locale)
+        ? stepRemoval(board, target.col, locale, span)
         : [];
   const types = target.kind === "cell" ? [findType(format, target.type)] : format.types;
   const several = types.length > 1;
@@ -661,8 +661,8 @@ function laneRemoval(board: Board, lane: string, locale: Locale, span?: Seen): O
 }
 
 /** On a timeline, the "×" at the top of an empty step, as long as a later step holds cards. */
-function stepRemoval(board: Board, col: number, locale: Locale): Offer[] {
-  const top = stepOf(board, col);
+function stepRemoval(board: Board, col: number, locale: Locale, seen?: Seen): Offer[] {
+  const top = stepOf(board, col, seen);
   if (!top || col > lastColumn(board) || board.elements.some((e) => e.col === col)) return [];
   const w = 24;
   return [

@@ -2,15 +2,16 @@
  * The leading letters of the board (T339, T353), on a card or a lane's name:
  * - G, then a digit, on a board of columns: the keyboard goes to that column, on its first card, or on its name
  *   when it has none;
- * - C, then Z: the column folds, or opens; then A: every card of it is chosen.
+ * - C, then Z: the column folds, or opens; then A: every card of it is chosen. On a story map, C then Z
+ *   folds the activity of the card, with its steps, or opens it (T416).
  */
 
 import { findFormat, hasColumns, lanesOf } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
-import { findElement } from "../domain/workspace.ts";
 import { cardOf } from "./card-key.ts";
 import { lead } from "./chords.ts";
 import { chooseColumn } from "./chosen-more.ts";
+import { foldOf } from "./fold-rules.ts";
 import { foldLane } from "./lane-fold.ts";
 import { focusCardInView } from "./lane-scroll.ts";
 import { locale } from "./locale.ts";
@@ -38,7 +39,7 @@ export const onBoard = (target: EventTarget | null): boolean =>
 function laneOf(target: EventTarget | null): string | undefined {
   const card = cardOf(target);
   const board = currentBoard();
-  if (card) return board ? findElement(board, card)?.lane : undefined;
+  if (card) return board ? foldOf(board, card) : undefined;
   const head = laneHead(target);
   return head?.dataset.lane ?? head?.dataset.fold;
 }
@@ -68,8 +69,14 @@ lead("g", {
   hints: () => [["1–9", w.column]],
 });
 
+/** On a story map, whose activities fold with their steps (T416). */
+const onStoryMap = (target: EventTarget | null): boolean => {
+  const board = currentBoard();
+  return onBoard(target) && board !== undefined && findFormat(board.format)?.sliced !== undefined;
+};
+
 lead("c", {
-  leads: onColumns,
+  leads: (target) => onColumns(target) || onStoryMap(target),
   follow: (event) => {
     const key = event.key.toLowerCase();
     if (key === "z")
@@ -78,7 +85,8 @@ lead("c", {
         const lane = laneOf(target);
         if (board && lane !== undefined) foldLane(board, lane);
       };
-    if (key === "a")
+    // Choosing a whole column is a board of columns'.
+    if (key === "a" && hasColumns(findFormat(currentBoard()?.format ?? "")))
       return (target) => {
         const board = currentBoard();
         const lane = laneOf(target);

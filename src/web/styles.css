@@ -1671,6 +1671,20 @@ kbd {
   border-radius: 3px;
 }
 
+/* An activity of a story map folds by its chevron, after its last column (T416); it stays in sight. */
+.band-activity .lane-fold {
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.band-activity .lane-fold:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
 .layer-heads .heads-lane-strip[data-fold],
 .sideco-board .lane-bg[data-fold] {
   pointer-events: auto;

@@ -85,7 +85,9 @@ export function liftHeadings(heads: SVGGElement, bands: SVGGElement, scene: Scen
   const steps = svg("g", { class: "heads-steps" });
   const rows = svg("g", { class: "heads-rows" });
   const top = Math.min(...scene.bands.filter((b) => b.kind === "row").map((b) => b.y));
-  const left = Math.min(...scene.bands.filter((b) => b.kind === "step").map((b) => b.x));
+  // The margin ends where the first step starts, or a folded activity's band, which stands for its steps (T416).
+  const stepping = (b: Band) => b.kind === "step" || (b.kind === "activity" && b.folded === true);
+  const left = Math.min(...scene.bands.filter(stepping).map((b) => b.x));
   if (Number.isFinite(top))
     steps.append(svg("rect", { class: "heads-strip", width: scene.width, height: top }));
   if (Number.isFinite(top) && scene.backbone !== undefined)

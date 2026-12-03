@@ -34,6 +34,9 @@ export interface Words {
   /** What the button of a column does: fold it, or open it folded, with how many cards it keeps (S307). */
   foldLane: (name: string) => string;
   openLane: (name: string, cards: number) => string;
+  /** An activity of a story map, with its steps (T416). */
+  foldActivity: (name: string) => string;
+  openActivity: (name: string, cards: number) => string;
   /** An author, in a table cell. */
   who: Record<Actor, string>;
   column: string;
@@ -79,6 +82,8 @@ export const WORDS: Record<Locale, Words> = {
     sameCount: (others) => `${others} other${others > 1 ? "s say" : " says"} the same`,
     foldLane: (name) => `Fold the column ${name}`,
     openLane: (name, cards) => `Open the column ${name}, ${cards} card${cards > 1 ? "s" : ""}`,
+    foldActivity: (name) => `Fold the activity ${name} with its steps`,
+    openActivity: (name, cards) => `Open the activity ${name}, ${cards} card${cards > 1 ? "s" : ""}`,
     who: { human: "human", agent: "agent", system: "system" },
     column: "Column",
     lane: "Lane",
@@ -116,6 +121,8 @@ export const WORDS: Record<Locale, Words> = {
     sameCount: (others) => `${others} autre${others > 1 ? "s disent" : " dit"} la même chose`,
     foldLane: (name) => `Replier la colonne ${name}`,
     openLane: (name, cards) => `Ouvrir la colonne ${name}, ${cards} carte${cards > 1 ? "s" : ""}`,
+    foldActivity: (name) => `Replier l'activité ${name} et ses étapes`,
+    openActivity: (name, cards) => `Ouvrir l'activité ${name}, ${cards} carte${cards > 1 ? "s" : ""}`,
     who: { human: "humain", agent: "agent", system: "système" },
     column: "Colonne",
     lane: "Couloir",

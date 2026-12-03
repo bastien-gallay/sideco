@@ -132,8 +132,7 @@ export function bandMarkup(b: Band): string {
       return `<g class="band band-axis"><text class="axis-label" x="${cx}" y="${mid + 4}"${turn} ${axis}>${esc(b.label)} →</text>${end("axis-bound", "low", cx - half, b.low)}${end("axis-bound is-high", "high", cx + half, b.high)}</g>`;
     }
     case "activity":
-      // The columns an activity owns, in its colour, behind its cards (T370); its name for who points at it.
-      return `<g class="band band-activity"><rect class="activity-span" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><title>${esc(b.label)}</title></g>`;
+      return activityMarkup(b);
     case "slice":
       // A band of stories across the board, a rule on top and its name in the margin, as a row's (S376).
       return `<g class="band band-slice"><line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="12" y="${mid + 4}" data-lane="${esc(b.id)}">${esc(b.label)}</text></g>`;
@@ -141,6 +140,18 @@ export function bandMarkup(b: Band): string {
       // Folded, the whole band opens it: its background says so to the page.
       return `<g class="band band-lane${b.folded ? " is-folded" : ""}"><rect class="lane-bg"${b.folded ? ` data-fold="${esc(b.id)}"` : ""}${laneWindow(b)} x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"/>${b.folded ? foldedHeading(b) : laneHeading(b)}</g>`;
   }
+}
+
+/**
+ * The columns an activity owns, in its colour, behind its cards (T370); its name for who points at it, and
+ * where a reader folds, its button. Folded (T416), it is drawn as a folded lane: its button, its count, its name.
+ */
+function activityMarkup(b: Band): string {
+  if (b.folded)
+    return `<g class="band band-activity is-folded"><rect class="lane-bg" data-fold="${esc(b.id)}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"/>${foldedHeading(b)}</g>`;
+  // In the gap after its last column, clear of the card there.
+  const fold = b.folded === false ? foldButton(b, b.x + b.w + 3, b.y + 18) : "";
+  return `<g class="band band-activity"><rect class="activity-span" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><title>${esc(b.label)}</title>${fold}</g>`;
 }
 
 /** The button that folds a lane, or opens it folded: a chevron that says which way, reached by the keyboard. */

@@ -4374,6 +4374,46 @@ describe("a story map cut into lanes", () => {
   });
 });
 
+describe("an activity of a story map folded by its reader (T416)", () => {
+  test("its button folds it with its steps into one band, C then Z too, and a click on the band opens it", async () => {
+    const BOARD = "replis-t416";
+    const [first, typed, , second] = await agent(
+      `board new "Replis" --format story-map --id ${BOARD}\nadd activity "Chercher" --col 1\nadd step "Taper" --col 1\nadd step "Filtrer" --col 2\nadd activity "Acheter" --col 3\nadd step "Payer" --col 3`,
+    );
+    await page.locator(".board-picker select").selectOption(BOARD);
+    await card(second).waitFor();
+    const before = await card(second).boundingBox();
+    const fold = (id: string) => page.locator(`.lane-fold[data-fold="${id}"]`);
+    const band = (id: string) => page.locator(`.band-activity.is-folded rect.lane-bg[data-fold="${id}"]`);
+    // A click of the mouse where the chevron is drawn, after the activity's last column.
+    const chevron = await fold(first).boundingBox();
+    if (!chevron) throw new Error("no fold button");
+    await page.mouse.click(chevron.x + chevron.width / 2, chevron.y + chevron.height / 2);
+    await band(first).waitFor();
+    await card(typed).waitFor({ state: "detached" });
+    // The activity after it closes up to the band.
+    const after = await card(second).boundingBox();
+    expect(after?.x ?? 0).toBeLessThan((before?.x ?? 0) - 100);
+    await shot("t416-activity-folded");
+    // A click anywhere on the band opens it.
+    await band(first).click();
+    await card(typed).waitFor();
+    // C then Z on a step folds its activity; again, opens it.
+    await card(typed).focus();
+    await page.keyboard.press("c");
+    await page.keyboard.press("z");
+    await band(first).waitFor();
+    // The fold is the reader's: the board did not change.
+    expect(
+      (await workspace()).boards.find((b) => b.id === BOARD)?.elements.find((e) => e.id === typed)?.col,
+    ).toBe(1);
+    await band(first).click();
+    await card(typed).waitFor();
+    await agent(`board rm ${BOARD}`);
+    await leftBoard(BOARD);
+  });
+});
+
 describe("the spotlight on links (S325)", () => {
   const conn = (src: string, dst: string) => page.locator(`g.conn[data-src="${src}"][data-dst="${dst}"]`);
   const lit = (l: Locator) => l.evaluate((g) => g.classList.contains("is-lit"));

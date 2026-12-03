@@ -68,7 +68,7 @@ export function layoutBoard(board: Board, locale: Locale = DEFAULT_LOCALE, seen?
 
   const scene =
     format.layout === "timeline"
-      ? layoutTimeline(board, format, card, locale)
+      ? layoutTimeline(board, format, card, locale, seen)
       : layoutColumns(board, format, card, locale, seen);
   const byId = new Map(scene.cards.map((c) => [c.id, c]));
   for (const edge of board.edges) {
@@ -82,7 +82,7 @@ export function layoutBoard(board: Board, locale: Locale = DEFAULT_LOCALE, seen?
 /** What a point of the scene means on this board: a cell, a slot in a lane, or nothing. */
 export function locate(board: Board, x: number, y: number, moving?: string, seen?: Seen): Target {
   const format = findFormat(board.format);
-  if (format?.layout === "timeline") return locateInTimeline(board, format, x, y, moving);
+  if (format?.layout === "timeline") return locateInTimeline(board, format, x, y, moving, seen);
   if (format?.layout === "columns") return locateInColumns(board, format, x, y, moving, seen);
   return { kind: "none" };
 }
@@ -96,9 +96,11 @@ export function locate(board: Board, x: number, y: number, moving?: string, seen
 export function vacancy(board: Board, target: Target, seen?: Seen): Room | undefined {
   const format = findFormat(board.format);
   if (format?.layout === "timeline" && target.kind === "cell")
-    return roomInTimeline(board, format, target.col, target.type);
-  if (format?.layout === "timeline" && target.kind === "boundary") return roomOnBoundary(target.col);
-  if (format?.layout === "timeline" && target.kind === "step-head") return stepHeading(target.col);
+    return roomInTimeline(board, format, target.col, target.type, seen);
+  if (format?.layout === "timeline" && target.kind === "boundary")
+    return roomOnBoundary(board, target.col, seen);
+  if (format?.layout === "timeline" && target.kind === "step-head")
+    return stepHeading(board, target.col, seen);
   if (format?.layout === "columns" && target.kind === "slot")
     return roomInColumns(board, format, target.lane, seen);
   if (format?.layout === "columns" && target.kind === "lane-edge")
@@ -107,8 +109,8 @@ export function vacancy(board: Board, target: Target, seen?: Seen): Room | undef
 }
 
 /** The number a step of a timeline dragged by its heading would take; undefined where it is, or off a timeline. */
-export function stepDrop(board: Board, x: number, from: number): number | undefined {
-  return findFormat(board.format)?.layout === "timeline" ? dropStep(board, x, from) : undefined;
+export function stepDrop(board: Board, x: number, from: number, seen?: Seen): number | undefined {
+  return findFormat(board.format)?.layout === "timeline" ? dropStep(board, x, from, seen) : undefined;
 }
 
 /** Where a lane of a kanban dragged by its heading would land; undefined where it is, or off a kanban. */
@@ -123,8 +125,8 @@ export function laneDrop(
 }
 
 /** The top of a step of a timeline: where what is done to the whole step is offered. */
-export function stepOf(board: Board, col: number): Room | undefined {
-  return findFormat(board.format)?.layout === "timeline" ? stepTop(col) : undefined;
+export function stepOf(board: Board, col: number, seen?: Seen): Room | undefined {
+  return findFormat(board.format)?.layout === "timeline" ? stepTop(board, col, seen) : undefined;
 }
 
 /** The heading of a lane of a columns board: where what is done to the whole lane is offered. */

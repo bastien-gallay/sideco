@@ -4,10 +4,10 @@
  * spare column stays open on the right so the timeline can always be extended.
  */
 
-import { activitySpans } from "../activities.ts";
+import { type ActivitySpan, activitySpans } from "../activities.ts";
 import { lastColumn } from "../columns.ts";
 import type { Format } from "../formats.ts";
-import type { Locale } from "../i18n.ts";
+import { type Locale, WORDS } from "../i18n.ts";
 import { laneOfStory, storiesByLane, storyLaneName } from "../story-lanes.ts";
 import type { Board, Element } from "../workspace.ts";
 import {
@@ -18,13 +18,29 @@ import {
   MARGIN,
   type Room,
   type Scene,
+  type Seen,
   type Target,
   wrap,
 } from "./scene.ts";
-import { HEADER_W, stepColumns } from "./step-columns.ts";
+import { FOLD_W, HEADER_W, type StepColumns, stepColumns } from "./step-columns.ts";
 
-/** The steps across the page. */
-const steps = stepColumns();
+/**
+ * The steps as the reader sees them (T416): the activities they folded, whose columns
+ * close into one narrow band and lay no card. `reader` is false on paper, where none folds.
+ */
+interface Folds {
+  steps: StepColumns;
+  shut: ActivitySpan[];
+  hidden(col: number): boolean;
+  reader: boolean;
+}
+
+export function foldsOf(board: Board, seen?: Seen): Folds {
+  const ids = typeof seen === "object" ? seen.folded : undefined;
+  const shut = ids ? activitySpans(board).filter((span) => ids.has(span.id)) : [];
+  const hidden = (col: number) => shut.some((span) => span.from <= col && col <= span.to);
+  return { steps: stepColumns(shut), shut, hidden, reader: ids !== undefined };
+}
 
 export { COL_W } from "./step-columns.ts";
 
@@ -56,7 +72,7 @@ export interface TimelineGrid {
   columns: number;
 }
 
-export function timelineGrid(board: Board, format: Format): TimelineGrid {
+export function timelineGrid(board: Board, format: Format, folds = foldsOf(board)): TimelineGrid {
   let y = TOP_H;
   const rowOf = (type: string, cards: Element[], lane?: string): Row => {
     const tallest = Math.max(0, ...cellHeights(cards));
@@ -66,7 +82,7 @@ export function timelineGrid(board: Board, format: Format): TimelineGrid {
     return row;
   };
   const rows = format.types.flatMap((type) => {
-    const cards = board.elements.filter((e) => e.type === type.id);
+    const cards = board.elements.filter((e) => e.type === type.id && !folds.hidden(e.col));
     // The stories' row is one band per lane, its stories in it (T404).
     const lanes = type.id === format.sliced ? storiesByLane(board, cards) : [];
     if (lanes.length === 0) return [rowOf(type.id, cards)];
@@ -99,14 +115,16 @@ export function layoutTimeline(
   format: Format,
   card: (e: Element, x: number, y: number) => Card,
   locale: Locale,
+  seen?: Seen,
 ): Scene {
-  const grid = timelineGrid(board, format);
-  const width = steps.width(grid.columns) + MARGIN;
+  const folds = foldsOf(board, seen);
+  const grid = timelineGrid(board, format, folds);
+  const width = folds.steps.width(grid.columns) + MARGIN;
   const bottom = grid.rows.reduce((max, row) => Math.max(max, row.y + row.h), TOP_H);
   const bands = [
-    ...stepBands(grid.columns, captionsOf(board, format, grid.columns), bottom),
+    ...stepBands(folds, grid.columns, captionsOf(board, format, grid.columns), bottom),
     ...rowBands(grid.rows, format, width, locale),
-    ...activityBands(board, format, grid.rows),
+    ...activityBands(board, format, grid.rows, folds, bottom, locale),
     ...laneBands(board, grid.rows, width, locale),
   ];
   const first = grid.rows.find((row) => row.type === format.backbone?.[0]);
@@ -114,16 +132,23 @@ export function layoutTimeline(
     width,
     height: bottom + MARGIN,
     bands,
-    cards: placeCards(board, grid.rows, card),
+    cards: placeCards(board, grid.rows, card, folds),
     connectors: [],
     ...(first ? { backbone: first.y + first.h } : {}),
   };
 }
 
 /** One band per step, as tall as the rows and the lanes, its caption under its number. */
-function stepBands(columns: number, captions: string[][] | undefined, bottom: number): Band[] {
+function stepBands(
+  { steps, hidden }: Folds,
+  columns: number,
+  captions: string[][] | undefined,
+  bottom: number,
+): Band[] {
   const bands: Band[] = [];
   for (let col = 1; col <= columns; col++) {
+    // A folded activity's steps are its band (activityBands).
+    if (hidden(col)) continue;
     const caption = captions?.[col - 1];
     bands.push({
       kind: "step",
@@ -162,21 +187,46 @@ function rowBands(rows: readonly Row[], format: Format, width: number, locale: L
 const SPAN_INSET = 4;
 
 /** Per activity, a band across the columns it owns, in the activities' row, in its colour (T370). */
-function activityBands(board: Board, format: Format, rows: readonly Row[]): Band[] {
+function activityBands(
+  board: Board,
+  format: Format,
+  rows: readonly Row[],
+  folds: Folds,
+  bottom: number,
+  locale: Locale,
+): Band[] {
+  const words = WORDS[locale];
   const kind = format.backbone?.[0];
   const row = rows.find((r) => r.type === kind);
-  if (!row) return [];
   const swatch = format.types.find((t) => t.id === kind)?.fill;
-  return activitySpans(board, kind).map((span) => ({
-    kind: "activity" as const,
-    id: span.id,
-    label: span.label,
-    x: steps.x(span.from) + SPAN_INSET,
-    y: row.y,
-    w: steps.x(span.to + 1) - steps.x(span.from) - 2 * SPAN_INSET,
-    h: row.h,
-    ...(swatch ? { swatch } : {}),
-  }));
+  return activitySpans(board, kind).flatMap((span): Band[] => {
+    const shut = folds.shut.some((s) => s.id === span.id);
+    const common = {
+      kind: "activity" as const,
+      id: span.id,
+      label: span.label,
+      ...(swatch ? { swatch } : {}),
+    };
+    // Folded by its reader (T416): one narrow band down the board, the cards it keeps counted.
+    if (shut) {
+      const folded = foldedSpan(board, span, folds.steps, bottom);
+      return [{ ...common, ...folded, folded: true, foldSaid: words.openActivity(span.label, folded.count) }];
+    }
+    if (!row) return [];
+    const { steps } = folds;
+    const x = steps.x(span.from) + SPAN_INSET;
+    const w = steps.x(span.to + 1) - steps.x(span.from) - 2 * SPAN_INSET;
+    // Where a reader folds, its button says so.
+    const fold = folds.reader ? { folded: false, foldSaid: words.foldActivity(span.label) } : {};
+    return [{ ...common, x, y: row.y, w, h: row.h, ...fold }];
+  });
+}
+
+/** Where a folded activity stands, and how many cards its columns keep. */
+function foldedSpan(board: Board, span: ActivitySpan, steps: StepColumns, bottom: number) {
+  const count = board.elements.filter((e) => span.from <= e.col && e.col <= span.to).length;
+  // Under the steps' numbers, which stay frozen over it.
+  return { x: steps.x(span.from), y: TOP_H, w: FOLD_W, h: bottom - TOP_H, count };
 }
 
 /**
@@ -199,13 +249,14 @@ function placeCards(
   board: Board,
   rows: readonly Row[],
   card: (e: Element, x: number, y: number) => Card,
+  { steps, hidden }: Folds,
 ): Card[] {
   const cards: Card[] = [];
   /** Per cell, where its next card goes, below the ones already placed. */
   const filled = new Map<string, number>();
   for (const e of board.elements) {
     const row = rowFor(board, rows, e);
-    if (!row) continue;
+    if (!row || hidden(e.col)) continue;
     const cell = `${e.type}:${e.col}:${row.lane ?? ""}`;
     const above = filled.get(cell) ?? 0;
     const x = steps.x(e.col) + (steps.w(e.col) - CARD_W) / 2;
@@ -239,6 +290,19 @@ function captionsOf(board: Board, format: Format, columns: number): string[][] |
   return captions;
 }
 
+/** Above the rows: the edge between two steps nearest to `x`, to insert a column there, or the step itself. */
+function locateHeading(board: Board, { steps, hidden }: Folds, x: number): Target {
+  const edge = steps.edge(x);
+  const inReach = x >= HEADER_W - steps.w(1) / 2 && edge <= lastColumn(board);
+  // Near an edge, a column to insert there; in the middle of a heading, the step itself.
+  const step = steps.at(x);
+  // A folded activity's band offers no step of its own: the reader opens it first (T416).
+  if (hidden(step)) return { kind: "none" };
+  if (Math.abs(x - steps.x(edge)) > EDGE_REACH && step >= 1 && step <= lastColumn(board))
+    return { kind: "step-head", col: step };
+  return inReach ? { kind: "boundary", col: edge } : { kind: "none" };
+}
+
 /**
  * The cell under a point; above the rows, the edge between two steps nearest
  * to it, as far as steps hold cards; `none` outside the grid.
@@ -249,23 +313,18 @@ export function locateInTimeline(
   x: number,
   y: number,
   moving?: string,
+  seen?: Seen,
 ): Target {
-  if (y >= 0 && y < TOP_H) {
-    const edge = steps.edge(x);
-    const inReach = x >= HEADER_W - steps.w(1) / 2 && edge <= lastColumn(board);
-    // Near an edge, a column to insert there; in the middle of a heading, the step itself.
-    const step = steps.at(x);
-    if (Math.abs(x - steps.x(edge)) > EDGE_REACH && step >= 1 && step <= lastColumn(board))
-      return { kind: "step-head", col: step };
-    return inReach ? { kind: "boundary", col: edge } : { kind: "none" };
-  }
-  const grid = timelineGrid(board, format);
+  const folds = foldsOf(board, seen);
+  const { steps } = folds;
+  if (y >= 0 && y < TOP_H) return locateHeading(board, folds, x);
+  const grid = timelineGrid(board, format, folds);
   const row = grid.rows.find((candidate) => y >= candidate.y && y < candidate.y + candidate.h);
   const col = steps.at(x);
   // In the margin, the name of a lane of the stories, or their row while they have one lane (T363).
   if (row && format.sliced === row.type && x >= 0 && x < HEADER_W)
     return { kind: "lane-name", lane: row.lane ?? "" };
-  if (!row || col < 1 || col > grid.columns) return { kind: "none" };
+  if (!row || col < 1 || col > grid.columns || folds.hidden(col)) return { kind: "none" };
   // The stack as it would be without the card in the hand: the drop lands before the first card whose upper half is under the pointer.
   let top = row.y + ROW_PAD;
   const before = board.elements
@@ -281,8 +340,16 @@ export function locateInTimeline(
 }
 
 /** The free room of a cell: under its stack, or from the top of an empty cell, down to the foot of its row. */
-export function roomInTimeline(board: Board, format: Format, col: number, type: string): Room | undefined {
-  const grid = timelineGrid(board, format);
+export function roomInTimeline(
+  board: Board,
+  format: Format,
+  col: number,
+  type: string,
+  seen?: Seen,
+): Room | undefined {
+  const folds = foldsOf(board, seen);
+  const { steps } = folds;
+  const grid = timelineGrid(board, format, folds);
   // A new story goes in To sort: its band holds the room.
   const row = rowFor(board, grid.rows, { type, lane: "" });
   if (!row || col < 1 || col > grid.columns) return undefined;
@@ -295,21 +362,25 @@ export function roomInTimeline(board: Board, format: Format, col: number, type: 
 
 /** Where an edge between two steps is pointed at: on its rule, as high as the heading of the steps. */
 /** The heading of a step: where what is done to the whole column is offered. */
-export function stepHeading(col: number): Room {
+export function stepHeading(board: Board, col: number, seen?: Seen): Room {
+  const { steps } = foldsOf(board, seen);
   return { x: steps.x(col), y: 0, w: steps.w(col), h: TOP_H };
 }
 
-export function roomOnBoundary(col: number): Room {
+export function roomOnBoundary(board: Board, col: number, seen?: Seen): Room {
+  const { steps } = foldsOf(board, seen);
   return { x: steps.x(col), y: 0, w: 0, h: TOP_H };
 }
 
 /** The top of a step, under its number: where what is done to the whole step is offered. */
-export function stepTop(col: number): Room {
+export function stepTop(board: Board, col: number, seen?: Seen): Room {
+  const { steps } = foldsOf(board, seen);
   return { x: steps.x(col), y: TOP_H, w: steps.w(col), h: 0 };
 }
 
 /** The step a column dragged by its heading would take the number of, with the pointer at `x`; undefined where it is. */
-export function dropStep(board: Board, x: number, from: number): number | undefined {
+export function dropStep(board: Board, x: number, from: number, seen?: Seen): number | undefined {
+  const { steps } = foldsOf(board, seen);
   const last = lastColumn(board);
   const to = Math.min(last, Math.max(1, steps.at(x)));
   return to === from ? undefined : to;

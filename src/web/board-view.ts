@@ -801,7 +801,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (!stepDrag.moving) return;
     stepDrag.dx = x - stepDrag.startX;
     holdHeadings();
-    stepDrag.to = stepDrop(board, x, stepDrag.from);
+    stepDrag.to = stepDrop(board, x, stepDrag.from, seen(board, span));
     const to = stepDrag.to;
     const band = scene.bands.find((b) => b.kind === "step" && b.id === String(to));
     if (to === undefined || !band) {
