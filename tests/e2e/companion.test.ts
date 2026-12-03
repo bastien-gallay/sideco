@@ -2122,6 +2122,17 @@ describe("talking it through, note by note", () => {
     expect(await pending()).toContain(`reply ${answer} to ${asked} on ${reserved}: L'entrepôt`);
   });
 
+  test("an image pasted in a reply is cited where the caret was, as in the detail (T347)", async () => {
+    await replyField(asked).fill("Voir ");
+    await replyField(asked).press("End");
+    await pastePixel(replyField(asked));
+    await until("the image is cited in the reply", async () =>
+      /^Voir !\[\]\(files\/[0-9a-f]{64}\.png\)$/.test(await replyField(asked).inputValue()),
+    );
+    // Not sent: the threads stay as the tests after this one read them.
+    await replyField(asked).fill("");
+  });
+
   test("Claude's answer lands in the same thread, and a reply being typed elsewhere survives it", async () => {
     await replyField(rest).fill("Brouillon en cours");
     const [again] = await agent(`reply ${asked} "Toujours l'entrepôt ?"`, BOARD);

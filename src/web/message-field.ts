@@ -1,11 +1,17 @@
 /**
  * The field a word for Claude is typed in: one line at rest, room for several
  * once it has the keyboard. Enter sends the form, Shift+Enter breaks the line.
+ * An image pasted in it reaches Claude by its path; `say` tells a refusal (T346).
  */
 import { completeCards } from "./card-complete.ts";
 import { h, type Props } from "./dom.ts";
+import { pasteImages } from "./paste-image.ts";
 
-export function messageField(placeholder: string, label: string): HTMLTextAreaElement {
+export function messageField(
+  placeholder: string,
+  label: string,
+  say: (text: string) => void,
+): HTMLTextAreaElement {
   const field = h("textarea", {
     name: "message",
     rows: 1,
@@ -19,7 +25,7 @@ export function messageField(placeholder: string, label: string): HTMLTextAreaEl
       field.form?.requestSubmit();
     },
   });
-  return field;
+  return pasteImages(field, say);
 }
 
 /**
@@ -40,13 +46,14 @@ function leaveForBoard(event: KeyboardEvent): void {
  * A field for a few words that may run over several lines: Enter sends them,
  * Shift+Enter breaks the line, and ⌘↵ or Ctrl+Enter sends them then calls
  * `chord`: the chord that hands over anywhere else hands over from here too.
- * Escape leaves it for the board.
+ * Escape leaves it for the board. An image pasted is kept, and `say` tells a refusal (T347).
  */
 export function wordsField(
   props: Props,
   words: string,
   oninput: (words: string) => void,
-  chord?: () => void,
+  chord: () => void,
+  say: (text: string) => void,
 ): HTMLTextAreaElement {
   const field = h("textarea", {
     class: "words",
@@ -61,8 +68,8 @@ export function wordsField(
     if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
     event.preventDefault();
     field.form?.requestSubmit();
-    if (event.metaKey || event.ctrlKey) chord?.();
+    if (event.metaKey || event.ctrlKey) chord();
   });
   // A # offers the project's cards (T344).
-  return completeCards(field);
+  return pasteImages(completeCards(field), say);
 }

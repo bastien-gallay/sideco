@@ -2,7 +2,7 @@
  * An image pasted in a field (T345): the companion keeps it beside the journal,
  * and `![](files/<hash>.<ext>)` takes its place at the caret, which the page shows
  * as the image. Only what Claude reads, 5 MB at most: a refusal is said, and
- * nothing is written. The detail first; the message to Claude and the notes next.
+ * nothing is written. In the detail (T345), the message to Claude (T346), a note or a reply (T347).
  */
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "../domain/files-at.ts";
 import type { Locale } from "../domain/i18n.ts";
@@ -51,11 +51,17 @@ async function keep(field: HTMLTextAreaElement, image: File, say: (text: string)
     .then((response) => response.json() as Promise<{ path?: string }>)
     .catch(() => ({ path: undefined }));
   if (!kept.path) return say(words.failed);
+  // A note's field is made again at each repaint (T347): its words go on in the one of the same name.
+  // Only the one field of that name (`reply-N3`): two, or none named, and the image is cited nowhere.
+  const same = field.name
+    ? document.querySelectorAll<HTMLTextAreaElement>(`textarea[name="${CSS.escape(field.name)}"]`)
+    : [];
+  const now = field.isConnected ? field : same.length === 1 ? same[0] : undefined;
   // Saved, closed or given to another card meanwhile: the image stays kept, but cited nowhere unasked.
-  if (!field.isConnected || field.value !== typed) return;
-  field.setRangeText(`![](${kept.path})`, from, to, "end");
+  if (!now || now.value !== typed) return;
+  now.setRangeText(`![](${kept.path})`, from, to, "end");
   // Said as typed: the field keeps its draft, and grows.
-  field.dispatchEvent(new Event("input", { bubbles: true }));
+  now.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function base64Of(image: File): Promise<string> {
