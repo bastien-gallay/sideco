@@ -2,6 +2,7 @@
  * The field a word for Claude is typed in: one line at rest, room for several
  * once it has the keyboard. Enter sends the form, Shift+Enter breaks the line.
  */
+import { completeCards } from "./card-complete.ts";
 import { h, type Props } from "./dom.ts";
 
 export function messageField(placeholder: string, label: string): HTMLTextAreaElement {
@@ -62,5 +63,6 @@ export function wordsField(
     field.form?.requestSubmit();
     if (event.metaKey || event.ctrlKey) chord?.();
   });
-  return field;
+  // A # offers the project's cards (T344).
+  return completeCards(field);
 }

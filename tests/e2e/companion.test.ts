@@ -2651,6 +2651,34 @@ describe("the chosen card, read in the right panel", () => {
     expect(await page.evaluate(() => document.activeElement?.classList.contains("edit-detail"))).toBe(true);
   });
 
+  test("# in the detail offers the cards; Enter writes #ID, Escape puts the list away and only it (T344)", async () => {
+    const field = panel().locator("textarea.card-panel-editor");
+    await panel().locator("button", { hasText: "Edit the detail" }).click();
+    await field.waitFor({ state: "visible" });
+    const before = (await workspace()).seq;
+    const offered = page.locator(".card-complete [role=option]");
+    await field.press("End");
+    await field.pressSequentially(" #");
+    await offered.first().waitFor();
+    expect(await field.getAttribute("aria-expanded")).toBe("true");
+    await field.press("Escape");
+    await offered.first().waitFor({ state: "detached" });
+    // The list went, the field stayed open.
+    expect(await field.isVisible()).toBe(true);
+    await field.pressSequentially(placed);
+    await until(
+      "the card is offered first",
+      async () => (await offered.first().textContent())?.startsWith(`#${placed}`) ?? false,
+    );
+    expect(await offered.first().getAttribute("aria-selected")).toBe("true");
+    await field.press("Enter");
+    await offered.first().waitFor({ state: "detached" });
+    expect(await field.inputValue()).toEndWith(`#${placed} `);
+    await field.press("Escape");
+    await field.waitFor({ state: "hidden" });
+    expect((await workspace()).seq).toBe(before);
+  });
+
   test("E on a card opens its detail in the panel; another card chosen meanwhile waits", async () => {
     await card(placed).focus();
     await page.keyboard.press("e");

@@ -24,7 +24,7 @@ export interface Found {
 }
 
 /** Lower case, without accents: `Écrire` is found by `ecrire`. NFC text keeps its length, so indexes carry over. */
-const fold = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const fold = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** A word that looks like an id (`T2`) matches that id only, never `T22`; any other word matches inside words. */
 function wordAt(text: string, word: string): number {

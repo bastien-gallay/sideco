@@ -25,6 +25,7 @@ import {
   paintHome,
   removeSheet,
 } from "./boards.ts";
+import { completeCards } from "./card-complete.ts";
 import { cardFacts, kindSaid } from "./card-facts.ts";
 import {
   type LabelsModel,
@@ -901,12 +902,9 @@ onRenumbered((r) => {
   if (r.board === state.boardId) view.renamed(r.id, r.to);
 });
 /** Made once: the words being written keep their place and the keyboard through every repaint. */
-const detailField = h("textarea", {
-  name: "detail",
-  class: "card-panel-editor",
-  rows: 3,
-  "aria-describedby": "detail-keys",
-});
+const detailField = completeCards(
+  h("textarea", { name: "detail", class: "card-panel-editor", rows: 3, "aria-describedby": "detail-keys" }),
+);
 const fitDetailField = (): void => {
   detailField.style.height = "auto";
   detailField.style.height = `${detailField.scrollHeight + 2}px`;
