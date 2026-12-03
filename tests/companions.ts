@@ -13,11 +13,24 @@ import { join } from "node:path";
 const MAIN = join(import.meta.dir, "..", "src", "cli", "main.ts");
 const GRACE_MS = 2000;
 
+let blind = false;
+
+/** The processes as `ps` lists them; none where it may not run, as in a sandbox: the guard is off there. */
+function processes(): string {
+  try {
+    return Bun.spawnSync(["ps", "axww", "-o", "pid=,command="], { stderr: "ignore" }).stdout.toString();
+  } catch (error) {
+    if (!blind)
+      console.warn(`tests/companions.ts: ps could not run (${error}); companions left by tests go unseen`);
+    blind = true;
+    return "";
+  }
+}
+
 /** The companions of this checkout that run now, by process id, with the project each serves. */
 export function companions(): Map<number, string> {
-  const listed = Bun.spawnSync(["ps", "axww", "-o", "pid=,command="], { stderr: "ignore" });
   const running = new Map<number, string>();
-  for (const line of listed.stdout.toString().split("\n")) {
+  for (const line of processes().split("\n")) {
     const match = /^\s*(\d+)\s+\S+\s+(\S+)\s+serve\b(.*)$/.exec(line);
     if (!match || match[2] !== MAIN) continue;
     running.set(Number(match[1]), /--root\s+(\S+)/.exec(match[3] ?? "")?.[1] ?? "(no root)");
