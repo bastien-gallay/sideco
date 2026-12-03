@@ -100,6 +100,8 @@ Anything else: [open an issue](https://github.com/bastien-gallay/sideco/issues),
 
 | Document | What is in it |
 | --- | --- |
+| [Start](docs/start.md), [en français](docs/start.fr.md) | Your first board, step by step |
+| [Install](docs/install.md), [en français](docs/install.fr.md) | Install, check, update and remove Sideco |
 | [Guide](docs/guide.md) | Other ways to install, the gestures of the page, every workshop, the commands, the sandbox, known limits |
 | [Guide détaillé](docs/guide.fr.md), in French | The same and more: the full CLI, labels, search, the data format |
 | [Contributing](CONTRIBUTING.md) | How to work on Sideco, with links to the coding standards and the PRD |
