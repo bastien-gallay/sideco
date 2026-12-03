@@ -74,3 +74,36 @@ describe("moving a column of a timeline", () => {
     );
   });
 });
+
+describe("moving a run of columns, as an activity moves with its steps (T416)", () => {
+  /** Four steps: 1 holds P1 C1 E1, 2 holds R1 C2 E2 H1, 3 holds E3, 4 holds E4. */
+  const FOUR = `${THREE}add event "Commande livrée" --col 4\n`;
+
+  test("`move-col 2-3 1` moves columns 2 and 3, in order, to start at 1; the one passed shifts the other way", () => {
+    const t = table(FOUR).script("move-col 2-3 1");
+    expect(columns(t)).toEqual({ P1: 3, C1: 3, E1: 3, R1: 1, C2: 1, E2: 1, H1: 1, E3: 2, E4: 4 });
+  });
+
+  test("to the right, the run starts at the column named, and keeps its order", () => {
+    const t = table(FOUR).script("move-col 1-2 3");
+    expect(columns(t)).toEqual({ P1: 3, C1: 3, E1: 3, R1: 4, C2: 4, E2: 4, H1: 4, E3: 1, E4: 2 });
+  });
+
+  test("one undo puts the whole run back", () => {
+    const t = table(FOUR).script("move-col 1-2 3", "human");
+    t.do({ kind: "undo", board: "commande" }, "human");
+    expect(columns(t)).toMatchObject({ P1: 1, R1: 2, E3: 3, E4: 4 });
+  });
+
+  test("the run and where it goes stay within the columns in use", () => {
+    const t = table(FOUR);
+    expect(() => t.script("move-col 3-5 1")).toThrow("no column 5: the last one is 4");
+    expect(() => t.script("move-col 1-2 4")).toThrow("no column 5: the last one is 4");
+    expect(() => t.script("move-col 3-2 1")).toThrow(
+      "move-col takes a run FIRST-LAST, the first not after the last",
+    );
+    const seq = t.seq;
+    t.script("move-col 2-3 2");
+    expect(t.seq).toBe(seq);
+  });
+});

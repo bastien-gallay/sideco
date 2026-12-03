@@ -46,6 +46,8 @@ const SAME: [string, string, string, Record<string, unknown>][] = [
   ['note "Qui paie ?" --on E1 --alias q', "notes", "note", { text: "Qui paie ?", card: "E1", alias: "q" }],
   ['reply N1 "Le client"', "notes", "reply", { note: "N1", text: "Le client" }],
   ["resolve N1", "notes", "resolve", { note: "N1" }],
+  ["move-col 3 1", "cards", "move-col", { col: 3, to_col: 1 }],
+  ["move-col 4-6 2", "cards", "move-col", { col: 4, count: 3, to_col: 2 }],
 ];
 
 describe("the command line and the tools say the card verbs alike (T391)", () => {

@@ -4,7 +4,7 @@
  * and where a card goes is read from placement.ts.
  */
 import { place, placeAdded, placing } from "./by-hand.ts";
-import { columnAfterMove, lastColumn } from "./columns.ts";
+import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Actor, BoardEvent, SidecoEvent } from "./events.ts";
 import { type Format, findType, hasLanes, LANE_PREFIX, lanesOf, laneWord, NOTE_PREFIX } from "./formats.ts";
@@ -245,12 +245,15 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
     case "move-column": {
       if (format.layout !== "timeline")
         throw new CommandError(`${format.name.en} boards have no columns to move`);
+      // A run of columns, as an activity with its steps (T416), is moved one column at a time, in one gesture.
+      const count = cmd.count ?? 1;
       const last = lastColumn(board);
-      for (const col of [cmd.from, cmd.to])
+      for (const col of [cmd.from + count - 1, cmd.to + count - 1])
         if (col > last) throw new CommandError(`no column ${col}: the last one is ${last}`);
-      if (board.elements.every((el) => columnAfterMove(el.col, cmd.from, cmd.to) === el.col))
-        return unchanged();
-      return { events: [{ event: "ColumnMoved", board: b, from: cmd.from, to: cmd.to }] };
+      const moves = runMoves(cmd.from, count, cmd.to);
+      const after = (col: number) => moves.reduce((at, m) => columnAfterMove(at, m.from, m.to), col);
+      if (board.elements.every((el) => after(el.col) === el.col)) return unchanged();
+      return { events: moves.map((m) => ({ event: "ColumnMoved" as const, board: b, ...m })) };
     }
     case "link":
       requireElement(board, cmd.src);

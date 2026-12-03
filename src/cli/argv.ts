@@ -204,12 +204,6 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         if (!/^\d+$/.test(at)) throw new UsageError(`rm-col takes a whole number, got "${at}"`);
         return { command: { kind: "remove-column", board: target(), at: Number(at) } };
       }
-      case "move-col": {
-        const [from, to] = [need(0, "the number of the column to move"), need(1, "the number it takes")];
-        for (const raw of [from, to])
-          if (!/^\d+$/.test(raw)) throw new UsageError(`move-col takes whole numbers, got "${raw}"`);
-        return { command: { kind: "move-column", board: target(), from: Number(from), to: Number(to) } };
-      }
       case "focus":
         // Every argument is a card to focus on.
         used = p.length;

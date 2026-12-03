@@ -97,7 +97,8 @@ export type Command =
   /** Removes an empty column of a timeline; refused while it holds cards. */
   | { kind: "remove-column"; board: string; at: number }
   /** Moves a whole column of a timeline: it takes the number `to`. */
-  | { kind: "move-column"; board: string; from: number; to: number }
+  /** `count` columns from `from`, one by default, to start at `to` (T416). */
+  | { kind: "move-column"; board: string; from: number; to: number; count?: number }
   | { kind: "link"; board: string; src: string; dst: string; label?: string }
   | { kind: "unlink"; board: string; src: string; dst: string }
   /** Turns the link round: its source becomes its target, its name kept (S349). */
@@ -291,7 +292,13 @@ export function parseCommand(input: unknown): Command {
     case "remove-column":
       return { kind, board: boardId(f), at: column(f, "at") };
     case "move-column":
-      return { kind, board: boardId(f), from: column(f, "from"), to: column(f, "to") };
+      return {
+        kind,
+        board: boardId(f),
+        from: column(f, "from"),
+        to: column(f, "to"),
+        count: optional(f, "count", column),
+      };
     case "link":
       return {
         kind,

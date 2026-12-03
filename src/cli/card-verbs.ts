@@ -74,6 +74,17 @@ const relink: Naming = (l) => {
   return { ...ends(l), from, to: flag(l, "to") };
 };
 
+/** `move-col FROM TO`, or a run, `move-col FIRST-LAST TO` (T416). */
+const moveCol: Naming = (l) => {
+  const run = /^(\d+)(?:-(\d+))?$/.exec(l.need(0, "the number of the column to move"));
+  const to = l.need(1, "the number it takes");
+  if (!run || !/^\d+$/.test(to))
+    throw new UsageError(`move-col takes whole numbers, got "${run ? to : l.at(0)}"`);
+  const [first, last] = [Number(run[1]), Number(run[2] ?? run[1])];
+  if (last < first) throw new UsageError("move-col takes a run FIRST-LAST, the first not after the last");
+  return { col: first, count: last > first ? last - first + 1 : undefined, to_col: Number(to) };
+};
+
 const NAMING: Readonly<Record<Verb, Naming>> = {
   add,
   rename: (l) => ({ card: l.need(0, "an id"), title: l.need(1, "a title") }),
@@ -92,6 +103,7 @@ const NAMING: Readonly<Record<Verb, Naming>> = {
   note: (l) => ({ text: l.need(0, "a text"), card: flag(l, "on"), alias: flag(l, "alias") }),
   reply: (l) => ({ note: l.need(0, "a note id"), text: l.need(1, "a text") }),
   resolve: (l) => ({ note: l.need(0, "a note id") }),
+  "move-col": moveCol,
 };
 
 /** A card verb of the line: the board first, so a line with none is refused for that; its words, then the table's build. */

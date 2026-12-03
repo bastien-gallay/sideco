@@ -63,7 +63,7 @@ export const CARDS: Writing = {
   tool: {
     name: "sideco_cards",
     description:
-      "Write the cards of a Sideco board, as the sideco command line does. add: a card of a type, placed by col, lane or from a card (linked, with an edge label); answers its id. rename, detail, move (col, lane, before), rm, done, undone, label, unlabel: one card, by its id. move with to_board: the cards go to another board under their ids; copy: copies of them go there, the cards stay, and it answers each copy. The board is the card's, or the only one; name it otherwise.",
+      "Write the cards of a Sideco board, as the sideco command line does. add: a card of a type, placed by col, lane or from a card (linked, with an edge label); answers its id. rename, detail, move (col, lane, before), rm, done, undone, label, unlabel: one card, by its id. move-col: a column of a timeline, or a run of count columns from col, to start at to_col, with their cards (T416). move with to_board: the cards go to another board under their ids; copy: copies of them go there, the cards stay, and it answers each copy. The board is the card's, or the only one; name it otherwise.",
     inputSchema: {
       type: "object",
       properties: {
@@ -72,7 +72,21 @@ export const CARDS: Writing = {
         type: { type: "string", description: "add: the card's type, as `sideco formats` lists them." },
         title: { type: "string", description: "add, rename: the card's title, six words or fewer." },
         detail: { type: "string", description: "add, detail: the card's detail: rules, examples, sources." },
-        col: { type: "integer", minimum: 1, description: "add, move: the column of a timeline." },
+        col: {
+          type: "integer",
+          minimum: 1,
+          description: "add, move: the column of a timeline; move-col: the first one moved.",
+        },
+        count: {
+          type: "integer",
+          minimum: 1,
+          description: "move-col: how many columns move, from col; 1 by default.",
+        },
+        to_col: {
+          type: "integer",
+          minimum: 1,
+          description: "move-col: the column the first one moved takes.",
+        },
         lane: { type: "string", description: "add, move, copy: the lane of a kanban, a retro or a plan." },
         to_board: { type: "string", description: "move, copy: the board the cards go to (T399)." },
         cards: {
@@ -95,7 +109,19 @@ export const CARDS: Writing = {
   },
   heldBy: ["card", "cards", "from", "before"],
   words: { label: "title", id: "card", edgeLabel: "edge" },
-  builds: verbs("add", "rename", "detail", "move", "copy", "rm", "done", "undone", "label", "unlabel"),
+  builds: verbs(
+    "add",
+    "rename",
+    "detail",
+    "move",
+    "copy",
+    "rm",
+    "done",
+    "undone",
+    "label",
+    "unlabel",
+    "move-col",
+  ),
 };
 
 export const LINKS: Writing = {

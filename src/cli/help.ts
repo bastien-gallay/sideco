@@ -41,6 +41,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
                                     Never the human's: one they changed since is refused, and says why
   sideco rm ID                        sideco insert-col N         sideco rm-col N (an empty column)
   sideco move-col FROM TO             a column takes the number TO, its cards with it
+  sideco move-col FIRST-LAST TO       a run of columns, in order, starts at TO (an activity with its steps)
   sideco renumber ID [NEW]            a card takes a new id, NEW or the next of its letter; its links, notes and
                                     focus follow, and show and find still name the old one
   sideco renumber --all [--dry-run]   so do the cards under a former letter, or whose id another board keeps
