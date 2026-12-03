@@ -5,34 +5,12 @@
 import type { Actor } from "../domain/events.ts";
 import type { ExportFormat } from "../domain/export/index.ts";
 import { asLocale, DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
+import { AGENT_WORDS, type AgentWords } from "./agent-words.ts";
 
-export interface Messages {
+export interface Messages extends AgentWords {
   /** The language's own name, as its speakers write it. */
   languageName: string;
   language: string;
-
-  // The agent, in the status pill and the session panel.
-  noSession: string;
-  idle: string;
-  thinking: string;
-  running: (what: string | undefined) => string;
-  waitingInTerminal: (tool?: string) => string;
-  listening: string;
-  disconnected: string;
-  /** A save still waiting for the companion's answer. */
-  saving: string;
-  /** A save the companion did not answer in time, or could not be reached for. */
-  noAnswer: string;
-  unreachable: string;
-
-  // When the agent will read the human's changes.
-  hintListening: string;
-  hintNoSession: string;
-  hintWorking: string;
-  hintIdle: string;
-  handedOverNoSession: string;
-  handedOverWorking: string;
-  handedOverIdle: string;
 
   // The header.
   boardShown: string;
@@ -303,25 +281,7 @@ const en: Messages = {
   languageName: "English",
   language: "Language",
 
-  noSession: "No Claude Code session linked",
-  idle: "Claude is idle",
-  thinking: "Claude is thinking",
-  running: (what) => `Claude is running ${what ?? "a tool"}`,
-  waitingInTerminal: (tool) => `Claude is waiting for you in the terminal${tool ? ` to allow ${tool}` : ""}`,
-  listening: "Claude is waiting for you to send",
-  disconnected: "Companion disconnected, reconnecting…",
-  saving: "Saving…",
-  noAnswer: "The companion did not answer: nothing was saved.",
-  unreachable: "The companion is out of reach: nothing was saved.",
-
-  hintListening: "Claude reads them as soon as you send.",
-  hintNoSession: "No Claude session here yet: they will be read when one starts.",
-  hintWorking: "Claude will read them after its current action.",
-  hintIdle: "Claude will read them at your next message in the terminal.",
-  handedOverNoSession: "Sent. No Claude session here yet: it will be read when one starts.",
-  handedOverWorking: "Sent. Claude will read it after its current action.",
-  handedOverIdle: "Sent. Claude is not listening: it will read it at your next message in the terminal.",
-
+  ...AGENT_WORDS.en,
   boardShown: "Board shown",
   sessionShown: "Claude session shown",
   newBoardButton: "+ Board",
@@ -613,25 +573,7 @@ const fr: Messages = {
   languageName: "Français",
   language: "Langue",
 
-  noSession: "Aucune session Claude Code reliée",
-  idle: "Claude est au repos",
-  thinking: "Claude réfléchit",
-  running: (what) => `Claude exécute ${what ?? "un outil"}`,
-  waitingInTerminal: (tool) => `Claude t'attend dans le terminal${tool ? ` pour autoriser ${tool}` : ""}`,
-  listening: "Claude attend ton envoi",
-  disconnected: "Compagnon déconnecté, reconnexion…",
-  saving: "Enregistrement…",
-  noAnswer: "Le compagnon n'a pas répondu : rien n'est enregistré.",
-  unreachable: "Le compagnon est injoignable : rien n'est enregistré.",
-
-  hintListening: "Claude les lit dès que tu envoies.",
-  hintNoSession: "Pas encore de session Claude ici : ils seront lus quand une session démarrera.",
-  hintWorking: "Claude les lira après son action en cours.",
-  hintIdle: "Claude les lira à ton prochain message dans le terminal.",
-  handedOverNoSession: "Envoyé. Pas encore de session Claude ici : ce sera lu quand une session démarrera.",
-  handedOverWorking: "Envoyé. Claude le lira après son action en cours.",
-  handedOverIdle: "Envoyé. Claude n'écoute pas : il le lira à ton prochain message dans le terminal.",
-
+  ...AGENT_WORDS.fr,
   boardShown: "Tableau affiché",
   sessionShown: "Session de Claude affichée",
   newBoardButton: "+ Tableau",
