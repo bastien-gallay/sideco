@@ -983,10 +983,11 @@ describe("the session beside the board", () => {
       },
     });
     await page.locator(".tools li.tool-ok").waitFor();
-    expect(await page.locator(".todos li").allTextContents()).toEqual([
-      "☑ Poser les événements",
-      "◐ Trouver les règles",
-    ]);
+    // The tasks come with the tool's end, and may be drawn a frame after it (T323).
+    const tasks = ["☑ Poser les événements", "◐ Trouver les règles"];
+    await until("the tasks drawn", async () =>
+      Bun.deepEquals(await page.locator(".todos li").allTextContents(), tasks),
+    );
     await shot("03-session");
 
     // Why Claude waits is said in the page's words; a reason it does not know stays in the tooltip (T221).
@@ -1018,6 +1019,14 @@ describe("the session beside the board", () => {
 });
 
 describe("the human edits, the agent is told", () => {
+  // These tests read what an idle Claude is told: a turn a failed test above left open is closed first (T323).
+  beforeAll(async () => {
+    await hook({ hook_event_name: "Stop" });
+    await status()
+      .filter({ hasText: /^Claude is idle$/ })
+      .waitFor();
+  });
+
   test("a sticky added from the palette", async () => {
     await paletteType("Event").click();
     await typeInEditor("Paiement accepté");
@@ -4193,12 +4202,19 @@ describe("a link drawn from the handle of the card chosen (S326)", () => {
     expect(Math.abs(dot.y - (box.y + box.height / 2))).toBeLessThan(1);
     // A finger takes it as easily as a pointer (T266): a target of 24 px at least, that does not scroll the
     // board, hidden from a screen reader, which has L and the Links section of the Detail tab.
-    const hit = await page.locator("g.link-handle circle.link-handle-hit").evaluate((c) => ({
-      r: Number(c.getAttribute("r")),
-      touch: getComputedStyle(c.parentElement as Element).touchAction,
-      hidden: c.parentElement?.getAttribute("aria-hidden"),
-    }));
-    expect(hit).toEqual({ r: 12, touch: "none", hidden: "true" });
+    // Read in one go, as drawn now: a repaint may replace the handle between finding it and reading it (T323).
+    const hit = await page.waitForFunction(() => {
+      const circle = document.querySelector("g.link-handle circle.link-handle-hit");
+      const handle = circle?.parentElement;
+      return handle
+        ? {
+            r: Number(circle.getAttribute("r")),
+            touch: getComputedStyle(handle).touchAction,
+            hidden: handle.getAttribute("aria-hidden"),
+          }
+        : false;
+    });
+    expect(await hit.jsonValue()).toEqual({ r: 12, touch: "none", hidden: "true" });
 
     // While the wire is held, the card under it says what releasing would do.
     await pull(order, false);
