@@ -154,3 +154,34 @@ test("`sideco close` closes one project; the companion goes on with the others (
   expect(await findServer(blog)).toBeUndefined();
   expect((await fetch(`${running.url}/health`)).status).toBe(200);
 });
+
+test("a session is bound to the project it first spoke to; another project refuses it (T314)", async () => {
+  const shop = project("shop");
+  const blog = project("blog");
+  running = await start(shop, 0);
+  const blogUrl = `${running.base}/w/${workspaces()[blog]}`;
+  const say = (url: string, session: string) =>
+    fetch(`${url}/api/commands`, {
+      method: "POST",
+      headers: { ...host(url), "content-type": "application/json" },
+      body: JSON.stringify({ actor: "agent", session, commands: [{ kind: "turn-end" }] }),
+    });
+  expect((await say(running.url, "s-shop")).status).toBe(200);
+  const refused = await say(blogUrl, "s-shop");
+  expect(refused.status).toBe(403);
+  expect(((await refused.json()) as { error: string }).error).toContain("s-shop");
+  expect((await fetch(`${blogUrl}/api/changes?session=s-shop`, { headers: host(blogUrl) })).status).toBe(403);
+  expect((await say(blogUrl, "s-blog")).status).toBe(200);
+  expect((await fetch(`${blogUrl}/api/changes?session=cli`)).status).toBe(200);
+  expect((await fetch(`${running.url}/api/changes?session=cli`)).status).toBe(200);
+});
+
+test("a closed project lets its sessions go, so they may speak to another (T314)", async () => {
+  const shop = project("shop");
+  const blog = project("blog");
+  running = await start(shop, 0);
+  const blogUrl = `${running.base}/w/${workspaces()[blog]}`;
+  expect((await fetch(`${blogUrl}/api/changes?session=s1`)).status).toBe(200);
+  await closeProject(blog);
+  expect((await fetch(`${running.url}/api/changes?session=s1`)).status).toBe(200);
+});

@@ -5,6 +5,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { Claims } from "./claims.ts";
 import { idOf, rootOf, workspaces } from "./home.ts";
 import { guard, type Handler, handler } from "./http.ts";
 import { Hub } from "./hub.ts";
@@ -42,6 +43,8 @@ const noteOf = (dir: string): string => join(dir, "server.json");
 
 export class Spaces {
   private readonly open = new Map<string, Space>();
+  /** Which space each session speaks for (T314). */
+  private readonly claims = new Claims();
 
   constructor(private readonly options: SpacesOptions) {}
 
@@ -62,7 +65,8 @@ export class Spaces {
     const hub = new Hub(openJournal(dir));
     const prefix = `/w/${id}`;
     const { page, show, openFile, base } = this.options;
-    const handle = handler({ hub, page, root, siteDir: join(dir, "site"), show, openFile, prefix });
+    const claim = (session: string) => this.claims.claim(session, id);
+    const handle = handler({ hub, page, root, siteDir: join(dir, "site"), show, openFile, prefix, claim });
     const url = `${base}${prefix}`;
     const port = Number(new URL(base).port);
     writeFileSync(
@@ -88,6 +92,7 @@ export class Spaces {
     if (!space) return false;
     rmSync(noteOf(this.options.dataDir(space.root)), { force: true });
     this.open.delete(id);
+    this.claims.release(id);
     if (this.open.size === 0) this.options.onEmpty?.();
     return true;
   }

@@ -32,6 +32,8 @@ export interface Site {
   prefix?: string;
   /** Opens a file of this machine with the system's own app; absent when the server cannot (T327). */
   openFile?: (path: string) => Promise<boolean>;
+  /** Binds a session to this workspace; returns the other workspace that holds it, if one does (T314). */
+  claim?: (session: string) => string | undefined;
 }
 
 export interface ServerOptions extends Site {
@@ -84,10 +86,10 @@ export function handler(site: Site): Handler {
         case "/api/history":
           return history(hub, url);
         case "/api/changes":
-          return changes(hub, url);
+          return changes(site, url);
         case "/api/wait":
           keepOpen();
-          return wait(hub, request, url);
+          return wait(site, request, url);
       }
       if (url.pathname.startsWith("/pub/")) return published(siteDir, url.pathname.slice("/pub/".length));
     }
@@ -98,10 +100,10 @@ export function handler(site: Site): Handler {
 
 /** The writes: a batch of commands, the page shown, a file opened. */
 async function posted(site: Site, request: Request, url: URL): Promise<Response> {
-  const { hub, root, show, openFile, prefix = "" } = site;
+  const { root, show, openFile, prefix = "" } = site;
   switch (url.pathname) {
     case "/api/commands":
-      return commands(hub, request);
+      return commands(site, request);
     // A sandboxed shell cannot open a browser; this server, started outside it, can. Its own page only.
     case "/api/open":
       return json({ opened: show ? await show(`${url.origin}${prefix}`) : false });
@@ -151,7 +153,16 @@ export function guard(request: Request, url: URL): Response | undefined {
   return undefined;
 }
 
-async function commands(hub: Hub, request: Request): Promise<Response> {
+/** Refuses a session another workspace holds (T314). */
+function refused(site: Site, session: string | undefined): Response | undefined {
+  const holder = session ? site.claim?.(session) : undefined;
+  return holder === undefined
+    ? undefined
+    : json({ error: `session ${session} speaks for the project ${holder}, not this one` }, 403);
+}
+
+async function commands(site: Site, request: Request): Promise<Response> {
+  const { hub } = site;
   let body: unknown;
   try {
     body = await request.json();
@@ -166,6 +177,8 @@ async function commands(hub: Hub, request: Request): Promise<Response> {
   }
   const session =
     typeof batch.session === "string" && batch.session !== "" ? batch.session.slice(0, 200) : undefined;
+  const refusal = refused(site, session);
+  if (refusal) return refusal;
 
   let parsed: Command[];
   try {
@@ -232,18 +245,24 @@ function frame(seq: number, data: unknown): string {
   return `id: ${seq}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
-function changes(hub: Hub, url: URL): Response {
+function changes(site: Site, url: URL): Response {
+  const { hub } = site;
   const session = url.searchParams.get("session");
   if (!session) return json({ error: "`session` is required" }, 400);
+  const refusal = refused(site, session);
+  if (refusal) return refusal;
   if (url.searchParams.get("when") === "passed" && !hub.hasPendingTurn(session)) {
     return json({ text: "", count: 0, upTo: hub.workspace.seq, passed: false });
   }
   return json(hub.changesFor(session, url.searchParams.get("ack") === "1"));
 }
 
-async function wait(hub: Hub, request: Request, url: URL): Promise<Response> {
+async function wait(site: Site, request: Request, url: URL): Promise<Response> {
+  const { hub } = site;
   const session = url.searchParams.get("session");
   if (!session) return json({ error: "`session` is required" }, 400);
+  const refusal = refused(site, session);
+  if (refusal) return refusal;
   const timeout = Math.min(Math.max(Number(url.searchParams.get("timeout")) || 0, 0), MAX_WAIT_MS);
   // A hand-over comes from a page; with none open, a caller that says so is not kept waiting.
   if (url.searchParams.get("watched") === "1" && hub.watching === 0)
