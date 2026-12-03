@@ -120,10 +120,13 @@ async function until(what: string, holds: () => Promise<boolean>): Promise<void>
  * the only one: the picker goes with it (T381, T403).
  */
 async function leftBoard(board: string): Promise<void> {
-  await until(`the page has left the board ${board} removed`, async () => {
-    const picker = page.locator(".board-picker select");
-    return (await picker.count()) === 0 || (await picker.inputValue()) !== board;
-  });
+  // One read in the page: the picker may go between two reads, and a locator would then wait for it.
+  await until(`the page has left the board ${board} removed`, () =>
+    page.evaluate(
+      (gone) => document.querySelector<HTMLSelectElement>(".board-picker select")?.value !== gone,
+      board,
+    ),
+  );
 }
 
 const elementOf = async (boardId: string, id: string) =>
