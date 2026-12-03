@@ -95,18 +95,20 @@ export function handler(site: Site): Handler {
       }
       if (url.pathname.startsWith("/pub/")) return published(siteDir, url.pathname.slice("/pub/".length));
     }
-    if (request.method === "POST") return posted(site, request, url);
+    if (request.method === "POST") return posted(site, request, url, keepOpen);
     return json({ error: "not found" }, 404);
   };
 }
 
 /** The writes: a batch of commands, the page shown, a file opened. */
-async function posted(site: Site, request: Request, url: URL): Promise<Response> {
+async function posted(site: Site, request: Request, url: URL, keepOpen: () => void): Promise<Response> {
   const { root, show, openFile, prefix = "" } = site;
   switch (url.pathname) {
     case "/api/commands":
       return commands(site, request);
+    // A tool call may wait for the human (sideco_turn's wait, T351): longer than the idle timeout.
     case "/mcp":
+      keepOpen();
       return mcp(site, request);
     // A sandboxed shell cannot open a browser; this server, started outside it, can. Its own page only.
     case "/api/open":

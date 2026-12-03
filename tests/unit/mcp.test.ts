@@ -119,6 +119,19 @@ describe("the MCP dialogue (T349)", () => {
     }
   });
 
+  test("the route stays open past the idle timeout: a tool call may wait for the human (T351)", async () => {
+    let kept = 0;
+    await handle(
+      new Request(`${BASE}/mcp`, {
+        method: "POST",
+        headers: { host: "127.0.0.1:4747", "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+      }),
+      () => kept++,
+    );
+    expect(kept).toBe(1);
+  });
+
   test("ping answers empty", async () => {
     expect((await ask("ping")).result).toEqual({});
   });
@@ -244,7 +257,8 @@ describe("sideco_turn and the human's changes (T349, D6, D7)", () => {
 
   test("a session another project holds is refused", async () => {
     held[RELAY] = "/other";
-    const answer = await ask("tools/call", { name: "sideco_boards", arguments: { action: "list" } });
-    expect(answer.error?.message).toContain("speaks for the project /other");
+    const refused = await call("sideco_boards", { action: "list" });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toContain("speaks for the project /other");
   });
 });

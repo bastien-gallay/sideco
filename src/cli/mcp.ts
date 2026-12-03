@@ -21,24 +21,42 @@ interface Relay {
   cwd: string;
   reach: Reach;
   write: (line: string) => void;
+  /** How long a tool call waits for the client's roots; ROOTS_WAIT_MS unless a test says otherwise. */
+  rootsWaitMs?: number;
 }
 
 type Message = { id?: unknown; method?: unknown; params?: Record<string, unknown>; result?: unknown };
 
 const ROOTS_ID = "sideco-roots";
+/** How long a tool call waits for the client to say its roots, before it is refused. */
+export const ROOTS_WAIT_MS = 10_000;
 
-/** Relays every line of `input` until it ends. */
+/**
+ * Relays every line of `input` until it ends. Each line is taken as it comes, not after the one
+ * before: a tool call that waits (sideco_turn's wait, 150 s) holds back neither a ping nor the roots.
+ */
 export async function relay(input: AsyncIterable<string>, io: Relay): Promise<void> {
   const relaying = new Relaying(io);
-  for await (const line of input) if (line.trim() !== "") await relaying.take(line);
+  const running = new Set<Promise<void>>();
+  for await (const line of input) {
+    if (line.trim() === "") continue;
+    const taken = relaying.take(line).finally(() => running.delete(taken));
+    running.add(taken);
+  }
+  await Promise.all(running);
 }
 
-/** One relay's state: the project it speaks for, its companion, and whether the client offers roots. */
+const failure = (id: unknown, message: string, code = -32603): string =>
+  JSON.stringify({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+
+/** One relay's state: the project it speaks for, its companion, and the client's roots once it says them. */
 class Relaying {
   private readonly session: string;
   private dir: string;
   private server: Server | undefined;
-  private offersRoots = false;
+  /** Settled when the project is known: at once, or when a client that offers roots has said them. */
+  private known: Promise<void> = Promise.resolve();
+  private settle: (() => void) | undefined;
 
   constructor(private readonly io: Relay) {
     const { env, cwd } = io;
@@ -48,53 +66,74 @@ class Relaying {
 
   async take(line: string): Promise<void> {
     const message = parse(line);
-    if (message === undefined) {
-      this.io.write(
-        JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }),
-      );
-      return;
-    }
-    // The client's answer to the relay's own question: its roots name the project.
-    if (message.id === ROOTS_ID && message.method === undefined) return this.rooted(message.result);
-    if (message.method === "initialize") this.offersRoots = Boolean(capabilities(message).roots);
+    if (message === undefined) return this.io.write(failure(null, "parse error", -32700));
+    // An answer from the client: the one to the relay's question names the project; no other is asked for.
+    if (message.method === undefined)
+      return message.id === ROOTS_ID ? this.rooted(message.result) : undefined;
+    if (message.method === "initialize" && capabilities(message).roots) this.awaitRoots();
+    if (message.method === "notifications/initialized" && this.settle)
+      this.io.write(JSON.stringify({ jsonrpc: "2.0", id: ROOTS_ID, method: "roots/list" }));
     // Only a tool call needs the project: the rest is answered here, by the companion's own code, so
     // nothing is opened or created before the client's roots have named the project.
     const answer =
       message.method === "tools/call" ? await this.called(message.id, line) : await answerTo(message);
     if (answer !== "") this.io.write(answer);
-    if (message.method === "notifications/initialized" && this.offersRoots)
-      this.io.write(JSON.stringify({ jsonrpc: "2.0", id: ROOTS_ID, method: "roots/list" }));
+  }
+
+  private awaitRoots(): void {
+    this.known = new Promise<void>((resolve) => {
+      this.settle = resolve;
+    });
   }
 
   private rooted(result: unknown): void {
     const root = firstRoot(result);
-    if (root === undefined || root === this.dir) return;
-    this.dir = root;
-    this.server = undefined;
+    // Roots with no folder in them leave the project to CLAUDE_PROJECT_DIR, else the directory.
+    if (root !== undefined && root !== this.dir) [this.dir, this.server] = [root, undefined];
+    this.settle?.();
+    this.settle = undefined;
   }
 
-  /** A tool call's answer; one the companion began and never finished is said, not sent again. */
+  /** A tool call's answer, sent to the companion of the project once the project is known. */
   private async called(id: unknown, line: string): Promise<string> {
+    if (!(await this.projectKnown()))
+      return failure(id, "the client did not say its roots: the project is unknown; try again");
+    const response = await this.sent(line);
+    if (typeof response === "string") return failure(id, `the companion could not be reached: ${response}`);
     try {
-      return await this.forward(line);
+      return (await response.text()).trim();
     } catch {
-      const message =
-        "the companion's answer was cut: the call may have run; read the board before trying again";
-      return JSON.stringify({ jsonrpc: "2.0", id: id ?? null, error: { code: -32603, message } });
+      return failure(
+        id,
+        "the companion's answer was cut: the call may have run; read the board before trying again",
+      );
     }
   }
 
-  /**
-   * Sends a line to the companion. One that could not be reached is reached again, and the line sent
-   * again; once one answered, never: the call may have run.
-   */
-  private async forward(line: string): Promise<string> {
-    this.server ??= await this.io.reach(this.dir);
-    const response = await send(this.server, line, this.session).catch(async () => {
-      this.server = await this.io.reach(this.dir);
-      return send(this.server, line, this.session);
+  /** Whether the project is known, waiting a while for the roots of a client that offers them. */
+  private async projectKnown(): Promise<boolean> {
+    if (!this.settle) return true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<false>((resolve) => {
+      timer = setTimeout(() => resolve(false), this.io.rootsWaitMs ?? ROOTS_WAIT_MS);
     });
-    return (await response.text()).trim();
+    const known = await Promise.race([this.known.then(() => true), late]);
+    clearTimeout(timer);
+    return known;
+  }
+
+  /** The companion's response to a line, or why it could not be reached; it is reached again once. */
+  private async sent(line: string): Promise<Response | string> {
+    try {
+      this.server ??= await this.io.reach(this.dir);
+      return await send(this.server, line, this.session).catch(async () => {
+        this.server = await this.io.reach(this.dir);
+        return send(this.server, line, this.session);
+      });
+    } catch (error) {
+      this.server = undefined;
+      return error instanceof Error ? error.message : String(error);
+    }
   }
 }
 

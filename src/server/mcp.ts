@@ -102,8 +102,9 @@ async function called(site: Site, session: string, params: Params): Promise<unkn
   const tool = TOOLS.find((t) => t.name === params.name);
   if (!tool)
     throw new RpcError(-32602, `no tool "${String(params.name)}": ${TOOLS.map((t) => t.name).join(", ")}`);
+  // Said as the tool's answer, so the agent reads it as it reads any refusal.
   const refusal = heldElsewhere(site.claim, session);
-  if (refusal !== undefined) throw new RpcError(-32600, refusal);
+  if (refusal !== undefined) return { content: [{ type: "text", text: refusal }], isError: true };
   const { hub } = site;
   hub.meet(session, site.root);
   const args = typeof params.arguments === "object" && params.arguments !== null ? params.arguments : {};

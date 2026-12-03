@@ -10,6 +10,7 @@ const URL_ = "http://127.0.0.1:4747/w/projet-1";
 let reached: string[];
 let sessions: string[];
 let failNext: false | "refused" | "cut";
+let slow: Promise<void> | undefined;
 
 /** A companion with no socket: its handler, behind a fetch that notes what the relay sends. */
 function companion(): Server {
@@ -23,6 +24,7 @@ function companion(): Server {
   return {
     url: URL_,
     fetch: async (url, init) => {
+      if (slow && String(init?.body).includes("tools/call")) await slow;
       const failing = failNext;
       failNext = false;
       if (failing === "refused") throw new Error("connection refused");
@@ -38,19 +40,26 @@ beforeEach(() => {
   reached = [];
   sessions = [];
   failNext = false;
+  slow = undefined;
 });
 
-/** The client's lines; a function in the list is run between two of them, to change the companion. */
+/**
+ * The client's lines; a function in the list is run between two of them, once the relay has sent all it
+ * took so far: the relay takes lines as they come, so the order of the list alone would say nothing.
+ */
 async function* from(messages: unknown[]): AsyncIterable<string> {
   for (const message of messages) {
-    if (typeof message === "function") message();
-    else yield typeof message === "string" ? message : JSON.stringify(message);
+    if (typeof message === "function") {
+      await Bun.sleep(10);
+      message();
+    } else yield typeof message === "string" ? message : JSON.stringify(message);
   }
 }
 
 async function run(
   messages: unknown[],
   env: Record<string, string | undefined> = {},
+  rootsWaitMs?: number,
 ): Promise<{ id?: unknown; method?: string; result?: Record<string, unknown>; error?: { code: number } }[]> {
   const written: string[] = [];
   await relay(from(messages), {
@@ -61,6 +70,7 @@ async function run(
       return companion();
     },
     write: (line) => written.push(line),
+    rootsWaitMs,
   });
   return written.map((line) => JSON.parse(line));
 }
@@ -117,6 +127,56 @@ describe("sideco mcp, the stdio relay (T349)", () => {
     expect(written.map((m) => m.method ?? m.id)).toEqual([1, "roots/list", 2, 3]);
     // The directory it started in is never opened: agy's order, tools/list before the roots come back.
     expect(reached).toEqual(["/racine"]);
+  });
+
+  test("a tool call that comes before the roots waits for them, and never opens the directory it started in", async () => {
+    const offering = {
+      ...INITIALIZE,
+      params: { protocolVersion: "2025-11-25", capabilities: { roots: {} } },
+    };
+    const roots = { jsonrpc: "2.0", id: "sideco-roots", result: { roots: [{ uri: "file:///racine" }] } };
+    const written = await run([offering, INITIALIZED, CALL, () => {}, roots]);
+    expect(written.find((m) => m.id === 3)?.result).toBeDefined();
+    expect(reached).toEqual(["/racine"]);
+  });
+
+  test("a tool call whose roots never come is refused, and opens nothing", async () => {
+    const offering = {
+      ...INITIALIZE,
+      params: { protocolVersion: "2025-11-25", capabilities: { roots: {} } },
+    };
+    const written = await run([offering, INITIALIZED, CALL], {}, 20);
+    expect(written.find((m) => m.id === 3)?.error?.code).toBe(-32603);
+    expect(reached).toEqual([]);
+  });
+
+  test("a tool call that waits holds back nothing else: a ping is answered meanwhile", async () => {
+    let release = () => {};
+    slow = new Promise((resolve) => {
+      release = resolve;
+    });
+    const ping = { jsonrpc: "2.0", id: 9, method: "ping" };
+    const written = await run([CALL, ping, () => release()]);
+    expect(written.map((m) => m.id)).toEqual([9, 3]);
+  });
+
+  test("an answer from the client it did not ask for gets no answer", async () => {
+    expect(await run([{ jsonrpc: "2.0", id: 7, result: {} }])).toEqual([]);
+  });
+
+  test("a companion it cannot reach is said so, not taken for a call that may have run", async () => {
+    const written: { error?: { message: string } }[] = [];
+    await relay(from([CALL]), {
+      env: {},
+      cwd: "/start",
+      reach: async () => {
+        throw new Error("the companion did not start");
+      },
+      write: (line) => written.push(JSON.parse(line)),
+    });
+    expect(written[0]?.error?.message).toBe(
+      "the companion could not be reached: the companion did not start",
+    );
   });
 
   test("a client that offers no roots is not asked", async () => {
