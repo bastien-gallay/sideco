@@ -324,8 +324,8 @@ let keepHistoryFocus = false;
 
 /** What the bar says of the turn. Repainted apart from the message beside it. */
 const turnSays = h("div", { class: "turn-says" });
-/** Made once: a message being typed for Claude keeps its words and the keyboard through every repaint. */
-const passMessage = messageField(t.messagePlaceholder, t.messageForClaude);
+/** Made once: a message being typed for Claude keeps its words and the keyboard through every repaint; an image pasted in it reaches Claude by its path (T346). */
+const passMessage = pasteImages(messageField(t.messagePlaceholder, t.messageForClaude), say);
 /** With a choice of sessions, the one the turn goes to, said on the button itself (S337). */
 const passName = h("span", { class: "pass-name", hidden: true });
 const passButton = h("button", { type: "submit", class: "primary" }, t.handOver, passName);

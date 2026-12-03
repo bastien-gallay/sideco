@@ -44,6 +44,18 @@ const openedFiles: string[] = [];
 /** The ids a batch made, in order. Ids are given once in the project: a test reads them, never guesses them. */
 type Made = [string, string, string, string, string, string, string, string, ...string[]];
 
+/** A pixel pasted in a field, as the clipboard gives it (T345). */
+async function pastePixel(field: Locator): Promise<void> {
+  await field.evaluate((f: HTMLTextAreaElement) => {
+    const pixel =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const bytes = Uint8Array.from(atob(pixel), (c) => c.charCodeAt(0));
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(new File([bytes], "écran.png", { type: "image/png" }));
+    f.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  });
+}
+
 /** The agent's side: a script in the CLI grammar, posted as one batch. Gives the ids it made, in order. */
 async function agent(script: string, board?: string): Promise<Made> {
   const response = await fetch(`${running.url}/api/commands`, {
@@ -1330,6 +1342,24 @@ describe("the human edits, the agent is told", () => {
     );
     return results;
   }
+
+  test("an image pasted in the message to Claude reaches it by the path it reads it at (T346)", async () => {
+    const parked = hook({ hook_event_name: "Stop" }, true);
+    await page.waitForFunction(
+      () => document.querySelector(".status-text")?.textContent === "Claude is waiting for you to send",
+    );
+    const message = page.locator(".pass textarea");
+    await message.fill("Vois l'écran : ");
+    await message.press("End");
+    await pastePixel(message);
+    await until("the image is cited in the message", async () =>
+      /!\[\]\(files\/[0-9a-f]{64}\.png\)$/.test(await message.inputValue()),
+    );
+    await page.locator(".pass button").click();
+    const result = await parked;
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain(`![](${dataDir(root)}/files/`);
+  });
 
   test("a session resumed, with no turn ended since, is woken by Send to Claude (T336)", async () => {
     const parked = wakeOn("SessionStart", { source: "resume" });
@@ -2685,15 +2715,7 @@ describe("the chosen card, read in the right panel", () => {
     await panel().locator("button", { hasText: "Edit the detail" }).click();
     await field.waitFor({ state: "visible" });
     await field.press("End");
-    // A pixel, pasted as the clipboard gives it.
-    await field.evaluate((f: HTMLTextAreaElement) => {
-      const pixel =
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-      const bytes = Uint8Array.from(atob(pixel), (c) => c.charCodeAt(0));
-      const clipboardData = new DataTransfer();
-      clipboardData.items.add(new File([bytes], "écran.png", { type: "image/png" }));
-      f.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
-    });
+    await pastePixel(field);
     await until("the image is cited at the caret", async () =>
       /!\[\]\(files\/[0-9a-f]{64}\.png\)$/.test(await field.inputValue()),
     );
