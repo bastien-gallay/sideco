@@ -89,6 +89,25 @@ describe("moving a run of columns, as an activity moves with its steps (T416)", 
     expect(columns(t)).toEqual({ P1: 3, C1: 3, E1: 3, R1: 4, C2: 4, E2: 4, H1: 4, E3: 1, E4: 2 });
   });
 
+  test("the agent reads a run moved in one gesture in one line, as the history does (T427)", () => {
+    const t = table(FOUR);
+    const mark = t.seq;
+    t.script("move-col 2-3 1", "human");
+    t.script("move-col 1-2 3", "human");
+    const text = describeChanges(t.events, mark).text;
+    expect(text).toContain("~ columns 2 to 3 moved to 1 with their cards (column 1 shifted right)");
+    expect(text).toContain("~ columns 1 to 2 moved to 3 with their cards (columns 3 to 4 shifted left)");
+    expect(text.match(/moved to/g)).toHaveLength(2);
+  });
+
+  test("two columns moved by two gestures stay two lines (T427)", () => {
+    const t = table(FOUR);
+    const mark = t.seq;
+    t.script("move-col 1 2", "human");
+    t.script("move-col 3 4", "human");
+    expect(describeChanges(t.events, mark).text.match(/~ column \d moved to/g)).toHaveLength(2);
+  });
+
   test("one undo puts the whole run back", () => {
     const t = table(FOUR).script("move-col 1-2 3", "human");
     t.do({ kind: "undo", board: "commande" }, "human");

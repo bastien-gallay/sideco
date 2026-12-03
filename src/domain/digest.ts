@@ -115,11 +115,7 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
   renumbered: (c) => `~ ${c.id} renumbered as ${c.to}${c.type ? `, a ${c.type}` : ""}`,
   "column-inserted": (c) => `+ empty column inserted at ${c.at} (columns from ${c.at} shifted right)`,
   "column-removed": (c) => `− empty column ${c.at} removed (columns from ${c.at + 1} shifted left)`,
-  "column-moved": (c) => {
-    const [first, last] = c.from < c.to ? [c.from + 1, c.to] : [c.to, c.from - 1];
-    const passed = first === last ? `column ${first}` : `columns ${first} to ${last}`;
-    return `~ column ${c.from} moved to ${c.to} with its cards (${passed} shifted ${c.from < c.to ? "left" : "right"})`;
-  },
+  "column-moved": (c) => columnsMovedLine(c.from, c.last ?? c.from, c.to),
   linked: (c) => `+ link ${c.src} -> ${c.dst}${c.label ? ` ${quote(c.label)}` : ""}`,
   unlinked: (c) => `− link ${c.src} -> ${c.dst}`,
   // No card: the focus that was there is lifted.
@@ -218,3 +214,17 @@ function render({ ws, gone, passed, words }: Net, told: { board: string; line: s
     lines.push(message ? `The human passed you the turn: ${message}` : "The human passed you the turn.");
   return lines.join("\n");
 }
+
+/** Columns `from` to `last` moved to start at `to`, and the columns they passed: one column, or a run (T427). */
+function columnsMovedLine(from: number, last: number, to: number): string {
+  const right = to > from;
+  const passed = columnsSaid(right ? last + 1 : to, right ? to + last - from : from - 1);
+  const moved =
+    from === last
+      ? `column ${from} moved to ${to} with its cards`
+      : `columns ${from} to ${last} moved to ${to} with their cards`;
+  return `~ ${moved} (${passed} shifted ${right ? "left" : "right"})`;
+}
+
+const columnsSaid = (first: number, last: number): string =>
+  first === last ? `column ${first}` : `columns ${first} to ${last}`;

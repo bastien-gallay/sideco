@@ -36,6 +36,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- `sideco changes` tells a run of columns moved in one gesture in one line,
+  as the history does: "columns 2 to 3 moved to 1 with their cards" (T427).
 - In `sideco apply`, `\n` between double quotes is a line break, so a
   detail, a note or a reply goes on several lines; `\\n` keeps the two
   characters (T410). It was read as `n`.

@@ -6,6 +6,7 @@
  * know it; digest.ts words what is left.
  */
 import { cancelledOut } from "./cancelled.ts";
+import { columnRunAt, passedInRun } from "./column-run.ts";
 import type { Actor, Point, Recorded } from "./events.ts";
 import { asLaneRecord } from "./story-lanes.ts";
 import {
@@ -44,7 +45,8 @@ export type Change =
   | { kind: "renumbered"; id: string; to: string; type?: string }
   | { kind: "column-inserted"; at: number }
   | { kind: "column-removed"; at: number }
-  | { kind: "column-moved"; from: number; to: number }
+  /** Columns `from` to `last` (one when no last) moved to start at `to`: a run in one gesture is told once (T427). */
+  | { kind: "column-moved"; from: number; to: number; last?: number }
   | { kind: "linked"; src: string; dst: string; label?: string }
   | { kind: "unlinked"; src: string; dst: string }
   | { kind: "focused"; ids: string[]; reason?: string }
@@ -175,6 +177,9 @@ interface Telling extends Pending {
   /** The key of what is pending of one kind about one thing of this board. */
   k(kind: string, id: string): string;
   put(kind: string, id: string, change: Change): void;
+  /** The journal read, and where this event sits in it: a gesture is read whole. */
+  events: readonly Recorded[];
+  at: number;
 }
 
 type On<K extends Recorded["event"]> = (c: Telling, e: Extract<Recorded, { event: K }>) => void;
@@ -254,7 +259,16 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
   },
   ColumnInserted: (c, e) => c.put("column", String(e.seq), { kind: "column-inserted", at: e.at }),
   ColumnRemoved: (c, e) => c.put("column", String(e.seq), { kind: "column-removed", at: e.at }),
-  ColumnMoved: (c, e) => c.put("column", String(e.seq), { kind: "column-moved", from: e.from, to: e.to }),
+  ColumnMoved: (c, e) => {
+    // A run moved in one gesture is told once, at its end, as the history tells it (T425, T427).
+    if (passedInRun(c.events, c.at)) return;
+    c.put("column", String(e.seq), {
+      kind: "column-moved",
+      from: e.from,
+      to: e.to,
+      ...columnRunAt(c.events, c.at),
+    });
+  },
   EdgeAdded: (c, e) => {
     c.entries.delete(c.k("unlink", `${e.src}>${e.dst}`));
     c.put("link", `${e.src}>${e.dst}`, { kind: "linked", src: e.src, dst: e.dst, label: e.label });
@@ -294,12 +308,20 @@ function labeled(c: Telling, id: string, label: string, on: boolean): void {
 }
 
 /** Tells an event of a board, against the board as it was before it. */
-function tell(p: Pending, ws: Workspace, e: Recorded & { board: string }): void {
+function tell(
+  p: Pending,
+  ws: Workspace,
+  e: Recorded & { board: string },
+  events: readonly Recorded[],
+  at: number,
+): void {
   const board = findBoard(ws, e.board);
   const telling: Telling = {
     ...p,
     board,
     el: "id" in e && board ? findElement(board, e.id) : undefined,
+    events,
+    at,
     k: (kind, id) => `${e.board}/${kind}/${id}`,
     put: (kind, id, change) => {
       p.entries.set(`${e.board}/${kind}/${id}`, { board: e.board, change });
@@ -321,7 +343,7 @@ export function netChanges(events: readonly Recorded[], after: number, by: Actor
     absent: new Set(),
     shelved: new Map(),
   };
-  for (const raw of events) {
+  for (const [i, raw] of events.entries()) {
     // A story map's slices, before T404, are its lanes.
     const e = asLaneRecord(raw);
     const quiet = silent.has(e.seq);
@@ -332,7 +354,7 @@ export function netChanges(events: readonly Recorded[], after: number, by: Actor
     }
     if (e.event === "BoardRemoved") boardRemoved(p, e, at);
     else if (e.event === "BoardRestored") boardRestored(p, e, at);
-    else if (at.mine && "board" in e) tell(p, ws, e);
+    else if (at.mine && "board" in e) tell(p, ws, e, events, i);
     apply(ws, e);
   }
   const turns = [...p.entries.values()].flatMap(({ change }) => (change.kind === "passed" ? [change] : []));
