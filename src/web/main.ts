@@ -56,6 +56,7 @@ import { type PaletteModel, paletteContent } from "./palette.ts";
 import { editFromPanel } from "./panel-keys.ts";
 import { pasteImages } from "./paste-image.ts";
 import { meetUpdates } from "./reload.ts";
+import { readSeen, writeSeen } from "./seen-store.ts";
 import { paintSession, sessionPanel } from "./session-panel.ts";
 import {
   choosable,
@@ -1108,28 +1109,6 @@ function paintHistory(m: HistoryModel): void {
 }
 
 // ── What changed while the reader was away ───────────────────────────────────
-
-/** Where the journal stood the last time each board was on screen in this browser. */
-const SEEN = "sideco.seen";
-
-function readSeen(): Record<string, number> {
-  try {
-    return JSON.parse(localStorage.getItem(SEEN) ?? "{}") as Record<string, number>;
-  } catch {
-    return {};
-  }
-}
-
-function writeSeen(board: string, seq: number): void {
-  try {
-    const seen = readSeen();
-    if (seen[board] === seq) return;
-    seen[board] = seq;
-    localStorage.setItem(SEEN, JSON.stringify(seen));
-  } catch {
-    // Without storage, every visit is a first one: nothing is marked.
-  }
-}
 
 /** The visit under way: the board, the reader's last look before it, their return, and what changed between. */
 let visit: { board: string; since: number; until: number; count: number; cards: string[] } | undefined;
