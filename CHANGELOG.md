@@ -133,6 +133,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- A card brought into view, from its note or by the keyboard, stops a margin
+  from the edge of the board it came by, no longer flush against the panel.
 - `P` then `D` with no card chosen opens Detail on the card that holds the
   keyboard; with none, the box says to choose a card first, instead of
   doing nothing.

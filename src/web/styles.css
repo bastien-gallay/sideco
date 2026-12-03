@@ -1528,6 +1528,8 @@ kbd {
   position: absolute;
   inset: 0;
   overflow: auto;
+  /* A card brought into view stops a margin from the edge it came by, never flush against it (T373). */
+  scroll-padding: 24px;
 }
 
 .sideco-board {

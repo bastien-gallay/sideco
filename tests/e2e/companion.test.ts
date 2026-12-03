@@ -2097,6 +2097,37 @@ describe("talking it through, note by note", () => {
     expect(told).toContain(`to ${rest}: Réponse de dernière minute`);
     expect(told).toContain(`✓ note ${rest} resolved`);
   });
+
+  test("a note's card out of sight comes whole into view, a margin from the edge it came by (T373)", async () => {
+    const [left, right] = await agent(
+      `board new "Bords" --id bords\nadd event "À gauche" --col 1 --alias g\nadd event "À droite" --col 14 --alias d\nnote "Et celle-ci ?" --on @g\nnote "Et celle-là ?" --on @d`,
+    );
+    await page.locator(".board-picker select").selectOption("bords");
+    await page.locator("#tab-notes").click();
+    const scroll = page.locator(".canvas-scroll");
+    const on = (id: string) => page.locator(`.notes .thread[data-on="${id}"] .thread-on`);
+    const gaps = async (id: string) => {
+      const [c, seen] = await Promise.all([card(id).boundingBox(), scroll.boundingBox()]);
+      if (!c || !seen) return { left: -1, right: -1 };
+      return { left: c.x - seen.x, right: seen.x + seen.width - (c.x + c.width) };
+    };
+    // Far on the right: the card comes in whole, its right edge a margin from the board's.
+    await scroll.evaluate((el) => el.scrollTo({ left: 0 }));
+    expect((await gaps(right)).right).toBeLessThan(0);
+    await on(right).click();
+    await until("the right card whole in view", async () => {
+      const g = await gaps(right);
+      return g.left >= 0 && g.right >= 8;
+    });
+    // Far on the left: its left edge a margin from the board's.
+    await scroll.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+    expect((await gaps(left)).left).toBeLessThan(0);
+    await on(left).click();
+    await until("the left card whole in view", async () => {
+      const g = await gaps(left);
+      return g.right >= 0 && g.left >= 8;
+    });
+  });
 });
 
 describe("what Claude has not read yet", () => {
