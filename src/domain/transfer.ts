@@ -10,34 +10,51 @@ import type { BoardEvent } from "./events.ts";
 import { findType, lanesOf } from "./formats.ts";
 import { noBoard, requireElement, requireFormat } from "./guards.ts";
 import { placeNew } from "./placement.ts";
-import { type Board, findBoard, findElement, type Workspace } from "./workspace.ts";
+import { type Board, type Element, findBoard, findElement, type Workspace } from "./workspace.ts";
 
 type Transfer = { board: string; ids: string[]; to: string; lane?: string };
 
-export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[] {
+/** A card on its way to another board: its kind there, and its place. */
+export interface Crossing {
+  el: Element;
+  type: string;
+  col: number;
+  lane: string;
+}
+
+/**
+ * Where the cards go on the other board, moved (T331) or copied (T398): the lane they had when that
+ * board has it, else `--lane` or the kind's home; from one timeline to another, their column (T367).
+ */
+export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board; cards: Crossing[] } {
   if (cmd.to === from.id) throw new CommandError(`the cards are already on "${from.id}"`);
   const to = findBoard(ws, cmd.to);
   if (!to) throw noBoard(ws, cmd.to);
   const format = requireFormat(to.format);
-  const cards = [...new Set(cmd.ids)].map((id) => requireElement(from, id));
   // From one timeline to another, each card keeps its column (T367): the next column would gather them all.
   const keepCol = format.layout === "timeline" && requireFormat(from.format).layout === "timeline";
-  const taken = cards.map((el) => {
+  const cards = [...new Set(cmd.ids)].map((id) => {
+    const el = requireElement(from, id);
     const type = findType(format, el.type);
     if (!type) throw new CommandError(`${format.name.en} has no "${el.type}": ${el.id} cannot go there`);
     const lane = cmd.lane ?? (lanesOf(to).includes(el.lane) ? el.lane : undefined);
-    const { col, lane: there } = placeNew(to, format, type, {
+    const place = placeNew(to, format, type, {
       col: keepCol ? el.col : undefined,
       lane: format.layout === "columns" ? lane : undefined,
     });
-    return { el, col, lane: there };
+    return { el, type: type.id, ...place };
   });
+  return { to, cards };
+}
+
+export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[] {
+  const { to, cards: taken } = crossing(ws, from, cmd);
   const restored = taken.map(
-    ({ el, col, lane }): BoardEvent => ({
+    ({ el, type, col, lane }): BoardEvent => ({
       event: "ElementRestored",
       board: to.id,
       id: el.id,
-      type: findType(format, el.type)?.id ?? el.type,
+      type,
       label: el.label,
       col,
       lane,
