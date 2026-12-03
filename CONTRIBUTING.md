@@ -9,25 +9,12 @@ sideco, and whoever works on a card, human or agent, moves it there.
 
 ## The cycle
 
-```mermaid
-flowchart TD
-  S1[Card to Doing] --> S2[Read the code it touches]
-  S2 --> D1{Tidy first?}
-  D1 -- yes --> S3[Tidying commit, alone]
-  D1 -- no --> S4[Red test]
-  S3 --> S4
-  S4 --> S5[Simplest code that passes]
-  S5 --> S6[Checks]
-  S6 --> D2{All green?}
-  D2 -- no --> S5
-  D2 -- yes --> S7[Simplify]
-  S7 --> S8[Code review]
-  S8 --> S9[Docs]
-  S9 --> S10[Commit]
-  S10 --> S11[Merge and push]
-  S11 --> S12[Card to Done]
-  S12 --> O1([Report: proofs and limits])
-```
+![The development cycle: card to Doing, read the code, tidy first if it helps, red test, simplest code that passes, checks until all green, simplify, code review, docs, commit, merge and push, card to Done, report.](docs/cycle.svg)
+
+The figure is the `cycle-dev` board, exported with
+`sideco export cycle-dev --format svg -o docs/cycle.svg --lang en`: change
+the board, then export it again. The steps below are the same cycle, in
+order.
 
 1. **Card to Doing.** Take the card at the top of *To do*. Work in a git
    worktree of its own, never in the main clone: several sessions often work

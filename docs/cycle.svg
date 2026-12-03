@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sideco-board" viewBox="0 0 248 2040" width="248" height="2040" role="img" aria-label="Development cycle">
+<title>Development cycle</title>
+<style>
+.sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
+.band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
+.heads-backbone-strip { display: none; }
+.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
+.step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
+.slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
+.lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
+.lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
+.lane-count.is-folded { text-anchor: middle; }
+.lane-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; }
+.lane-fold.is-shut { text-anchor: middle; }
+.is-folded .lane-bg { cursor: pointer; }
+.axis-bound { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.axis-bound.is-high { text-anchor: end; }
+.axis-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; text-anchor: middle; letter-spacing: 0.04em; }
+.lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.conn path { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
+.conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
+.sideco-arrow { fill: var(--sideco-conn, #6E7781); }
+.card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
+.card-id { font-size: 10px; font-weight: 700; }
+.card-label { font-size: 13px; text-anchor: middle; }
+.card-detail { font-size: 11px; text-anchor: end; }
+.card-done { font-size: 11px; font-weight: 700; }
+.card-kin { font-size: 10px; opacity: 0.75; }
+.card-blurb { font-size: 11px; text-anchor: middle; }
+.card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
+.card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
+.card-label-done { text-decoration: line-through; opacity: 0.65; }
+.card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-kind { font-size: 11px; text-anchor: middle; }
+.frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
+.frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
+.card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
+.card-outline > text, .card-outline .card-person { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline .card-label { font-weight: 600; }
+</style>
+<defs><marker id="sideco-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow-lit" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-origin" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle class="sideco-origin" cx="5" cy="5" r="4"/></marker></defs>
+<g class="conn" data-src="F1" data-dst="F2"><path d="M100 96 V156" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F2" data-dst="D1"><path d="M100 232 V292" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F3" data-dst="F4"><path d="M100 504 V564" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F4" data-dst="F5"><path d="M100 640 V700" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F5" data-dst="F6"><path d="M100 776 V836" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F6" data-dst="D2"><path d="M100 912 V972" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F7" data-dst="F8"><path d="M100 1184 V1244" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F8" data-dst="F9"><path d="M100 1320 V1380" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F9" data-dst="F10"><path d="M100 1456 V1516" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F10" data-dst="F11"><path d="M100 1592 V1652" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F11" data-dst="F12"><path d="M100 1728 V1788" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F12" data-dst="O1"><path d="M100 1864 V1924" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="D1" data-dst="F3"><path d="M100 368 V428" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="106" y="416">yes</text></g>
+<g class="conn" data-src="D1" data-dst="F4"><path d="M100 368 V400 H192 V536 H100 V564" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="196" y="468">no</text></g>
+<g class="conn" data-src="D2" data-dst="F5"><path d="M176 1012 H208 V740 H180" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="212" y="876">no</text></g>
+<g class="conn" data-src="D2" data-dst="F7"><path d="M100 1048 V1108" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="106" y="1096">yes</text></g>
+<g transform="translate(24 24)"><title>F1 · formerly S1 · Action · added by Claude
+Take the card at the top of To do, in a worktree of its own.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Card to Doing</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 160)"><title>F2 · formerly S2 · Action · added by Claude
+Often half the work: what the card asks for may already exist.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="39">Read the code it</tspan><tspan x="76" y="55">touches</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 296)"><title>D1 · Decision · added by Claude</title><polygon class="card-shape" fill="#FFD23F" points="14,0 138,0 152,36 138,72 14,72 0,36"/><text class="card-id" x="24" y="14" fill="#1F2328">D1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Tidy first?</tspan></text></g>
+<g transform="translate(24 432)"><title>F3 · formerly S3 · Action · added by Claude
+No change of behaviour, tests unchanged and green.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F3</text><text class="card-label" fill="#1F2328"><tspan x="76" y="39">Tidying commit,</tspan><tspan x="76" y="55">alone</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 568)"><title>F4 · formerly S4 · Action · added by Claude
+Written before the code; see it fail for the reason you expect.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F4</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Red test</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 704)"><title>F5 · formerly S5 · Action · added by Claude</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F5</text><text class="card-label" fill="#1F2328"><tspan x="76" y="39">Simplest code that</tspan><tspan x="76" y="55">passes</tspan></text></g>
+<g transform="translate(24 840)"><title>F6 · formerly S6 · Action · added by Claude
+typecheck, lint (Biome, markdownlint), unit and end-to-end tests; 0 warnings.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F6</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Checks</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 976)"><title>D2 · Decision · added by Claude</title><polygon class="card-shape" fill="#FFD23F" points="14,0 138,0 152,36 138,72 14,72 0,36"/><text class="card-id" x="24" y="14" fill="#1F2328">D2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">All green?</tspan></text></g>
+<g transform="translate(24 1112)"><title>F7 · formerly S7 · Action · added by Claude
+Read the diff: duplicates, names, CUPID.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F7</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Simplify</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 1248)"><title>F8 · formerly S8 · Action · added by Claude
+A second reader, human or agent, who did not write it.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F8</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Code review</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 1384)"><title>F9 · formerly S9 · Action · added by Claude
+README, the guides and the agent skill, when the change shows there.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F9</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Docs</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 1520)"><title>F10 · formerly S10 · Action · added by Claude
+Paths staged one by one, never .sideco/, no signature.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F10</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Commit</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 1656)"><title>F11 · formerly S11 · Action · added by Claude
+Rebase, push the branch, wait for CI, fast-forward main, remove the worktree.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F11</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Merge and push</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 1792)"><title>F12 · formerly S12 · Action · added by Claude
+Its detail says what was delivered, in which commit, what is still open.</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F12</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Card to Done</tspan></text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text></g>
+<g transform="translate(24 1928)"><title>O1 · Outcome · added by Claude
+The output of each command that proves a claim, what was not verified, what remains.</title><rect class="card-shape" fill="#6FCF97" width="152" height="72" rx="36"/><text class="card-id" x="24" y="14" fill="#1F2328">O1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="39">Report: proofs and</tspan><tspan x="76" y="55">limits</tspan></text><rect class="card-detail-hit" x="113" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="128" y="14" fill="#1F2328">≡</text></g>
+</svg>
