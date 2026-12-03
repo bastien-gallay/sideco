@@ -19,6 +19,21 @@ describe("tokenize", () => {
     expect(tokenize(line)).toEqual(tokens);
   });
 
+  test("\\n between double quotes is a line break, \\\\n the two characters, between single quotes as written (T410)", () => {
+    expect(tokenize('detail CL1 "id: string\\nname: string"')).toEqual([
+      "detail",
+      "CL1",
+      "id: string\nname: string",
+    ]);
+    expect(tokenize('note "C:\\\\new"')).toEqual(["note", "C:\\new"]);
+    expect(tokenize("note 'a\\nb'")).toEqual(["note", "a\\nb"]);
+  });
+
+  test("a batch writes a detail on several lines (T410)", () => {
+    const [line] = parseBatch('detail CL1 "id: string\\nname: string"', "b");
+    expect(line).toMatchObject({ id: "CL1", detail: "id: string\nname: string" });
+  });
+
   test("an unclosed quote is an error, not a guess", () => {
     expect(() => tokenize('add event "oops')).toThrow(UsageError);
     expect(() => tokenize('add event "oops')).toThrow('unclosed " quote');

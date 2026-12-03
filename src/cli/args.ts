@@ -6,7 +6,11 @@ export class UsageError extends Error {
   override name = "UsageError";
 }
 
-/** Splits a line the way a shell would: spaces separate, quotes group, backslash escapes. */
+/**
+ * Splits a line the way a shell would: spaces separate, quotes group, backslash
+ * escapes. Between double quotes, \n is a line break, so a batch writes a detail on
+ * several lines (T410); \\n keeps the two characters.
+ */
 export function tokenize(line: string): string[] {
   const tokens: string[] = [];
   let current = "";
@@ -16,8 +20,10 @@ export function tokenize(line: string): string[] {
     const ch = line[i] ?? "";
     if (quote) {
       if (ch === quote) quote = undefined;
-      else if (ch === "\\" && quote === '"' && i + 1 < line.length) current += line[++i];
-      else current += ch;
+      else if (ch === "\\" && quote === '"' && i + 1 < line.length) {
+        const next = line[++i];
+        current += next === "n" ? "\n" : next;
+      } else current += ch;
     } else if (ch === '"' || ch === "'") {
       quote = ch;
       started = true;

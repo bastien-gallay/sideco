@@ -69,6 +69,9 @@ sideco wait
   It lives for that one `sideco apply`: afterwards, use the id that was printed.
 - **Positions are semantic**: a column (`--col N`), a lane (`--lane doing`),
   or a link (`--from F1`); the layout is computed. Only a Snap diagram takes a point.
+- **A line of a batch is one line.** A detail, a note or a reply on several
+  lines writes `\n` between double quotes: `detail CL1 "id: string\nname: string"`;
+  `\\n` keeps the two characters.
 - **A batch is all or nothing.** One bad line and nothing is applied; the
   error names the line. A `@name` no earlier line gave is a bad line.
 - **The user's edits win.** Do not undo a rename, a move or a removal they

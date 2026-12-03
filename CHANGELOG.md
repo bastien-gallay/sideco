@@ -28,6 +28,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- In `sideco apply`, `\n` between double quotes is a line break, so a
+  detail, a note or a reply goes on several lines; `\\n` keeps the two
+  characters (T410). It was read as `n`.
 - The button that turns on the system notifications says what it is for:
   "Notify me when Claude needs me" ("Me notifier quand Claude a besoin de
   moi"); its tooltip keeps the detail (T420).
