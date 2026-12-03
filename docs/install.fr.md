@@ -51,6 +51,7 @@ Le serveur garde le code avec lequel il a démarré : demande à Claude de lance
 | Voir l'adresse du tableau dans la ligne d'état de Claude Code | Demande à Claude de lancer `sideco statusline --install` |
 | Essayer un clone sans l'installer | `git clone https://github.com/bastien-gallay/sideco.git ~/sideco`, puis `claude --plugin-dir ~/sideco` |
 | Travailler avec le bac à sable de Claude Code | Lis [Avec le bac à sable de Claude Code](guide.fr.md#avec-le-bac-à-sable-de-claude-code) |
+| Te servir des tableaux depuis agy | `sideco setup agy` dans le projet ; lis [Avec agy](guide.fr.md#avec-agy) |
 
 ## Le retirer
 

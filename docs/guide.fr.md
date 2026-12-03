@@ -410,6 +410,29 @@ Sur un ❌ ou un ⚠️, l'agent relance la commande hors du bac à sable (le sk
 
 ⚠️ Non essayé : `"excludedCommands": ["sideco *"]`, qui d'après la documentation de Claude Code ([sandboxing](https://code.claude.com/docs/en/sandboxing), lue le 2026-11-17) sort `sideco` du bac à sable et lèverait aussi le dernier cas.
 
+## Avec agy
+
+agy (Antigravity) se sert des mêmes tableaux par les outils MCP de Sideco.
+Dans le projet, une fois :
+
+```sh
+sideco setup agy
+```
+
+La commande déclare le relais `sideco mcp` dans `.agents/mcp_config.json`, à
+côté de tes propres serveurs, et lie le skill en `.agents/skills/sideco`. Un
+fichier qu'elle ne sait pas lire, ou un dossier de skill à toi, reste tel
+quel. `sideco open` rappelle la commande tant qu'agy est installé et que le
+projet ne l'a pas.
+
+agy demande avant d'appeler un outil. Avec `agy -p`, qui ne peut pas
+demander, autorise les outils pour cette session :
+`--settings '{"permissions":{"allow":["mcp(sideco/sideco_boards)"]}}'`, une
+entrée par outil.
+
+<sub>Source : essai d'agy du 2026-12-03 (T349). ⚠️ Non essayé : un projet
+sans git, et un `*` à la place du nom de l'outil.</sub>
+
 ## Développer
 
 ```sh

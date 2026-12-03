@@ -51,6 +51,7 @@ import { mcpFromStdin } from "./mcp.ts";
 import { relabel } from "./relabel.ts";
 import { renumberAll } from "./renumber-all.ts";
 import { readSetting } from "./setting.ts";
+import { agyHint, setup } from "./setup-agy.ts";
 import { statusText, watchers } from "./status.ts";
 import { statusline } from "./statusline.ts";
 import { takeBack } from "./take-back.ts";
@@ -61,6 +62,7 @@ export const CLI_VERBS: ReadonlySet<string> = new Set([
   "hook",
   "mcp",
   "statusline",
+  "setup",
   "init",
   "data",
   "serve",
@@ -123,6 +125,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
   if (verb === "hook") return hookFromStdin(rest.includes("--rewake"));
   if (verb === "mcp") return mcpFromStdin();
   if (verb === "statusline") return statusline(rest.includes("--install"));
+  if (verb === "setup") return setup(rest, process.cwd());
   const args = parseArgs(rest);
   const cwd = process.cwd();
 
@@ -162,6 +165,8 @@ async function run(verb: string, rest: string[]): Promise<number> {
       const restarted = !(await findServer(root)) && read().seq > 0;
       const server = await ensureServer(root);
       console.log(server.url);
+      const hint = agyHint(root);
+      if (hint) console.error(hint);
       // Safe to repeat, so an agent can run it before modelling: a page already open is left alone.
       if (await watched(server, restarted ? pageReturnMs() : 0)) {
         console.log("already open in the browser");

@@ -6,6 +6,7 @@ export const HELP = `sideco — a visual companion for Claude Code
   sideco statusline                   its address for Claude Code's status line (the session's JSON on stdin)
   sideco statusline --install         put it in Claude Code's status line (~/.claude/settings.json)
   sideco mcp                          the MCP server, on stdio, for Claude Code and agy (.mcp.json starts it)
+  sideco setup agy                    let agy use the boards: .agents/mcp_config.json and the skill
   sideco serve [--port N] [--lang L]  run it in the foreground
   sideco stop                         stop the companion, whichever projects it serves; the journals stay.
                                       It also stops by itself 5 min after the last page and session leave

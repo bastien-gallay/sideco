@@ -5,10 +5,10 @@ description: Model with the user on Sideco, the live visual board open in a brow
 
 # Sideco
 
-Sideco is a board the user and you edit together. It **complements** the
-terminal and never replaces it: the conversation stays here; the board is
-the shared model. You write with the `sideco` CLI; the user edits in the page;
-each side sees the other's changes within a second.
+Sideco is a board the user and you edit together. It **complements** the terminal and never replaces it: the conversation stays here; the board is the shared model. You write with Sideco's tools or its CLI; the user edits in the page; each side sees the other's changes within a second.
+
+**Tools first.** With the `sideco_*` MCP tools in your list (`sideco_boards`, `sideco_cards`, `sideco_links`, `sideco_notes`, `sideco_batch`, `sideco_turn`), use them: no shell, no sandbox. Each takes an `action` named as the command below, and answers as the CLI does; `wait` returns within 150 s: call it again.
+A result may end with the user's edits since you last looked: take them as input, and read the board again before writing. Without the tools, or when one fails, run the `sideco` command.
 
 ## The loop
 

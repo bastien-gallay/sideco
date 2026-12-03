@@ -10,6 +10,7 @@ What the [README](../README.md) leaves out. The [guide détaillé](guide.fr.md),
 - [Workshops](#workshops)
 - [The commands](#the-commands)
 - [With Claude Code's sandbox](#with-claude-codes-sandbox)
+- [With agy](#with-agy)
 - [Known limits](#known-limits)
 
 ## Other ways to install
@@ -162,6 +163,27 @@ The setting that avoids it, in Claude Code's `settings.json` (`~/.claude/setting
 ```
 
 <sub>Source: trials of 2026-11-17 and 2026-11-18 in a sandboxed Claude Code 2.1.326 session, recorded in the [guide détaillé](guide.fr.md#avec-le-bac-à-sable-de-claude-code).</sub>
+
+## With agy
+
+agy (Antigravity) uses the same boards through Sideco's MCP tools. In the
+project, run once:
+
+```sh
+sideco setup agy
+```
+
+It declares the relay `sideco mcp` in `.agents/mcp_config.json`, beside your
+own servers, and links the skill as `.agents/skills/sideco`. A file it cannot
+read, or a skill folder of your own, is left as it is. `sideco open` reminds
+you of the command while agy is installed and the project lacks it.
+
+agy asks before it calls a tool. With `agy -p`, which cannot ask, allow the
+tools for that session: `--settings '{"permissions":{"allow":["mcp(sideco/sideco_boards)"]}}'`,
+one entry per tool.
+
+<sub>Source: trial of agy on 2026-12-03 (T349). ⚠️ Not tried: a project
+without git, and a `*` in place of the tool's name.</sub>
 
 ## Known limits
 

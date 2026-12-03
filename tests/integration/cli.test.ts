@@ -46,6 +46,8 @@ async function sideco(
       // These tests may themselves run inside a Claude Code session: start from an attended one.
       CLAUDE_CODE_SESSION_ATTENDED: "1",
       CLAUDE_CODE_ENTRYPOINT: "cli",
+      // Whether agy is on this machine changes what open says: none, unless a test names one.
+      SIDECO_AGY: "",
       ...options.env,
     },
     stdin: options.stdin === undefined ? "ignore" : new Blob([options.stdin]),
@@ -617,6 +619,12 @@ describe("opening the page, by the agent as well as the human", () => {
 
   test("status says whether anyone is looking at the board", async () => {
     expect((await sideco(["status"])).out).toContain("page       not open (open it with `sideco open`)");
+  });
+
+  test("with agy on the machine, open suggests `sideco setup agy` on its error stream (T351)", async () => {
+    const opened = await sideco(["open"], { env: { SIDECO_AGY: "/usr/local/bin/agy" } });
+    expect(opened.out).toContain(url);
+    expect(opened.err).toBe("agy is installed: `sideco setup agy` lets it use this board too");
   });
 
   test("open shows the page once: with a page already open it only prints the address", async () => {

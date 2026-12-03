@@ -27,6 +27,9 @@ All notable changes to Sideco are listed here. The format follows
 - A first MCP server, read-only: `sideco mcp` relays an agent (Claude Code,
   agy) to the companion's `/w/<id>/mcp`, with tools to list, show and find
   boards and read the changes (T349).
+- `sideco setup agy` declares that relay to agy in `.agents/mcp_config.json`
+  and links the skill; `sideco open` suggests it while agy is installed. The
+  skill teaches the MCP tools first, the CLI as fallback (T351).
 
 #### Installing
 
