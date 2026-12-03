@@ -7,10 +7,13 @@
  * else the directory it was started in. The session is SIDECO_SESSION or
  * CLAUDE_CODE_SESSION_ID, else one of the relay's own; agy names its own on each call,
  * which the companion prefers (D6). A companion that went away is started again.
+ *
+ * A call is sent again only when it cannot have run: the connection was refused, or the
+ * tool only reads. One that may have written is never replayed (T350).
  */
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { answerTo, SESSION_HEADER } from "../server/start.ts";
+import { answerTo, READ_ONLY, SESSION_HEADER } from "../server/start.ts";
 import { ensureServer, findRoot, initRoot, type Server } from "./client.ts";
 
 /** Finds, or starts, the companion of the project in `dir`. */
@@ -28,6 +31,9 @@ interface Relay {
 type Message = { id?: unknown; method?: unknown; params?: Record<string, unknown>; result?: unknown };
 
 const ROOTS_ID = "sideco-roots";
+
+const BROKE =
+  "the connection to the companion broke before its answer: the call may have run; read the board before trying again";
 /** How long a tool call waits for the client to say its roots, before it is refused. */
 export const ROOTS_WAIT_MS = 10_000;
 
@@ -78,7 +84,9 @@ class Relaying {
     // Only a tool call needs the project: the rest is answered here, by the companion's own code, so
     // nothing is opened or created before the client's roots have named the project.
     const answer =
-      message.method === "tools/call" ? await this.called(message.id, line) : await answerTo(message);
+      message.method === "tools/call"
+        ? await this.called(message.id, line, READ_ONLY.has(message.params?.name))
+        : await answerTo(message);
     if (answer !== "") this.io.write(answer);
   }
 
@@ -97,11 +105,11 @@ class Relaying {
   }
 
   /** A tool call's answer, sent to the companion of the project once the project is known. */
-  private async called(id: unknown, line: string): Promise<string> {
+  private async called(id: unknown, line: string, reading: boolean): Promise<string> {
     if (!(await this.projectKnown()))
       return failure(id, "the client offers roots but did not answer roots/list: the project is unknown");
-    const response = await this.sent(line);
-    if (typeof response === "string") return failure(id, `the companion could not be reached: ${response}`);
+    const response = await this.sent(line, reading);
+    if (typeof response === "string") return failure(id, response);
     try {
       return (await response.text()).trim();
     } catch {
@@ -126,20 +134,24 @@ class Relaying {
     return known;
   }
 
-  /** The companion's response to a line, or why it could not be reached; it is reached again once. */
-  private async sent(line: string): Promise<Response | string> {
+  /** The companion's response to a line, or why there is none; reached again once, when the call cannot have run. */
+  private async sent(line: string, reading: boolean): Promise<Response | string> {
     try {
       this.server ??= await this.io.reach(this.dir);
-      return await send(this.server, line, this.session).catch(async () => {
+      return await send(this.server, line, this.session).catch(async (error: unknown) => {
+        if (!reading && !refused(error)) return BROKE;
         this.server = await this.io.reach(this.dir);
         return send(this.server, line, this.session);
       });
     } catch (error) {
       this.server = undefined;
-      return error instanceof Error ? error.message : String(error);
+      return `the companion could not be reached: ${error instanceof Error ? error.message : String(error)}`;
     }
   }
 }
+
+/** A connection refused: nothing was sent, so nothing ran. */
+const refused = (error: unknown): boolean => (error as { code?: unknown } | null)?.code === "ECONNREFUSED";
 
 function send(server: Server, line: string, session: string): Promise<Response> {
   return server.fetch(`${server.url}/mcp`, {

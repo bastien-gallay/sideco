@@ -92,7 +92,12 @@ function alone(method: unknown, params: Params): unknown {
       return {};
     case "tools/list":
       return {
-        tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
+        tools: TOOLS.map(({ name, description, inputSchema, annotations }) => ({
+          name,
+          description,
+          inputSchema,
+          ...(annotations ? { annotations } : {}),
+        })),
       };
   }
   throw new RpcError(-32601, `method not found: ${String(method)}`);

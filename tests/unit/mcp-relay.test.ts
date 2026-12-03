@@ -4,12 +4,13 @@ import { lines, relay } from "../../src/cli/mcp.ts";
 import { handler } from "../../src/server/http.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
+import { TOOLS } from "../../src/server/mcp-tools.ts";
 import { T0 } from "../support.ts";
 
 const URL_ = "http://127.0.0.1:4747/w/projet-1";
 let reached: string[];
 let sessions: string[];
-let failNext: false | "refused" | "cut";
+let failNext: false | "refused" | "reset" | "cut";
 let slow: Promise<void> | undefined;
 
 /** A companion with no socket: its handler, behind a fetch that notes what the relay sends. */
@@ -27,7 +28,10 @@ function companion(): Server {
       if (slow && String(init?.body).includes("tools/call")) await slow;
       const failing = failNext;
       failNext = false;
-      if (failing === "refused") throw new Error("connection refused");
+      // As Bun says them: refused, nothing was sent; reset, the companion may have run the call.
+      if (failing === "refused")
+        throw Object.assign(new Error("Unable to connect"), { code: "ECONNREFUSED" });
+      if (failing === "reset") throw Object.assign(new Error("socket closed"), { code: "ECONNRESET" });
       sessions.push(new Headers(init?.headers).get("x-sideco-session") ?? "");
       if (failing === "cut")
         return new Response(new ReadableStream({ start: (c) => c.error(new Error("connection reset")) }));
@@ -103,7 +107,7 @@ describe("sideco mcp, the stdio relay (T349)", () => {
     const written = await run([INITIALIZE, INITIALIZED, LIST]);
     expect(written.map((m) => m.id)).toEqual([1, 2]);
     expect(written[0]?.result?.protocolVersion).toBe("2025-11-25");
-    expect(written[1]?.result?.tools).toHaveLength(2);
+    expect(written[1]?.result?.tools).toHaveLength(TOOLS.length);
     // Nothing is opened, nor created, before a tool call needs the project.
     expect(reached).toEqual([]);
   });
@@ -211,6 +215,19 @@ describe("sideco mcp, the stdio relay (T349)", () => {
     expect(written.map((m) => m.id)).toEqual([3, 3]);
     expect(reached).toEqual(["/start", "/start"]);
     expect(sessions).toHaveLength(2);
+  });
+
+  test("a connection lost before the answer replays a reading call, never one that may have written (T350)", async () => {
+    const read = { ...CALL, params: { name: "sideco_boards", arguments: { action: "list" } } };
+    const replayed = await run([read, () => (failNext = "reset"), read]);
+    expect(replayed[1]?.result).toBeDefined();
+    expect(sessions).toHaveLength(2);
+    sessions = [];
+    const written = await run([CALL, () => (failNext = "reset"), CALL]);
+    expect(written[1]?.error?.message).toBe(
+      "the connection to the companion broke before its answer: the call may have run; read the board before trying again",
+    );
+    expect(sessions).toHaveLength(1);
   });
 
   test("a call the companion answered, then cut, is never sent again: it may have run", async () => {

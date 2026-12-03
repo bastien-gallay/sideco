@@ -2,7 +2,7 @@
  * How an MCP tool reads its arguments (ADR 0001): a client sends what its model wrote, so a
  * missing word and an empty one are the same, and a board it names may be none.
  */
-import { boardChoice } from "../domain/choose-board.ts";
+import { boardChoice, holderOf, noteHolderOf } from "../domain/choose-board.ts";
 import { parseCommand } from "../domain/commands.ts";
 import { describeDone } from "../domain/describe.ts";
 import type { Board, Workspace } from "../domain/workspace.ts";
@@ -20,6 +20,24 @@ export function chosen(ws: Workspace, id: string | undefined): Board {
   const board = boardChoice(ws, id);
   if (typeof board === "string") throw new Refused(board);
   return board;
+}
+
+/**
+ * The board a call means: the one it names; else the board of the first card or note
+ * it gives that only one board holds; else `otherwise`; else the only board.
+ */
+export function boardOf(
+  ws: Workspace,
+  named: string | undefined,
+  held: readonly (string | undefined)[] = [],
+  otherwise?: string,
+): Board {
+  if (named !== undefined) return chosen(ws, named);
+  for (const id of held) {
+    const holder = id === undefined ? undefined : (holderOf(ws, id) ?? noteHolderOf(ws, id));
+    if (holder) return chosen(ws, holder);
+  }
+  return chosen(ws, otherwise);
 }
 
 /** One command run as the agent of this session, as `sideco` runs it: checked first, then said as the command line says it. */

@@ -70,3 +70,15 @@ O2, avec :
   Claude Code ; le skill (T351) lui dira d'en tenir compte.
 - La révision 🔁 est levée : agy donne `roots` et un dossier courant, tous deux
   sur le dossier du projet.
+
+### 2026-12-03 : le relais ne rejoue jamais une écriture (T350)
+
+- Le relais ne renvoie un appel que s'il ne peut pas avoir tourné : connexion
+  refusée (`ECONNREFUSED`), ou outil qui ne fait que lire : annoté
+  `readOnlyHint`, aujourd'hui `sideco_boards` seul.
+- Une connexion perdue avant la réponse d'un autre outil répond « the call may
+  have run; read the board before trying again ». L'agent relit avant de
+  réessayer : une écriture rejouée ajouterait la carte deux fois.
+- Écarté : dédupliquer par identifiant JSON-RPC côté compagnon. Un
+  identifiant n'est unique que sur une connexion : il faudrait le clefer par
+  relais et garder en mémoire les appels vus, un état de plus pour un cas rare.

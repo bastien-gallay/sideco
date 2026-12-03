@@ -1,0 +1,220 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import { parseBatch } from "../../src/cli/argv.ts";
+import { parseCommand } from "../../src/domain/commands.ts";
+import { findBoard, findElement } from "../../src/domain/workspace.ts";
+import { Hub } from "../../src/server/hub.ts";
+import { memoryJournal } from "../../src/server/journal.ts";
+import { READ_ONLY, runTool, TOOLS } from "../../src/server/mcp-tools.ts";
+import { T0 } from "../support.ts";
+
+const SESSION = "agent-1";
+let hub: Hub;
+
+beforeEach(() => {
+  hub = new Hub(memoryJournal(), () => new Date(T0));
+  hub.dispatch(
+    parseBatch(
+      'board new "Passage de commande" --id commande\nadd event "Commande passée" --col 1\nadd command "Payer" --col 2',
+      "commande",
+    ).map(parseCommand),
+    { actor: "human" },
+  );
+});
+
+/** A tool's answer, as the client reads it. */
+function call(name: string, args: Record<string, unknown>) {
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool) throw new Error(`no tool ${name}`);
+  return runTool(tool, { hub, session: SESSION }, args);
+}
+
+const board = () => {
+  const found = findBoard(hub.workspace, "commande");
+  if (!found) throw new Error("no board");
+  return found;
+};
+const card = (id: string) => findElement(board(), id);
+
+describe("the writing tools say what the command line says (T350)", () => {
+  test("tools/list offers the six tools of ADR 0001, each action named as its command", () => {
+    const actions = Object.fromEntries(
+      TOOLS.map((t) => [t.name, (t.inputSchema.properties.action as { enum: string[] }).enum]),
+    );
+    expect(actions).toEqual({
+      sideco_boards: ["list", "show", "find"],
+      sideco_cards: ["add", "rename", "detail", "move", "rm", "done", "undone", "label", "unlabel"],
+      sideco_links: ["link", "unlink", "reverse", "relink"],
+      sideco_notes: ["note", "reply", "resolve"],
+      sideco_batch: ["apply"],
+      sideco_turn: ["changes", "focus", "pass", "wait"],
+    });
+  });
+
+  test("only the reading tool says it only reads: the relay replays no other (T350)", () => {
+    expect([...READ_ONLY]).toEqual(["sideco_boards"]);
+  });
+
+  test("no enum but on strings: Gemini refuses the others", () => {
+    const enums: unknown[] = [];
+    const walk = (schema: unknown): void => {
+      if (typeof schema !== "object" || schema === null) return;
+      const s = schema as Record<string, unknown>;
+      if (s.enum) enums.push(s.type);
+      for (const value of Object.values(s)) walk(value);
+    };
+    for (const tool of TOOLS) walk(tool.inputSchema);
+    expect(enums.length).toBeGreaterThan(0);
+    expect(new Set(enums)).toEqual(new Set(["string"]));
+  });
+
+  test("add answers the id it minted, as `sideco add` prints it, and the card is there as the agent's", async () => {
+    const added = await call("sideco_cards", {
+      action: "add",
+      type: "policy",
+      title: "Réserver le stock",
+      col: 2,
+      from: "E1",
+      edge: "puis",
+      detail: "Dès la commande",
+    });
+    expect(added).toEqual({ text: "R1", isError: false });
+    expect(card("R1")).toMatchObject({ label: "Réserver le stock", col: 2, detail: "Dès la commande" });
+    expect(board().edges.some((l) => l.src === "E1" && l.dst === "R1" && l.label === "puis")).toBe(true);
+    expect(hub.events.at(-1)).toMatchObject({ actor: "agent", session: SESSION });
+  });
+
+  test("a card's own board is found: no board needed when the card says it", async () => {
+    hub.dispatch([parseCommand({ kind: "create-board", board: "autre", title: "Autre", format: "flow" })], {
+      actor: "human",
+    });
+    expect(await call("sideco_cards", { action: "rename", card: "C1", title: "Régler" })).toEqual({
+      text: `ok (seq ${hub.workspace.seq})`,
+      isError: false,
+    });
+    expect(card("C1")?.label).toBe("Régler");
+    expect((await call("sideco_cards", { action: "add", type: "event", title: "X" })).text).toContain(
+      "which board?",
+    );
+  });
+
+  test("detail, move, done, undone, label, unlabel, rm act as their commands do", async () => {
+    await call("sideco_cards", { action: "detail", card: "E1", detail: "Le client valide" });
+    await call("sideco_cards", { action: "move", card: "E1", col: 3 });
+    await call("sideco_cards", { action: "done", card: "E1" });
+    await call("sideco_cards", { action: "label", card: "E1", labels: ["type:bug"] });
+    expect(card("E1")).toMatchObject({
+      detail: "Le client valide",
+      col: 3,
+      done: true,
+      labels: ["type:bug"],
+    });
+    await call("sideco_cards", { action: "undone", card: "E1" });
+    await call("sideco_cards", { action: "unlabel", card: "E1", labels: ["type:bug"] });
+    expect(card("E1")?.done).toBeFalsy();
+    expect(card("E1")?.labels ?? []).toEqual([]);
+    await call("sideco_cards", { action: "rm", card: "E1" });
+    expect(card("E1")).toBeUndefined();
+  });
+
+  test("a refusal names the tool's own words, not the wire's", async () => {
+    const refused = await call("sideco_cards", { action: "rename", card: "E1" });
+    expect(refused).toEqual({ text: "`title` must be a string", isError: true });
+    expect((await call("sideco_cards", { action: "rename", card: "nope", title: "x" })).text).toContain(
+      "`card`",
+    );
+  });
+
+  test("links: link, relink, reverse, unlink", async () => {
+    await call("sideco_cards", { action: "add", type: "event", title: "Commande payée", col: 3 });
+    expect(
+      (await call("sideco_links", { action: "link", src: "E1", dst: "C1", label: "puis" })).isError,
+    ).toBe(false);
+    await call("sideco_links", { action: "relink", src: "E1", dst: "C1", to: "E2" });
+    expect(board().edges.map((l) => [l.src, l.dst, l.label])).toContainEqual(["E1", "E2", "puis"]);
+    await call("sideco_links", { action: "reverse", src: "E1", dst: "E2" });
+    expect(board().edges.map((l) => [l.src, l.dst])).toContainEqual(["E2", "E1"]);
+    await call("sideco_links", { action: "relink", src: "E2", dst: "E1", from: "C1" });
+    expect(board().edges.map((l) => [l.src, l.dst])).toContainEqual(["C1", "E1"]);
+    await call("sideco_links", { action: "unlink", src: "C1", dst: "E1" });
+    expect(board().edges).toEqual([]);
+    expect((await call("sideco_links", { action: "relink", src: "E1", dst: "C1" })).text).toBe(
+      "relink moves one end: give from (the new start) or to (the new arrow), not both",
+    );
+  });
+
+  test("notes: note on a card, reply, resolve; the note's board is found from its id", async () => {
+    const opened = await call("sideco_notes", { action: "note", text: "Qui paie ?", card: "C1" });
+    expect(opened).toEqual({ text: "N1", isError: false });
+    expect((await call("sideco_notes", { action: "reply", note: "N1", text: "Le client" })).text).toBe("N2");
+    await call("sideco_notes", { action: "resolve", note: "N1" });
+    expect(board().notes.find((n) => n.id === "N1")).toMatchObject({ target: "C1", resolved: true });
+  });
+});
+
+describe("sideco_batch: typed actions, all or nothing (T350)", () => {
+  test("ids in order, @names for what an earlier action added, as `sideco apply` says it", async () => {
+    const applied = await call("sideco_batch", {
+      action: "apply",
+      board: "commande",
+      actions: [
+        { tool: "cards", action: "add", type: "event", title: "Commande payée", col: 3, alias: "payee" },
+        { tool: "links", action: "link", src: "C1", dst: "@payee" },
+        { tool: "notes", action: "note", text: "Et le remboursement ?", card: "@payee" },
+        { tool: "cards", action: "done", card: "E1" },
+      ],
+    });
+    expect(applied).toEqual({ text: `applied 4 commands (seq ${hub.workspace.seq}): E2 N1`, isError: false });
+    expect(board().edges.map((l) => [l.src, l.dst])).toContainEqual(["C1", "E2"]);
+  });
+
+  test("with several boards, an action on an @name is on the board of the action before it", async () => {
+    hub.dispatch([parseCommand({ kind: "create-board", board: "autre", title: "Autre", format: "flow" })], {
+      actor: "human",
+    });
+    const applied = await call("sideco_batch", {
+      action: "apply",
+      actions: [
+        { tool: "cards", action: "add", type: "event", title: "Commande payée", from: "C1", alias: "payee" },
+        { tool: "notes", action: "note", text: "Et le remboursement ?", card: "@payee" },
+      ],
+    });
+    expect(applied.isError).toBe(false);
+    expect(board().notes.map((n) => n.target)).toEqual(["E2"]);
+  });
+
+  test("one bad action and nothing is applied; the refusal names the action", async () => {
+    const seq = hub.workspace.seq;
+    const refused = await call("sideco_batch", {
+      action: "apply",
+      actions: [
+        { tool: "cards", action: "add", type: "event", title: "Commande payée", col: 3 },
+        { tool: "links", action: "link", src: "C1", dst: "E9" },
+      ],
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toStartWith("action 2: ");
+    expect(hub.workspace.seq).toBe(seq);
+  });
+
+  test("a field refused in a batch is named in the words of its tool", async () => {
+    const refused = await call("sideco_batch", {
+      action: "apply",
+      actions: [{ tool: "cards", action: "rename", card: "E1" }],
+    });
+    expect(refused).toEqual({ text: "action 1: `title` must be a string", isError: true });
+  });
+
+  test("an action no tool has, or no actions at all, is refused in words", async () => {
+    expect((await call("sideco_batch", { action: "apply", actions: [] })).text).toBe(
+      "apply needs actions: a list of {tool, action, …}, tool cards, links, notes",
+    );
+    expect(
+      (await call("sideco_batch", { action: "apply", actions: [{ tool: "turn", action: "pass" }] })).text,
+    ).toBe('action 1: no tool "turn" in a batch: cards, links, notes');
+    expect(
+      (await call("sideco_batch", { action: "apply", actions: [{ tool: "cards", action: "fly" }] })).text,
+    ).toBe(
+      'action 1: cards has no action "fly": add, rename, detail, move, rm, done, undone, label, unlabel',
+    );
+  });
+});

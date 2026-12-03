@@ -18,3 +18,9 @@ export function holderOf(ws: Workspace, card: string): string | undefined {
   const holding = ws.boards.filter((b) => findElement(b, card));
   return holding.length === 1 ? holding[0]?.id : undefined;
 }
+
+/** The board that holds the note `id`, when only one does. */
+export function noteHolderOf(ws: Workspace, id: string): string | undefined {
+  const holding = ws.boards.filter((b) => b.notes.some((n) => n.id === id));
+  return holding.length === 1 ? holding[0]?.id : undefined;
+}

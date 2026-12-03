@@ -136,20 +136,27 @@ describe("the MCP dialogue (T349)", () => {
     expect((await ask("ping")).result).toEqual({});
   });
 
-  test("tools/list gives sideco_boards and sideco_turn, each with an action", async () => {
+  test("tools/list gives the six tools, each with an action", async () => {
     const tools = (await ask("tools/list")).result?.tools as {
       name: string;
       description: string;
       inputSchema: { type: string; properties: { action: { enum: string[] } }; required: string[] };
     }[];
-    expect(tools.map((t) => t.name)).toEqual(["sideco_boards", "sideco_turn"]);
+    expect(tools.map((t) => t.name)).toEqual([
+      "sideco_boards",
+      "sideco_cards",
+      "sideco_links",
+      "sideco_notes",
+      "sideco_batch",
+      "sideco_turn",
+    ]);
     for (const tool of tools) {
       expect(tool.inputSchema.type).toBe("object");
       expect(tool.inputSchema.required).toContain("action");
       expect(tool.description.length).toBeGreaterThan(20);
     }
     expect(tools[0]?.inputSchema.properties.action.enum).toEqual(["list", "show", "find"]);
-    expect(tools[1]?.inputSchema.properties.action.enum).toEqual(["changes", "focus", "pass", "wait"]);
+    expect(tools[5]?.inputSchema.properties.action.enum).toEqual(["changes", "focus", "pass", "wait"]);
   });
 
   test("an unknown tool is an invalid request", async () => {

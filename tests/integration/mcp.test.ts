@@ -65,9 +65,31 @@ test("a stdio client talks to the project's companion through `sideco mcp` (T349
   expect(exitCode).toBe(0);
   expect(answers.map((a) => a.id)).toEqual([1, 2, 3]);
   expect(answers[0].result.serverInfo.name).toBe("sideco");
-  expect(answers[2].result.content[0].text).toBe('b  kanban  0 cards  "Boutique"');
+  const text = (id: number) => answers.find((a) => a.id === id).result.content[0].text;
+  expect(text(3)).toBe('b  kanban  0 cards  "Boutique"');
+
   const sessions = (await (await fetch(`${running.url}/api/workspace`)).json()) as {
     sessions: { id: string }[];
   };
   expect(sessions.sessions.map((s) => s.id)).toContain("claude-1");
+
+  // A writing tool through the relay answers what `sideco add` prints (T350).
+  const wrote = await converse(shop, [
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-11-25", capabilities: {} },
+    },
+    {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: {
+        name: "sideco_cards",
+        arguments: { action: "add", type: "task", title: "Livrer", lane: "todo" },
+      },
+    },
+  ]);
+  expect(wrote.answers[1].result.content[0].text).toStartWith("T1");
 });

@@ -6,9 +6,7 @@
  * wait listens 150 s at most: agy cuts a tool call at 180 s, and an agent told nothing came
  * calls it again, or carries on.
  */
-import { holderOf } from "../domain/choose-board.ts";
-import { asElementId } from "../domain/ids.ts";
-import { type Args, chosen, run, text } from "./mcp-args.ts";
+import { type Args, boardOf, chosen, run, text } from "./mcp-args.ts";
 import type { ToolContext } from "./mcp-tools.ts";
 
 /** What wait says when the user sent without changing anything. */
@@ -45,9 +43,7 @@ const cardsOf = (args: Args): string[] =>
 export const TURN_ACTIONS = {
   focus: async (context: ToolContext, args: Args): Promise<string> => {
     const ids = cardsOf(args);
-    const first = asElementId(ids[0] ?? "");
-    const ws = context.hub.workspace;
-    const board = chosen(ws, text(args, "board") ?? (first ? holderOf(ws, first) : undefined));
+    const board = boardOf(context.hub.workspace, text(args, "board"), ids.slice(0, 1));
     return run(context, { kind: "focus", board: board.id, ids, reason: text(args, "why") });
   },
   pass: async (context: ToolContext, args: Args): Promise<string> => {
