@@ -5388,6 +5388,20 @@ describe("two sessions on one project", () => {
     await card(first).focus();
   });
 
+  test("a list the keyboard goes to while the page settles after another choice keeps it (T323)", async () => {
+    // Choosing a session gives the keyboard back to the board a few frames later; B then B meanwhile must win.
+    const held = await page.evaluate(async () => {
+      const sessions = document.querySelector<HTMLSelectElement>('select[name="session"]');
+      const boards = document.querySelector<HTMLSelectElement>('select[name="board"]');
+      if (!sessions || !boards) return "no lists";
+      sessions.dispatchEvent(new Event("change"));
+      boards.focus();
+      for (let frame = 0; frame < 10; frame++) await new Promise((done) => requestAnimationFrame(done));
+      return (document.activeElement as HTMLSelectElement | null)?.name ?? "";
+    });
+    expect(held).toBe("board");
+  });
+
   test("a session that ends leaves the choice when it is not the one shown", async () => {
     // One session alone has no list: S is then no key of the page.
     await page.locator("g.card").first().focus();
