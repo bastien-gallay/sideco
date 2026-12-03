@@ -51,7 +51,7 @@ async function* from(messages: unknown[]): AsyncIterable<string> {
   for (const message of messages) {
     if (typeof message === "function") {
       await Bun.sleep(10);
-      message();
+      await message();
     } else yield typeof message === "string" ? message : JSON.stringify(message);
   }
 }
@@ -60,7 +60,14 @@ async function run(
   messages: unknown[],
   env: Record<string, string | undefined> = {},
   rootsWaitMs?: number,
-): Promise<{ id?: unknown; method?: string; result?: Record<string, unknown>; error?: { code: number } }[]> {
+): Promise<
+  {
+    id?: unknown;
+    method?: string;
+    result?: Record<string, unknown>;
+    error?: { code: number; message?: string };
+  }[]
+> {
   const written: string[] = [];
   await relay(from(messages), {
     env,
@@ -145,8 +152,14 @@ describe("sideco mcp, the stdio relay (T349)", () => {
       ...INITIALIZE,
       params: { protocolVersion: "2025-11-25", capabilities: { roots: {} } },
     };
-    const written = await run([offering, INITIALIZED, CALL], {}, 20);
-    expect(written.find((m) => m.id === 3)?.error?.code).toBe(-32603);
+    const later = { ...CALL, id: 4 };
+    const started = Date.now();
+    // The first call waits 300 ms for roots that never come; the second comes 350 ms in.
+    const written = await run([offering, INITIALIZED, CALL, () => Bun.sleep(350), later], {}, 300);
+    expect(written.find((m) => m.id === 3)?.error?.message).toContain("did not answer roots/list");
+    // Once the wait ran out, the next call is refused at once, with the same words.
+    expect(written.find((m) => m.id === 4)?.error?.message).toContain("did not answer roots/list");
+    expect(Date.now() - started).toBeLessThan(600);
     expect(reached).toEqual([]);
   });
 

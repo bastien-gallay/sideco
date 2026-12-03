@@ -57,6 +57,8 @@ class Relaying {
   /** Settled when the project is known: at once, or when a client that offers roots has said them. */
   private known: Promise<void> = Promise.resolve();
   private settle: (() => void) | undefined;
+  /** Set once a wait for the roots ran out: the calls after it are refused at once, not after a wait. */
+  private rootless = false;
 
   constructor(private readonly io: Relay) {
     const { env, cwd } = io;
@@ -97,7 +99,7 @@ class Relaying {
   /** A tool call's answer, sent to the companion of the project once the project is known. */
   private async called(id: unknown, line: string): Promise<string> {
     if (!(await this.projectKnown()))
-      return failure(id, "the client did not say its roots: the project is unknown; try again");
+      return failure(id, "the client offers roots but did not answer roots/list: the project is unknown");
     const response = await this.sent(line);
     if (typeof response === "string") return failure(id, `the companion could not be reached: ${response}`);
     try {
@@ -113,12 +115,14 @@ class Relaying {
   /** Whether the project is known, waiting a while for the roots of a client that offers them. */
   private async projectKnown(): Promise<boolean> {
     if (!this.settle) return true;
+    if (this.rootless) return false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<false>((resolve) => {
       timer = setTimeout(() => resolve(false), this.io.rootsWaitMs ?? ROOTS_WAIT_MS);
     });
     const known = await Promise.race([this.known.then(() => true), late]);
     clearTimeout(timer);
+    this.rootless ||= !known;
     return known;
   }
 
