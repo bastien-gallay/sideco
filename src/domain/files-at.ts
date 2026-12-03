@@ -29,3 +29,24 @@ export function filesAt(text: string, dataDir: string | undefined): string {
     /[\s()<>]/.test(dataDir) ? `<${dataDir}/${path}>` : `${dataDir}/${path}`;
   return text.replaceAll(CITED, (_cited, path: string) => `](${at(path)})`);
 }
+
+/**
+ * The text with each image it cites at its path under `dataDir` written back as the
+ * page cites it, `files/<name>` (T422): what filesAt showed an agent comes back as
+ * the page reads it when the agent writes it again. As it is without a folder.
+ */
+export function filesIn(text: string, dataDir: string | undefined): string {
+  if (!dataDir) return text;
+  const at = new RegExp(String.raw`\]\(<?${RegExp.escape(dataDir)}\/(files\/${IMAGE_NAME})>?\)`, "g");
+  return text.replaceAll(at, (_at, path: string) => `](${path})`);
+}
+
+/** A command with each of its top-level texts read by filesIn: a detail, a note, a reply, a name. */
+export function citedIn<T extends object>(command: T, dataDir: string | undefined): T {
+  if (!dataDir) return command;
+  const entries = Object.entries(command).map(([key, value]) => [
+    key,
+    typeof value === "string" ? filesIn(value, dataDir) : value,
+  ]);
+  return Object.fromEntries(entries) as T;
+}

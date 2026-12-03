@@ -48,6 +48,12 @@ All notable changes to Sideco are listed here. The format follows
 - `slice add`, `slice rm` and `slice rename` still work, as the lane
   commands, for one version: use `lane add`, `lane rm` and `lane L "Name"`.
 
+### Fixed
+
+- An image an agent read in `sideco show`, at its path under `.sideco/`,
+  and wrote back in a detail, a note or a reply stays an image: the path
+  comes back as the page cites it, `files/<sha>.png` (T422).
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

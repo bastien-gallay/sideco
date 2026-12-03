@@ -8,7 +8,7 @@ import { type Command, CommandError } from "../domain/commands.ts";
 import { type Context, decide } from "../domain/decide.ts";
 import { type Changes, describeChanges } from "../domain/digest.ts";
 import type { Recorded, SidecoEvent } from "../domain/events.ts";
-import { filesAt } from "../domain/files-at.ts";
+import { citedIn, filesAt } from "../domain/files-at.ts";
 import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/opening.ts";
 import { concerns, forThePage } from "../domain/sessions.ts";
 import { apply, findSession, replay, type Turn, type Workspace } from "../domain/workspace.ts";
@@ -100,7 +100,10 @@ export class Hub {
     let refusal: BatchError | undefined;
     commands.forEach((command, index) => {
       if (refusal) return;
-      const decision = atCommand(index, () => decide(draft, resolveAliases(command, aliases), ctx));
+      // An image an agent read at its path under the data folder is kept as the page cites it (T422).
+      const decision = atCommand(index, () =>
+        decide(draft, citedIn(resolveAliases(command, aliases), this.dataDir), ctx),
+      );
       // A refused undo is recorded alone: in a batch, the batch is refused and leaves no trace.
       if (decision.refused) {
         refusal = new BatchError(decision.refused, index);

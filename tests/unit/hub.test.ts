@@ -390,6 +390,23 @@ describe("what a page opens on", () => {
   });
 });
 
+test("a text an agent writes back with an image at its absolute path keeps it as the page cites it (T422)", () => {
+  const hub = new Hub({ ...memoryJournal(), dir: "/repo/.sideco" });
+  const image = `files/${"ab".repeat(32)}.png`;
+  hub.dispatch(batch('board new "B" --format kanban --id b\nadd task "T"'), {
+    actor: "agent",
+    session: "s1",
+  });
+  const at = `![](/repo/.sideco/${image})`;
+  hub.dispatch(batch(`detail T1 "Voir ${at}"\nnote "Et ${at}" --on T1\nreply N1 "Encore ${at}"`, "b"), {
+    actor: "agent",
+    session: "s1",
+  });
+  const board = hub.workspace.boards.find((b) => b.id === "b");
+  expect(board?.elements[0]?.detail).toBe(`Voir ![](${image})`);
+  expect(board?.notes.map((n) => n.text)).toEqual([`Et ![](${image})`, `Encore ![](${image})`]);
+});
+
 test("the agent is told an image a detail cites by the path it reads it at (T345)", () => {
   const hub = new Hub({ ...memoryJournal(), dir: "/repo/.sideco" });
   const image = `files/${"ab".repeat(32)}.png`;
