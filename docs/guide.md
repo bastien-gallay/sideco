@@ -106,6 +106,12 @@ The name in the first column is the one the `sideco` command takes, as in `sidec
 
 A `flow` or a `c4-context` can also go **Snap**: its cards stay where you put them. Drag a card, nudge it with `Shift` and an arrow, press the Snap button of the palette, or have Claude run `sideco place ID X Y`: the whole diagram stays where it stands. A link added then moves no card and is drawn as a curve; a card added goes under the one it comes from. Releasing Snap, or `sideco placing auto`, gives the placing back to the links, and the places come back with Snap. The [guide détaillé](guide.fr.md#les-ateliers) says more.
 
+A `c4-container` details a system into its containers (`CT`, an application or a service deployed on its own) and its databases (`DB`), which share C4's colour and differ by their kind in brackets, `[Container]` or `[Database]`. Its technology is a `tech:` label (`sideco label CT1 tech:Bun`), read in the brackets, `[Container: Bun]`, with no chip of its own. A queue (Kafka…) is a container `tech:Kafka`. To start from level 1: `sideco copy P1 X1 Y1 --board context --to-board containers`, then `sideco retype Y1 container`. Exported as `mermaid`, it is a `C4Container`, each container's technology in its place. The system detailed has no frame yet.
+
+On a `class-diagram`, a class's detail is its properties, one property per line (`sideco detail CL1 "id: string"`); the card lists them under its name, one per line, from the left under a rule, and says how many more past eight (`… +3`). In a `sideco apply`, write `\n` between properties: `detail CL1 "id: string\nname: string"`. Links between classes are ordinary links, named freely ("contains", "inherits from"). Exported as `mermaid`, it is a `classDiagram`: each property as written, `+`, `-` or `#` included, and each link a named association.
+
+On a `story-map`, an activity owns the columns from its own to the one before the next activity: a band in its colour spans them in the activities' row, and pointing at the band gives its name. Shift and an arrow on an activity, or a drag, moves it with its steps; its chevron, or `C` then `Z`, folds them.
+
 Event storming and flow are in the README's first picture; the others follow.
 
 <picture>

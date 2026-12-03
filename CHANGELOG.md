@@ -4,46 +4,54 @@ All notable changes to Sideco are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - unreleased
 
 ### Added
 
-- `B` then `N` opens the sheet of a new board, as the boards' menu does
-  (T423).
-- A class diagram exports to Mermaid as a `classDiagram`: a class a card,
-  its properties as written, `+ - # ~` left for Mermaid to read; a link an
-  association named by its label (T411).
-- A class lists its properties on its card, one per line, from the left,
-  under a rule that parts them from its name; a line too long is cut with
-  `…`, and past eight the last says how many more (T410).
-- A workshop for classes, `class-diagram`: one kind of card, the class
-  (`CL`), its detail its properties, one per line, shown under its name;
-  its relations are ordinary links, named freely (T409). Drawn in outline,
-  as the C4s, without a kind in brackets.
-- A C4 card says its technology as C4 does, from a `tech:` label:
-  `[Container: Bun]`, `[Conteneur : Bun]` in French; the label's chip leaves
-  the card, and no new field is needed (T414).
-- A workshop for C4 level 2, `c4-container`: the containers (`CT`) and
-  databases (`DB`) of a system, with level 1's person and systems under
-  their letters (T413). A container and a database share one blue and say
-  which they are in brackets; a queue is a container. Copy a context's
-  cards, then retype its system as a container. The system detailed has no
-  frame yet. Its Mermaid export is `C4Container`: `Container` and
-  `ContainerDb` take the technology of their `tech:` labels (T415).
-- On a story map, a band in each activity's colour spans the columns it owns,
-  from its own to the one before the next activity, as its steps already sat
-  (T370). It is in the SVG export too.
+- Two design workshops, drawn as outlined boxes beside the C4 context:
+  - `c4-container`, C4 level 2: the containers (`CT`) and databases (`DB`)
+    of a system, with level 1's person and systems under their letters
+    (T413). A container and a database share one blue and say which they
+    are in brackets; a queue is a container. Copy a context's cards, then
+    retype its system as a container. A card says its technology as C4
+    does, from a `tech:` label: `[Container: Bun]` (T414). Its Mermaid
+    export is `C4Container`, the technology in its place (T415). The system
+    detailed has no frame yet.
+  - `class-diagram`, classes at their simplest: one kind of card, the
+    class (`CL`), its detail its properties, one per line (T409). The card
+    lists them under its name, from the left, as written: `- id` keeps its
+    sign (T410). Its relations are ordinary links, named freely. Its
+    Mermaid export is a `classDiagram` (T411).
+- On a story map:
+  - a band in each activity's colour spans the columns it owns, from its
+    own to the one before the next activity (T370);
+  - an activity moves with its steps (Shift and an arrow, or a drag) and
+    folds with them (its chevron, or `C` then `Z`), and
+    `sideco move-col 4-6 2` moves a run of columns in one command (T416);
+    the history (T425) and `sideco changes` (T427) tell such a run in one
+    line;
+  - the lanes take the page's gestures, as a kanban's columns laid across:
+    rename, add, move and remove them from the margin, and carry a story
+    into another by a drag or by Shift and an arrow (T363).
+- A card cited as `#T12` in a detail or a note is a link to it, on the board
+  that holds it (T343); typing `#` offers the project's cards, those of the
+  board shown first, filtered as you type (T344). A card its board removed
+  stays a link, struck through, that says so (T402).
+- An image pasted in a detail, a note, a reply or the message to Claude is
+  kept beside the journal as `files/<sha>.png` and shown; Claude reads it at
+  its path (T345, T346, T347).
+- `sideco copy ID… --to-board B` and the menu of the cards chosen copy cards
+  to another board, with their detail, labels and the links between them,
+  under new ids (T398); the MCP moves and copies cards to another board too
+  (T399).
+- A link a reply gives brings the page already open to the card, through
+  `/w/<id>/go/BOARD/ID`, instead of opening a new tab (T378).
+- A focus set by Claude, or a turn handed over, reaches a hidden page as a
+  system notification, once the reader allows it (T379).
+- `B` then `N` opens the sheet of a new board (T423).
 
 ### Changed
 
-- `sideco changes` tells a run of columns moved in one gesture in one line,
-  as the history does: "columns 2 to 3 moved to 1 with their cards" (T427).
-- In `sideco apply`, `\n` between double quotes is a line break, so a
-  detail, a note or a reply goes on several lines; `\\n` keeps the two
-  characters (T410). It was read as `n`.
-- The button that turns on the system notifications says what it is for:
-  "Notify me when Claude needs me" ("Me notifier quand Claude a besoin de
-  moi"); its tooltip keeps the detail (T420).
 - A story map's slices are lanes, the kanban's laid across its columns (T404):
   `lane add`, `lane rm`, `lane move`, `lane L "Name"` and `move --lane` work
   on it, and its own lane `to-sort` (« To sort », « À trier ») stays under the
@@ -52,13 +60,17 @@ All notable changes to Sideco are listed here. The format follows
   `to-sort`; the exports say « Lane » (« Couloir »).
 - The JSON export is version 3: a story map says its lanes as a kanban does,
   `to-sort` with them, and each story's lane. A version 2 file still loads,
-  its slices read as lanes; an older Sideco refuses a version 3 file with a
-  clear message instead of guessing.
-
+  its slices read as lanes.
 - An id is one or two capitals, its prefix, then a number: `CT12` has the
   prefix `CT`, distinct from `C`, each counted on its own (T412). An id is
   given once per prefix in the whole project; the ids of one letter stay as
   they are, with no migration. No prefix starts with `N`, the notes'.
+- In `sideco apply`, `\n` between double quotes is a line break, so a
+  detail, a note or a reply goes on several lines; `\\n` keeps the two
+  characters (T410). It was read as `n`.
+- The button that turns on the system notifications says what it is for:
+  "Notify me when Claude needs me" ("Me notifier quand Claude a besoin de
+  moi"); its tooltip keeps the detail (T420).
 
 ### Deprecated
 
@@ -68,8 +80,15 @@ All notable changes to Sideco are listed here. The format follows
 ### Fixed
 
 - An image an agent read in `sideco show`, at its path under `.sideco/`,
-  and wrote back in a detail, a note or a reply stays an image: the path
-  comes back as the page cites it, `files/<sha>.png` (T422).
+  and wrote back in a detail, a note or a reply stays an image (T422).
+- `sideco url`, `sideco show` and the reminder give links that a companion
+  started before `/go/` serves (T393).
+- `E` in the panel of a card writes its detail, as on the card (T405).
+- ⌘↵ in an empty reply hands the turn over at once (T407).
+- Clicking in a reply no longer scrolls the notes away (T408).
+- A column that scrolls keeps no empty room at its head (T421).
+- A discussion closed under the pointer lets its card go: no dashed ring
+  left on it (T424).
 
 ## [0.2.0] - 2026-12-03
 
