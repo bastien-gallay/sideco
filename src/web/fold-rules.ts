@@ -4,8 +4,7 @@
  * carry rather than a click. No page here: lane-fold.ts keeps the folds in the
  * browser and answers the gestures.
  */
-import { activityKind, activitySpans } from "../domain/activities.ts";
-import { findFormat } from "../domain/formats.ts";
+import { activitySpans, foldsActivities, holds } from "../domain/activities.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 
 /** The lanes folded once `lane`'s button is pressed: folded if it was open, open if it was folded. */
@@ -16,8 +15,8 @@ export function toggled(lanes: readonly string[], lane: string): string[] {
 /** What folds with a card: on a story map, the activity whose columns hold it (T416); elsewhere, its lane. */
 export function foldOf(board: Board, id: string): string | undefined {
   const el = findElement(board, id);
-  if (!el || !activityKind(board) || findFormat(board.format)?.layout !== "timeline") return el?.lane;
-  return activitySpans(board).find((span) => span.from <= el.col && el.col <= span.to)?.id;
+  if (!el || !foldsActivities(board)) return el?.lane;
+  return activitySpans(board).find((span) => holds(span, el.col))?.id;
 }
 
 /**

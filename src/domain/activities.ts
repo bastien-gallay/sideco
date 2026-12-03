@@ -13,6 +13,14 @@ import type { Board } from "./model.ts";
 /** The kind of card a board's activities are: the first of its workshop's backbone; none without one. */
 export const activityKind = (board: Board): string | undefined => findFormat(board.format)?.backbone?.[0];
 
+/** Whether a story map's activities move and fold with their steps (T416). */
+export const foldsActivities = (board: Board): boolean =>
+  findFormat(board.format)?.sliced !== undefined && activityKind(board) !== undefined;
+
+/** Whether the run of columns holds column `col`. */
+export const holds = (span: { from: number; to: number }, col: number): boolean =>
+  span.from <= col && col <= span.to;
+
 export interface ActivitySpan {
   id: string;
   label: string;

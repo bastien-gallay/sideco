@@ -4,7 +4,7 @@
  * spare column stays open on the right so the timeline can always be extended.
  */
 
-import { type ActivitySpan, activitySpans } from "../activities.ts";
+import { type ActivitySpan, activitySpans, holds } from "../activities.ts";
 import { lastColumn } from "../columns.ts";
 import type { Format } from "../formats.ts";
 import { type Locale, WORDS } from "../i18n.ts";
@@ -22,7 +22,7 @@ import {
   type Target,
   wrap,
 } from "./scene.ts";
-import { FOLD_W, HEADER_W, type StepColumns, stepColumns } from "./step-columns.ts";
+import { COL_W, FOLD_W, HEADER_W, type StepColumns, stepColumns } from "./step-columns.ts";
 
 /**
  * The steps as the reader sees them (T416): the activities they folded, whose columns
@@ -30,16 +30,18 @@ import { FOLD_W, HEADER_W, type StepColumns, stepColumns } from "./step-columns.
  */
 interface Folds {
   steps: StepColumns;
-  shut: ActivitySpan[];
+  /** Every activity, left to right; `ids` those the reader folded, undefined on paper. */
+  spans: ActivitySpan[];
+  ids: ReadonlySet<string> | undefined;
   hidden(col: number): boolean;
-  reader: boolean;
 }
 
 export function foldsOf(board: Board, seen?: Seen): Folds {
   const ids = typeof seen === "object" ? seen.folded : undefined;
-  const shut = ids ? activitySpans(board).filter((span) => ids.has(span.id)) : [];
-  const hidden = (col: number) => shut.some((span) => span.from <= col && col <= span.to);
-  return { steps: stepColumns(shut), shut, hidden, reader: ids !== undefined };
+  const spans = activitySpans(board);
+  const shut = ids ? spans.filter((span) => ids.has(span.id)) : [];
+  const hidden = (col: number) => shut.some((span) => holds(span, col));
+  return { steps: stepColumns(shut), spans, ids, hidden };
 }
 
 export { COL_W } from "./step-columns.ts";
@@ -199,8 +201,8 @@ function activityBands(
   const kind = format.backbone?.[0];
   const row = rows.find((r) => r.type === kind);
   const swatch = format.types.find((t) => t.id === kind)?.fill;
-  return activitySpans(board, kind).flatMap((span): Band[] => {
-    const shut = folds.shut.some((s) => s.id === span.id);
+  return folds.spans.flatMap((span): Band[] => {
+    const shut = folds.ids?.has(span.id) === true;
     const common = {
       kind: "activity" as const,
       id: span.id,
@@ -217,14 +219,14 @@ function activityBands(
     const x = steps.x(span.from) + SPAN_INSET;
     const w = steps.x(span.to + 1) - steps.x(span.from) - 2 * SPAN_INSET;
     // Where a reader folds, its button says so.
-    const fold = folds.reader ? { folded: false, foldSaid: words.foldActivity(span.label) } : {};
+    const fold = folds.ids ? { folded: false, foldSaid: words.foldActivity(span.label) } : {};
     return [{ ...common, x, y: row.y, w, h: row.h, ...fold }];
   });
 }
 
 /** Where a folded activity stands, and how many cards its columns keep. */
 function foldedSpan(board: Board, span: ActivitySpan, steps: StepColumns, bottom: number) {
-  const count = board.elements.filter((e) => span.from <= e.col && e.col <= span.to).length;
+  const count = board.elements.filter((e) => holds(span, e.col)).length;
   // Under the steps' numbers, which stay frozen over it.
   return { x: steps.x(span.from), y: TOP_H, w: FOLD_W, h: bottom - TOP_H, count };
 }
@@ -281,7 +283,7 @@ function captionsOf(board: Board, format: Format, columns: number): string[][] |
   for (let col = 1; col <= columns; col++) {
     captions.push(
       kinds.map((kind, index) => {
-        const owner = index === 0 ? spans.find((s) => s.from <= col && col <= s.to) : undefined;
+        const owner = index === 0 ? spans.find((s) => holds(s, col)) : undefined;
         const label = owner?.label ?? board.elements.find((e) => e.type === kind && e.col === col)?.label;
         return label ? short(label) : "";
       }),
@@ -293,7 +295,7 @@ function captionsOf(board: Board, format: Format, columns: number): string[][] |
 /** Above the rows: the edge between two steps nearest to `x`, to insert a column there, or the step itself. */
 function locateHeading(board: Board, { steps, hidden }: Folds, x: number): Target {
   const edge = steps.edge(x);
-  const inReach = x >= HEADER_W - steps.w(1) / 2 && edge <= lastColumn(board);
+  const inReach = x >= HEADER_W - COL_W / 2 && edge <= lastColumn(board);
   // Near an edge, a column to insert there; in the middle of a heading, the step itself.
   const step = steps.at(x);
   // A folded activity's band offers no step of its own: the reader opens it first (T416).

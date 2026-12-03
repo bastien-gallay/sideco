@@ -6,14 +6,13 @@
  * of the activity's run of columns. The steps of no activity, before the first,
  * stay first.
  */
-import { type ActivitySpan, activityKind, activitySpans } from "./activities.ts";
+import { type ActivitySpan, activityKind, activitySpans, foldsActivities, holds } from "./activities.ts";
 import type { Command } from "./commands.ts";
-import { findFormat } from "./formats.ts";
 import type { Board, Element } from "./workspace.ts";
 
 /** Whether the card is an activity of a story map: what moves its columns along. */
 export const isActivity = (board: Board, el: Pick<Element, "type">): boolean =>
-  activityKind(board) === el.type && findFormat(board.format)?.sliced !== undefined;
+  foldsActivities(board) && activityKind(board) === el.type;
 
 /** The activity's run put to start at `to`. */
 function moved(board: Board, own: ActivitySpan, to: number): Command | undefined {
@@ -43,6 +42,6 @@ export function activityKeyMove(board: Board, el: Element, direction: "left" | "
 export function activityDrop(board: Board, el: Element, col: number): Command | undefined {
   const spans = activitySpans(board);
   const own = spans.find((s) => s.id === el.id);
-  const other = spans.find((s) => s.from <= col && col <= s.to);
+  const other = spans.find((s) => holds(s, col));
   return own && other && other !== own ? pastSpan(board, own, other) : undefined;
 }

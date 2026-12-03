@@ -6,6 +6,7 @@
  *   folds the activity of the card, with its steps, or opens it (T416).
  */
 
+import { foldsActivities } from "../domain/activities.ts";
 import { findFormat, hasColumns, lanesOf } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
 import { cardOf } from "./card-key.ts";
@@ -72,7 +73,7 @@ lead("g", {
 /** On a story map, whose activities fold with their steps (T416). */
 const onStoryMap = (target: EventTarget | null): boolean => {
   const board = currentBoard();
-  return onBoard(target) && board !== undefined && findFormat(board.format)?.sliced !== undefined;
+  return onBoard(target) && board !== undefined && foldsActivities(board);
 };
 
 lead("c", {

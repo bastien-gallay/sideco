@@ -30,20 +30,29 @@ export interface StepColumns {
 }
 
 export function stepColumns(folded: readonly Run[] = []): StepColumns {
+  // Nothing folded, every step as wide as the next.
+  if (folded.length === 0)
+    return {
+      x: (col) => HEADER_W + (col - 1) * COL_W,
+      w: () => COL_W,
+      at: (x) => Math.floor((x - HEADER_W) / COL_W) + 1,
+      edge: (x) => Math.max(1, Math.round((x - HEADER_W) / COL_W) + 1),
+      width: (columns) => HEADER_W + columns * COL_W,
+    };
   const w = (col: number): number => {
     const run = folded.find((r) => r.from <= col && col <= r.to);
     return run === undefined ? COL_W : col === run.from ? FOLD_W : 0;
   };
+  // The left edge of each column, summed once, as far as one is asked for.
+  const lefts = [HEADER_W, HEADER_W];
   const x = (col: number): number => {
-    let left = HEADER_W;
-    for (let c = 1; c < col; c++) left += w(c);
-    return left;
+    while (lefts.length <= col) lefts.push((lefts.at(-1) ?? HEADER_W) + w(lefts.length - 1));
+    return lefts[Math.max(1, col)] ?? HEADER_W;
   };
   const at = (px: number): number => {
     if (px < HEADER_W) return Math.floor((px - HEADER_W) / COL_W) + 1;
-    let left = HEADER_W;
     let col = 1;
-    while (px >= left + w(col)) left += w(col++);
+    while (px >= x(col + 1)) col++;
     return col;
   };
   const edge = (px: number): number => {

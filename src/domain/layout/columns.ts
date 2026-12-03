@@ -26,6 +26,7 @@ import {
   type Target,
   type View,
 } from "./scene.ts";
+import { FOLD_W } from "./step-columns.ts";
 
 const LANE_GAP = 16;
 const HEADER_H = 44;
@@ -87,9 +88,6 @@ interface Plan {
   right: number;
   bottom: number;
 }
-
-/** A lane folded by its reader: wide enough for its button, its count and its name upright. */
-const FOLD_W = 44;
 
 /**
  * How wide a card is. The open lanes side by side share out the `span` they are
