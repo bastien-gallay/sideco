@@ -776,7 +776,7 @@ function threadItem(boardId: string, thread: Discussion, m: NotesModel, resolved
       [resolved ? "data-resolved" : "data-thread"]: thread.id,
       "data-on": on?.id,
       id: `thread-${thread.id}`,
-      ...pointing(view.point, thread.id, on?.id),
+      ...pointing(view.point, thread.id, resolved, on?.id),
     },
     h(
       "button",

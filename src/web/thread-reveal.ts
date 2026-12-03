@@ -22,16 +22,14 @@ export function shownFromNotes(id: string): void {
 /** A card pointed on the board, or none. */
 type Point = (card: string | undefined) => void;
 
-/** The open discussion the pointer or the keyboard is on, by its id: its card is pointed on the board. */
+/** The discussion the pointer or the keyboard is on, as the list draws it: open or closed, by its id. */
 let pointedBy: string | undefined;
 
-/**
- * What a discussion does with its card while the reader is on it: points it, and lets it go on leaving.
- * A closed one points too, but only an open one is followed by `letGoGone`.
- */
-export function pointing(point: Point, thread: string, card: string | undefined) {
+/** What a discussion does with its card while the reader is on it: points it, and lets it go on leaving. */
+export function pointing(point: Point, thread: string, resolved: boolean, card: string | undefined) {
   const on = () => {
-    pointedBy = thread;
+    // Closed, a discussion is drawn apart: the open one gone, it is not the one pointed.
+    pointedBy = `[data-${resolved ? "resolved" : "thread"}="${CSS.escape(thread)}"]`;
     point(card);
   };
   const off = () => {
@@ -46,7 +44,7 @@ export function pointing(point: Point, thread: string, card: string | undefined)
  * once the notes are painted without it (T424). One painted again under the pointer stays pointed.
  */
 export function letGoGone(notes: HTMLElement, point: Point): void {
-  if (pointedBy === undefined || notes.querySelector(`[data-thread="${CSS.escape(pointedBy)}"]`)) return;
+  if (pointedBy === undefined || notes.querySelector(pointedBy)) return;
   pointedBy = undefined;
   point(undefined);
 }
