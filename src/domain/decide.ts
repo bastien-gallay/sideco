@@ -27,7 +27,7 @@ import { renumbering } from "./renumber.ts";
 import { reverse } from "./reverse.ts";
 import { decideOnSession } from "./session-decide.ts";
 import { addressee } from "./sessions.ts";
-import { sliceOf, slicesOf } from "./slices.ts";
+import { slicesOf, storiesBySlice } from "./slices.ts";
 import { threadOf } from "./threads.ts";
 import { copy, heldElsewhere, transfer } from "./transfer.ts";
 import { type Board, findBoard, findSession, type Workspace } from "./workspace.ts";
@@ -158,7 +158,8 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       requireSliced(format);
       const slice = requireSlice(board, cmd.slice);
       // A story is always in a slice: a slice that holds some keeps them until they move (S376).
-      const inside = board.elements.filter((el) => el.type === format.sliced && sliceOf(board, el) === slice);
+      const inside =
+        storiesBySlice(board, format.sliced).find((group) => group.slice.id === slice)?.stories ?? [];
       if (inside.length > 0)
         throw new CommandError(
           `slice ${slice} still has ${inside.length} stor${inside.length > 1 ? "ies" : "y"} (${inside.map((el) => el.id).join(", ")}): move them first`,

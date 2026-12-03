@@ -46,3 +46,39 @@ export function withoutSlice(slices: readonly Slice[], slice: string): Slice[] {
   const [only, more] = left;
   return more === undefined && only?.id === DEFAULT_SLICE && only.label === "" ? [] : left;
 }
+
+export interface SliceGroup {
+  slice: Slice;
+  stories: Element[];
+}
+
+/**
+ * The stories slice by slice, top to bottom, among `among`: the board's by default,
+ * or those of one cell. `sliced` is the type of card that goes in a slice (a story);
+ * none when the format has none, or the board no slice.
+ */
+export function storiesBySlice(
+  board: Board,
+  sliced: string | undefined,
+  among: readonly Element[] = board.elements,
+): SliceGroup[] {
+  if (!sliced) return [];
+  return slicesOf(board).map((slice) => ({
+    slice,
+    stories: among.filter((e) => e.type === sliced && sliceOf(board, e) === slice.id),
+  }));
+}
+
+/** The name of a card's slice, for a column of a table; no column when the board has no slice. */
+export function sliceCell(
+  board: Board,
+  sliced: string | undefined,
+  locale: Locale,
+): ((e: Element) => string) | undefined {
+  const slices = slicesOf(board);
+  if (!sliced || slices.length === 0) return undefined;
+  return (e) => {
+    const slice = e.type === sliced ? slices.find((s) => s.id === sliceOf(board, e)) : undefined;
+    return slice ? sliceName(slice, locale) : "";
+  };
+}

@@ -32,3 +32,7 @@ export function diagramFrame(board: Board, locale: Locale | undefined, headed: b
   if (!key) return undefined;
   return headed ? { heading: diagramTitle(board, locale), key } : { key };
 }
+
+/** Cards in the order of the columns, a card's place in its column kept. */
+export const byColumn = <T extends { col: number }>(cards: readonly T[]): T[] =>
+  [...cards].sort((a, b) => a.col - b.col);

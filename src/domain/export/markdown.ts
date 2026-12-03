@@ -5,10 +5,11 @@
 
 import { boardPurpose, findFormat, laneName } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale, WORDS } from "../i18n.ts";
+import { sliceCell, sliceName, storiesBySlice } from "../slices.ts";
 import { threads } from "../threads.ts";
-import type { Board, Thread } from "../workspace.ts";
+import type { Board, Element, Thread } from "../workspace.ts";
 import { labelSaid, toMermaid } from "./mermaid.ts";
-import { diagramTitle } from "./notation.ts";
+import { byColumn, diagramTitle } from "./notation.ts";
 
 export interface ExportMeta {
   /** ISO date-time of the export. */
@@ -43,14 +44,30 @@ export function toMarkdown(board: Board, meta: ExportMeta): string {
   if (board.elements.length === 0) out.push(w.noElement, "");
   else {
     const where = layout === "timeline" || layout === "columns" ? w.column : undefined;
-    out.push(row(["Id", "Type", w.title, ...(where ? [where] : []), w.detail, w.by]));
-    out.push(row(["---", "---", "---", ...(where ? ["---"] : []), "---", "---"]));
+    const inSlice = sliceCell(board, format?.sliced, locale);
+    const sliceSaid = (e: Element): string[] => (inSlice ? [inSlice(e)] : []);
+    out.push(
+      row(["Id", "Type", w.title, ...(where ? [where] : []), ...(inSlice ? [w.slice] : []), w.detail, w.by]),
+    );
+    out.push(
+      row(["---", "---", "---", ...(where ? ["---"] : []), ...(inSlice ? ["---"] : []), "---", "---"]),
+    );
     const sorted = [...board.elements].sort((a, b) => a.col - b.col);
     for (const e of sorted) {
       const place = layout === "timeline" ? [String(e.col)] : layout === "columns" ? [laneLabel(e.lane)] : [];
-      out.push(row([e.id, typeLabel(e.type), labelSaid(board, e), ...place, e.detail ?? "", w.who[e.by]]));
+      out.push(
+        row([
+          e.id,
+          typeLabel(e.type),
+          labelSaid(board, e),
+          ...place,
+          ...sliceSaid(e),
+          e.detail ?? "",
+          w.who[e.by],
+        ]),
+      );
     }
-    out.push("");
+    out.push("", ...slicesSection(board, locale));
   }
 
   if (board.edges.length > 0) {
@@ -86,6 +103,27 @@ export function toMarkdown(board: Board, meta: ExportMeta): string {
     all.filter((thread) => thread.resolved),
   );
   return `${out.join("\n").trimEnd()}\n`;
+}
+
+/** A section per slice, top to bottom, its stories in the order of the columns (T364). */
+function slicesSection(board: Board, locale: Locale): string[] {
+  const groups = storiesBySlice(board, findFormat(board.format)?.sliced);
+  if (groups.length === 0) return [];
+  const w = WORDS[locale];
+  return [
+    `## ${w.slices}`,
+    "",
+    ...groups.flatMap(({ slice, stories }) => [
+      `### ${inline(sliceName(slice, locale))}`,
+      "",
+      ...(stories.length === 0
+        ? [w.noElement]
+        : byColumn(stories).map(
+            (e) => `- **${e.id}** ${inline(labelSaid(board, e))} (${w.column} ${e.col})`,
+          )),
+      "",
+    ]),
+  ];
 }
 
 function row(cells: string[]): string {

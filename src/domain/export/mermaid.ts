@@ -5,6 +5,7 @@
  */
 import { type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../i18n.ts";
+import { sliceName, storiesBySlice } from "../slices.ts";
 import type { Board, Element } from "../workspace.ts";
 
 export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE): string {
@@ -12,10 +13,10 @@ export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE): string
   if (!format) return "flowchart TD";
   if (format.layout === "columns") return kanban(board, format, locale);
   if (format.id === "c4-context") return c4Context(board);
-  return flowchart(board, format);
+  return flowchart(board, format, locale);
 }
 
-function flowchart(board: Board, format: Format): string {
+function flowchart(board: Board, format: Format, locale: Locale): string {
   const timeline = format.layout === "timeline";
   const lines: string[] = [];
   if (timeline) lines.push("%% lossy: the order of stickies inside a step is not kept");
@@ -25,7 +26,7 @@ function flowchart(board: Board, format: Format): string {
     const columns = [...new Set(board.elements.map((e) => e.col))].sort((a, b) => a - b);
     for (const col of columns) {
       lines.push(`  subgraph step${col}["${col}"]`, "    direction TB");
-      for (const e of board.elements) if (e.col === col) lines.push(`    ${node(e, format)}`);
+      lines.push(...stepLines(board, format, col, locale));
       lines.push("  end");
     }
   } else {
@@ -41,6 +42,28 @@ function flowchart(board: Board, format: Format): string {
     lines.push(`  class ${ids.join(",")} ${type.id}`);
   }
   return lines.join("\n");
+}
+
+/**
+ * The cards of a step; of a sliced story map, the stories of each slice in a box of
+ * their own inside the step, named after it (T364).
+ */
+function stepLines(board: Board, format: Format, col: number, locale: Locale): string[] {
+  const here = board.elements.filter((e) => e.col === col);
+  const groups = storiesBySlice(board, format.sliced, here);
+  const sliced = (e: Element): boolean => groups.length > 0 && e.type === format.sliced;
+  return [
+    ...here.filter((e) => !sliced(e)).map((e) => `    ${node(e, format)}`),
+    ...groups.flatMap(({ slice, stories }) =>
+      stories.length === 0
+        ? []
+        : [
+            `    subgraph step${col}_${slice.id.replace(/-/g, "_")}["${text(sliceName(slice, locale))}"]`,
+            ...stories.map((e) => `      ${node(e, format)}`),
+            "    end",
+          ],
+    ),
+  ];
 }
 
 /** The C4 macro for each type of a system context. */

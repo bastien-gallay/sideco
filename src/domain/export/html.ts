@@ -6,11 +6,12 @@ import { boardPurpose, findFormat, laneName } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale, WORDS } from "../i18n.ts";
 import { layoutBoard } from "../layout/index.ts";
 import { esc, sceneToSvg } from "../render/svg.ts";
+import { sliceCell, sliceName, storiesBySlice } from "../slices.ts";
 import { threads } from "../threads.ts";
-import type { Board } from "../workspace.ts";
+import type { Board, Element } from "../workspace.ts";
 import type { ExportMeta } from "./markdown.ts";
 import { labelSaid } from "./mermaid.ts";
-import { diagramFrame, diagramTitle } from "./notation.ts";
+import { byColumn, diagramFrame, diagramTitle } from "./notation.ts";
 
 export const PAGE_STYLE = `
 :root { color-scheme: light dark; --sideco-bg: #FFFFFF; --sideco-ink: #1F2328; --sideco-muted: #59636E; --sideco-faint: #8C959F; --sideco-rule: #E3E6EA; --sideco-lane: #F3F4F6; --sideco-conn: #6E7781; }
@@ -41,8 +42,9 @@ export function toHtml(board: Board, meta: ExportMeta): string {
   const w = WORDS[locale];
   const title = diagramTitle(board, locale);
   const where = layout === "timeline" || layout === "columns" ? w.column : undefined;
+  const inSlice = sliceCell(board, format?.sliced, locale);
 
-  const rows = cardRows(board, locale);
+  const rows = cardRows(board, locale, inSlice);
 
   const links = board.edges
     .map(
@@ -82,9 +84,9 @@ ${sceneToSvg(layoutBoard(board, locale, { colours: meta.colours }), title, diagr
 ${
   board.elements.length === 0
     ? `<p>${w.noElement}</p>`
-    : `<table><thead><tr><th>Id</th><th>Type</th><th>${w.title}</th>${where ? `<th>${where}</th>` : ""}<th>${w.detail}</th><th>${w.by}</th></tr></thead><tbody>\n${rows}\n</tbody></table>`
+    : `<table><thead><tr><th>Id</th><th>Type</th><th>${w.title}</th>${where ? `<th>${where}</th>` : ""}${inSlice ? `<th>${w.slice}</th>` : ""}<th>${w.detail}</th><th>${w.by}</th></tr></thead><tbody>\n${rows}\n</tbody></table>`
 }
-${links ? `<h2>${w.links}</h2>\n<table><thead><tr><th>${w.from}</th><th>${w.to}</th><th>${w.label}</th></tr></thead><tbody>\n${links}\n</tbody></table>` : ""}
+${slicesHtml(board, locale)}${links ? `<h2>${w.links}</h2>\n<table><thead><tr><th>${w.from}</th><th>${w.to}</th><th>${w.label}</th></tr></thead><tbody>\n${links}\n</tbody></table>` : ""}
 ${notes ? `<h2>${w.openQuestions}</h2>\n<ul>\n${notes}\n</ul>` : ""}
 <footer>${w.source(`<code>${esc(board.id)}</code>`, board.changedSeq, esc(meta.exportedAt.slice(0, 10)))}</footer>
 </main>
@@ -94,7 +96,7 @@ ${notes ? `<h2>${w.openQuestions}</h2>\n<ul>\n${notes}\n</ul>` : ""}
 }
 
 /** The table of cards, a row per card in the order of the columns. */
-function cardRows(board: Board, locale: Locale): string {
+function cardRows(board: Board, locale: Locale, inSlice: ((e: Element) => string) | undefined): string {
   const format = findFormat(board.format);
   const layout = format?.layout;
   const type = (id: string) => format?.types.find((t) => t.id === id);
@@ -110,9 +112,23 @@ function cardRows(board: Board, locale: Locale): string {
           : layout === "columns"
             ? `<td>${esc(lane(e.lane))}</td>`
             : "";
-      return `<tr><td class="id">${esc(e.id)}</td><td><span class="swatch" style="background:${esc(t?.fill ?? "#E8EEF4")}"></span>${esc(t?.label[locale] ?? e.type)}</td><td>${esc(labelSaid(board, e))}</td>${place}<td>${esc(e.detail ?? "")}</td><td>${w.who[e.by]}</td></tr>`;
+      return `<tr><td class="id">${esc(e.id)}</td><td><span class="swatch" style="background:${esc(t?.fill ?? "#E8EEF4")}"></span>${esc(t?.label[locale] ?? e.type)}</td><td>${esc(labelSaid(board, e))}</td>${place}${inSlice ? `<td>${esc(inSlice(e))}</td>` : ""}<td>${esc(e.detail ?? "")}</td><td>${w.who[e.by]}</td></tr>`;
     })
     .join("\n");
+}
+
+/** A section per slice, top to bottom, its stories in the order of the columns (T364). */
+function slicesHtml(board: Board, locale: Locale): string {
+  const groups = storiesBySlice(board, findFormat(board.format)?.sliced);
+  if (groups.length === 0) return "";
+  const w = WORDS[locale];
+  const sections = groups.map(({ slice, stories }) => {
+    const items = byColumn(stories).map(
+      (e) => `<li><strong>${esc(e.id)}</strong> ${esc(labelSaid(board, e))} (${w.column} ${e.col})</li>`,
+    );
+    return `<h3>${esc(sliceName(slice, locale))}</h3>\n${items.length > 0 ? `<ul>${items.join("")}</ul>` : `<p>${w.noElement}</p>`}`;
+  });
+  return `<h2>${w.slices}</h2>\n${sections.join("\n")}\n`;
 }
 
 export interface IndexEntry {

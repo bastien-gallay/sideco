@@ -7,7 +7,7 @@
  */
 import { CommandError } from "./commands.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
-import { DEFAULT_SLICE, sliceName, sliceOf, slicesOf } from "./slices.ts";
+import { DEFAULT_SLICE, sliceName, sliceOf, slicesOf, storiesBySlice } from "./slices.ts";
 import { threads } from "./threads.ts";
 import {
   type Board,
@@ -143,7 +143,7 @@ function timelineLines(
     ...format.types.flatMap((type) =>
       cellLines(
         board,
-        type.id === format.sliced,
+        type.id === format.sliced ? format.sliced : undefined,
         elements.filter((e) => e.col === col && e.type === type.id),
         show,
       ),
@@ -154,16 +154,15 @@ function timelineLines(
 /** The cards of one cell; of a sliced row, slice by slice, each named before its stories (S376). */
 function cellLines(
   board: Board,
-  sliced: boolean,
+  sliced: string | undefined,
   here: readonly Element[],
   show: (e: Element) => string,
 ): string[] {
-  const slices = sliced ? slicesOf(board) : [];
-  if (slices.length === 0) return here.map(show);
-  return slices.flatMap((slice) => {
-    const inside = here.filter((e) => sliceOf(board, e) === slice.id);
-    return inside.length > 0 ? [`  slice ${sliceSaid(slice)}`, ...inside.map(show)] : [];
-  });
+  const groups = storiesBySlice(board, sliced, here);
+  if (groups.length === 0) return here.map(show);
+  return groups.flatMap(({ slice, stories }) =>
+    stories.length > 0 ? [`  slice ${sliceSaid(slice)}`, ...stories.map(show)] : [],
+  );
 }
 
 /** One card: its line, where it is, its links, and its threads, closed ones included. */
