@@ -3838,10 +3838,30 @@ describe("a kanban's own lanes, from the page", () => {
   });
 
   test("a lane heading takes the keyboard: Shift moves it, + adds one beside it, Delete removes it", async () => {
+    // A board of its own, so that the test runs alone as in the suite (T381): En cours, To do, Prêt, Done.
+    const KEYS = "colonnes-clavier";
+    const made = await agent(
+      [
+        `board new "Colonnes au clavier" --format kanban --id ${KEYS}`,
+        'lane doing "En cours"',
+        "lane move doing --before todo",
+        'lane add "Prêt" --before done',
+        'add task "Là" --lane doing',
+      ].join("\n"),
+    );
+    // `lane add` mints its lane before the task: the card is the last id.
+    const held = made.at(-1) ?? "";
+    const lanes = async (): Promise<string[]> =>
+      ((await workspace()).boards.find((b) => b.id === KEYS)?.laneOrder as string[] | undefined) ?? [];
+    await page.locator(".board-picker select").selectOption(KEYS);
+    await card(held).waitFor();
     const label = (name: string) =>
       page.locator(".layer-heads .lane-label", { hasText: new RegExp(`^${name}$`) });
     const focused = () => page.evaluate(() => document.activeElement?.textContent ?? null);
-    // Order now: En cours, To do, Prêt, Done.
+    await until(
+      "the lanes are En cours, To do, Prêt, Done",
+      async () => (await lanes()).join() === "doing,todo,lane-1,done",
+    );
     await label("To do").focus();
     expect(await label("To do").getAttribute("aria-label")).toBe("Column To do, 0 cards");
     await page.keyboard.press("Shift+ArrowLeft");
@@ -3859,14 +3879,19 @@ describe("a kanban's own lanes, from the page", () => {
 
     await page.keyboard.press("Delete");
     await until("Revue is gone", async () => !(await lanes()).includes("lane-2"));
+    // The page redraws its headings once it hears of it: a heading focused before would be replaced.
+    await label("Revue").waitFor({ state: "detached" });
     await label("En cours").focus();
+    await until("the keyboard is on En cours", async () => (await focused()) === "En cours");
     await page.keyboard.press("Delete");
     await page.locator(".toast", { hasText: "Column En cours still has cards" }).waitFor();
     await page.keyboard.press("ArrowDown");
-    expect(await page.evaluate(() => document.activeElement?.getAttribute("data-id"))).toBe(there);
-    await agent(`board rm ${BOARD}`);
+    expect(await page.evaluate(() => document.activeElement?.getAttribute("data-id"))).toBe(held);
+    await agent(`board rm ${KEYS}`);
+    // Alone, it was the only board: the picker goes with it.
     await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== BOARD;
+      const picker = page.locator(".board-picker select");
+      return (await picker.count()) === 0 || (await picker.inputValue()) !== KEYS;
     });
   });
 });
