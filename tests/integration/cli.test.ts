@@ -1061,3 +1061,22 @@ describe("moving a project's boards (T322)", () => {
     }
   });
 });
+
+describe("a journal git could not merge (T358)", () => {
+  test("a command says the line of the conflict and what to do, in one line, with no stack", async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "sideco-torn-")));
+    const env = apartHome(dir);
+    try {
+      await sideco(["init"], { cwd: dir, env });
+      const journal = join(env.SIDECO_HOME, workspaces(env.SIDECO_HOME)[dir] ?? "?", "boards.jsonl");
+      writeFileSync(journal, "<<<<<<< HEAD\n=======\n>>>>>>> bob\n");
+      expect(await sideco(["boards"], { cwd: dir, env })).toEqual({
+        code: 1,
+        out: "",
+        err: `sideco: ${journal}:1 holds a git conflict marker; keep one side of the conflict, then start again`,
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

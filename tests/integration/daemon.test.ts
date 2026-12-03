@@ -185,3 +185,16 @@ test("a closed project lets its sessions go, so they may speak to another (T314)
   await closeProject(blog);
   expect((await fetch(`${running.url}/api/changes?session=s1`)).status).toBe(200);
 });
+
+test("a project whose journal holds a git conflict is refused with the line to mend (T358)", async () => {
+  const shop = project("shop");
+  const torn = project("torn");
+  mkdirSync(dataDir(torn), { recursive: true });
+  writeFileSync(join(dataDir(torn), "boards.jsonl"), "<<<<<<< HEAD\n=======\n>>>>>>> bob\n");
+  running = await start(shop, 0);
+  const refused = await fetch(`${running.base}/w/${workspaces()[torn]}/health`);
+  expect(refused.status).toBe(409);
+  expect(((await refused.json()) as { error: string }).error).toBe(
+    `${join(dataDir(torn), "boards.jsonl")}:1 holds a git conflict marker; keep one side of the conflict, then start again`,
+  );
+});

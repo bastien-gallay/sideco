@@ -83,6 +83,18 @@ describe("the journal on disk", () => {
     expect(() => openJournal(dir).load()).toThrow(`${join(dir, "boards.jsonl")}:2 is not valid JSON`);
   });
 
+  test("a git conflict left in the journal is said as one, with its line and what to do (T358)", () => {
+    const line =
+      '{"seq":1,"ts":"t","actor":"agent","event":"BoardCreated","board":"b","title":"B","format":"flow"}';
+    writeFileSync(
+      join(dir, "boards.jsonl"),
+      `${line}\n<<<<<<< HEAD\n${line}\n=======\n${line}\n>>>>>>> bob\n`,
+    );
+    expect(() => openJournal(dir).load()).toThrow(
+      `${join(dir, "boards.jsonl")}:2 holds a git conflict marker; keep one side of the conflict, then start again`,
+    );
+  });
+
   test("a hub restarted on the same directory carries on from the last sequence number", () => {
     const first = new Hub(openJournal(dir));
     first.dispatch([{ kind: "create-board", board: "b", title: "B", format: "flow" }], { actor: "agent" });

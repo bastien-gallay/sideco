@@ -19,6 +19,7 @@ import { companion, PROTOCOL, type Space, Spaces } from "./spaces.ts";
 export { homeDir, idOf, register, rekey, rootOf, workspaces } from "./home.ts";
 export { IDLE_GRACE_MS } from "./idle.ts";
 export { journalBytes } from "./journal.ts";
+export { Refused } from "./refused.ts";
 export { PROTOCOL } from "./spaces.ts";
 
 export const DEFAULT_PORT = 4747;
@@ -48,6 +49,11 @@ export function dataDir(root: string, home = homeDir()): string {
   const legacy = join(root, ".vico");
   if (existsSync(legacy)) return legacy;
   return homeData(root, home) ?? current;
+}
+
+/** Reads the journal of `root` only to see that it can be read: throws a `Refused` naming the line if not (T358). */
+export function checkJournal(root: string): void {
+  openJournal(dataDir(root)).load();
 }
 
 /** The workspace as the journal of `root` holds it, read without a server. */

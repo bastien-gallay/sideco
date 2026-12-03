@@ -6,6 +6,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "n
 import { join } from "node:path";
 import { isDesignEvent, isKnownEvent, type Recorded } from "../domain/events.ts";
 import type { Journal } from "./hub.ts";
+import { Refused } from "./refused.ts";
 
 /**
  * Two files, one order. Board events, and what is true of the whole project (the
@@ -39,6 +40,16 @@ export function journalBytes(dir: string): number {
     .reduce((sum, path) => sum + statSync(path).size, 0);
 }
 
+/** A journal that cannot be read as it is: the user's to mend, with the line named. */
+export class JournalError extends Refused {
+  override name = "JournalError";
+}
+
+/** A line git writes where two sides of a merge could not be joined (T358). */
+const CONFLICT = /^(<{7}|={7}|>{7})( |$)/;
+const CONFLICTED = "holds a git conflict marker; keep one side of the conflict, then start again";
+const DAMAGED = "is not valid JSON; the journal is damaged at that line";
+
 function read(path: string): Recorded[] {
   if (!existsSync(path)) return [];
   const events: Recorded[] = [];
@@ -50,7 +61,7 @@ function read(path: string): Recorded[] {
       try {
         raw = JSON.parse(line);
       } catch {
-        throw new Error(`${path}:${index + 1} is not valid JSON; the journal is damaged at that line`);
+        throw new JournalError(`${path}:${index + 1} ${CONFLICT.test(line) ? CONFLICTED : DAMAGED}`);
       }
       const event = upcast(raw);
       if (event) events.push(event);

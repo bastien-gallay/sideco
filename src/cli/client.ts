@@ -5,7 +5,18 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Workspace } from "../domain/workspace.ts";
-import { companionNote, dataDir, idOf, PROTOCOL, readNote, register, serverNote } from "../server/start.ts";
+import {
+  checkJournal,
+  companionNote,
+  dataDir,
+  idOf,
+  PROTOCOL,
+  readNote,
+  register,
+  serverNote,
+} from "../server/start.ts";
+
+export { Refused } from "../server/start.ts";
 
 export class ClientError extends Error {
   override name = "ClientError";
@@ -225,14 +236,22 @@ export async function ensureServer(
   }
   if (!canListen()) throw new Blocked("start the companion: a sandbox blocks local ports");
   const main = join(import.meta.dir, "main.ts");
-  Bun.spawn([process.execPath, main, "serve", "--root", root], {
+  const child = Bun.spawn([process.execPath, main, "serve", "--root", root], {
     stdio: ["ignore", "ignore", "ignore"],
     cwd: root,
-  }).unref();
+  });
+  child.unref();
+  let checked = false;
   for (let attempt = 0; attempt < 40; attempt++) {
     await Bun.sleep(100);
     const server = await findServer(root, undefined, fetcher);
     if (server) return server;
+    // Gone already: a journal it cannot read says why at once, naming the line (T358). Else it may only have
+    // lost a race to another one starting: that one is waited for.
+    if (!checked && child.exitCode !== null) {
+      checked = true;
+      checkJournal(root);
+    }
   }
   throw new ClientError("the companion did not start; run `sideco serve` to see why");
 }

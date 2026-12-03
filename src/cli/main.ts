@@ -38,6 +38,7 @@ import {
   listen,
   type Posted,
   post,
+  Refused,
   type Server,
   showPage,
   stopServer,
@@ -99,7 +100,7 @@ export async function main(argv: string[]): Promise<number> {
   try {
     return await run(verb, rest);
   } catch (error) {
-    if (error instanceof UsageError || error instanceof ClientError) {
+    if (error instanceof UsageError || error instanceof ClientError || error instanceof Refused) {
       console.error(`sideco: ${error.message}`);
       return 1;
     }
