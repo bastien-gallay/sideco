@@ -16,6 +16,7 @@ import { type Act, WORDS } from "./chosen-words.ts";
 import { h, region } from "./dom.ts";
 import { keptByFilter } from "./label-filter.ts";
 import { foldedOn } from "./lane-fold.ts";
+import { laneOptions } from "./lane-options.ts";
 import { locale } from "./locale.ts";
 import { changed, currentBoard, isLive, send, sendTogether, state } from "./store.ts";
 
@@ -375,19 +376,7 @@ function paintLanes(board: Board, cards: number): void {
   const now = JSON.stringify([lanes, others.map((b) => [b.id, b.title])]);
   if (now === listed) return;
   listed = now;
-  laneMenu.replaceChildren(
-    h("option", { value: "" }, w.laneHint),
-    ...lanes.map(([id, name]) => h("option", { value: id }, name)),
-    ...(others.length > 0
-      ? [
-          h(
-            "optgroup",
-            { label: w.boards },
-            ...others.map((b) => h("option", { value: `board:${b.id}` }, b.title)),
-          ),
-        ]
-      : []),
-  );
+  laneMenu.replaceChildren(...laneOptions(w, lanes, others));
 }
 
 // Shut, a menu takes an arrow or a letter as a choice made on some systems: the cards would go at each key. The
