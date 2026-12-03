@@ -19,7 +19,7 @@ export const CLASS_DIAGRAM: Format = {
   ),
   layout: "graph",
   lanes: [],
-  describes: true,
+  describes: "list",
   relations: true,
   look: { outline: true, kinds: false, width: 200, blurbLines: 8 },
   types: [

@@ -113,8 +113,12 @@ export interface Format {
    * board's lanes across its columns: what ships first is above (T404).
    */
   sliced?: string;
-  /** Only for `graph` layouts: a card shows the start of its detail under its name, as C4 shows a description. */
-  describes?: true;
+  /**
+   * Only for `graph` layouts: a card shows its detail under its name, as prose, the
+   * start of it as C4 shows a description, or as a list, one item a line from the
+   * left, as a class shows its properties (T410).
+   */
+  describes?: "prose" | "list";
   /**
    * Only for `graph` layouts: a link is a relation, not a step. One that goes back
    * along another is its answer, drawn beside it, not a loop round the board.

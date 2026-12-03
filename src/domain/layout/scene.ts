@@ -33,6 +33,8 @@ export interface Card {
   tints?: Record<string, string>;
   /** The start of the detail, under the name, on a board whose workshop shows it (see `Format.describes`). */
   blurb?: string[];
+  /** The blurb is a list, one item a line, drawn from the left under a rule: a class's properties (T410). */
+  listed?: true;
   /** Drawn in outline (see `Format.look`): the colour of its kind on a light page and on a dark one. */
   tone?: { light: string; dark: string };
   /** What it is, in brackets, under its name: [Person]. */

@@ -157,7 +157,7 @@ function cardMaker(
   return (e, x, y, w = format.look?.width ?? CARD_W) => {
     const type = findType(format, e.type);
     const lines = wrap(e.label, charsFor(w), maxLines);
-    const blurb = blurbOf(format, e, w);
+    const said = blurbOf(format, e, w);
     const look = lookOf(format, type, locale, techSaid(e.labels));
     const labels = look.kind ? e.labels?.filter((l) => !isTech(l)) : e.labels;
     const head = type?.shape === "person" ? PERSON_HEAD : 0;
@@ -171,10 +171,10 @@ function cardMaker(
         cardHeight(lines.length) +
         head +
         (look.kind ? KIND_H : 0) +
-        blurbHeight(blurb?.length ?? 0) +
+        blurbHeight(said.blurb?.length ?? 0) +
         labelsHeight(labels),
       lines,
-      ...(blurb ? { blurb } : {}),
+      ...said,
       ...look,
       ...(labels && labels.length > 0 ? { labels: [...labels] } : {}),
       ...tintsOf(labels, colours),
@@ -207,11 +207,31 @@ function tipOf(board: Board, e: Element, kind: string, locale: Locale): string {
     .join(" · ");
 }
 
-/** The description a card shows under its name, on a format that shows one, cut to the lines it allows. */
-function blurbOf(format: Format, e: Element, w: number): string[] | undefined {
-  const said = format.describes && e.detail ? plainDetail(e.detail) : "";
-  if (!said) return undefined;
-  return wrap(said, Math.floor((charsFor(w) * 13) / 11), format.look?.blurbLines ?? BLURB_LINES);
+/** What a card shows of its detail under its name, on a format that shows it: prose cut to its lines, or a list. */
+function blurbOf(format: Format, e: Element, w: number): Pick<Card, "blurb" | "listed"> {
+  if (!format.describes || !e.detail) return {};
+  const chars = Math.floor((charsFor(w) * 13) / 11);
+  const most = format.look?.blurbLines ?? BLURB_LINES;
+  if (format.describes === "list") {
+    const items = listOf(e.detail, chars, most);
+    return items ? { blurb: items, listed: true } : {};
+  }
+  const said = plainDetail(e.detail);
+  return said ? { blurb: wrap(said, chars, most) } : {};
+}
+
+/**
+ * A detail that is a list, one item a line, each cut to the card with …; past the
+ * lines a card holds, the last says how many more (T410). None when it lists nothing.
+ */
+function listOf(detail: string, chars: number, most: number): string[] | undefined {
+  const items = detail
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (items.length === 0) return undefined;
+  const cut = items.map((item) => wrap(item, chars, 1)[0] ?? "");
+  return cut.length <= most ? cut : [...cut.slice(0, most - 1), `… +${cut.length - most + 1}`];
 }
 
 /**

@@ -55,6 +55,8 @@ export const SVG_STYLE = `
 .card-done { font-size: 11px; font-weight: 700; }
 .card-kin { font-size: 10px; opacity: 0.75; }
 .card-blurb { font-size: 11px; text-anchor: middle; }
+.card-blurb.is-list { text-anchor: start; }
+.card-rule { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
 .card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
 .card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
 .card-label-done { text-decoration: line-through; opacity: 0.65; }
@@ -244,7 +246,7 @@ function wordsMarkup(c: Card): string {
   const strip = ID_STRIP + (c.shape === "person" ? PERSON_HEAD : 0);
   const first = (body + strip - block) / 2 + 12;
   const tspans = (lines: readonly string[], y: number, step: number): string =>
-    lines.map((line, i) => `<tspan x="${c.w / 2}" y="${y + i * step}">${esc(line)}</tspan>`).join("");
+    tspansAt(lines, c.w / 2, y, step);
   const last = first + (c.lines.length - 1) * LINE_H;
   // The description's first line sits one line, and the gap, under what comes before it.
   const under = last + kindH + blurbHeight(1);
@@ -252,9 +254,30 @@ function wordsMarkup(c: Card): string {
   return [
     `<text class="${c.done ? "card-label card-label-done" : "card-label"}" ${ink}>${tspans(c.lines, first, LINE_H)}</text>`,
     c.kind ? `<text class="card-kind" ${ink}>${tspans([c.kind], last + KIND_H, 0)}</text>` : "",
-    said.length > 0 ? `<text class="card-blurb" ${ink}>${tspans(said, under, BLURB_H)}</text>` : "",
+    said.length === 0
+      ? ""
+      : c.listed
+        ? listMarkup(c.w, said, under, ink)
+        : `<text class="card-blurb" ${ink}>${tspans(said, under, BLURB_H)}</text>`,
   ].join("");
 }
+
+/** A class's properties (T410): a rule under the name, then one a line, from the left. */
+function listMarkup(w: number, items: readonly string[], under: number, ink: string): string {
+  // The first item's baseline is under: one line above it is the gap under the name, and
+  // 3 px lower clears the name's descenders.
+  const rule = under - BLURB_H + 3;
+  const lines = tspansAt(items, LIST_PAD, under, BLURB_H);
+  return `<line class="card-rule" x1="${LIST_PAD - 4}" y1="${rule}" x2="${w - LIST_PAD + 4}" y2="${rule}"/><text class="card-blurb is-list" ${ink}>${lines}</text>`;
+}
+
+/** Lines of text one under the other, each at x, the first at y. */
+function tspansAt(lines: readonly string[], x: number, y: number, step: number): string {
+  return lines.map((line, i) => `<tspan x="${x}" y="${y + i * step}">${esc(line)}</tspan>`).join("");
+}
+
+/** From the card's left edge to where a list starts. */
+const LIST_PAD = 12;
 
 /**
  * What a pointer resting on a card reads: the whole label when the card cuts

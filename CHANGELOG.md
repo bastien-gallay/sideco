@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A class lists its properties on its card, one per line, from the left,
+  under a rule that parts them from its name; a line too long is cut with
+  `…`, and past eight the last says how many more (T410).
 - A workshop for classes, `class-diagram`: one kind of card, the class
   (`CL`), its detail its properties, one per line, shown under its name;
   its relations are ordinary links, named freely (T409). Drawn in outline,

@@ -19,7 +19,7 @@ export const C4_CONTEXT: Format = {
   ),
   layout: "graph",
   lanes: [],
-  describes: true,
+  describes: "prose",
   relations: true,
   look: { outline: true, kinds: true, width: 200, blurbLines: 5 },
   framed: t("System context", "Contexte du système"),
