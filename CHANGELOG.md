@@ -133,6 +133,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- The sheet of keys shows the headings of its first sections whole: its
+  title no longer hides their top half.
 - A card brought into view, from its note or by the keyboard, stops a margin
   from the edge of the board it came by, no longer flush against the panel.
 - `P` then `D` with no card chosen opens Detail on the card that holds the

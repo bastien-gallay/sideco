@@ -1005,9 +1005,13 @@ input[type="text"] {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  /* It stays at the head of the sheet while the sheet scrolls under it: the way out is always in sight. */
+  /*
+   * It stays at the head of the sheet while the sheet scrolls under it: the way out is always in sight. It
+   * sticks where it stands, out in the sheet's padding as its margin puts it: at 0 it would come down by that
+   * padding and hide the top of the first headings (T355).
+   */
   position: sticky;
-  top: 0;
+  top: -20px;
   z-index: 1;
   margin: -20px -20px 0;
   padding: 16px 20px 8px;

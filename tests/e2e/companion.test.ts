@@ -3652,6 +3652,9 @@ describe("a kanban's own lanes, from the page", () => {
         .locator(".key-section h3")
         .evaluateAll((all) => all.map((heading) => Math.round(heading.getBoundingClientRect().top)));
       expect(tops.filter((top) => top === Math.min(...tops)).length).toBe(2);
+      // Their headings stand whole under the title, not half hidden by it (T355).
+      const under = await sheet.locator(".keys-head").evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(Math.min(...tops)).toBeGreaterThanOrEqual(Math.floor(under));
       await page.setViewportSize({ width: 560, height: 800 });
       expect(await columns()).toBe("auto");
       expect(await beside()).toBe(false);
@@ -3661,6 +3664,13 @@ describe("a kanban's own lanes, from the page", () => {
     expect(await beside()).toBe(true);
     await shot("44-keys-kanban");
     await sheet.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    // Scrolled, the title stays whole at the top of the sheet, just inside its border (T355).
+    expect(
+      await sheet.evaluate((el) => {
+        const head = el.querySelector(".keys-head")?.getBoundingClientRect().top ?? 0;
+        return Math.round(head - el.getBoundingClientRect().top - el.clientTop);
+      }),
+    ).toBe(0);
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "hidden" });
     // `?` again closes it, as it opened it (T278), and the card has the keyboard back.
