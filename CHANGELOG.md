@@ -8,202 +8,125 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
-- `⌘A` / `Ctrl+A` once more, the column all chosen, chooses every card of
-  the board but those of a folded column or faded by the label filter.
-- `G` then a digit takes the keyboard to that column of a kanban or a retro;
-  `C` on a label of the `Detail` tab opens the colours of its key.
-- `R` on a card answers its open note; `Shift` + `R` resolves it.
-- `O` on a card follows its links, one after another; `Shift` + `O` comes back.
-- `Shift` + `Space` chooses every card from the one chosen to the one under
-  the keyboard; `⌘A` or `Ctrl+A`, or `C` then `A`, chooses the whole column
-  of a card.
-- `M`, with several cards chosen, opens the menu that moves them to a column.
-- `C` then `Z` on a card or the name of a kanban or retro column folds it,
-  or opens it.
-- One of several cards chosen, carried to another column, takes them all
-  there; one Undo brings them back.
-- With several cards chosen, `F` puts them all in the focus, or takes them
-  all out when they are in it already, and the `Detail` tab reads the one
-  chosen first.
-- `P` then `D`, `N`, `H` or `S` opens a tab of the right panel, Detail
-  to Session, and the panel with it; each tab's title tells its keys.
-- What the page said on its own is kept at the head of the `History` tab,
-  newest first with its time: the latest three, `Show all` for the rest, and
-  what a message offered (`Undo`, `Reload`) still pressable there until the
-  next gesture. The tab counts what you have not seen, in red for an error
-  (T356).
-- Zen, by `B` then `Z` or the `Zen` button: the board alone, to think about one
-  subject. The bars step aside and come back while the keyboard is in them,
-  the side panels when asked for; what Claude does stays as a word in a
-  corner, and every gesture still works.
-- Notes read the small markdown of a detail: bold, italic, code, lists,
-  links to the web and files of the repository (T335).
-- A path of the repository in a card's detail (`src/x.ts:55`, a name in
-  backticks, or `[words](docs/guide.md)`) is a link: pressed, the companion
-  opens the file with its app, if git tracks it in the project and it would
-  not run (T327).
-- `sideco move ID… --to-board B` passes cards to another board of the
-  project under their ids, with their detail, labels and the links between
-  them: a kanban's done cards to its archive, say. In the page, the "Move
-  to…" menu of the bar lists the other boards when several cards are chosen.
-  Undo takes it back on each board, the receiving board's first (T331).
-- A project picker, after the name at the top of the page, once the
-  companion knows two projects: choosing one opens its page. The list of
-  projects at the companion's own address follows a card link written before
-  the spaces (`/#/b/BOARD/ID`) to the one project holding that board, or keeps
-  it on each project's link (T313).
-- One companion serves every project of the machine, each under
-  `http://127.0.0.1:4747/w/<id>/` with its own journal, instead of one
-  companion, and one port, per project. Its own address leads to the only
-  project open, or lists them. `sideco stop` stops the companion, whichever
-  projects it serves; `sideco close` closes the project it is run in alone, and
-  the companion stops with the last (T326). A command line refuses a companion that
-  speaks another protocol, and the companion refuses a project that an older
-  companion still holds, so a journal never has two writers.
-- A new project keeps its boards under `~/.sideco` (`$SIDECO_HOME`), in a
-  folder named by an id of its own, and nothing in the project's folder; every
-  worktree of a clone shares them. A project that has a `.sideco/` folder keeps
-  using it. `sideco data` lists the projects kept there.
-- Claude Code installs Sideco straight from GitHub, no clone needed:
+#### One companion for every project
+
+- One companion serves every project of the machine at
+  `http://127.0.0.1:4747/w/<id>/`, each with its own journal (T326). Its own
+  address lists the projects; a picker after the name switches between them
+  (T313); a card link written before (`/#/b/BOARD/ID`) still leads to its
+  project. `sideco stop` stops it; `sideco close` closes the current project,
+  and the companion stops with the last. A command line refuses a companion
+  of another protocol, and a project an older companion still holds is
+  refused, so a journal never has two writers.
+- A session is bound to its project: a request for another project is refused,
+  and the refusal names the project that holds the session (T314).
+- A new project keeps its boards under `~/.sideco` (`$SIDECO_HOME`), shared by
+  every worktree of a clone; a project with a `.sideco/` keeps it.
+  `sideco data` lists the projects; `--relink` finds a moved project again and
+  `--move` takes its boards into or out of its `.sideco/` (T322).
+- A first MCP server, read-only: `sideco mcp` relays an agent (Claude Code,
+  agy) to the companion's `/w/<id>/mcp`, with tools to list, show and find
+  boards and read the changes (T349).
+
+#### Installing
+
+- From GitHub, no clone:
   `claude plugin marketplace add bastien-gallay/sideco && claude plugin install sideco@sideco`.
-- `sideco statusline --install` puts the companion's address in Claude Code's
-  status line, keeping the rest of `settings.json`; a status line of your own is
-  left alone, and the command prints the two lines to append to it. Outside a
-  Sideco project those lines leave the script's exit status at 0, so Claude Code
-  keeps showing the rest of the status line.
-- Without Bun, `sideco` says how to install it instead of `bun: not found`, and
-  finds it in `~/.bun/bin` when a hook's shell does not have it in its `PATH`.
-- `sideco renumber ID [NEW]` gives a card a new id: NEW, or the next of its
-  letter in the project. Its links, the notes on it and the focus follow, and
-  the old id is never given again. `sideco show` says the id the card had, and
-  `sideco find` finds it by that id. An undo gives the old id back, and the
-  gestures made before still undo. It settles the ids an older journal gave
-  on several boards.
-- `sideco renumber --all` settles a project in one batch: every card minted
-  under a former letter takes the next id of its kind's letter, and every id an
-  older journal gave on several boards stays on one, a kanban first since
-  commits cite its ids, otherwise the board made first; the other holders take
-  the next of their letter. `--dry-run` lists the plan and writes nothing.
-- A kanban holds stories (`S`) beside tasks (`T`) and blockers: a task stands
-  alone or splits a story, added from it and linked, and the page offers to
-  split a story into a task. A story wears the story map's yellow, a task its
-  green.
-- `sideco retype ID TYPE [NEW]` turns a card into another kind of its board: it
-  takes the next id of that kind's letter, or NEW, its ties follow, and it keeps
-  its old id, as with `renumber`. An undo gives back the kind and the id.
-- A column of a kanban or of a retro folds into a narrow band, its name upright
-  with its count, from a chevron in its heading; a click on the band opens it.
-  The fold is the reader's own, kept in the browser board by board.
-- A link is turned round, its name kept: Reverse in the bar of a link picked
-  and in the Links section of the Detail tab, `sideco reverse SRC DST` for
-  Claude. One Undo turns it back.
-- The wire pulled from a card's handle ends on an arrow, as the link it lays
-  will, and held near an edge of the board it scrolls the board towards the
-  cards out of sight.
-- While a link is drawn from a card, the board says what comes next ("Arrows to
-  the other card, then Space · or click it · Esc cancels"), and the bar of a
-  link picked opens beside the line, off the cards around it. A link that is
-  there already is said so, not laid twice; Link taken from the bar of a card leaves the
-  keyboard on the card.
-- More of a card from the keyboard: `I` reads its detail in the right panel
-  without opening it for writing; `A`, or Add a linked card under `⋯`, adds a
-  card linked from it; `Shift` with `Home` or `End`, or Send to top and Send to
-  bottom under `⋯`, sends it to an end of its cell. A card just added has the
-  keyboard.
-- `B` then `B` gives the keyboard to the list of boards and `S` to the list of Claude's
-  sessions, where there are several; `Esc` leaves the list for the card it came
-  from.
-- The sheet of keys (`?`) is in two columns in a wide window, each key and what
-  it does in one line, and puts each key over what it does in a narrow one. It writes the keys of the keyboard that
-  reads it, `⌘` on a Mac and `Ctrl` elsewhere, each drawn as one key; its way
-  out is a cross beside its title. The keys that move a card or add one have
-  their heading, and so have those of an axis on a plan.
-- On a kanban, a story wears the count of its tasks done (`1/2`) and a task the
-  id of the story it splits (`↳ S1`); the tooltip and the Detail tab say it in
-  words.
-- The Detail tab says, under a card's name, who added it, who changed it last
-  and when, and that it is done.
-- A label's chip, pressed on a card or in the Detail tab, filters the board by
-  that label: the cards without it step back where they are, and a bar says how
-  many wear it. `@name` gives "my cards"; "Show all" gives every card back.
-- A C4 context leaves with its title and its key, as the notation asks: the
-  `svg`, `md` and `html` exports are headed "System context: " and the board's
-  title, and name the three kinds of card: drawn in their colours in the svg and
-  the html, by their letters in the markdown.
+- Two short guides, Start and Install, in English and French, linked from the
+  README.
+- `sideco statusline --install` adds the companion's address to Claude Code's
+  status line and leaves a status line of your own alone.
+- Without Bun, `sideco` says how to install it, and finds it in `~/.bun/bin`.
+
+#### Cards and boards
+
+- A kanban holds stories (`S`) beside tasks (`T`): a task splits a story, and
+  the story counts its tasks done (`1/2`).
+- `sideco renumber ID [NEW]` and `sideco retype ID TYPE [NEW]` give a card a
+  new id or a new kind; links, notes and focus follow, and undo restores
+  them. `renumber --all` settles a whole project (`--dry-run` to preview).
+- `sideco move ID… --to-board B` moves cards to another board, with their
+  detail, labels and links; in the page, "Move to…" with several cards
+  chosen (T331).
+- A kanban or retro column folds into a narrow band, kept per reader.
+- A link is turned round with Reverse, or `sideco reverse SRC DST`; the wire
+  drawn from a card ends on an arrow, says what comes next, and scrolls the
+  board near its edge. A link already there is not laid twice.
+- A label's chip filters the board by that label; `@name` gives "my cards".
+- A repository path in a detail (`src/x.ts:55`) is a link that opens the file
+  (T327); notes read bold, italic, code, lists and links (T335).
+- The Detail tab says who added a card, who changed it last and when.
+- C4 exports are headed "System context:" with a key of the three kinds of
+  card.
+
+#### Keyboard
+
+- Two-key gestures: `B` then `Z` for zen (the board alone), `B` then `B` or
+  `S` for the lists of boards and sessions, `C` then `Z` to fold a column,
+  `C` then `A` to choose it, `P` then `D`, `N`, `H` or `S` for a tab of the
+  right panel.
+- `G` then a digit goes to a column; `O` follows a card's links,
+  `Shift` + `O` comes back; `R` answers a card's open note, `Shift` + `R`
+  resolves it; `I` reads a card's detail; `A` adds a linked card;
+  `Shift` + `Home` or `End` sends a card to an end of its cell; `M` moves the
+  cards chosen to a column; `C` on a label opens its colours.
+- Choosing: `Shift` + `Space` chooses a range, `⌘A` / `Ctrl+A` the column
+  then the board (folded or filtered cards left out); carried, the cards
+  chosen move together and one Undo brings them back; `F` puts them all in
+  the focus.
+- The sheet of keys (`?`) shows each key in one line, in two columns when
+  wide, with `⌘` on a Mac and `Ctrl` elsewhere.
+
+#### History
+
+- What the page said is kept at the head of the `History` tab, newest first:
+  the latest three, then `Show all`, with `Undo` or `Reload` still pressable;
+  the tab counts what you have not seen, in red for an error (T356).
 
 ### Fixed
 
-- In the `Links` of the `Detail` tab, the card at the other end of a link
-  is a button: a click chooses it, and the tab reads it.
-- The sheet of keys shows the headings of its first sections whole: its
-  title no longer hides their top half.
-- A card brought into view, from its note or by the keyboard, stops a margin
-  from the edge of the board it came by, no longer flush against the panel.
-- `P` then `D` with no card chosen opens Detail on the card that holds the
-  keyboard; with none, the box says to choose a card first, instead of
-  doing nothing.
-- Folding a column by the keyboard keeps the keyboard on its fold, so that
-  the next key is still the column's.
-- In the dark theme, the focus outline of a tab and of a column's fold
-  button is drawn in the light accent, as every other one.
-- After a link drawn by the handle, the keyboard is on the card the wire left
-  from, not on the whole board.
-- The history list is one stop of `Tab`, the moment shown; the arrows go
-  along it.
-- `Escape` in the list under a card's `⋯` closes the list first, the keyboard
-  back on `⋯`, the card still chosen.
-- `sideco export` writes a long export whole to a pipe: past 64 KB, a reader
-  slow to read lost the end of it.
-- A project opened in your home folder keeps its boards under `~/.sideco`,
-  in a folder of its own: it took `~/.sideco` for its own `.sideco/`, and its
-  note there hid the companion from every other project (T324).
-- `sideco url T152` and `sideco show T152` find the board of a card that only
-  one board holds: they asked for `--board` as soon as there were two boards (T325).
+- A hand-over wakes Claude after a `/compact` or a resume, and once the prompt
+  is idle, not only at the end of a turn (T336). A hand-over made by another
+  session wakes it once, with its words, instead of an empty wake in a loop
+  (T387). After a turn interrupted with `Esc`, Claude Code still sends nothing:
+  Claude reads the hand-over at your next message.
+- A git conflict left in the journal is reported with its line and what to do,
+  instead of a silent failure (T358).
+- In Detail, the card at the other end of a link is a button that chooses it.
+- The sheet of keys shows its first headings whole.
+- A card brought into view stops a margin from the board's edge.
+- `P` then `D` with no card chosen opens Detail on the card under the
+  keyboard, or says to choose one.
+- Folding a column by keyboard keeps the keyboard on the fold; after a link
+  drawn by its handle, it stays on the card the wire left from.
+- In the dark theme, tab and fold buttons draw their focus in the light
+  accent.
+- The history list is one `Tab` stop; `Escape` in a card's `⋯` list closes
+  the list first.
+- `sideco export` writes a long export whole to a pipe (past 64 KB it lost
+  the end).
+- A project opened in your home folder no longer takes `~/.sideco` for its
+  own `.sideco/` (T324).
+- `sideco url` and `sideco show` find a card held by one board without
+  `--board` (T325).
 
 ### Changed
 
-- A flow's card for something done is an `action`, no longer a `step`: a
-  step is the story map's card. Its letter stays F; `add step`, a journal
-  and a model written before are read as before, under the new name.
-- On a timeline, where a card sits is a column, as on a kanban: the keys
-  sheet, the « × » of an empty column, what a card says to a screen reader
-  and the column of an export say « column » where they said « step ».
-- What `Undo` takes back is called a change, as in the glossary: the question
-  before an Undo on what Claude changed since says « your change », and the
-  French guide « changement » where it said « geste ».
-- In French, the page and the guide say « étiquette » for a label, as the
-  glossary does; the command `sideco label` keeps its name.
-- A story map's step of the journey is a `step` minted under `J`: a kanban's
-  task is a piece of work, and the two no longer share a name or a letter.
-  `add task` on a story map still makes a step, a journal's `task` cards are
-  read as steps, and `sideco renumber --all` gives them a `J`.
-- The tabs of the right panel stand Detail, Notes, History, Session: the card
-  chosen first, the session last.
-- A gesture of the page or of a column takes two keys in a row, a letter
-  alone staying for moving about and drawing: `B` then `Z` for zen, `B` then
-  `D` to remove the board, `B` then `B` for the list of boards, `C` then `Z`
-  to fold a column, `C` then `A` to choose it, `P` then a letter for a tab of
-  the right panel. A box says what can follow the first key. `Z` and the
-  digits alone do nothing any more.
-- One letter per concept in the whole project: a card's letter says what it is,
-  on any board. Event Storming: actor P (was X), policy R (was P), read model V
-  (was R), aggregate G (was A), external system X (was G). C4 context: system Y
-  (was S). Flow: step F (was S). Retrospective: point Q (was P), action T (was
-  A). Cards keep their ids until `sideco renumber --all`; `add --id` still takes
-  a former letter while no kind of the format holds it now. `sideco import`
-  gives a card written under a former letter the new one, its links following.
-
-- An element id is given once in the whole project, per letter, no longer once
-  per board: a new card takes the next number of its letter across every board,
-  removed boards included, and `add --id` refuses an id another board holds or
-  held, naming that board. Notes follow the same rule; lanes and slices stay
-  numbered per board. `sideco import` gives a copied card a new id when the
-  project already holds its own, and its links follow. `sideco status` lists
-  the ids an older journal gave on several boards.
-- The JSON export (`model.json`) says its `version`: version 2 counts `col` from
-  1, as the board does, and writes edges as `{src, dst, label}`. A file with no
-  version is read as version 1, as before: `col` from 0, `[src, dst]` pairs, and
-  `external` for `system`. Sideco no longer promises files compatible with faceto.
+- One letter per kind of card across the project. Event Storming: actor P,
+  policy R, read model V, aggregate G, external system X; C4: system Y;
+  retro: point Q, action T; story map: step J. `sideco renumber --all`
+  moves old ids; `import` and `add --id` read the former letters.
+- An id is given once per letter in the whole project, removed boards
+  included; `sideco status` lists ids an older journal gave twice.
+- A flow's card is an `action` (was `step`, still read); a timeline's place
+  is a column (was step).
+- The words follow the glossary: what Undo takes back is a change; in French,
+  a label is an « étiquette ».
+- The right panel's tabs are Detail, Notes, History, Session. `Z` and digits
+  alone do nothing any more.
+- The JSON export says its `version`: 2 counts `col` from 1 and writes edges
+  as `{src, dst, label}`; a file without a version is read as version 1. Files
+  are no longer promised compatible with faceto.
 
 ## [0.1.0] - 2026-11-20
 
