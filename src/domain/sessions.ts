@@ -23,6 +23,9 @@ export interface SessionTurn {
   ended: boolean;
 }
 
+/** The session `sideco changes` reads for when no session is known: nobody's, so no project holds it. */
+export const NO_SESSION = "cli";
+
 /** `ended`: the terminal session is over; it comes back to `idle` if it is resumed. */
 export type AgentStatus = "idle" | "thinking" | "running" | "waiting" | "ended";
 

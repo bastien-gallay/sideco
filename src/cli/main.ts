@@ -12,7 +12,7 @@ import { fromModel } from "../domain/export/model.ts";
 import { FORMATS } from "../domain/formats.ts";
 import { asLocale, DEFAULT_LOCALE, LOCALES, type Locale } from "../domain/i18n.ts";
 import { describeFind, describeLabels, describeSessions } from "../domain/project-digest.ts";
-import { latestSession } from "../domain/sessions.ts";
+import { latestSession, NO_SESSION } from "../domain/sessions.ts";
 import type { Board, Workspace } from "../domain/workspace.ts";
 import { DEFAULT_PORT, dataDir, IDLE_GRACE_MS, readJournal, readWorkspace, start } from "../server/start.ts";
 import { addressOf } from "./address.ts";
@@ -229,14 +229,14 @@ async function run(verb: string, rest: string[]): Promise<number> {
     case "changes": {
       const found = await get<{ text: string }>(
         server,
-        `/api/changes?session=${encodeURIComponent(session ?? "cli")}&ack=1`,
+        `/api/changes?session=${encodeURIComponent(session ?? NO_SESSION)}&ack=1`,
       );
       console.log(found.text || "no change from the human since you last asked");
       return 0;
     }
     case "wait": {
       const seconds = Number(args.flags.get("timeout") ?? 540);
-      const waited = await listen(server, session ?? "cli", seconds * 1000);
+      const waited = await listen(server, session ?? NO_SESSION, seconds * 1000);
       console.log(
         waited.outcome === "passed"
           ? waited.text
