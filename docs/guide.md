@@ -141,7 +141,7 @@ Claude runs `sideco` for you: in a session, the plugin puts it on the path of th
 
 | Command | What it does |
 | --- | --- |
-| `sideco url` | Prints the address of the page, starting the server if it is not running |
+| `sideco url` | Prints the address of the page, starting the server if it is not running; `sideco url T152`, a card's; `sideco url N253`, a note's, which opens its discussion in the Notes tab |
 | `sideco status` | Lists the boards, the sessions and the server: the output to join to an issue |
 | `sideco stop` | Stops the companion, whichever projects it serves; the logs stay, and the next command starts it again |
 | `sideco close` | Closes this project alone; the companion goes on serving the others, and stops with the last |

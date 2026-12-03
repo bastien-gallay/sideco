@@ -2,7 +2,7 @@
 export const HELP = `sideco — a visual companion for Claude Code
 
   sideco open                         start the companion if needed and show the page (a page already open is left alone)
-  sideco url [BOARD | ID]             print its address, or a board's or a card's in the page
+  sideco url [BOARD | ID]             print its address, or a board's, a card's or a note's in the page
   sideco statusline                   its address for Claude Code's status line (the session's JSON on stdin)
   sideco statusline --install         put it in Claude Code's status line (~/.claude/settings.json)
   sideco mcp                          the MCP server, on stdio, for Claude Code and agy (the plugin's manifest starts it)

@@ -90,9 +90,10 @@ sideco wait
 - **Close a thread when it is settled**: `sideco resolve N1` closes the whole
   thread. Close yours once the user has answered and you have acted on it;
   leave the user's own notes for them to close, unless they say otherwise.
-- **Link what you cite**: a board or card named in a reply is a link to
-  it in the page, its address as `sideco url T152` prints it, `/w/<id>/go/`
-  included: clicked, it brings the page already open to it.
+- **Link what you cite**: a board, card or note named in a reply is a link to
+  it in the page, its address as `sideco url T152` or `sideco url N253` prints it,
+  `/w/<id>/go/` included: clicked, it brings the page already open to it; a
+  note's opens its discussion.
   On the board, in a detail or a note, cite a card as `#T152`: the page makes it a link.
 - **An image in a detail** is `![](/…/files/<hash>.png)`, its path on this machine: read it with Read.
 - **Write in the user's language** on the board.

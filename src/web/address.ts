@@ -5,12 +5,25 @@
  * address names once the journal is replayed, then keeps the address on the
  * choice; main.ts paints, and asks which card is arriving.
  */
+import { readLink } from "../domain/links.ts";
+import { type NoteArrival, noteArrival } from "./note-link.ts";
 import { caughtUpYet, currentBoard, linkedCard, markFresh, showChosen, state } from "./store.ts";
 
+/** The card the address names, or the card of the note it names (T406). */
+const linkedNote = () => {
+  const link = readLink(location.hash);
+  return link?.note ? { board: link.board, id: link.note } : undefined;
+};
+
 let toRestore = linkedCard();
+let noteToRestore = linkedNote();
 window.addEventListener("hashchange", () => {
   toRestore = linkedCard();
+  noteToRestore = linkedNote();
 });
+
+/** A note reached by its address, once its board is painted: its discussion is shown, or its absence said. */
+let noteArriving: (NoteArrival & { board: string }) | undefined;
 
 /** A card reached by its address, or found on another board: the keyboard lands on it once its board is painted. */
 let arriving: { board: string; id: string } | undefined;
@@ -19,9 +32,18 @@ let arriving: { board: string; id: string } | undefined;
 export function keepChosen(board: string | undefined): void {
   if (!caughtUpYet()) {
     toRestore ??= linkedCard();
+    noteToRestore ??= linkedNote();
     return;
   }
   if (!board) return;
+  const shown = currentBoard();
+  if (noteToRestore?.board === board && shown) {
+    noteArriving = { board, ...noteArrival(shown, noteToRestore.id) };
+    // Its card is chosen, as a link to the card would; a note of the board alone leaves none chosen.
+    toRestore = noteArriving.card ? { board, id: noteArriving.card } : undefined;
+    if (!toRestore) state.selected = null;
+  }
+  noteToRestore = undefined;
   const kept = toRestore;
   toRestore = undefined;
   if (kept?.board === board && currentBoard()?.elements.some((e) => e.id === kept.id)) {
@@ -30,6 +52,14 @@ export function keepChosen(board: string | undefined): void {
     markFresh(`${board}/${kept.id}`);
   }
   showChosen(board, state.selected);
+}
+
+/** The note arriving on `board`, once: the page opens its discussion, or says it is gone. */
+export function noteArrived(board: string | undefined): NoteArrival | undefined {
+  if (!noteArriving || noteArriving.board !== board) return undefined;
+  const note = noteArriving;
+  noteArriving = undefined;
+  return note;
 }
 
 /** The card arriving on `board`, once: the page gives it the keyboard when the board is painted. */

@@ -4,7 +4,7 @@
  * what exists, so a link printed is never a dead one.
  */
 import { asBoardId, asElementId } from "../domain/ids.ts";
-import { type Links, linkOf } from "../domain/links.ts";
+import { isNoteId, type Links, linkOf } from "../domain/links.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 import { UsageError } from "./argv.ts";
 import type { Server } from "./client.ts";
@@ -14,6 +14,8 @@ export function addressOf(origin: string, board: Board, card: string | undefined
   const id = asBoardId(board.id);
   if (!id) throw new Error(`board ${board.id} has no board id`);
   if (card === undefined) return `${origin}/${linkOf(links, id)}`;
+  // A note's link opens its discussion (T406).
+  if (isNoteId(card) && board.notes.some((n) => n.id === card)) return `${origin}/${linkOf(links, id, card)}`;
   const element = asElementId(card);
   if (!element || !findElement(board, element)) throw new UsageError(`no ${card} on ${board.id}`);
   return `${origin}/${linkOf(links, id, element)}`;

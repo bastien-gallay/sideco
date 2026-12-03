@@ -6591,6 +6591,53 @@ describe("a link to a card", () => {
   });
 });
 
+describe("a link to a note (T406)", () => {
+  test("opens the Notes tab on its discussion, its card chosen; a closed one in the closed list; one gone is said", async () => {
+    const BOARD = "note-t406";
+    const [event, open, reply, closed] = await agent(
+      `board new "Notes" --format event-storming --id ${BOARD}
+add event "Payée" --col 1 --alias p
+note "Qui paie ?" --on @p --alias q
+reply @q "Le client"
+note "Et le stock ?"`,
+    );
+    await agent(`resolve ${closed} --board ${BOARD}`);
+    await page.locator(".board-picker select").selectOption({ index: 0 });
+    const go = (hash: string) => page.evaluate((h) => (location.hash = h), hash);
+
+    // A reply leads to the discussion it answers, on its card.
+    await go(`#/b/${BOARD}/${reply}`);
+    const thread = page.locator(`#thread-${open}`);
+    await thread.waitFor();
+    await until(
+      "the Notes tab open",
+      async () => (await page.locator("#tab-notes").getAttribute("aria-selected")) === "true",
+    );
+    await until("its card chosen", async () =>
+      ((await card(event).getAttribute("class")) ?? "").includes("is-selected"),
+    );
+    expect(await thread.isVisible()).toBe(true);
+
+    // A closed discussion opens too, in the closed list.
+    await page.keyboard.press("Escape");
+    await go(`#/b/${BOARD}/${closed}`);
+    await until("the closed list open", async () =>
+      page.evaluate(
+        () => (document.querySelector("details.resolved") as HTMLDetailsElement | null)?.open === true,
+      ),
+    );
+    await page.locator(`[data-resolved="${closed}"]`).waitFor();
+
+    // A note not there: the board, and the word that it is gone.
+    await go(`#/b/${BOARD}/N999`);
+    await page.locator(".toast", { hasText: "N999 is no longer on this board" }).waitFor();
+    // The tab given back: a card chosen later opens its detail, as it would have.
+    await page.locator("#tab-session").click();
+    await agent(`board rm ${BOARD}`);
+    await leftBoard(BOARD);
+  });
+});
+
 describe("search across the boards, from the page", () => {
   const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-id") ?? null);
 

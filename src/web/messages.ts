@@ -72,6 +72,8 @@ export interface Messages extends AgentWords {
   openNotes: (count: number) => string;
   wholeBoard: string;
   cardGone: (id: string) => string;
+  /** A link to a note no longer on its board (T406). */
+  noteGone: (id: string) => string;
   author: Record<Actor, string>;
   waits: Record<"you" | "claude", string>;
   replyTo: (id: string) => string;
@@ -352,6 +354,7 @@ const en: Messages = {
   openNotes: (count) => `Open notes (${count})`,
   wholeBoard: "Whole board",
   cardGone: (id) => `${id} (removed)`,
+  noteGone: (id) => `${id} is no longer on this board`,
   author: { human: "You", agent: "Claude", system: "Sideco" },
   waits: { you: "Awaits your answer", claude: "Awaits Claude" },
   replyTo: (id) => `Reply to ${id}`,
@@ -656,6 +659,7 @@ const fr: Messages = {
   openNotes: (count) => `Notes ouvertes (${count})`,
   wholeBoard: "Tout le tableau",
   cardGone: (id) => `${id} (supprimé)`,
+  noteGone: (id) => `${id} n'est plus sur ce tableau`,
   author: { human: "Toi", agent: "Claude", system: "Sideco" },
   waits: { you: "Attend ta réponse", claude: "Attend Claude" },
   replyTo: (id) => `Répondre à ${id}`,

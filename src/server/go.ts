@@ -63,9 +63,11 @@ export function linked(ws: Workspace, path: string): Linked | undefined {
   return link.card === undefined || findElement(board, link.card) ? link : undefined;
 }
 
-/** Where a link leads in the page: the card, else its board. */
-export const addressIn = (prefix: string, target: Linked): string =>
-  `${prefix}/${target.card ? cardLink(target.board, target.card) : boardLink(target.board)}`;
+/** Where a link leads in the page: the card, or the note, else its board. */
+export const addressIn = (prefix: string, target: Linked): string => {
+  if (target.note) return `${prefix}/${boardLink(target.board)}/${target.note}`;
+  return `${prefix}/${target.card ? cardLink(target.board, target.card) : boardLink(target.board)}`;
+};
 
 /** What the link's tab answers: it goes to the card itself, or closes once the open page went. */
 export async function going(

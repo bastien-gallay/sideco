@@ -4,7 +4,7 @@
  * card that is not there is refused in words that list what is.
  */
 
-import { boardChoice, holderOf } from "../domain/choose-board.ts";
+import { boardChoice, holderOf, noteHolderOf } from "../domain/choose-board.ts";
 import { asElementId, type ElementId } from "../domain/ids.ts";
 import type { Board, Workspace } from "../domain/workspace.ts";
 import { type Args, UsageError } from "./argv.ts";
@@ -32,7 +32,10 @@ export function named(ws: Workspace, args: Args): { board: Board; card?: Element
   const card = asElementId(args.positional[0] ?? "");
   if (!card) return { board: chooseBoard(ws, args.positional[0] ?? args.flags.get("board")) };
   return {
-    board: chooseBoard(ws, args.flags.get("board") ?? setting("SIDECO_BOARD") ?? holderOf(ws, card)),
+    board: chooseBoard(
+      ws,
+      args.flags.get("board") ?? setting("SIDECO_BOARD") ?? holderOf(ws, card) ?? noteHolderOf(ws, card),
+    ),
     card,
   };
 }

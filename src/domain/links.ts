@@ -8,7 +8,12 @@ import { type BoardId, type ElementId, isBoardId, isElementId } from "./ids.ts";
 export interface Linked {
   board: BoardId;
   card?: ElementId;
+  /** A note, in place of a card (T406): the page opens its discussion. */
+  note?: string;
 }
+
+/** A note's id: N and a number. No card's prefix starts with N (T412), so a link tells one from a card. */
+export const isNoteId = (value: string): boolean => /^N[1-9][0-9]*$/.test(value);
 
 /** Where a link sends the page already open, and the word it answers with (T378). */
 export interface Go extends Linked {
@@ -43,6 +48,7 @@ export function readLink(hash: string): Linked | undefined {
   if (head !== "#" || kind !== "b" || board === undefined || !isBoardId(board) || rest.length > 0)
     return undefined;
   if (card === undefined) return { board };
+  if (isNoteId(card)) return { board, note: card };
   return isElementId(card) ? { board, card } : undefined;
 }
 

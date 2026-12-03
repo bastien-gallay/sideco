@@ -31,6 +31,10 @@ describe("a link to a board or a card", () => {
     });
   });
 
+  test("a note's address names it in place of a card: N is no card's prefix (T406, T412)", () => {
+    expect(readLink("#/b/backlog/N253")).toEqual({ board: board("backlog"), note: "N253" });
+  });
+
   test("anything else names nothing", () => {
     for (const hash of ["", "#", "#/b/", "#/b/Backlog", "#/b/backlog/t1", "#/b/backlog/T1/x", "#/x/backlog"])
       expect(readLink(hash)).toBeUndefined();
@@ -38,7 +42,13 @@ describe("a link to a board or a card", () => {
 });
 
 describe("the address `sideco url` prints (T378, T393)", () => {
-  const board = table('board new "Commande" --id commande\nadd event "Payée" --col 1').board("commande");
+  const board = table(
+    'board new "Commande" --id commande\nadd event "Payée" --col 1\nnote "Qui paie ?" --on E1',
+  ).board("commande");
+  test("a note's, which opens its discussion (T406)", () => {
+    expect(addressOf("http://x/w/p", board, "N1", "go")).toBe("http://x/w/p/go/commande/N1");
+    expect(() => addressOf("http://x/w/p", board, "N9", "go")).toThrow("no N9 on commande");
+  });
   test("a /go/ link, which brings the page already open to it", () => {
     expect(addressOf("http://x/w/p", board, "E1", "go")).toBe("http://x/w/p/go/commande/E1");
     expect(addressOf("http://x/w/p", board, undefined, "go")).toBe("http://x/w/p/go/commande");

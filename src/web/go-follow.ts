@@ -10,7 +10,8 @@ import { isMine } from "./last-tab.ts";
 export function followGo(data: string, open: (board: string, card?: string) => void): void {
   if (!isMine()) return;
   const go = JSON.parse(data) as Go;
-  open(go.board, go.card);
+  // A note goes where a card would: the address names it in its place (T406).
+  open(go.board, go.card ?? go.note);
   window.focus();
   void fetch("api/go-ack", {
     method: "POST",

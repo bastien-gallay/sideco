@@ -92,6 +92,16 @@ describe("a link that sends the open page to a card (T378)", () => {
     await page.close();
   });
 
+  test("a link to a note: its board and the note, gone or not, for the page to open or say (T406)", async () => {
+    const response = await request("GET", "/go/commande/N7");
+    expect(response.headers.get("location")).toBe(`${PREFIX}/#/b/commande/N7`);
+    const page = await openPage();
+    const going = request("GET", "/go/commande/N7");
+    expect(await page.next()).toMatchObject({ event: "go", data: { board: "commande", note: "N7" } });
+    await page.close();
+    await going;
+  });
+
   test("an answer for no link asked is refused", async () => {
     expect((await request("POST", "/api/go-ack", { nonce: "nope" })).status).toBe(404);
   });
