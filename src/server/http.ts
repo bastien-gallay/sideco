@@ -54,50 +54,60 @@ const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache
 
 /** The whole HTTP behaviour, with no socket: the server and the tests call it the same way. */
 export function handler(site: Site): Handler {
-  const { hub, page, root, siteDir, prefix = "" } = site;
+  const { prefix = "" } = site;
   return async (request, keepOpen = () => {}) => {
     const url = new URL(request.url);
     const refusal = guard(request, url);
     if (refusal) return refusal;
     if (url.pathname.startsWith(`${prefix}/`)) url.pathname = url.pathname.slice(prefix.length);
-
-    if (request.method === "GET") {
-      switch (url.pathname) {
-        case "/":
-          return new Response(page.html, {
-            headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
-          });
-        case "/stream-worker.js":
-          return new Response(page.worker, {
-            headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" },
-          });
-        case "/health":
-          return json({
-            ok: true,
-            name: "sideco",
-            workspace: root,
-            seq: hub.workspace.seq,
-            listening: hub.listening,
-            watching: hub.watching,
-          });
-        case "/api/workspace":
-          return json(hub.workspace);
-        case "/api/events":
-          keepOpen();
-          return stream(hub, page.build, request, url);
-        case "/api/history":
-          return history(hub, url);
-        case "/api/changes":
-          return changes(site, url);
-        case "/api/wait":
-          keepOpen();
-          return wait(site, request, url);
-      }
-      if (url.pathname.startsWith("/pub/")) return published(siteDir, url.pathname.slice("/pub/".length));
-    }
+    const read = request.method === "GET" ? got(site, request, url, keepOpen) : undefined;
+    if (read) return read;
     if (request.method === "POST") return posted(site, request, url, keepOpen);
     return json({ error: "not found" }, 404);
   };
+}
+
+/** The reads: the page and its worker, the health note, the workspace, the stream, the past, a wait. */
+function got(
+  site: Site,
+  request: Request,
+  url: URL,
+  keepOpen: () => void,
+): Response | Promise<Response> | undefined {
+  const { hub, page, root, siteDir } = site;
+  switch (url.pathname) {
+    case "/":
+      return new Response(page.html, {
+        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+      });
+    case "/stream-worker.js":
+      return new Response(page.worker, {
+        headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" },
+      });
+    case "/health":
+      return json({
+        ok: true,
+        name: "sideco",
+        workspace: root,
+        seq: hub.workspace.seq,
+        listening: hub.listening,
+        watching: hub.watching,
+      });
+    case "/api/workspace":
+      return json(hub.workspace);
+    case "/api/events":
+      keepOpen();
+      return stream(hub, page.build, request, url);
+    case "/api/history":
+      return history(hub, url);
+    case "/api/changes":
+      return changes(site, url);
+    case "/api/wait":
+      keepOpen();
+      return wait(site, request, url);
+  }
+  if (url.pathname.startsWith("/pub/")) return published(siteDir, url.pathname.slice("/pub/".length));
+  return undefined;
 }
 
 /** The writes: a batch of commands, the page shown, a file opened. */
@@ -210,27 +220,11 @@ function stream(hub: Hub, build: string, request: Request, url: URL): Response {
           close();
         }
       };
-      const presence = (listening: number): void => {
-        const said: Presence = { listening, run: hub.run, build };
-        send(`event: presence\ndata: ${JSON.stringify(said)}\n\n`);
-      };
       if (after === 0 && url.searchParams.has("snapshot")) {
         const opening = hub.opening();
         send(`event: snapshot\n${frame(opening.workspace.seq, opening)}`);
       } else for (const event of hub.pageEventsAfter(after)) send(frame(event.seq, [event]));
-      presence(hub.listening);
-      // A batch is one frame: the page applies it whole, then paints once (T380).
-      const stopEvents = hub.subscribe((events) => {
-        const last = events.at(-1);
-        if (last) send(frame(last.seq, events));
-      });
-      const stopPresence = hub.onPresence(presence);
-      const keepalive = setInterval(() => send(": keepalive\n\n"), KEEPALIVE_MS);
-      close = () => {
-        stopEvents();
-        stopPresence();
-        clearInterval(keepalive);
-      };
+      close = listen(hub, build, send);
       request.signal.addEventListener("abort", close);
     },
     cancel() {
@@ -240,6 +234,27 @@ function stream(hub: Hub, build: string, request: Request, url: URL): Response {
   return new Response(body, {
     headers: { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no" },
   });
+}
+
+/** What a page hears once caught up: who listens, each batch, where a link sends it; and a keepalive. */
+function listen(hub: Hub, build: string, send: (text: string) => void): () => void {
+  const presence = (listening: number): void => {
+    const said: Presence = { listening, run: hub.run, build };
+    send(`event: presence\ndata: ${JSON.stringify(said)}\n\n`);
+  };
+  presence(hub.listening);
+  // A batch is one frame: the page applies it whole, then paints once (T380).
+  const stopEvents = hub.subscribe((events) => {
+    const last = events.at(-1);
+    if (last) send(frame(last.seq, events));
+  });
+  const stopPresence = hub.onPresence(presence);
+  const keepalive = setInterval(() => send(": keepalive\n\n"), KEEPALIVE_MS);
+  return () => {
+    stopEvents();
+    stopPresence();
+    clearInterval(keepalive);
+  };
 }
 
 /** The events a page opened without (see `Hub.opening`), up to `upTo`. */
