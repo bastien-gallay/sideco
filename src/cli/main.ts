@@ -47,6 +47,7 @@ import { data } from "./data.ts";
 import { exportOne, publish } from "./export.ts";
 import { HELP } from "./help.ts";
 import { hookFromStdin } from "./hook.ts";
+import { mcpFromStdin } from "./mcp.ts";
 import { relabel } from "./relabel.ts";
 import { renumberAll } from "./renumber-all.ts";
 import { readSetting } from "./setting.ts";
@@ -58,6 +59,7 @@ import { takeBack } from "./take-back.ts";
 export const CLI_VERBS: ReadonlySet<string> = new Set([
   "help",
   "hook",
+  "mcp",
   "statusline",
   "init",
   "data",
@@ -119,6 +121,7 @@ function isSystemError(error: unknown): error is Error {
 
 async function run(verb: string, rest: string[]): Promise<number> {
   if (verb === "hook") return hookFromStdin(rest.includes("--rewake"));
+  if (verb === "mcp") return mcpFromStdin();
   if (verb === "statusline") return statusline(rest.includes("--install"));
   const args = parseArgs(rest);
   const cwd = process.cwd();

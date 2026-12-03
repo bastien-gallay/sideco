@@ -45,6 +45,18 @@ describe("the manifest", () => {
     expect(typeof manifest.description).toBe("string");
   });
 
+  test("declares the MCP server, started by the launcher as `sideco mcp` (T349)", () => {
+    const manifest = JSON.parse(read(".claude-plugin/plugin.json")) as {
+      mcpServers?: Record<string, { command: string; args: string[] }>;
+    };
+    expect(manifest.mcpServers).toEqual({
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: Claude Code expands it, not JavaScript.
+      sideco: { command: "${CLAUDE_PLUGIN_ROOT}/bin/sideco", args: ["mcp"] },
+    });
+    // In the manifest, not in a .mcp.json at the root: that one would also be this repository's own project config.
+    expect(existsSync(join(ROOT, ".mcp.json"))).toBe(false);
+  });
+
   test("the launcher it points hooks at exists and is executable", () => {
     expect(statSync(join(ROOT, "bin", "sideco")).mode & 0o111).not.toBe(0);
   });

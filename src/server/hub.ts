@@ -179,6 +179,13 @@ export class Hub {
     return changes;
   }
 
+  /** Starts `session` the first time it is met, caught up: what happened before is no news to it. */
+  meet(session: string, cwd: string): void {
+    if (findSession(this.workspace, session)) return;
+    this.dispatch([{ kind: "session-start", cwd }], { actor: "agent", session });
+    this.dispatch([{ kind: "delivered", upTo: this.workspace.seq }], { actor: "system", session });
+  }
+
   /** True when the turn was handed over to `session` and it has not been told. */
   hasPendingTurn(session: string): boolean {
     return this.pendingTurn(session, findSession(this.workspace, session)?.deliveredUpTo ?? 0) !== undefined;

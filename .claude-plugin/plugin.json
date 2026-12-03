@@ -3,5 +3,8 @@
   "version": "0.1.0",
   "description": "Turn your coding agent's walls of text into a conversation you can see and reshape: a live, structured board beside the terminal. Claude Code today.",
   "license": "MIT",
-  "keywords": ["modelling", "diagram", "event-storming", "kanban", "visual", "workshop"]
+  "keywords": ["modelling", "diagram", "event-storming", "kanban", "visual", "workshop"],
+  "mcpServers": {
+    "sideco": { "command": "${CLAUDE_PLUGIN_ROOT}/bin/sideco", "args": ["mcp"] }
+  }
 }

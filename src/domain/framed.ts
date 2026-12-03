@@ -8,11 +8,10 @@
 export const CONTEXT_LIMIT = 9000;
 
 /** The digest is the human's own edits on the board: say so, say where to look, and stay under the cap. */
-export function frameChanges(text: string, taken = 0): string {
+export function frameChanges(text: string, taken = 0, read = "`sideco show BOARD`"): string {
   const head =
     "The user edited the Sideco board (the visual companion open beside this terminal). Their changes since you last looked:";
-  const foot =
-    "Treat these edits as input from the user: take them into account, and read a board in full with `sideco show BOARD` before writing to it.";
+  const foot = `Treat these edits as input from the user: take them into account, and read a board in full with ${read} before writing to it.`;
   const room = CONTEXT_LIMIT - taken - head.length - foot.length - 80;
   const lines = text.split("\n");
   const kept: string[] = [];

@@ -15,7 +15,9 @@ import { join, normalize, sep } from "node:path";
 import { type Command, parseCommand } from "../domain/commands.ts";
 import { ACTORS, type Actor } from "../domain/events.ts";
 import type { Presence } from "../domain/presence.ts";
+import { heldElsewhere } from "./claims.ts";
 import { atCommand, BatchError, type Hub } from "./hub.ts";
+import { mcp } from "./mcp.ts";
 import type { Page } from "./page.ts";
 import { repoFile } from "./repo-file.ts";
 
@@ -104,6 +106,8 @@ async function posted(site: Site, request: Request, url: URL): Promise<Response>
   switch (url.pathname) {
     case "/api/commands":
       return commands(site, request);
+    case "/mcp":
+      return mcp(site, request);
     // A sandboxed shell cannot open a browser; this server, started outside it, can. Its own page only.
     case "/api/open":
       return json({ opened: show ? await show(`${url.origin}${prefix}`) : false });
@@ -155,10 +159,8 @@ export function guard(request: Request, url: URL): Response | undefined {
 
 /** Refuses a session another workspace holds (T314). */
 function refused(site: Site, session: string | undefined): Response | undefined {
-  const holder = session ? site.claim?.(session) : undefined;
-  return holder === undefined
-    ? undefined
-    : json({ error: `session ${session} speaks for the project ${holder}, not this one` }, 403);
+  const refusal = session ? heldElsewhere(site.claim, session) : undefined;
+  return refusal === undefined ? undefined : json({ error: refusal }, 403);
 }
 
 async function commands(site: Site, request: Request): Promise<Response> {
