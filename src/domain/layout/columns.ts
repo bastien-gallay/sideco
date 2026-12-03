@@ -10,7 +10,7 @@
 import { type Format, laneHint, laneName, lanesOf, planAxis } from "../formats.ts";
 import { type Locale, WORDS } from "../i18n.ts";
 import type { Board, Element } from "../workspace.ts";
-import { CHIP_H, cutOf, reveal, windowOf } from "./lane-window.ts";
+import { cutOf, reveal, windowOf } from "./lane-window.ts";
 import {
   type Band,
   CARD_H,
@@ -147,12 +147,12 @@ function stackSeen(
   // The lines that show keep their place in the column, less what is scrolled past: the first and the last may be cut.
   const lines = all.lines.slice(cut.from, cut.to).map((line) => ({
     ...line,
-    y: line.y + CHIP_H - cut.at,
+    y: line.y - cut.at,
     cut: cutOf(line.y - top, line.h, cut),
   }));
   return {
     lines,
-    stackH: cut.room + CHIP_H,
+    stackH: cut.room,
     above: cut.from * abreast,
     below: Math.max(0, stack.length - cut.to * abreast),
     skip: cut.at,
@@ -314,7 +314,7 @@ export function roomInColumns(board: Board, format: Format, lane: string, seen?:
   }
   // A column that scrolls alone keeps its free slot under its window, wherever its last card in view is cut.
   if (found.room !== undefined) {
-    const under = found.y + HEADER_H + LANE_PAD + CHIP_H + found.room;
+    const under = found.y + HEADER_H + LANE_PAD + found.room;
     return { x: found.x + LANE_SIDE, y: under, w: cardW, h: foot - under };
   }
   const y = last ? last.y + last.h : found.y + HEADER_H;

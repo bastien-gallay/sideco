@@ -3,11 +3,11 @@
  * says how tall a column may be and how far each was scrolled; the lines that
  * show in that room are laid, the first and the last cut at its edges, and
  * those wholly out of view are counted above and below. A column scrolls as
- * a page does: by any distance, not card by card (S354).
+ * a page does: by any distance, not card by card (S354). The count of the
+ * cards above lies over the head of the window, where the lines go out of
+ * view: it keeps no room there, so a column that scrolls starts as one that
+ * fits (T421).
  */
-
-/** The room kept at the head of a windowed column, for what says how many cards are out of view above. */
-export const CHIP_H = 28;
 
 /** What shows of a column: lines `from` to `to` (not included), scrolled `at` far of the `most` it can be, in `room`. */
 export interface LaneWindow {
@@ -41,8 +41,8 @@ export function windowOf(
 ): LaneWindow | undefined {
   const { top, all } = tops(heights, gap);
   if (all <= room) return undefined;
-  // The count of the cards above has its room at the head; the one of those below is in the free slot at the foot.
-  const inner = Math.max(1, room - CHIP_H);
+  // The count of those below is in the free slot at the foot.
+  const inner = Math.max(1, room);
   const most = Math.max(0, all - inner);
   const at = Math.min(Math.max(0, Number.isFinite(skip) ? skip : 0), most);
   let from = 0;

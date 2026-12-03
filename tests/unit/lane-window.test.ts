@@ -32,45 +32,45 @@ const view = (skip = 0) => ({
 });
 
 describe("which lines of a column show in its window", () => {
-  // Six lines of 88, 10 apart: 578 in all. In 400, the count above keeps 28: 372 show.
+  // Six lines of 88, 10 apart: 578 in all. In 400, 400 show: the count above lies over them (T421).
   const heights = [88, 88, 88, 88, 88, 88];
   test("a column that fits is laid whole", () => {
     expect(windowOf(heights, 0, 6 * 98, 10)).toBeUndefined();
   });
   test("a taller one shows the lines that reach into its room, the last one cut", () => {
-    expect(windowOf(heights, 0, 400, 10)).toEqual({ from: 0, to: 4, at: 0, most: 578 - 372, room: 372 });
-    // The fourth line starts at 294: 78 of its 88 show, 10 are cut at the foot.
-    expect(cutOf(294, 88, { at: 0, room: 372 })).toEqual({ top: 0, bottom: 10 });
-    expect(cutOf(98, 88, { at: 0, room: 372 })).toBeUndefined();
+    expect(windowOf(heights, 0, 400, 10)).toEqual({ from: 0, to: 5, at: 0, most: 578 - 400, room: 400 });
+    // The fifth line starts at 392: 8 of its 88 show, 80 are cut at the foot.
+    expect(cutOf(392, 88, { at: 0, room: 400 })).toEqual({ top: 0, bottom: 80 });
+    expect(cutOf(98, 88, { at: 0, room: 400 })).toBeUndefined();
   });
   test("it scrolls by any distance (S354): a line goes out at the head as far as it is scrolled", () => {
     const cut = windowOf(heights, 30, 400, 10);
     expect(cut).toMatchObject({ from: 0, to: 5, at: 30 });
-    expect(cutOf(0, 88, { at: 30, room: 372 })).toEqual({ top: 30, bottom: 0 });
+    expect(cutOf(0, 88, { at: 30, room: 400 })).toEqual({ top: 30, bottom: 0 });
     // Scrolled past a whole line, and the gap under it, the line is no longer laid.
     expect(windowOf(heights, 88, 400, 10)?.from).toBe(1);
     expect(windowOf(heights, 97, 400, 10)?.from).toBe(1);
   });
   test("scrolled too far, it stops where its last line is at the foot; never before its head", () => {
     const far = windowOf(heights, 9999, 400, 10);
-    expect(far).toMatchObject({ to: 6, at: 578 - 372 });
+    expect(far).toMatchObject({ to: 6, at: 578 - 400 });
     expect(windowOf(heights, -3, 400, 10)).toMatchObject({ from: 0, at: 0 });
     expect(windowOf(heights, Number.NaN, 400, 10)).toMatchObject({ from: 0, at: 0 });
   });
   test("a line is brought whole in view by the least scroll", () => {
     expect(reveal(heights, 0, 400, 10, 1)).toBe(0);
     // The last line: its foot at the foot of the room.
-    expect(reveal(heights, 0, 400, 10, 5)).toBe(578 - 372);
-    // The fourth, cut at the foot: scrolled by what was cut of it.
-    expect(reveal(heights, 0, 400, 10, 3)).toBe(10);
+    expect(reveal(heights, 0, 400, 10, 5)).toBe(578 - 400);
+    // The fifth, cut at the foot: scrolled by what was cut of it.
+    expect(reveal(heights, 0, 400, 10, 4)).toBe(80);
     // A line above the window: its head at the head of the room.
     expect(reveal(heights, 200, 400, 10, 1)).toBe(98);
   });
   test("a line far out of view is brought to the middle of the window", () => {
     const long = Array.from({ length: 30 }, () => 88);
-    // The twentieth starts at 1862: its middle, 1906, at the middle of the 372 that show.
-    expect(reveal(long, 0, 400, 10, 19)).toBe(1906 - 186);
-    expect(reveal(long, 2500, 400, 10, 19)).toBe(1906 - 186);
+    // The twentieth starts at 1862: its middle, 1906, at the middle of the 400 that show.
+    expect(reveal(long, 0, 400, 10, 19)).toBe(1906 - 200);
+    expect(reveal(long, 2500, 400, 10, 19)).toBe(1906 - 200);
     // Near an end, as far as the column scrolls.
     expect(reveal(long, 2500, 400, 10, 0)).toBe(0);
   });
@@ -86,12 +86,19 @@ describe("a column taller than the window scrolls alone (S306)", () => {
     expect(todo).toMatchObject({ count: 9, above: 0, below: 9 - shown.length });
     expect(todo.h).toBeLessThanOrEqual(560);
     expect(scene.height).toBeLessThanOrEqual(560 + 2 * 24);
-    // What shows of every card is inside the column: the last one is cut at the foot of the window.
+    // What shows of every card is inside the column: only the last one may be cut, at the foot of the window.
     for (const card of scene.cards)
       expect(card.y + card.h - (card.cut?.bottom ?? 0)).toBeLessThanOrEqual(todo.y + todo.h);
-    expect(scene.cards.filter((c) => c.cut).map((c) => c.id)).toEqual([shown.at(-1) ?? ""]);
+    for (const card of scene.cards.filter((c) => c.cut)) expect(card.id).toBe(shown.at(-1) ?? "");
     // The short column beside it is as tall, and says nothing.
     expect(lane(scene, "doing")).toMatchObject({ h: todo.h, above: 0, below: 0 });
+  });
+
+  test("not scrolled, its first card sits under its heading as in a column that fits: the count above keeps no room (T421)", () => {
+    const scene = layoutBoard(board(), "en", view());
+    const y = (id: string) => scene.cards.find((c) => c.id === id)?.y ?? 0;
+    // T10 alone in Doing fits; T1 heads To do, which scrolls.
+    expect(y("T1")).toBe(y("T10"));
   });
 
   test("scrolled, its cards go up by as much, the first one cut at the head; too far, it ends on its last card", () => {
