@@ -20,6 +20,14 @@ export const LIMITS = {
 
 export class CommandError extends Error {
   override name = "CommandError";
+
+  /** The field the command got wrong, when one did: a caller that names it otherwise says it in its words. */
+  constructor(
+    message: string,
+    readonly field?: string,
+  ) {
+    super(message);
+  }
 }
 
 const ALIAS = /^[a-z][a-z0-9-]{0,39}$/;
@@ -33,17 +41,17 @@ export function referredName(value: string): string | undefined {
 
 export function text(f: Fields, key: string, max: number, allowEmpty = false): string {
   const value = f[key];
-  if (typeof value !== "string") throw new CommandError(`\`${key}\` must be a string`);
+  if (typeof value !== "string") throw new CommandError(`\`${key}\` must be a string`, key);
   const trimmed = value.trim();
-  if (!allowEmpty && trimmed === "") throw new CommandError(`\`${key}\` must not be empty`);
-  if (trimmed.length > max) throw new CommandError(`\`${key}\` is longer than ${max} characters`);
+  if (!allowEmpty && trimmed === "") throw new CommandError(`\`${key}\` must not be empty`, key);
+  if (trimmed.length > max) throw new CommandError(`\`${key}\` is longer than ${max} characters`, key);
   return trimmed;
 }
 
 export function boardId(f: Fields): BoardId {
   const value = f.board;
   if (typeof value !== "string" || !isBoardId(value)) {
-    throw new CommandError("`board` must be a board id: lowercase letters, digits and dashes");
+    throw new CommandError("`board` must be a board id: lowercase letters, digits and dashes", "board");
   }
   return value;
 }
@@ -51,7 +59,7 @@ export function boardId(f: Fields): BoardId {
 export function elementId(f: Fields, key: string): ElementId {
   const value = f[key];
   if (typeof value !== "string" || !isElementId(value)) {
-    throw new CommandError(`\`${key}\` must be an id like E1 or C12`);
+    throw new CommandError(`\`${key}\` must be an id like E1 or C12`, key);
   }
   return value;
 }
@@ -62,6 +70,7 @@ export function idOrName(f: Fields, key: string, shown = key): string {
   if (typeof value !== "string" || !(isElementId(value) || referredName(value) !== undefined)) {
     throw new CommandError(
       `\`${shown}\` must be an id like E1 or C12, or the @name an earlier command of the batch gave`,
+      shown,
     );
   }
   return value;
@@ -71,7 +80,7 @@ export function idOrName(f: Fields, key: string, shown = key): string {
 export function laneId(f: Fields, key: string): string {
   const value = f[key];
   if (typeof value !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(value)) {
-    throw new CommandError(`\`${key}\` must be a column id like todo or lane-3`);
+    throw new CommandError(`\`${key}\` must be a column id like todo or lane-3`, key);
   }
   return value;
 }
@@ -81,6 +90,7 @@ export function alias(f: Fields, key: string): string {
   if (typeof value !== "string" || !ALIAS.test(value)) {
     throw new CommandError(
       `\`${key}\` must be a name like placed or step-2: lowercase letters, digits and dashes, a letter first`,
+      key,
     );
   }
   return value;
@@ -94,28 +104,28 @@ export function column(f: Fields, key: string): number {
 export function whole(f: Fields, key: string, min: number, max: number): number {
   const value = f[key];
   if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
-    throw new CommandError(`\`${key}\` must be a whole number from ${min} to ${max}`);
+    throw new CommandError(`\`${key}\` must be a whole number from ${min} to ${max}`, key);
   }
   return value;
 }
 
 export function flag(f: Fields, key: string): boolean {
   const value = f[key];
-  if (typeof value !== "boolean") throw new CommandError(`\`${key}\` must be true or false`);
+  if (typeof value !== "boolean") throw new CommandError(`\`${key}\` must be true or false`, key);
   return value;
 }
 
 export function list(f: Fields, key: string): unknown[] {
   const value = f[key];
-  if (!Array.isArray(value)) throw new CommandError(`\`${key}\` must be a list`);
-  if (value.length > 500) throw new CommandError(`\`${key}\` has more than 500 entries`);
+  if (!Array.isArray(value)) throw new CommandError(`\`${key}\` must be a list`, key);
+  if (value.length > 500) throw new CommandError(`\`${key}\` has more than 500 entries`, key);
   return value;
 }
 
 export function oneOf<T extends string>(f: Fields, key: string, allowed: readonly T[]): T {
   const value = f[key];
   const found = allowed.find((a) => a === value);
-  if (found === undefined) throw new CommandError(`\`${key}\` must be one of: ${allowed.join(", ")}`);
+  if (found === undefined) throw new CommandError(`\`${key}\` must be one of: ${allowed.join(", ")}`, key);
   return found;
 }
 
