@@ -11,8 +11,8 @@
  */
 import { type Command, CommandError, type Spot } from "../commands.ts";
 import { addsLanes, type Format, findFormat, findType, wearsDone } from "../formats.ts";
-import { isElementId } from "../ids.ts";
-import { heldBy, highestUsed, idNumber } from "../minting.ts";
+import { idParts, isElementId } from "../ids.ts";
+import { heldBy, highestUsed } from "../minting.ts";
 import { DEFAULT_LANE, laneOfSlice } from "../story-lanes.ts";
 import type { Board, Workspace } from "../workspace.ts";
 
@@ -160,7 +160,9 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
   const elements = Array.isArray(model.elements) ? model.elements.map((e, i) => readElement(e, i, v1)) : [];
   // An id the project already holds, or under a letter its kind no longer takes, is given anew; links follow.
   const fits = (e: ModelElement): boolean =>
-    !!e.id && e.id.charAt(0) === (format && findType(format, e.type)?.prefix) && !(ws && heldBy(ws, e.id));
+    !!e.id &&
+    idParts(e.id).prefix === (format && findType(format, e.type)?.prefix) &&
+    !(ws && heldBy(ws, e.id));
   const idFor = idGiver(format, elements.filter(fits), ws);
   const renamed = new Map<string, string>();
   const spots: Spot[] = [];
@@ -204,7 +206,9 @@ function idGiver(
 ): (type: string) => string | undefined {
   const highest = new Map<string, number>();
   for (const e of elements) {
-    if (e.id) highest.set(e.id.charAt(0), Math.max(highest.get(e.id.charAt(0)) ?? 0, idNumber(e.id)));
+    if (!e.id) continue;
+    const { prefix, number } = idParts(e.id);
+    highest.set(prefix, Math.max(highest.get(prefix) ?? 0, number));
   }
   return (typeId) => {
     const prefix = format ? findType(format, typeId)?.prefix : undefined;

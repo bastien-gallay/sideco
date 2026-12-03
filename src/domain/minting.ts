@@ -1,7 +1,7 @@
 /**
  * Element ids: how the project gives one out, and checks one a caller chose.
  *
- * An id is given once in the whole project, per letter: `minted` keeps, on each
+ * An id is given once in the whole project, per prefix (T412): `minted` keeps, on each
  * board, the highest number used per prefix, and `retired` the ids of the
  * elements it removed. Removed boards count too, since an undo brings them back.
  * Lanes are the exception: they are numbered per board (decide.ts).
@@ -9,13 +9,8 @@
 
 import { CommandError } from "./commands.ts";
 import type { ElementType, Format } from "./formats.ts";
+import { idParts } from "./ids.ts";
 import type { Board, Workspace } from "./workspace.ts";
-
-/** The number part of an id shaped `<letter><digits>`, or 0. */
-export function idNumber(id: string): number {
-  const n = Number(id.slice(1));
-  return Number.isInteger(n) && n > 0 ? n : 0;
-}
 
 /** Every board whose ids are taken: those on the page and those an undo can bring back. */
 function everyBoard(ws: Workspace): Board[] {
@@ -32,7 +27,7 @@ export function mint(ws: Workspace, prefix: string): string {
   return `${prefix}${highestUsed(ws, prefix) + 1}`;
 }
 
-/** Ids given several at once, by one command: each the next of its letter, none twice. */
+/** Ids given several at once, by one command: each the next of its prefix, none twice. */
 export function minter(ws: Workspace): (prefix: string) => string {
   const given = new Map<string, number>();
   return (prefix) => {
@@ -54,9 +49,9 @@ function article(word: string): string {
 
 /** An id chosen by the caller is accepted only if no element of the project, present or removed, ever had it. */
 export function claim(ws: Workspace, type: ElementType, id: string, format: Format): string {
-  const letter = id.charAt(0);
-  const former = type.formerPrefixes?.includes(letter) && !format.types.some((t) => t.prefix === letter);
-  if (letter !== type.prefix && !former) {
+  const { prefix } = idParts(id);
+  const former = type.formerPrefixes?.includes(prefix) && !format.types.some((t) => t.prefix === prefix);
+  if (prefix !== type.prefix && !former) {
     throw new CommandError(`${article(type.id)} ${type.id} id starts with ${type.prefix}, got ${id}`);
   }
   const holder = heldBy(ws, id);
@@ -70,8 +65,8 @@ export function claim(ws: Workspace, type: ElementType, id: string, format: Form
 
 /** Count an id the board now holds, so that none is minted twice. */
 export function remember(board: Board, id: string): void {
-  const prefix = id.charAt(0);
-  board.minted[prefix] = Math.max(board.minted[prefix] ?? 0, idNumber(id));
+  const { prefix, number } = idParts(id);
+  board.minted[prefix] = Math.max(board.minted[prefix] ?? 0, number);
 }
 
 /** Ids that an older journal gave on more than one board, with those boards, in id order. */
@@ -83,7 +78,10 @@ export function sharedIds(ws: Workspace): { id: string; boards: string[] }[] {
   return [...holders]
     .filter(([, boards]) => boards.length > 1)
     .map(([id, boards]) => ({ id, boards: boards.sort() }))
-    .sort((x, y) => x.id.charAt(0).localeCompare(y.id.charAt(0)) || idNumber(x.id) - idNumber(y.id));
+    .sort((x, y) => {
+      const [a, b] = [idParts(x.id), idParts(y.id)];
+      return a.prefix.localeCompare(b.prefix) || a.number - b.number;
+    });
 }
 
 /** The status line for those ids, a few named and the rest counted; none when every id is unique. */

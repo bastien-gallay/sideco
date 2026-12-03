@@ -15,8 +15,8 @@ export type ElementId = Branded<string, "ElementId">;
 
 /** Lowercase letters, digits and inner dashes, 40 at most. */
 const BOARD_ID = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
-/** A capital letter and a number without leading zero, like E1 or C12. */
-const ELEMENT_ID = /^[A-Z][1-9][0-9]{0,5}$/;
+/** One or two capitals, its prefix, and a number without leading zero, like E1, C12 or CT12 (T412). */
+const ELEMENT_ID = /^([A-Z]{1,2})([1-9][0-9]{0,5})$/;
 
 export function isBoardId(value: string): value is BoardId {
   return BOARD_ID.test(value);
@@ -32,4 +32,18 @@ export function asBoardId(value: string): BoardId | undefined {
 
 export function asElementId(value: string): ElementId | undefined {
   return isElementId(value) ? value : undefined;
+}
+
+/**
+ * An element id's prefix, every capital before its number, and its number: CT12 is
+ * CT and 12, never C (T412). An id an older journal gave outside the rule keeps its
+ * leading capitals for prefix and the number after them, as before T412 (E01 is E
+ * and 1), or 0 when none follows.
+ */
+export function idParts(id: string): { prefix: string; number: number } {
+  const valid = ELEMENT_ID.exec(id);
+  if (valid) return { prefix: valid[1] ?? "", number: Number(valid[2]) };
+  const [, prefix = "", rest = ""] = /^([A-Z]*)(.*)$/.exec(id) ?? [];
+  const n = Number(rest);
+  return { prefix, number: Number.isInteger(n) && n > 0 ? n : 0 };
 }

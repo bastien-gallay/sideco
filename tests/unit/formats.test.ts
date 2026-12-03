@@ -2,12 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { FORMATS, findFormat, NOTE_PREFIX, typeOfId } from "../../src/domain/formats.ts";
 
 describe.each(FORMATS.map((f) => [f.id, f] as const))("format %s", (_id, format) => {
-  test("prefixes are single capital letters, unique, and never the note prefix", () => {
+  test("prefixes are one or two capitals, unique, and none starts with N, the notes' (T412)", () => {
     const prefixes = format.types.map((t) => t.prefix);
     expect(new Set(prefixes).size).toBe(prefixes.length);
     for (const prefix of prefixes) {
-      expect(prefix).toMatch(/^[A-Z]$/);
-      expect(prefix).not.toBe(NOTE_PREFIX);
+      expect(prefix).toMatch(/^[A-Z]{1,2}$/);
+      expect(prefix.startsWith(NOTE_PREFIX)).toBe(false);
     }
   });
 

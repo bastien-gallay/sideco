@@ -168,6 +168,7 @@ a card touches it, never the other way round.
 | Title | Titre | The words a card shows. | `label` on `ElementAdded`, `ElementRenamed` |
 | Detail | Détail | The longer text of a card, under its title. | `ElementAnnotated` |
 | Label | Étiquette | A word shared by cards of a project, to sort and find them. | `ElementLabeled` |
+| Prefix | Préfixe | The capitals an id starts with, one or two (`C`, `CT`): its kind's. An id is given once per prefix in the whole project; no prefix starts with `N`, the notes'. | `prefix`, `idParts` (T412) |
 | Column | Colonne | Where a card sits in a kanban, a retro or a timeline workshop. | `lane`; `col` on a timeline |
 | Lane | Couloir | A band across the columns of a story map, holding stories; the story map's own, To sort / À trier, stays under the others. A kanban's column laid the other way: the same commands. « Slice / Tranche » before T404. | `lane`, `LaneAdded`; `SliceAdded` before T404 |
 | Link | Lien | A link between two cards; « Relier » is the verb. | `Edge`, `EdgeAdded` |

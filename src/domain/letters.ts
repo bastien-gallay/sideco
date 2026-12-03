@@ -7,6 +7,7 @@
  * the board made first; the other holders take the next id of their letter.
  */
 import { findFormat, findType } from "./formats.ts";
+import { idParts } from "./ids.ts";
 import { minter } from "./minting.ts";
 import type { Board, Workspace } from "./workspace.ts";
 
@@ -36,7 +37,7 @@ export function renumbering(ws: Workspace): Renumbering[] {
       const prefix = format && findType(format, el.type)?.prefix;
       if (!prefix) continue;
       const keptBy = kept.get(el.id);
-      if (el.id.charAt(0) !== prefix)
+      if (idParts(el.id).prefix !== prefix)
         plan.push({ board: board.id, id: el.id, to: next(prefix), why: "letter" });
       else if (keptBy) plan.push({ board: board.id, id: el.id, to: next(prefix), why: "shared", keptBy });
       else kept.set(el.id, board.id);

@@ -12,6 +12,7 @@ import { RETRO } from "./formats/retro.ts";
 import { STORY_MAP } from "./formats/story-map.ts";
 import type { ElementType, Format } from "./formats/types.ts";
 import type { Locale } from "./i18n.ts";
+import { idParts } from "./ids.ts";
 
 export type { ElementType, Format, Grid, Lane, LayoutKind, Shape } from "./formats/types.ts";
 
@@ -125,5 +126,5 @@ export function kindNow(formatId: string, typeId: string): string {
 }
 
 export function typeOfId(format: Format, elementId: string): ElementType | undefined {
-  return format.types.find((t) => t.prefix === elementId.charAt(0));
+  return format.types.find((t) => t.prefix === idParts(elementId).prefix);
 }

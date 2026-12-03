@@ -12,9 +12,9 @@ import {
 const board = (id: BoardId): string => id;
 const element = (id: ElementId): string => id;
 
-test("an element id is a capital letter and a number without leading zero", () => {
-  expect(["E1", "C12", "N999999"].every(isElementId)).toBe(true);
-  expect(["e1", "E0", "E01", "EE1", "E", "1", "E1234567"].some(isElementId)).toBe(false);
+test("an element id is one or two capitals and a number without leading zero (T412)", () => {
+  expect(["E1", "C12", "N999999", "CT12", "EE1"].every(isElementId)).toBe(true);
+  expect(["e1", "E0", "E01", "EEE1", "E", "1", "E1234567", "CT01"].some(isElementId)).toBe(false);
 });
 
 test("a board id is lowercase letters, digits and inner dashes, 40 at most", () => {

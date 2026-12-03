@@ -19,6 +19,11 @@ All notable changes to Sideco are listed here. The format follows
   its slices read as lanes; an older Sideco refuses a version 3 file with a
   clear message instead of guessing.
 
+- An id is one or two capitals, its prefix, then a number: `CT12` has the
+  prefix `CT`, distinct from `C`, each counted on its own (T412). An id is
+  given once per prefix in the whole project; the ids of one letter stay as
+  they are, with no migration. No prefix starts with `N`, the notes'.
+
 ### Deprecated
 
 - `slice add`, `slice rm` and `slice rename` still work, as the lane

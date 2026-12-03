@@ -154,7 +154,7 @@ function bareFileAt(text: string, i: number): Read | undefined {
 /** A card cited by `#ID`, never by its bare id: F42, L3 or D9 are words too. */
 function cardAt(text: string, i: number): Read | undefined {
   if (text[i] !== "#" || wordChar(text[i - 1])) return undefined;
-  const id = /^#([A-Z][0-9]+)(?![\p{L}\p{N}_])/u.exec(text.slice(i))?.[1] ?? "";
+  const id = /^#([A-Z]+[0-9]+)(?![\p{L}\p{N}_])/u.exec(text.slice(i))?.[1] ?? "";
   return isElementId(id) ? { inline: { kind: "card", id }, next: i + 1 + id.length } : undefined;
 }
 
