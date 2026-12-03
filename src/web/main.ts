@@ -86,7 +86,7 @@ import {
 } from "./store.ts";
 import { fitTabsIn, nameTab, TABS, type Tab, tabIcon, tabKeys, tabName, titleOfTab } from "./tabs.ts";
 import { noteItem } from "./thread-note.ts";
-import { revealThreads, shownFromNotes } from "./thread-reveal.ts";
+import { letGoGone, pointing, revealThreads, shownFromNotes } from "./thread-reveal.ts";
 import { askBeforeUndo, lastGesture } from "./undo-ask.ts";
 import {
   agentStatus,
@@ -776,10 +776,7 @@ function threadItem(boardId: string, thread: Discussion, m: NotesModel, resolved
       [resolved ? "data-resolved" : "data-thread"]: thread.id,
       "data-on": on?.id,
       id: `thread-${thread.id}`,
-      onmouseenter: () => view.point(on?.id),
-      onmouseleave: () => view.point(undefined),
-      onfocusin: () => view.point(on?.id),
-      onfocusout: () => view.point(undefined),
+      ...pointing(view.point, thread.id, on?.id),
     },
     h(
       "button",
@@ -1370,6 +1367,7 @@ function render(): void {
     unread: unread.threads,
   });
   revealThreads(notes, state.selected);
+  letGoGone(notes, view.point);
   paintNotesTab(board?.id, board ? discussions(board) : [], live);
 
   paintFocusBar(board, live, speak);

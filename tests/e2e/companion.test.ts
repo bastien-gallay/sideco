@@ -3450,6 +3450,32 @@ describe("a save the companion does not answer", () => {
   });
 });
 
+describe("the card of a discussion, pointed while the reader is on it", () => {
+  test("a discussion closed while the pointer rests on it lets go of its card: no ring is left on it (T424)", async () => {
+    const [on, note] = await agent(
+      'board new "Anneau" --id anneau\nadd event "Livré" --col 1 --alias l\nnote "Qui livre ?" --on @l',
+    );
+    await page.locator(".board-picker select").selectOption("anneau");
+    await page.locator("#tab-notes").click();
+    const thread = page.locator(`.notes .thread[data-thread="${note}"]`);
+    await thread.hover();
+    await until(
+      "the card is pointed",
+      async () => (await page.locator(`g.card.is-pointed[data-id="${on}"]`).count()) === 1,
+    );
+    // Closed by Claude while the pointer rests on it: the discussion leaves the list from under it.
+    await agent(`resolve ${note}`, "anneau");
+    await thread.waitFor({ state: "detached" });
+    await until(
+      "no card is pointed any more",
+      async () => (await page.locator("g.card.is-pointed").count()) === 0,
+    );
+    await page.mouse.move(0, 0);
+    await agent("board rm anneau");
+    await leftBoard("anneau");
+  });
+});
+
 describe("a reply handed over in one chord (T208)", () => {
   test("⌘↵ in a note's reply sends the reply, then hands the turn to Claude", async () => {
     const [, who] = await agent(
