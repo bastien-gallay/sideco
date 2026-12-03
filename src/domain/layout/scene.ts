@@ -45,9 +45,12 @@ export interface Card {
   notes: number;
 }
 
-/** A labelled region behind the cards: a type row, a step column, a lane, or the name of an axis beside a plan. */
+/**
+ * A labelled region behind the cards: a type row, a step column, a lane, the name of an
+ * axis beside a plan, a story map's lane across, or the columns an activity owns (T370).
+ */
 export interface Band {
-  kind: "row" | "step" | "lane" | "axis" | "slice";
+  kind: "row" | "step" | "lane" | "axis" | "slice" | "activity";
   id: string;
   label: string;
   x: number;

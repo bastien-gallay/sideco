@@ -6,6 +6,12 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- On a story map, a band in each activity's colour spans the columns it owns,
+  from its own to the one before the next activity, as its steps already sat
+  (T370). It is in the SVG export too.
+
 ### Changed
 
 - A story map's slices are lanes, the kanban's laid across its columns (T404):

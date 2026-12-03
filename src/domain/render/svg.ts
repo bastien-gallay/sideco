@@ -31,6 +31,7 @@ export const SVG_STYLE = `
 .shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
 .step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
 .band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.activity-span { fill-opacity: 0.14; stroke: none; }
 .slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
 .slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
 .lane-bg { fill: var(--sideco-lane, #F3F4F6); }
@@ -130,6 +131,9 @@ export function bandMarkup(b: Band): string {
           : "";
       return `<g class="band band-axis"><text class="axis-label" x="${cx}" y="${mid + 4}"${turn} ${axis}>${esc(b.label)} →</text>${end("axis-bound", "low", cx - half, b.low)}${end("axis-bound is-high", "high", cx + half, b.high)}</g>`;
     }
+    case "activity":
+      // The columns an activity owns, in its colour, behind its cards (T370); its name for who points at it.
+      return `<g class="band band-activity"><rect class="activity-span" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><title>${esc(b.label)}</title></g>`;
     case "slice":
       // A band of stories across the board, a rule on top and its name in the margin, as a row's (S376).
       return `<g class="band band-slice"><line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="12" y="${mid + 4}" data-lane="${esc(b.id)}">${esc(b.label)}</text></g>`;

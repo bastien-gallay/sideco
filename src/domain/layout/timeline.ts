@@ -4,6 +4,7 @@
  * spare column stays open on the right so the timeline can always be extended.
  */
 
+import { activitySpans } from "../activities.ts";
 import { lastColumn } from "../columns.ts";
 import type { Format } from "../formats.ts";
 import type { Locale } from "../i18n.ts";
@@ -101,6 +102,7 @@ export function layoutTimeline(
   const bands = [
     ...stepBands(grid.columns, captionsOf(board, format, grid.columns), bottom),
     ...rowBands(grid.rows, format, width, locale),
+    ...activityBands(board, format, grid.rows),
     ...laneBands(board, grid.rows, width, locale),
   ];
   const first = grid.rows.find((row) => row.type === format.backbone?.[0]);
@@ -152,6 +154,27 @@ function rowBands(rows: readonly Row[], format: Format, width: number, locale: L
   });
 }
 
+/** Inside an activity's band, the room left to the step columns' rules. */
+const SPAN_INSET = 4;
+
+/** Per activity, a band across the columns it owns, in the activities' row, in its colour (T370). */
+function activityBands(board: Board, format: Format, rows: readonly Row[]): Band[] {
+  const kind = format.backbone?.[0];
+  const row = rows.find((r) => r.type === kind);
+  if (!row) return [];
+  const swatch = format.types.find((t) => t.id === kind)?.fill;
+  return activitySpans(board, kind).map((span) => ({
+    kind: "activity" as const,
+    id: span.id,
+    label: span.label,
+    x: columnX(span.from) + SPAN_INSET,
+    y: row.y,
+    w: (span.to - span.from + 1) * COL_W - 2 * SPAN_INSET,
+    h: row.h,
+    ...(swatch ? { swatch } : {}),
+  }));
+}
+
 /**
  * One band per lane of a story map, the whole width, its stories in it, named in the
  * reader's language. The page knows it as a band of kind "slice" (S376).
@@ -191,21 +214,21 @@ function placeCards(
 
 /**
  * Per step, a line for each kind of the backbone: the card of that kind in the
- * step, the first when several; the first kind's runs on into the steps after.
+ * step, the first when several; the first kind's, the activity, runs on over the
+ * columns it owns (activitySpans), the spare one at the right included.
  */
 function captionsOf(board: Board, format: Format, columns: number): string[][] | undefined {
   const kinds = format.backbone;
   if (!kinds) return undefined;
   const short = (label: string): string => wrap(label.replace(/\s+/g, " ").trim(), CAPTION_CHARS, 1)[0] ?? "";
-  const running = new Map<string, string>();
+  const spans = activitySpans(board, kinds[0], columns);
   const captions: string[][] = [];
   for (let col = 1; col <= columns; col++) {
     captions.push(
       kinds.map((kind, index) => {
-        const here = board.elements.find((e) => e.type === kind && e.col === col);
-        if (here) running.set(kind, short(here.label));
-        else if (index > 0) running.delete(kind);
-        return running.get(kind) ?? "";
+        const owner = index === 0 ? spans.find((s) => s.from <= col && col <= s.to) : undefined;
+        const label = owner?.label ?? board.elements.find((e) => e.type === kind && e.col === col)?.label;
+        return label ? short(label) : "";
       }),
     );
   }
