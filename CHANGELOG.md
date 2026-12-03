@@ -133,6 +133,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- In the `Links` of the `Detail` tab, the card at the other end of a link
+  is a button: a click chooses it, and the tab reads it.
 - The sheet of keys shows the headings of its first sections whole: its
   title no longer hides their top half.
 - A card brought into view, from its note or by the keyboard, stops a margin

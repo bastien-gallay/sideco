@@ -962,7 +962,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
             m.detail ? t.editDetail : t.addDetail,
           ),
       ]),
-  linkSection(m.links, m.live, WORDS[locale].links),
+  linkSection(m.links, m.live, WORDS[locale].links, select),
 ]);
 
 /** Opens the card's detail for writing, in the panel: the words from their first line, the keyboard in them. */

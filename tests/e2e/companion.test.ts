@@ -4346,6 +4346,34 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
       return (await page.locator(".board-picker select").inputValue()) !== "liens";
     });
   });
+
+  test("the card at the other end of a link is a click away: it is chosen, and the tab reads it (T328)", async () => {
+    const [from, to] = await agent(
+      'board new "Bouts" --format flow --id bouts\nadd step "Départ" --alias a\nadd step "Arrivée" --from @a',
+    );
+    await page.locator(".board-picker select").selectOption("bouts");
+    await card(to).waitFor();
+    await card(from).click();
+    await page.getByRole("tab", { name: "Detail" }).click();
+    await until("the link in the Detail tab", async () => (await rows().count()) === 1);
+    const end = rows()
+      .nth(0)
+      .getByRole("button", { name: `${to} Arrivée` });
+    await end.click();
+    await until("the card at the other end chosen", async () =>
+      ((await card(to).getAttribute("class")) ?? "").includes("is-selected"),
+    );
+    expect(await card(from).getAttribute("class")).not.toContain("is-selected");
+    // The tab now reads that card: its link leads back to the first.
+    await until("the link back listed", async () =>
+      ((await rows().nth(0).textContent()) ?? "").includes(`← ${from} Départ`),
+    );
+    await page.keyboard.press("Escape");
+    await agent("board rm bouts");
+    await until("the page has left the board removed", async () => {
+      return (await page.locator(".board-picker select").inputValue()) !== "bouts";
+    });
+  });
 });
 
 describe("a flow's branches named from the page", () => {

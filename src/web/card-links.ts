@@ -22,13 +22,14 @@ let turned: string | undefined;
  * The list on screen: the panel repaints only when the card changes, so the
  * list redraws itself as a name is begun or left.
  */
-let shown: { list: HTMLElement; rows: readonly LinkRow[]; live: boolean } | undefined;
+let shown:
+  | { list: HTMLElement; rows: readonly LinkRow[]; live: boolean; choose: (id: string) => void }
+  | undefined;
 
 function redraw(): void {
-  if (shown)
-    shown.list.replaceChildren(
-      ...shown.rows.map((r, i) => linkItem(r, `card-link-${i}`, shown?.live ?? false)),
-    );
+  if (!shown) return;
+  const { list, rows, live, choose } = shown;
+  list.replaceChildren(...rows.map((r, i) => linkItem(r, `card-link-${i}`, live, choose)));
 }
 
 /** Made once: the words being typed keep their place through every repaint. */
@@ -67,13 +68,18 @@ function startNaming(r: LinkRow): void {
   redraw();
 }
 
-/** The card's links, under a heading; none, nothing. */
-export function linkSection(rows: readonly LinkRow[], live: boolean, heading: string): HTMLElement | false {
+/** The card's links, under a heading; none, nothing. The card at a link's other end is chosen by a click (T328). */
+export function linkSection(
+  rows: readonly LinkRow[],
+  live: boolean,
+  heading: string,
+  choose: (id: string) => void,
+): HTMLElement | false {
   if (naming && !rows.some((r) => keyOf(r) === keyOf(naming as LinkRow))) naming = undefined;
   // A reverse refused, or another card chosen before it came back: no row is waiting for the keyboard.
   if (turned && !rows.some((r) => keyOf(r) === turned)) turned = undefined;
   if (rows.length === 0) return false;
-  shown = { list: h("ul", { class: "link-rows" }), rows, live };
+  shown = { list: h("ul", { class: "link-rows" }), rows, live, choose };
   redraw();
   return h("section", { class: "card-panel-links", "aria-label": heading }, h("h3", {}, heading), shown.list);
 }
@@ -91,11 +97,13 @@ function reverseOf(r: LinkRow, id: string): HTMLButtonElement {
 }
 
 /** One link: an arrow that says which way it goes, the card at its other end, its name, then what can be done. */
-function linkItem(r: LinkRow, id: string, live: boolean): HTMLElement {
+function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) => void): HTMLElement {
+  const end = r.out ? r.dst : r.src;
   const words = h(
     "span",
     { id, class: "link-end" },
-    `${r.out ? "→" : "←"} ${r.other}`,
+    `${r.out ? "→" : "←"} `,
+    h("button", { type: "button", class: "link-card", onclick: () => choose(end) }, r.other),
     r.label !== undefined && h("span", { class: "hint" }, ` (${r.label})`),
   );
   if (live && naming && keyOf(naming) === keyOf(r)) {

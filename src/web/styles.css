@@ -2933,6 +2933,20 @@ legend {
   overflow-wrap: anywhere;
 }
 
+/* The card at the other end, in the accent as the card a note is on: a click chooses it (T328). */
+.link-card {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-align: left;
+}
+
+.link-card:hover {
+  text-decoration: underline;
+}
+
 .link-name-field {
   flex: 1 1 14ch;
 }
