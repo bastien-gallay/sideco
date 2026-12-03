@@ -217,9 +217,13 @@ function stream(hub: Hub, build: string, request: Request, url: URL): Response {
       if (after === 0 && url.searchParams.has("snapshot")) {
         const opening = hub.opening();
         send(`event: snapshot\n${frame(opening.workspace.seq, opening)}`);
-      } else for (const event of hub.pageEventsAfter(after)) send(frame(event.seq, event));
+      } else for (const event of hub.pageEventsAfter(after)) send(frame(event.seq, [event]));
       presence(hub.listening);
-      const stopEvents = hub.subscribe((event) => send(frame(event.seq, event)));
+      // A batch is one frame: the page applies it whole, then paints once (T380).
+      const stopEvents = hub.subscribe((events) => {
+        const last = events.at(-1);
+        if (last) send(frame(last.seq, events));
+      });
       const stopPresence = hub.onPresence(presence);
       const keepalive = setInterval(() => send(": keepalive\n\n"), KEEPALIVE_MS);
       close = () => {

@@ -185,7 +185,7 @@ rename @here "Renamed by mistake"`;
       lines: journal.load().length,
     };
     const heard: Recorded[] = [];
-    hub.subscribe((e) => heard.push(e));
+    hub.subscribe((events) => heard.push(...events));
     let error: unknown;
     try {
       hub.dispatch(batch('add event "Gardé ?"\nrename E99 "x"\nadd event "Jamais"', "commande"), {
@@ -209,14 +209,14 @@ rename @here "Renamed by mistake"`;
     expect(journal.load()).toHaveLength(lines);
   });
 
-  test("subscribers hear every event once, in order, until they leave", () => {
+  test("subscribers hear every event once, in order, a batch at once, until they leave (T380)", () => {
     const { hub, run } = setup();
-    const heard: number[] = [];
-    const leave = hub.subscribe((e) => heard.push(e.seq));
+    const heard: number[][] = [];
+    const leave = hub.subscribe((events) => heard.push(events.map((e) => e.seq)));
     run('add event "A"\nadd event "B"');
     leave();
     run('add event "C"');
-    expect(heard).toEqual([hub.workspace.seq - 2, hub.workspace.seq - 1]);
+    expect(heard).toEqual([[hub.workspace.seq - 2, hub.workspace.seq - 1]]);
   });
 
   test("the journal is all it takes to come back: a new hub has the same workspace", () => {

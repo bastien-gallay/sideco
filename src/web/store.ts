@@ -126,7 +126,8 @@ function hear(frame: Frame): void {
       return;
     }
     case "event":
-      receive(JSON.parse(frame.data) as Recorded);
+      // A frame is a batch: applied whole before the page paints (T380).
+      receive(JSON.parse(frame.data) as Recorded[]);
       return;
     case "reset":
       // Another run of the companion answered: its journal may not be the one folded here.
@@ -184,13 +185,16 @@ function holdShownBoard(): void {
   state.boardId = shown.id;
 }
 
-function receive(event: Recorded): void {
-  if (event.seq <= state.live.seq) return;
-  state.events.push(event);
-  apply(state.live, event);
+/** A frame's events, applied all before the page paints: a batch is never drawn half done (T380). */
+function receive(events: readonly Recorded[]): void {
+  const fresh = events.filter((event) => event.seq > state.live.seq);
+  for (const event of fresh) {
+    state.events.push(event);
+    apply(state.live, event);
+  }
   // A replay is drawn once, whole, when its presence frame closes it: never half folded.
-  if (!caughtUp) return;
-  announce(event);
+  if (!caughtUp || fresh.length === 0) return;
+  for (const event of fresh) announce(event);
   changed();
 }
 

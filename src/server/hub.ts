@@ -49,7 +49,8 @@ export function atCommand<T>(index: number, step: () => T): T {
   }
 }
 
-type Listener = (event: Recorded) => void;
+/** Told each batch at once: the page applies it whole, then paints once (T380). */
+type Listener = (events: readonly Recorded[]) => void;
 
 /**
  * The events of a command in a batch sent as one gesture (S333): the first is
@@ -113,7 +114,7 @@ export class Hub {
     if (single) for (const event of staged) apply(this.workspace, event);
     else this.workspace = draft;
     this.events.push(...staged);
-    for (const event of staged) this.announce(event);
+    this.announce(staged);
     if (refusal) throw refusal;
     return { events: staged, minted };
   }
@@ -122,8 +123,14 @@ export class Hub {
     return { seq, ts, actor: ctx.actor, ...(ctx.session ? { session: ctx.session } : {}), ...event };
   }
 
-  private announce(event: Recorded): void {
-    for (const listener of this.listeners) listener(event);
+  private announce(events: readonly Recorded[]): void {
+    if (events.length === 0) return;
+    for (const listener of this.listeners) listener(events);
+    for (const event of events) this.settleOn(event);
+  }
+
+  /** A waiting agent is freed by the hand-over meant for it, or by its own next prompt. */
+  private settleOn(event: Recorded): void {
     if (event.event === "TurnPassed" && event.to === "agent")
       for (const session of [...this.waiters.keys()])
         if (isFor(this.workspace, session, event.board, event.target)) this.settle(session, "passed");

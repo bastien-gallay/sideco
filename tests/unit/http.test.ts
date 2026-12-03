@@ -191,7 +191,7 @@ describe("the event stream", () => {
     const response = await get("/api/events");
     expect(response.headers.get("content-type")).toBe("text/event-stream");
     const stream = frames(response);
-    expect(await stream.next()).toMatchObject({ id: "1", data: { event: "BoardCreated", board: "b" } });
+    expect(await stream.next()).toMatchObject({ id: "1", data: [{ event: "BoardCreated", board: "b" }] });
     // The presence frame closes the replay, names this run of the companion and the page it serves.
     expect(await stream.next()).toEqual({
       id: undefined,
@@ -201,7 +201,23 @@ describe("the event stream", () => {
     expect((await say('add event "Payé" --board b', "agent")).status).toBe(200);
     expect(await stream.next()).toMatchObject({
       id: "2",
-      data: { event: "ElementAdded", id: "E1", label: "Payé", actor: "agent" },
+      data: [{ event: "ElementAdded", id: "E1", label: "Payé", actor: "agent" }],
+    });
+    await stream.close();
+  });
+
+  test("a batch comes as one frame, so the page draws it whole (T380)", async () => {
+    await say('board new "B" --id b');
+    const stream = frames(await get("/api/events"));
+    await stream.next();
+    await stream.next();
+    await say('add event "Payé" --board b\nadd event "Livré" --board b');
+    expect(await stream.next()).toMatchObject({
+      id: "3",
+      data: [
+        { seq: 2, event: "ElementAdded", label: "Payé" },
+        { seq: 3, event: "ElementAdded", label: "Livré" },
+      ],
     });
     await stream.close();
   });
@@ -233,7 +249,7 @@ describe("the event stream", () => {
     expect(opening.events.length).toBe(seq - opening.from);
     expect((await stream.next()).event).toBe("presence");
     await say('add event "Payé"');
-    expect(await stream.next()).toMatchObject({ id: String(seq + 1), data: { event: "ElementAdded" } });
+    expect(await stream.next()).toMatchObject({ id: String(seq + 1), data: [{ event: "ElementAdded" }] });
     await stream.close();
   });
 
