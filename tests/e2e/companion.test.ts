@@ -1359,6 +1359,37 @@ describe("the human edits, the agent is told", () => {
     }
   });
 
+  test("a hand-over from another session wakes once with its words; Stop and idle_prompt then wait (T387)", async () => {
+    const board = (await workspace()).boards[0]?.id ?? "";
+    const fromOther = await fetch(`${running.url}/api/commands`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        actor: "agent",
+        session: "autre-sonde",
+        commands: parseBatch(`pass "Relis la carte" --to agent --for ${SESSION}`, board),
+      }),
+    });
+    expect(fromOther.ok).toBe(true);
+    const woken = await hook({ hook_event_name: "Stop" }, true);
+    expect(woken.exitCode).toBe(2);
+    expect(woken.stderr).toContain("Another session passed you the turn: Relis la carte");
+    // Told once: the turn's end and the idle prompt that follow park, and wake nobody.
+    const atStop = hook({ hook_event_name: "Stop" }, true);
+    const atIdle = wakeOn("Notification", { notification_type: "idle_prompt" });
+    await until("one wait parked", async () => {
+      const health = (await (await fetch(`${running.url}/health`)).json()) as { listening: number };
+      return health.listening === 1;
+    });
+    // The next prompt lets the parked waits go, with nothing said.
+    await hook({ hook_event_name: "UserPromptSubmit", prompt: "Merci" });
+    for (const result of await Promise.all([atStop, ...atIdle])) expect(result.exitCode).toBe(0);
+    await hook({ hook_event_name: "Stop" });
+    await status()
+      .filter({ hasText: /^Claude is idle$/ })
+      .waitFor();
+  });
+
   test("handing over while Claude is not listening says what will make it read", async () => {
     await page.locator(".pass textarea").fill("Un mot pour plus tard");
     await page.locator(".pass textarea").press("Enter");

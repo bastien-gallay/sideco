@@ -162,7 +162,8 @@ function unattended(env: Record<string, string | undefined>): boolean {
  */
 async function rewakeOnTurn(server: Server, session: string): Promise<HookResult> {
   const waited = await listen(server, session, REWAKE_WAIT_MS, true);
-  if (waited.outcome !== "passed") return QUIET;
+  // Never woken for nothing: an empty turn costs Claude a turn, and can wake it again and again (T387).
+  if (waited.outcome !== "passed" || waited.text === "") return QUIET;
   return { exitCode: 2, stderr: frameChanges(waited.text) };
 }
 

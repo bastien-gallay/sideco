@@ -10,7 +10,7 @@ import { type Changes, describeChanges } from "../domain/digest.ts";
 import type { Recorded, SidecoEvent } from "../domain/events.ts";
 import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/opening.ts";
 import { concerns, forThePage } from "../domain/sessions.ts";
-import { apply, findSession, replay, type Workspace } from "../domain/workspace.ts";
+import { apply, findSession, replay, type Turn, type Workspace } from "../domain/workspace.ts";
 
 /**
  * The port the hub keeps its events through: everything recorded so far, in
@@ -163,24 +163,33 @@ export class Hub {
     return (end === -1 ? this.events : this.events.slice(0, end)).filter(forThePage(this.workspace));
   }
 
-  /** What the human changed that `session` has not been told yet; `ack` records that it now has. */
+  /**
+   * What the human changed that `session` has not been told yet, and a hand-over to it from another session,
+   * which the human's digest leaves out (T387); `ack` records that it now has been told.
+   */
   changesFor(session: string, ack: boolean): Changes {
     const after = findSession(this.workspace, session)?.deliveredUpTo ?? 0;
-    const changes = describeChanges(this.events, after, "human", (board) =>
+    const human = describeChanges(this.events, after, "human", (board) =>
       concerns(this.workspace, session, board),
     );
+    const turn = human.passed ? undefined : this.pendingTurn(session, after);
+    const changes = turn ? withTurn(human, turn) : human;
     if (ack && changes.text !== "")
       this.dispatch([{ kind: "delivered", upTo: changes.upTo }], { actor: "system", session });
     return changes;
   }
 
-  /** True when the human handed over the turn and `session` has not been told. */
+  /** True when the turn was handed over to `session` and it has not been told. */
   hasPendingTurn(session: string): boolean {
-    const after = findSession(this.workspace, session)?.deliveredUpTo ?? 0;
-    return this.workspace.boards.some(
+    return this.pendingTurn(session, findSession(this.workspace, session)?.deliveredUpTo ?? 0) !== undefined;
+  }
+
+  private pendingTurn(session: string, after: number): Turn | undefined {
+    const board = this.workspace.boards.find(
       (b) =>
         b.turn?.to === "agent" && b.turn.seq > after && isFor(this.workspace, session, b.id, b.turn.target),
     );
+    return board?.turn || undefined;
   }
 
   /** Resolves when the human passes the turn, when the session moves on, or at the timeout. */
@@ -228,4 +237,16 @@ export class Hub {
 /** Whether a hand-over on `board` is for `session`: the one it names, or every session the board concerns. */
 function isFor(ws: Workspace, session: string, board: string, target: string | undefined): boolean {
   return target === undefined ? concerns(ws, session, board) : target === session;
+}
+
+/** A digest that left out a hand-over another session made: it says it, so the reader is told, once. */
+function withTurn(changes: Changes, turn: Turn): Changes {
+  const said = turn.message
+    ? `Another session passed you the turn: ${turn.message}`
+    : "Another session passed you the turn.";
+  return {
+    ...changes,
+    text: [changes.text, said].filter((part) => part !== "").join("\n"),
+    passed: true,
+  };
 }

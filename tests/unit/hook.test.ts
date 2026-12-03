@@ -331,6 +331,38 @@ describe("bringing the human's changes back to the agent", () => {
     expect(hub.listening).toBe(0);
   });
 
+  test("a hand-over from another session wakes once, with its words, then the next wait parks (T387)", async () => {
+    hub.subscribe(() => {});
+    await fire("SessionStart");
+    const fromOther = (script: string) =>
+      hub.dispatch(parseBatch(script, "commande").map(parseCommand), {
+        actor: "agent" as Actor,
+        session: "s2",
+      });
+    fromOther('pass "Relis E1" --to agent --for s1');
+    const woken = await fire("Stop", {}, { rewake: true });
+    expect(woken.exitCode).toBe(2);
+    expect(woken.stderr).toContain("Relis E1");
+    // Told once: the next wait parks instead of waking again with nothing to say.
+    const parked = fire("Notification", { notification_type: "idle_prompt" }, { rewake: true });
+    await Bun.sleep(5);
+    expect(hub.listening).toBe(1);
+    human("pass --to agent");
+    expect((await parked).exitCode).toBe(2);
+  });
+
+  test("a hand-over from another session with no words still says it was passed (T387)", async () => {
+    hub.subscribe(() => {});
+    await fire("SessionStart");
+    hub.dispatch(parseBatch("pass --to agent --for s1", "commande").map(parseCommand), {
+      actor: "agent" as Actor,
+      session: "s2",
+    });
+    const result = await fire("Stop", {}, { rewake: true });
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain("Another session passed you the turn.");
+  });
+
   test("an idle agent is woken when the human hands over: exit code 2, the changes on stderr", async () => {
     hub.subscribe(() => {});
     const parked = fire("Stop", {}, { rewake: true });
