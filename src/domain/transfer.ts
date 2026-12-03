@@ -3,6 +3,7 @@
  * cards go to its archive. No event of its own: the other board takes each card
  * back whole (`ElementRestored`, the one case where an id returns), then the board
  * it leaves removes it, so the journal, the page and undo read what they know.
+ * Its links ride in `ElementRestored`; its threads follow it by `followCard` (T368).
  */
 import { CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";

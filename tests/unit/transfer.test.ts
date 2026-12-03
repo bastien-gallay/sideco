@@ -71,3 +71,24 @@ describe("move --to-board", () => {
     ]);
   });
 });
+
+describe("move --to-board, with the notes on the cards (T368)", () => {
+  const NOTED = `${TWO}
+note "À relire" --on T1
+reply N1 "Vu"
+note "Plus tard" --on T3
+note "Le sprint"
+`;
+  const notes = (t: ReturnType<typeof table>, board: string) => on(t, board).notes.map((n) => n.id);
+
+  test("a card's threads go with it, replies and all, and come back when it is undone; the others stay", () => {
+    const t = table(NOTED);
+    t.script("move T1 --to-board archive", "agent", "sprint");
+    expect(notes(t, "archive")).toEqual(["N1", "N2"]);
+    expect(notes(t, "sprint")).toEqual(["N3", "N4"]);
+    t.script("undo", "agent", "archive");
+    t.script("undo", "agent", "sprint");
+    expect(notes(t, "archive")).toEqual([]);
+    expect(notes(t, "sprint").toSorted()).toEqual(["N1", "N2", "N3", "N4"]);
+  });
+});

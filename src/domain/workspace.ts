@@ -15,7 +15,7 @@ import { remember } from "./minting.ts";
 import type { Board, Element, Workspace } from "./model.ts";
 import { renumber } from "./renumber.ts";
 import { applyToSession, follow, type Session, type SessionRecorded } from "./sessions.ts";
-import { threadOf } from "./threads.ts";
+import { followCard, threadOf } from "./threads.ts";
 import { invert, leaveBehind, remapColumns, remember as rememberGesture, supersede } from "./undo.ts";
 
 export type { Axis, Board, Edge, Element, Note, Slice, Thread, Turn, Workspace } from "./model.ts";
@@ -234,15 +234,19 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       if (e.byHand) board.byHand = true;
       else delete board.byHand;
       break;
-    case "ElementRemoved":
-      if (findElement(board, e.id)) board.retired.push(e.id);
+    case "ElementRemoved": {
+      const gone = findElement(board, e.id);
+      if (!gone) break;
+      board.retired.push(e.id);
       board.elements = board.elements.filter((el) => el.id !== e.id);
       board.edges = board.edges.filter((edge) => edge.src !== e.id && edge.dst !== e.id);
       if (board.focus) {
         const ids = board.focus.ids.filter((id) => id !== e.id);
         board.focus = ids.length > 0 ? { ...board.focus, ids } : null;
       }
+      followCard(ws, gone);
       break;
+    }
     case "ElementRenumbered":
       renumber(board, e);
       break;
@@ -266,6 +270,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       };
       board.elements.push(el);
       restack(board, el, e.before);
+      followCard(ws, el);
       // A link comes back only if its other end is still there, and no newer link took its place.
       for (const edge of e.edges) {
         const known = board.edges.some((other) => other.src === edge.src && other.dst === edge.dst);
