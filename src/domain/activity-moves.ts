@@ -6,14 +6,14 @@
  * of the activity's run of columns. The steps of no activity, before the first,
  * stay first.
  */
-import { type ActivitySpan, activitySpans } from "./activities.ts";
+import { type ActivitySpan, activityKind, activitySpans } from "./activities.ts";
 import type { Command } from "./commands.ts";
 import { findFormat } from "./formats.ts";
 import type { Board, Element } from "./workspace.ts";
 
 /** Whether the card is an activity of a story map: what moves its columns along. */
 export const isActivity = (board: Board, el: Pick<Element, "type">): boolean =>
-  findFormat(board.format)?.backbone?.[0] === el.type && findFormat(board.format)?.sliced !== undefined;
+  activityKind(board) === el.type && findFormat(board.format)?.sliced !== undefined;
 
 /** The activity's run put to start at `to`. */
 function moved(board: Board, own: ActivitySpan, to: number): Command | undefined {
@@ -41,8 +41,8 @@ export function activityKeyMove(board: Board, el: Element, direction: "left" | "
 
 /** Let go in column `col`: past the activity that owns it; in its own, or among the steps of none, nowhere. */
 export function activityDrop(board: Board, el: Element, col: number): Command | undefined {
-  const { spans, at } = spansOf(board, el);
-  const own = spans[at];
+  const spans = activitySpans(board);
+  const own = spans.find((s) => s.id === el.id);
   const other = spans.find((s) => s.from <= col && col <= s.to);
   return own && other && other !== own ? pastSpan(board, own, other) : undefined;
 }

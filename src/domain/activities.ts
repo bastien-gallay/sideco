@@ -10,6 +10,9 @@ import { lastColumn } from "./columns.ts";
 import { findFormat } from "./formats.ts";
 import type { Board } from "./model.ts";
 
+/** The kind of card a board's activities are: the first of its workshop's backbone; none without one. */
+export const activityKind = (board: Board): string | undefined => findFormat(board.format)?.backbone?.[0];
+
 export interface ActivitySpan {
   id: string;
   label: string;
@@ -25,7 +28,7 @@ export interface ActivitySpan {
  */
 export function activitySpans(
   board: Board,
-  kind = findFormat(board.format)?.backbone?.[0],
+  kind = activityKind(board),
   last = lastColumn(board),
 ): ActivitySpan[] {
   if (!kind) return [];

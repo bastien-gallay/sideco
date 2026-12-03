@@ -96,8 +96,7 @@ export type Command =
   | { kind: "insert-column"; board: string; at: number }
   /** Removes an empty column of a timeline; refused while it holds cards. */
   | { kind: "remove-column"; board: string; at: number }
-  /** Moves a whole column of a timeline: it takes the number `to`. */
-  /** `count` columns from `from`, one by default, to start at `to` (T416). */
+  /** Moves a whole column of a timeline, or a run of `count` from `from` (T416): the first takes the number `to`. */
   | { kind: "move-column"; board: string; from: number; to: number; count?: number }
   | { kind: "link"; board: string; src: string; dst: string; label?: string }
   | { kind: "unlink"; board: string; src: string; dst: string }
