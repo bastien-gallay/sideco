@@ -53,6 +53,7 @@ import { messageField, wordsField } from "./message-field.ts";
 import { mountNotices, type Offer } from "./notices.ts";
 import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
+import { editFromPanel } from "./panel-keys.ts";
 import { pasteImages } from "./paste-image.ts";
 import { meetUpdates } from "./reload.ts";
 import { paintSession, sessionPanel } from "./session-panel.ts";
@@ -989,6 +990,8 @@ function editDetail(id: string, from: "card" | "panel"): void {
   detailField.setSelectionRange(0, 0);
   detailField.scrollTop = 0;
 }
+
+editFromPanel(cardPanel, () => state.selected && editDetail(state.selected, "panel"));
 
 /** Leaves the detail as it was, and gives the keyboard back where it was taken from. */
 function closeDetail(): void {

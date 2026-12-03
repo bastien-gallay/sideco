@@ -1,6 +1,6 @@
 /**
  * The detail of a card read by the keyboard alone (T276): E writes it, I reads
- * it. The page shows the card in its panel, and the panel takes the keyboard:
+ * it; E writes it from the panel too (panel-keys.ts, T405). The page shows the card in its panel, and the panel takes the keyboard:
  * the arrows scroll it, Tab goes on to what it offers, and Escape gives the
  * card the keyboard back. Nothing is opened for writing.
  */

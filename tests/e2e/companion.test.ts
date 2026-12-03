@@ -1223,6 +1223,28 @@ describe("the human edits, the agent is told", () => {
     await page.keyboard.press("Escape");
   });
 
+  test("E in the panel of a card writes its detail, as on the card (T405)", async () => {
+    await card("E2").focus();
+    await page.keyboard.press("i");
+    await until("the panel of the card holds the keyboard", () =>
+      page.evaluate(() => document.activeElement?.classList.contains("card-panel") ?? false),
+    );
+    await page.keyboard.press("e");
+    const field = page.locator("textarea.card-panel-editor");
+    await field.waitFor({ state: "visible" });
+    expect(await field.evaluate((f) => f === document.activeElement)).toBe(true);
+    expect(await field.inputValue()).toContain("confirmé par la banque");
+    // An e typed in the field is a letter, not the key: it writes.
+    await page.keyboard.press("e");
+    expect(await field.inputValue()).toMatch(/^e/);
+    // Escape leaves the detail as it was.
+    const before = (await workspace()).seq;
+    await page.keyboard.press("Escape");
+    await field.waitFor({ state: "hidden" });
+    expect((await workspace()).seq).toBe(before);
+    await page.keyboard.press("Escape");
+  });
+
   test("A on a card adds a card linked from it, and so does the list under its ⋯ (T272)", async () => {
     const commande = async () => (await workspace()).boards.find((b) => b.id === "commande");
     const before = (await commande())?.elements.length ?? 0;
