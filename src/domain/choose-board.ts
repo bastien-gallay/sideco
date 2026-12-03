@@ -19,6 +19,13 @@ export function holderOf(ws: Workspace, card: string): string | undefined {
   return holding.length === 1 ? holding[0]?.id : undefined;
 }
 
+/** The board a card was removed from, when no board holds it now and only one removed it (T402). */
+export function retiredFrom(ws: Workspace, card: string): string | undefined {
+  if (ws.boards.some((b) => findElement(b, card))) return undefined;
+  const retiring = ws.boards.filter((b) => b.retired.includes(card));
+  return retiring.length === 1 ? retiring[0]?.id : undefined;
+}
+
 /** The board that holds the note `id`, when only one does. */
 export function noteHolderOf(ws: Workspace, id: string): string | undefined {
   const holding = ws.boards.filter((b) => b.notes.some((n) => n.id === id));

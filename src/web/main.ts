@@ -48,7 +48,7 @@ import { paintUnseen } from "./lane-unseen.ts";
 import { mountLinkHint } from "./link-hint.ts";
 import { type LinkRow, linkRows } from "./link-rows.ts";
 import { languagePicker, locale, t } from "./locale.ts";
-import { markdownNodes } from "./markdown.ts";
+import { markdownNodes, refreshCited } from "./markdown.ts";
 import { messageField, wordsField } from "./message-field.ts";
 import { mountNotices, type Offer } from "./notices.ts";
 import { mountPageKeys } from "./page-keys.ts";
@@ -1545,6 +1545,8 @@ function render(): void {
     state.notice = null;
   }
   meet(state.served);
+  // A card cited by #ID that was removed, or came back, since its words were painted (T402).
+  refreshCited(document, cardBoard);
   // The tab says that Claude waits too: the reader may be looking at another one.
   const waiting = isLive() ? claudeWaits(state.live) : undefined;
   document.title = tabTitle(

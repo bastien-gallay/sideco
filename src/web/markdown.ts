@@ -9,7 +9,7 @@
 
 import { IMAGE_NAME } from "../domain/files-at.ts";
 import { type BoardId, type ElementId, isElementId } from "../domain/ids.ts";
-import { cardLink } from "../domain/links.ts";
+import { boardLink, cardLink } from "../domain/links.ts";
 import { h } from "./dom.ts";
 
 export type Inline =
@@ -194,8 +194,48 @@ function closing(text: string, mark: string, from: number): number | undefined {
   return undefined;
 }
 
-/** The board that holds a card, when the workspace knows it: a card it does not know stays words. */
-type CardBoard = (id: ElementId) => BoardId | undefined;
+/**
+ * Where a card cited by `#ID` leads: the board that holds it, or the one it was removed from,
+ * with what to say of it (T402). A card the workspace never knew stays words.
+ */
+export interface CitedCard {
+  board: BoardId;
+  removed?: string;
+}
+
+type CardBoard = (id: ElementId) => CitedCard | undefined;
+
+/** The link of a cited card: to it, or, struck through, to the board it was removed from, saying so (T402). */
+export function citedLink(id: ElementId, cited: CitedCard): Record<string, string> {
+  if (cited.removed === undefined) return { href: cardLink(cited.board, id), class: "card-link" };
+  return {
+    href: boardLink(cited.board),
+    class: "card-link is-removed",
+    title: cited.removed,
+  };
+}
+
+/**
+ * Each card cited by `#ID` on the page, its link as the board stands now: a repaint keeps the
+ * words of a detail or a note when nothing in them changed, not when a card they cite was
+ * removed elsewhere, or came back (T402).
+ */
+export function refreshCited(root: ParentNode, boardOf: CardBoard): void {
+  for (const a of root.querySelectorAll<HTMLAnchorElement>("a[data-cited]")) {
+    const id = a.dataset.cited as ElementId;
+    const cited = boardOf(id);
+    const props: Record<string, string> = { "data-cited": id, ...(cited ? citedLink(id, cited) : {}) };
+    const said = (pairs: [string, string | null][]): string =>
+      pairs
+        .map(([n, v]) => `${n}=${v}`)
+        .sort()
+        .join();
+    if (said(a.getAttributeNames().map((n) => [n, a.getAttribute(n)])) === said(Object.entries(props)))
+      continue;
+    for (const name of a.getAttributeNames()) a.removeAttribute(name);
+    for (const [name, value] of Object.entries(props)) a.setAttribute(name, value);
+  }
+}
 
 /** The detail as the page shows it: nodes made one by one, the words always as text. */
 export function markdownNodes(text: string, boardOf: CardBoard): HTMLElement[] {
@@ -250,10 +290,13 @@ function nodeOf(inline: Inline, boardOf: CardBoard): Node | string {
     case "image":
       return h("img", { src: inline.src, alt: inline.alt, class: "detail-image", loading: "lazy" });
     case "card": {
-      const board = boardOf(inline.id);
-      return board
-        ? h("a", { href: cardLink(board, inline.id), class: "card-link" }, `#${inline.id}`)
-        : `#${inline.id}`;
+      // An anchor even when no board holds it, words then: refreshCited makes it a link once one does.
+      const cited = boardOf(inline.id);
+      return h(
+        "a",
+        { "data-cited": inline.id, ...(cited ? citedLink(inline.id, cited) : {}) },
+        `#${inline.id}`,
+      );
     }
   }
 }

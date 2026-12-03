@@ -3257,3 +3257,9 @@ button.zen-exit {
   border: 1px solid var(--rule);
   border-radius: 6px;
 }
+
+/* A card cited by #ID that its board removed: struck through, to its board, the reason in its bubble (T402). */
+.card-link.is-removed {
+  text-decoration: line-through;
+  color: var(--muted);
+}

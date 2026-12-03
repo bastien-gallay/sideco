@@ -49,6 +49,8 @@ export interface Messages extends AgentWords {
   laneMovedTo: (name: string, position: number, of: number) => string;
   laneNotEmpty: (name: string) => string;
   laneRemoved: (name: string) => string;
+  /** The bubble of a card cited by #ID that its board removed (T402). */
+  citedRemoved: (id: string, board: string) => string;
   removeStep: (col: number) => string;
   stepRemoved: (col: number) => string;
   howGraphFrom: (id: string) => string;
@@ -320,6 +322,7 @@ const en: Messages = {
   laneMovedTo: (name, position, of) => `Column ${name} moved: ${position} of ${of}.`,
   laneNotEmpty: (name) => `Column ${name} still has cards: move or remove them first.`,
   laneRemoved: (name) => `Column ${name} removed.`,
+  citedRemoved: (id, board) => `${id} was removed from ${board}`,
   removeStep: (col) => `Remove column ${col}`,
   stepRemoved: (col) => `Column ${col} removed.`,
   howGraphFrom: (id) => `The new card will be linked to ${id}.`,
@@ -612,6 +615,7 @@ const fr: Messages = {
   laneMovedTo: (name, position, of) => `Colonne ${name} déplacée : ${position} sur ${of}.`,
   laneNotEmpty: (name) => `La colonne ${name} a encore des cartes : déplace-les ou supprime-les d'abord.`,
   laneRemoved: (name) => `Colonne ${name} supprimée.`,
+  citedRemoved: (id, board) => `${id} a été retirée de ${board}`,
   removeStep: (col) => `Supprimer la colonne ${col}`,
   stepRemoved: (col) => `Colonne ${col} supprimée.`,
   howGraphFrom: (id) => `La nouvelle carte sera reliée à ${id}.`,

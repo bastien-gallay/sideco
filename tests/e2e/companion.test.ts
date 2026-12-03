@@ -2652,7 +2652,7 @@ describe("the chosen card, read in the right panel", () => {
     }
   });
 
-  test("a card cited by #ID leads to it on its board; an id no board holds stays words (T343)", async () => {
+  test("a card cited by #ID leads to it on its board, struck through once removed; an id no board holds stays words (T343, T402)", async () => {
     const [cited] = await agent('board new "Citée" --format kanban --id citee\nadd task "Ailleurs"');
     await agent(`detail ${placed} "Voir #${cited} et #Z9, pas ${cited}."`, "ajout-case");
     const shown = panel().locator(".card-panel-detail");
@@ -2671,6 +2671,13 @@ describe("the chosen card, read in the right panel", () => {
       location.hash = hash;
     }, `#/b/ajout-case/${placed}`);
     await panel().locator(".card-panel-detail", { hasText: "Voir" }).waitFor();
+    // Removed, the card cited is a link struck through to its board, its bubble saying why (T402).
+    await agent(`rm ${cited}`, "citee");
+    const removed = shown.locator("a.card-link.is-removed");
+    await removed.waitFor();
+    expect(await removed.textContent()).toBe(`#${cited}`);
+    expect(await removed.getAttribute("title")).toBe(`${cited} was removed from Citée`);
+    expect(await removed.getAttribute("href")).toBe("#/b/citee");
     await agent("board rm citee");
     await until(
       "the board cited is gone",
