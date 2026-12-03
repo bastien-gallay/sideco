@@ -13,7 +13,7 @@ Sideco est le compagnon visuel de Claude Code : une page web locale, ouverte à 
 | Où | Ce qui s'y fait |
 | --- | --- |
 | Terminal (Claude Code) | Prompts, réponses, permissions, code : inchangé |
-| Page Sideco | Modifier le tableau, épingler une note, passer la main ; suivre la session en lecture seule |
+| Page Sideco | Modifier le tableau, épingler une note, envoyer à Claude ; suivre la session en lecture seule |
 | ❌ Hors périmètre | Saisir un prompt dans la page, piloter le terminal, relire tout le transcript |
 
 ## Démarrer
@@ -40,7 +40,7 @@ Demande ensuite, dans le terminal : « modélisons le passage de commande sur le
 | Créer l'espace de travail | Claude | `sideco open`, première étape du skill |
 | Démarrer le compagnon | Claude, ou le plugin au début de chaque session suivante | `sideco open`, hook `SessionStart` |
 | Ouvrir la page dans ton navigateur | Claude | `sideco open` ; une page déjà ouverte est laissée telle quelle, y compris après un redémarrage du compagnon : la commande attend jusqu'à 8 s que l'onglet resté ouvert se reconnecte avant d'en ouvrir un autre |
-| Poser les premiers post-its | Claude | `sideco apply` |
+| Poser les premières cartes | Claude | `sideco apply` |
 
 Tu peux aussi l'ouvrir toi-même, à tout moment : `/chemin/vers/sideco/bin/sideco open`. La variable `BROWSER` choisit le navigateur.
 
@@ -59,7 +59,7 @@ Pour taper `sideco` sans son chemin dans ton propre terminal, pose un lien : `ln
 
 ## La boucle
 
-**Lis** le schéma comme un tour de table : chacun modifie le tableau, puis passe la main.
+**Lis** le schéma comme un tour de table : chacun modifie le tableau, puis donne le tour à l'autre.
 
 ```mermaid
 sequenceDiagram
@@ -69,7 +69,7 @@ sequenceDiagram
     participant Sideco as Compagnon (serveur local)
     participant Claude as Claude Code (terminal)
 
-    Claude->>Sideco: sideco apply (un lot de post-its)
+    Claude->>Sideco: sideco apply (un lot de cartes)
     Sideco-->>Page: événements (SSE), affichés en ~20 ms
     Claude->>Sideco: sideco pass "Qui réserve le stock ?"
     Toi->>Page: renommer, déplacer, relier, annoter
@@ -122,14 +122,14 @@ echo 'export FORCE_HYPERLINK=1' >> ~/.zshrc
 
 <sub>Source : `src/cli/statusline.ts` ; liens OSC 8 et `FORCE_HYPERLINK` : code.claude.com/docs/en/statusline, lue le 2026-11-21. Le chemin est celui d'une installation depuis GitHub ; `sideco statusline --install` imprime le bon pour la tienne.</sub>
 
-Le résumé est net des allers-retours : un post-it ajouté puis renommé se lit comme un seul ajout. Signes : `+` ajouté, `−` supprimé, `~` modifié, `→` déplacé.
+Le résumé est net des allers-retours : une carte ajoutée puis renommée se lit comme un seul ajout. Signes : `+` ajouté, `−` supprimé, `~` modifié, `→` déplacé.
 
 ## Dans la page
 
 | Geste | Effet |
 | --- | --- |
-| Cliquer un type dans la palette | Ajoute un post-it à la suite (ou relié au nœud sélectionné, dans un flux) |
-| Survoler une case ou une colonne, cliquer le « + » | Ajoute un post-it à cet endroit : du type de la rangée dans une frise, du type choisi (un « + » par type) dans une colonne. Double-cliquer une zone vide fait de même |
+| Cliquer un type dans la palette | Ajoute une carte à la suite (ou reliée à la carte choisie, dans un flux) |
+| Survoler une case ou une colonne, cliquer le « + » | Ajoute une carte à cet endroit : du type de la rangée dans une frise, du type choisi (un « + » par type) dans une colonne. Double-cliquer une zone vide fait de même |
 | Dans une frise, survoler entre deux numéros d'étape, cliquer le « + » | Insère une colonne à cet endroit : les étapes suivantes se décalent d'un cran ; Undo la retire. Une étape vide se retire par le « × » qui apparaît en haut de l'étape quand on la survole, ou par `sideco rm-col N` ; Undo la remet. Glisser l'en-tête d'une étape, n'importe où sauf tout près d'un bord où s'offre l'insertion, la déplace, ses cartes avec elle (`sideco move-col DE VERS`). ⚠️ Aucun raccourci clavier |
 | Double-cliquer une carte | La renomme |
 | Menu `⋯`, « Titre et question… », ou double-cliquer la question dans la palette | Change le titre du tableau et la question qu'il pose, ensemble ; une question vidée rend celle de l'atelier. Claude : `sideco retitle "Titre"`, `sideco purpose "Question ?"` |
@@ -159,7 +159,7 @@ Le résumé est net des allers-retours : un post-it ajouté puis renommé se lit
 | Carte choisie, onglet `Detail` | Le nom de la carte, son type, puis une ligne qui dit qui l'a ajoutée, qui l'a changée en dernier et quand (l'heure pour aujourd'hui, le jour avant), et qu'elle est faite ; enfin son détail en entier. Le détail s'écrit là où il se lit : `Edit the detail` (`Add a detail` s'il n'y en a pas), `Detail` dans la barre de la carte ou la touche `E` ouvrent un champ à sa place, qui grandit avec le texte. Entrée passe à la ligne, `⌘` / `Ctrl` + Entrée enregistre, Échap laisse le détail tel qu'il était ; une autre carte choisie entre-temps attend que tu aies fini. Le détail se lit en markdown simple : `**gras**`, `*italique*`, `` `code` ``, listes en `-` ou `1.`, bloc entre ```` ``` ````, liens `[mots](https://…)` vers le web ou une adresse mail ; un chemin du dépôt (`src/web/markdown.ts:26`, ou le nom seul entre backticks, ou `[mots](docs/guide.md)`) ouvre le fichier avec son application, s'il est suivi par git dans le projet, et le lien dit pourquoi s'il est refusé (hors du dépôt, ou il s'exécuterait) ; le HTML s'affiche tel quel, en mots. Les notes se lisent de la même façon. Au clavier, `I` sur une carte l'ouvre pour lecture : le panneau prend le clavier sans rien ouvrir en écriture, les flèches le font défiler, `Tab` va à ce qu'il offre, `Échap` rend le clavier à la carte, qui reste choisie si elle l'était ; `I` vaut aussi sur le passé, et ne fait rien pendant qu'un lien se tire. |
 | Pastille « Claude waits », au pied de la page, à gauche | À côté de ce que fait Claude, quand Claude t'a passé la main : sur le tableau à l'écran ou sur un autre, qu'elle nomme et ouvre d'un clic. Son point s'anime doucement, sauf si le système demande moins de mouvement |
 | Sélecteur de session, au pied de la page à gauche, avec ce que fait Claude et ce qu'il attend de toi (le haut de la page est au tableau et à sa vue, le pied à Claude) | Dès que deux sessions Claude Code ouvertes sur le projet ont reçu un prompt, il les nomme (nom donné dans Claude Code par `/rename`, sinon `sideco session name "Nom"`, sinon le début de leur id). Un `claude` lancé et laissé sans prompt n'y figure pas. Celle choisie, gardée d'une visite à l'autre, est celle dont parlent l'état de Claude, l'onglet `Session` et le compte de ce qu'il n'a pas lu. Sans choix, la page montre la session du tableau affiché |
-| Onglet Notes, à droite | L'onglet compte les fils ouverts, sur fond bleu quand l'un attend ta réponse ; il s'ouvre seul quand Claude écrit une note qui t'attend, et quand tu cliques le compteur d'une carte ou le lien « notes ouvertes sur cette carte » du détail. Chaque note ouvre un fil : la carte concernée en tête, les messages dans l'ordre avec leur auteur et leur identifiant, un champ pour répondre (Entrée envoie, Maj+Entrée passe à la ligne, `⌘↵` / `Ctrl+Entrée` envoie puis passe la main à Claude, la réponse avec), et qui est attendu. Cliquer l'en-tête du fil montre la carte sans quitter l'onglet ; sélectionner une carte encadre ses fils. `Resolve` ferme le fil entier ; avec une réponse dans le champ, il devient `Reply and resolve` et l'envoie d'abord |
+| Onglet Notes, à droite | L'onglet compte les fils ouverts, sur fond bleu quand l'un attend ta réponse ; il s'ouvre seul quand Claude écrit une note qui t'attend, et quand tu cliques le compteur d'une carte ou le lien « notes ouvertes sur cette carte » du détail. Chaque note ouvre un fil : la carte concernée en tête, les messages dans l'ordre avec leur auteur et leur identifiant, un champ pour répondre (Entrée envoie, Maj+Entrée passe à la ligne, `⌘↵` / `Ctrl+Entrée` envoie puis donne le tour à Claude, la réponse avec), et qui est attendu. Cliquer l'en-tête du fil montre la carte sans quitter l'onglet ; sélectionner une carte encadre ses fils. `Resolve` ferme le fil entier ; avec une réponse dans le champ, il devient `Reply and resolve` et l'envoie d'abord |
 | Onglet `History`, à droite | Les événements du tableau affiché, le plus récent en haut, avec l'heure et la phrase qui les dit. Un clic sur un événement montre le tableau tel qu'il l'a laissé, en lecture seule ; `↑` et `↓` passent au moment suivant ou précédent, comme `◄` et `►` en tête de l'onglet. `Everything` parcourt tout le journal (autres tableaux, session), `This board` revient au tableau ; la ligne `Back to live` en haut de la liste, ou le bandeau sur le tableau, revient au présent. 200 événements à la fois, `Earlier…` en montre plus |
 | Notifications, en tête de l'onglet `Historique`, à droite | Ce que la page t'a dit en bas, le plus récent en haut, avec l'heure : les trois derniers, et `Tout voir` pour le reste ; la partie n'apparaît qu'une fois quelque chose dit. L'onglet compte ce que tu n'as pas encore vu, en rouge s'il y a une erreur. Une offre (`Undo`, `Reload`) s'y presse encore tant que tu n'as pas fait d'autre geste : après, `Undo` défairait ce geste-là, alors elle part, du toast aussi. Une erreur reste dans sa barre rouge, au-dessus du toast, jusqu'à ce qu'un envoi passe ou que tu cliques `Dismiss` |
 | `Undo` / `Redo`, ou `⌘Z` / `⇧⌘Z` (`Ctrl+Z` / `Ctrl+Shift+Z`) | Annule ou rétablit ton dernier geste sur le tableau affiché : ajout, renommage, détail, déplacement, suppression, lien. Jamais un geste de Claude. Un geste que Claude a modifié depuis est refusé, et le refus le dit ; l'Undo suivant prend le geste d'avant. Claude annule les siens par `sideco undo` (`--dry-run` montre le geste sans l'annuler), avec la même règle |
@@ -175,7 +175,7 @@ Le résumé est net des allers-retours : un post-it ajouté puis renommé se lit
 
 ### Langue
 
-La page, le dessin et les exports sont en anglais par défaut ; le français est l'autre langue fournie. Ce que tu écris sur un post-it n'est jamais traduit.
+La page, le dessin et les exports sont en anglais par défaut ; le français est l'autre langue fournie. Ce que tu écris sur une carte n'est jamais traduit.
 
 | Qui lit | Langue | Comment la changer |
 | --- | --- | --- |
@@ -187,7 +187,7 @@ La page, le dessin et les exports sont en anglais par défaut ; le français est
 
 ## Les ateliers
 
-Un atelier est une donnée (un fichier par atelier dans `src/domain/formats/`, listés par `src/domain/formats.ts`), pas un moteur de rendu : types de post-its, couleurs, mise en page.
+Un atelier est une donnée (un fichier par atelier dans `src/domain/formats/`, listés par `src/domain/formats.ts`), pas un moteur de rendu : types de cartes, couleurs, mise en page.
 
 | Atelier | Question posée | Mise en page | Types (préfixe des identifiants) |
 | --- | --- | --- | --- |
@@ -363,7 +363,7 @@ Sideco s'appelait Vico jusqu'au 2026-11-19.
 | --- | --- | --- |
 | `.vico/` | `.sideco/` | ✅ un projet qui n'a que `.vico/` continue de le lire |
 | `VICO_SESSION`, `VICO_BOARD`… | `SIDECO_SESSION`, `SIDECO_BOARD`… | ✅ l'ancienne variable compte quand la nouvelle est absente |
-| commande `vico` | commande `sideco` | ✅ `bin/vico` passe la main à `sideco`, pour les sessions ouvertes avant le renommage |
+| commande `vico` | commande `sideco` | ✅ `bin/vico` renvoie à `sideco`, pour les sessions ouvertes avant le renommage |
 | plugin `vico@vico` | plugin `sideco@sideco` | ❌ à réinstaller |
 
 Pour passer un projet à `.sideco/`, arrête le compagnon puis renomme le dossier :

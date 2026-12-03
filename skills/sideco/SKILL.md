@@ -92,7 +92,7 @@ sideco wait
 
 ## Choosing a workshop
 
-| The user asks | Format | Cards are placed with |
+| The user asks | Workshop | Cards are placed with |
 | --- | --- | --- |
 | what happens in the domain, in what order | `event-storming` | `--col N` |
 | which path, where it branches | `flow` | `--from ID`, `--edge "oui"` |

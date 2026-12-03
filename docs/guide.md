@@ -85,7 +85,7 @@ What Claude receives is net of back-and-forth: a card added then renamed reads a
 
 The name in the first column is the one the `sideco` command takes, as in `sideco board new "Title" --format retro`.
 
-| Format | The question it asks | Cards are placed by |
+| Workshop | The question it asks | Cards are placed by |
 | --- | --- | --- |
 | `event-storming` | What happens in the domain, in what order? | Step |
 | `flow` | Which way do we go, and where does the path split? | Link from another card |
