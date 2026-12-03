@@ -86,6 +86,7 @@ import {
 } from "./store.ts";
 import { fitTabsIn, nameTab, TABS, type Tab, tabIcon, tabKeys, tabName, titleOfTab } from "./tabs.ts";
 import { noteItem } from "./thread-note.ts";
+import { revealThreads } from "./thread-reveal.ts";
 import { askBeforeUndo, lastGesture } from "./undo-ask.ts";
 import {
   agentStatus,
@@ -872,14 +873,6 @@ function writingElsewhere(): boolean {
   return (typing && !notes.contains(active)) || detailEdit !== undefined;
 }
 
-/** Brings the selected card's first discussion into view, once per selection. */
-let shownFor: string | null = null;
-function revealThreads(selected: string | null): void {
-  if (selected === shownFor) return;
-  shownFor = selected;
-  notes.querySelector(".thread.is-current")?.scrollIntoView({ block: "nearest" });
-}
-
 interface CardPanelModel extends LabelsModel {
   /** The ids it went by, renumbered since: "formerly T1". */
   former: string | undefined;
@@ -1375,7 +1368,7 @@ function render(): void {
     resolved: board ? resolvedDiscussions(board) : [],
     unread: unread.threads,
   });
-  revealThreads(state.selected);
+  revealThreads(notes, state.selected);
   paintNotesTab(board?.id, board ? discussions(board) : [], live);
 
   paintFocusBar(board, live, speak);
