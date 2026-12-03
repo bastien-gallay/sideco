@@ -3451,6 +3451,35 @@ describe("a reply handed over in one chord (T208)", () => {
     await agent("board rm accord");
   });
 
+  test("a click in the reply of a card's last note shows the card, and the notes stay where they were (T408)", async () => {
+    const lines = ['board new "Saut" --id saut', 'add event "Carte" --col 1 --alias c'];
+    for (let i = 1; i <= 6; i++) lines.push(`note "Question ${i} ${"mot ".repeat(40)}" --on @c`);
+    const [, ...threads] = await agent(lines.join("\n"));
+    await page.setViewportSize({ width: 1200, height: 600 });
+    try {
+      await page.locator(".board-picker select").selectOption("saut");
+      await page.locator("#tab-notes").click();
+      const field = page.locator(
+        `.notes .thread[data-thread="${threads.at(-1)}"] .thread-reply [name^=reply-]`,
+      );
+      await field.scrollIntoViewIfNeeded();
+      const scrolled = () => page.locator("section.notes").evaluate((n) => n.scrollTop);
+      const before = await scrolled();
+      expect(before).toBeGreaterThan(0);
+      await field.click();
+      await until(
+        "the card of the note is chosen",
+        async () => (await page.locator(".notes .thread.is-current").count()) === 6,
+      );
+      expect(await scrolled()).toBe(before);
+      expect(await field.evaluate((f) => f === document.activeElement)).toBe(true);
+    } finally {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await agent("board rm saut");
+      await leftBoard("saut");
+    }
+  });
+
   test("⌘↵ in an empty reply hands the turn to Claude, with nothing to send first (T407)", async () => {
     const [, who] = await agent(
       `board new "Accord vide" --id accord-vide\nadd event "Livré" --col 1 --alias l\nnote "Qui livre ?" --on @l`,

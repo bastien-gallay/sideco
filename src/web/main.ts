@@ -86,7 +86,7 @@ import {
 } from "./store.ts";
 import { fitTabsIn, nameTab, TABS, type Tab, tabIcon, tabKeys, tabName, titleOfTab } from "./tabs.ts";
 import { noteItem } from "./thread-note.ts";
-import { revealThreads } from "./thread-reveal.ts";
+import { revealThreads, shownFromNotes } from "./thread-reveal.ts";
 import { askBeforeUndo, lastGesture } from "./undo-ask.ts";
 import {
   agentStatus,
@@ -1261,6 +1261,7 @@ function select(id: string | undefined): void {
 function selectFromNotes(id: string | undefined): void {
   if (!id) return;
   detailFor = id;
+  shownFromNotes(id);
   select(id);
 }
 
