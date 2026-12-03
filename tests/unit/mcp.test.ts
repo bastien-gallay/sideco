@@ -149,7 +149,7 @@ describe("the MCP dialogue (T349)", () => {
       expect(tool.description.length).toBeGreaterThan(20);
     }
     expect(tools[0]?.inputSchema.properties.action.enum).toEqual(["list", "show", "find"]);
-    expect(tools[1]?.inputSchema.properties.action.enum).toEqual(["changes"]);
+    expect(tools[1]?.inputSchema.properties.action.enum).toEqual(["changes", "focus", "pass", "wait"]);
   });
 
   test("an unknown tool is an invalid request", async () => {

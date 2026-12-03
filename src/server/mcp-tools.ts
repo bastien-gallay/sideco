@@ -2,7 +2,7 @@
  * The MCP tools (ADR 0001, D4): one per object, each with an `action`. Their answers
  * are the text the command line prints, made by the same code (D5); a tool the agent
  * misuses answers in words that say what it takes. T349 serves the reading ones;
- * sideco_turn's other actions come with T351 (mcp-turn.ts), the writing tools with T350.
+ * sideco_turn's other actions are in mcp-turn.ts; the writing tools come with T350.
  */
 
 import { holderOf } from "../domain/choose-board.ts";
@@ -12,6 +12,7 @@ import { asElementId } from "../domain/ids.ts";
 import { describeFind } from "../domain/project-digest.ts";
 import type { Hub } from "./hub.ts";
 import { type Args, chosen, text } from "./mcp-args.ts";
+import { TURN_ACTIONS, TURN_PROPERTIES } from "./mcp-turn.ts";
 import { Refused } from "./refused.ts";
 
 /** What a tool runs with: the companion's hub, and the session the call is for (D6). */
@@ -66,14 +67,15 @@ const BOARDS: Tool = {
 const TURN: Tool = {
   name: "sideco_turn",
   description:
-    "The turn between the user and you on the Sideco boards. changes: what the user changed on the boards you follow since you last asked, once each. Every other tool's answer also ends with those changes.",
+    "The turn between the user and you on the Sideco boards. changes: what the user changed on the boards you follow since you last asked, once each. focus: point at cards, with why; none clears it. pass: hand the turn to the user with one question. wait: listen for the user's send, 150 s at most, then their changes; nothing yet, call it again. Every other tool's answer also ends with the user's changes.",
   inputSchema: {
     type: "object",
-    properties: {},
+    properties: TURN_PROPERTIES,
     required: ["action"],
   },
   actions: {
     changes: ({ hub, session }) => hub.changesFor(session, true).text || NO_CHANGE,
+    ...TURN_ACTIONS,
   },
 };
 

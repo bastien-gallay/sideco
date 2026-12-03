@@ -30,6 +30,8 @@ All notable changes to Sideco are listed here. The format follows
 - `sideco setup agy` declares that relay to agy in `.agents/mcp_config.json`
   and links the skill; `sideco open` suggests it while agy is installed. The
   skill teaches the MCP tools first, the CLI as fallback (T351).
+- `sideco_turn` takes the whole turn: `focus`, `pass` with a question, and
+  `wait` for the user's send, 150 s at most, under agy's 180 s limit (T351).
 
 #### Installing
 
