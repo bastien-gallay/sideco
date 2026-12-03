@@ -4,7 +4,7 @@
 
 **Turn your coding agent's walls of text into a conversation you can see and reshape.**
 
-A live, structured board beside the terminal: the agent lays out a flow, a backlog or an event storming; you answer right on the card in question; one click hands the turn back, and the agent reads what you changed. Local and MIT. Claude Code today; MCP for other agents on the roadmap.
+A live, structured board beside the terminal: the agent lays out a flow, a backlog or an event storming; you answer right on the card in question; one click hands the turn back, and the agent reads what you changed. Local and MIT. Claude Code, and other agents through MCP (agy: `sideco setup agy`).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/sideco-loop-dark.gif">
@@ -76,7 +76,7 @@ To show a board to your team, export it to Markdown, HTML, SVG, Mermaid or JSON,
 
 ## On your machine
 
-- **What is installed.** A skill, and hooks that run a local command on the events of a session: that is how the board shows what Claude does and how your edits reach it. Outside a Sideco workspace they exit at once.
+- **What is installed.** A skill, an MCP server (`sideco mcp`) that Claude Code starts, and hooks that run a local command on the events of a session: that is how the board shows what Claude does and how your edits reach it. Outside a Sideco workspace they exit at once.
 - **What keeps running.** A server on `127.0.0.1` only, which refuses requests from another origin and stops by itself 5 minutes after the last page and session leave. At the end of a turn, at a session's start and once Claude Code says it is idle, one hook stays parked, for 12 hours at most, to wake Claude when you send.
 - **Where your data goes.** Sideco sends nothing anywhere and has no telemetry. What Claude reads of a board goes where the rest of your Claude Code session goes.
 - **Where it is kept.** Every change is an event in an append-only log, `boards.jsonl`, kept under `~/.sideco` in a folder of the project's own (`sideco data` lists them, `--relink` finds a moved project again); undo, redo and the board's history come from it. To commit it with the code, make a `.sideco/` folder in the project before its first board, or run `sideco data --move`: a project that has one keeps its log there. One writer at a time: two people who edit it each on their side get a merge conflict, which Sideco names by its line until one side is kept. A git worktree of the project shares its boards, wherever it is placed.

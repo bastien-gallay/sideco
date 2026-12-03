@@ -33,7 +33,7 @@ curl -fsSL https://bun.sh/install | bash && claude plugin marketplace add bastie
    passage de commande sur le tableau Sideco »*. Le tableau s'ouvre dans ton
    navigateur, à `http://127.0.0.1:4747/w/<id>`.
 
-Si aucun tableau ne s'ouvre, vois [If something goes wrong](../README.md#if-something-goes-wrong).
+Si aucun tableau ne s'ouvre, vois [If something goes wrong](../README.md#if-something-goes-wrong) (en anglais).
 
 ## Le tenir à jour
 
@@ -61,4 +61,4 @@ claude plugin uninstall sideco@sideco
 
 Tes tableaux restent : `~/.sideco`, et le dossier `.sideco/` d'un projet qui
 en a un, sont à toi de garder ou d'effacer. Ce que le plugin ajoute à ta
-machine est listé dans [On your machine](../README.md#on-your-machine).
+machine est listé dans [On your machine](../README.md#on-your-machine) (en anglais).

@@ -26,7 +26,7 @@ Le tableau est à toi autant qu'à Claude :
 | La déplacer | Glisse-la, ou `Maj` et une flèche |
 | Relier deux cartes | Tire le point de la carte choisie jusqu'à l'autre |
 | Répondre à Claude | Écris dans le fil de sa note, onglet `Notes` |
-| Reprendre un changement | `Undo`, ou `⌘Z` / `Ctrl+Z` |
+| Reprendre un changement | `Annuler`, ou `⌘Z` / `Ctrl+Z` |
 
 `?` montre toutes les touches et tous les gestes.
 
@@ -52,5 +52,5 @@ context. Chacun a son image dans [le guide](guide.fr.md#les-ateliers).
 | Pour | Lis |
 | --- | --- |
 | Installer, mettre à jour ou retirer Sideco | [Installer](install.fr.md) |
-| Réparer ce qui ne va pas | [If something goes wrong](../README.md#if-something-goes-wrong) |
+| Réparer ce qui ne va pas | [If something goes wrong](../README.md#if-something-goes-wrong) (en anglais) |
 | Connaître chaque geste et chaque commande | [Le guide détaillé](guide.fr.md) |
