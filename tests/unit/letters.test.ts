@@ -30,7 +30,7 @@ test("a card with the letter of its kind and an id of its own stays as it is", (
   const t = table(`board new "Flux" --format flow --id flux
 add step "Commencer"
 add decision "Prêt ?"`);
-  expect(findElement(t.board(), "F1")?.type).toBe("step");
+  expect(findElement(t.board(), "F1")?.type).toBe("action");
   expect(renumbering(t.ws)).toEqual([]);
 });
 

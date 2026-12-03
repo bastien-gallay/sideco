@@ -360,8 +360,8 @@ const en: Messages = {
   laneMovedTo: (name, position, of) => `Column ${name} moved: ${position} of ${of}.`,
   laneNotEmpty: (name) => `Column ${name} still has cards: move or remove them first.`,
   laneRemoved: (name) => `Column ${name} removed.`,
-  removeStep: (col) => `Remove step ${col}`,
-  stepRemoved: (col) => `Step ${col} removed.`,
+  removeStep: (col) => `Remove column ${col}`,
+  stepRemoved: (col) => `Column ${col} removed.`,
   howGraphFrom: (id) => `The new card will be linked to ${id}.`,
   newCard: (type, hint) => `${type}: ${hint.toLowerCase()}`,
 
@@ -507,8 +507,8 @@ const en: Messages = {
   withKey: (action, key) => `${action} (${key})`,
   cardRemoved: (id) => `${id} removed.`,
   boardCards: (title) => `Cards of “${title}”`,
-  step: (n) => `step ${n}`,
-  cell: (step, row, rank) => `step ${step}, row ${row}${rank ? `, ${rank[0]} of ${rank[1]}` : ""}`,
+  step: (n) => `column ${n}`,
+  cell: (step, row, rank) => `column ${step}, row ${row}${rank ? `, ${rank[0]} of ${rank[1]}` : ""}`,
   leadsTo: (ends) => `leads to ${ends}`,
   comesFrom: (ends) => `comes from ${ends}`,
   undone: (what) => `Undone: ${what}`,
@@ -536,13 +536,13 @@ const en: Messages = {
       how === "graph"
         ? "Nudge the card; Snap then keeps it there"
         : how === "timeline"
-          ? "Move the card: ← → a step, ↑ ↓ its place in its cell"
+          ? "Move the card: ← → a column, ↑ ↓ its place in its cell"
           : how === "grid"
             ? `Move the card a cell: ↑ ↓ ${axes?.y ?? "impact"}, ← → ${axes?.x ?? "effort"}`
             : "Move the card: ← → a column, ↑ ↓ its place in its column",
     ],
     how === "graph"
-      ? ["Alt + → ↓", "Add the next step, linked from the card"]
+      ? ["Alt + → ↓", "Add the next card, linked from this one"]
       : ["Alt + ← → ↑ ↓", "Add a card of its kind on that side"],
     ["Enter or F2", "Rename the card"],
     ["Space", "Choose the card"],
@@ -566,9 +566,9 @@ const en: Messages = {
     ],
     ...(how === "timeline"
       ? ([
-          ["+ between two step numbers", "Insert a column there"],
-          ["× on an empty step", "Remove it (Undo brings it back)"],
-          ["Drag a step number", "Move the step, its cards with it"],
+          ["+ between two column numbers", "Insert a column there"],
+          ["× on an empty column", "Remove it (Undo brings it back)"],
+          ["Drag a column number", "Move the column, its cards with it"],
         ] as [string, string][])
       : []),
     ...(how === "kanban"
@@ -670,8 +670,8 @@ const fr: Messages = {
   laneMovedTo: (name, position, of) => `Colonne ${name} déplacée : ${position} sur ${of}.`,
   laneNotEmpty: (name) => `La colonne ${name} a encore des cartes : déplace-les ou supprime-les d'abord.`,
   laneRemoved: (name) => `Colonne ${name} supprimée.`,
-  removeStep: (col) => `Supprimer l'étape ${col}`,
-  stepRemoved: (col) => `Étape ${col} supprimée.`,
+  removeStep: (col) => `Supprimer la colonne ${col}`,
+  stepRemoved: (col) => `Colonne ${col} supprimée.`,
   howGraphFrom: (id) => `La nouvelle carte sera reliée à ${id}.`,
   newCard: (type, hint) => `${type} : ${hint.toLowerCase()}`,
 
@@ -820,8 +820,8 @@ const fr: Messages = {
   withKey: (action, key) => `${action} (${key})`,
   cardRemoved: (id) => `${id} supprimée.`,
   boardCards: (title) => `Cartes de « ${title} »`,
-  step: (n) => `étape ${n}`,
-  cell: (step, row, rank) => `étape ${step}, rangée ${row}${rank ? `, ${rank[0]} sur ${rank[1]}` : ""}`,
+  step: (n) => `colonne ${n}`,
+  cell: (step, row, rank) => `colonne ${step}, rangée ${row}${rank ? `, ${rank[0]} sur ${rank[1]}` : ""}`,
   leadsTo: (ends) => `mène à ${ends}`,
   comesFrom: (ends) => `vient de ${ends}`,
   undone: (what) => `Annulé : ${what}`,
@@ -849,13 +849,13 @@ const fr: Messages = {
       how === "graph"
         ? "Pousser un peu la carte ; Snap s'active, elle y reste"
         : how === "timeline"
-          ? "Déplacer la carte : ← → d'une étape, ↑ ↓ dans sa case"
+          ? "Déplacer la carte : ← → de colonne, ↑ ↓ dans sa case"
           : how === "grid"
             ? `Déplacer la carte d'une case : ↑ ↓ ${axes?.y ?? "l'impact"}, ← → ${axes?.x ?? "l'effort"}`
             : "Déplacer la carte : ← → de colonne, ↑ ↓ dans la colonne",
     ],
     how === "graph"
-      ? ["Alt + → ↓", "Ajouter l'étape suivante, reliée depuis la carte"]
+      ? ["Alt + → ↓", "Ajouter la suivante, reliée depuis la carte"]
       : ["Alt + ← → ↑ ↓", "Ajouter une carte du même type de ce côté"],
     ["Entrée ou F2", "Renommer la carte"],
     ["Espace", "Choisir la carte"],
@@ -881,9 +881,9 @@ const fr: Messages = {
     ],
     ...(how === "timeline"
       ? ([
-          ["+ entre deux numéros d'étape", "Insérer une colonne là"],
-          ["× sur une étape vide", "La supprimer (Annuler la ramène)"],
-          ["Glisser un numéro d'étape", "Déplacer l'étape, ses cartes avec elle"],
+          ["+ entre deux numéros de colonne", "Insérer une colonne là"],
+          ["× sur une colonne vide", "La supprimer (Annuler la ramène)"],
+          ["Glisser un numéro de colonne", "Déplacer la colonne, ses cartes avec elle"],
         ] as [string, string][])
       : []),
     ...(how === "kanban"

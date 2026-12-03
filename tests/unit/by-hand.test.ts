@@ -106,7 +106,7 @@ describe("a diagram placed by hand (S344)", () => {
   test("Claude reading a Snap diagram is told so, and where each card stands; not once it is back to its links", () => {
     const t = table(FLOW).script("place F3 600 40", "human");
     expect(describeBoard(t.board()).split("\n")[0]).toContain("(flow, Snap, seq");
-    expect(describeBoard(t.board())).toContain('F3 step "Commander au fournisseur" at 600,40');
+    expect(describeBoard(t.board())).toContain('F3 action "Commander au fournisseur" at 600,40');
     expect(describeCard(t.board(), "F3")).toContain("at 600,40");
     t.script("placing auto", "human");
     expect(describeBoard(t.board())).not.toContain("Snap");

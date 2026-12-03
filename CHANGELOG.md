@@ -162,6 +162,12 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- A flow's card for something done is an `action`, no longer a `step`: a
+  step is the story map's card. Its letter stays F; `add step`, a journal
+  and a model written before are read as before, under the new name.
+- On a timeline, where a card sits is a column, as on a kanban: the keys
+  sheet, the « × » of an empty column, what a card says to a screen reader
+  and the column of an export say « column » where they said « step ».
 - What `Undo` takes back is called a change, as in the glossary: the question
   before an Undo on what Claude changed since says « your change », and the
   French guide « changement » where it said « geste ».

@@ -30,8 +30,8 @@ test("on a grid, it stays in the cell of the card, just under it: below is anoth
   expect(linkedAdd(t.board(), "I4")).toEqual({ type: "item", lane: "quick", from: "I4" });
 });
 
-test("on a diagram, it is the next step", () => {
-  expect(linkedAdd(table(FLOW).board(), "F1")).toEqual({ type: "step", from: "F1" });
+test("on a diagram, it is the next action", () => {
+  expect(linkedAdd(table(FLOW).board(), "F1")).toEqual({ type: "action", from: "F1" });
 });
 
 test("a card that is not there adds nothing", () => {

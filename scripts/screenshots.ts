@@ -59,10 +59,10 @@ note "Paid before or after the stock?" --on @placed`,
   {
     id: "payment",
     script: `board new "Payment declined" --format flow --id payment
-add step "Customer pays" --alias pays
+add action "Customer pays" --alias pays
 add decision "Bank agrees?" --from @pays --alias bank
 add outcome "Order confirmed" --from @bank --edge "yes"
-add step "Offer another method" --from @bank --edge "no" --alias other
+add action "Offer another method" --from @bank --edge "no" --alias other
 add outcome "Cart kept for 24 h" --from @other
 note "How many attempts before we block the card?" --on @bank
 focus @bank --why "The retry rule is not settled"`,

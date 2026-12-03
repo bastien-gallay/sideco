@@ -53,7 +53,7 @@ describe("the sheet of keys", () => {
     // On a diagram Alt and an arrow say it already: A is the same. Where the card lands is not the sheet's to
     // say: a story's task goes to the first lane, not under the story.
     const flow = says(withMoreKeys(MESSAGES.en.shortcutList("graph", true), "en", false, false));
-    expect(flow).toContain("A = The same: the next step, linked");
+    expect(flow).toContain("A = The same: the next card, linked");
     expect(says(withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en", true))).not.toContain(
       "under it",
     );

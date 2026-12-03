@@ -42,7 +42,7 @@ export function toHtml(board: Board, meta: ExportMeta): string {
   const w = WORDS[locale];
   const title = diagramTitle(board, locale);
   const lane = (id: string): string => laneName(format, board, id, locale);
-  const where = layout === "timeline" ? w.step : layout === "columns" ? w.column : undefined;
+  const where = layout === "timeline" || layout === "columns" ? w.column : undefined;
 
   const rows = [...board.elements]
     .sort((a, b) => a.col - b.col)

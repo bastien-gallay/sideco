@@ -64,7 +64,7 @@ describe("describeBoard", () => {
 
   test("a graph lists its elements, then its links", () => {
     const text = describeBoard(table(FLOW).board());
-    expect(text).toContain('elements\n  F1 step "Recevoir la commande"');
+    expect(text).toContain('elements\n  F1 action "Recevoir la commande"');
     expect(text).toContain('  D1 -> F2 "oui"');
   });
 
@@ -99,7 +99,7 @@ describe("describeChanges", () => {
       'board commande "Reprise"',
       "  − board removed",
       '  + board created: "Reprise" (flow)',
-      '  + F1 step "Recevoir"',
+      '  + F1 action "Recevoir"',
     ]);
   });
 

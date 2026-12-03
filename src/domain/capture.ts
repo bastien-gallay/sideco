@@ -11,7 +11,7 @@ import { type Command, LIMITS } from "./commands.ts";
 export interface CapturedNode {
   key: string;
   label: string;
-  type: "step" | "decision" | "outcome";
+  type: "action" | "decision" | "outcome";
 }
 
 export interface CapturedDiagram {
@@ -27,13 +27,13 @@ const SKIPPED = /^(subgraph|end|classDef|class|style|linkStyle|direction|click)\
 
 const SHAPES: readonly [open: string, close: string, type: CapturedNode["type"]][] = [
   ["([", "])", "outcome"],
-  ["[[", "]]", "step"],
+  ["[[", "]]", "action"],
   ["((", "))", "outcome"],
   ["{{", "}}", "decision"],
-  ["[", "]", "step"],
-  ["(", ")", "step"],
+  ["[", "]", "action"],
+  ["(", ")", "action"],
   ["{", "}", "decision"],
-  [">", "]", "step"],
+  [">", "]", "action"],
 ];
 
 /** `-- text -->`, `-. text .->`, `== text ==>` */
@@ -105,7 +105,7 @@ function readNode(
     const label = clean(raw) || key;
     return { node: { key, label, type }, explicit: true, next: end + close.length + (quoted ? 1 : 0) };
   }
-  return { node: { key, label: key, type: "step" }, explicit: false, next: after };
+  return { node: { key, label: key, type: "action" }, explicit: false, next: after };
 }
 
 function readEdge(text: string, start: number): { label?: string; next: number } | undefined {

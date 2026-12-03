@@ -38,10 +38,10 @@ describe("reading a reply", () => {
 
   test("nodes keep their label and their shape becomes a type", () => {
     expect(diagrams[0]?.nodes).toEqual([
-      { key: "A", label: "Recevoir la commande", type: "step" },
+      { key: "A", label: "Recevoir la commande", type: "action" },
       { key: "B", label: "En stock ?", type: "decision" },
       { key: "C", label: "Expédier", type: "outcome" },
-      { key: "D", label: "Commander au fournisseur", type: "step" },
+      { key: "D", label: "Commander au fournisseur", type: "action" },
     ]);
   });
 
@@ -65,8 +65,8 @@ describe("parseFlowchart", () => {
   test("a node defined after it was first mentioned gets its label", () => {
     const d = parseFlowchart('flowchart TD\n  A --> B\n  B["Second, with a "quote""]\n  A("Premier")');
     expect(d?.nodes).toEqual([
-      { key: "A", label: "Premier", type: "step" },
-      { key: "B", label: 'Second, with a "quote"', type: "step" },
+      { key: "A", label: "Premier", type: "action" },
+      { key: "B", label: 'Second, with a "quote"', type: "action" },
     ]);
   });
 
@@ -107,10 +107,10 @@ describe("captureCommands", () => {
     expect(board).toMatchObject({ id: `capture-${diagram.hash}`, format: "flow", title: "Capture" });
     expect(describeBoard(board).split("\n").slice(1)).toEqual([
       "elements",
-      '  F1 step "Recevoir la commande"',
+      '  F1 action "Recevoir la commande"',
       '  D1 decision "En stock ?"',
       '  O1 outcome "Expédier"',
-      '  F2 step "Commander au fournisseur"',
+      '  F2 action "Commander au fournisseur"',
       "links",
       "  F1 -> D1",
       '  D1 -> O1 "oui"',

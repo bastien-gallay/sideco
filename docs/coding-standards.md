@@ -168,12 +168,12 @@ a card touches it, never the other way round.
 | Title | Titre | The words a card shows. | `label` on `ElementAdded`, `ElementRenamed` |
 | Detail | Détail | The longer text of a card, under its title. | `ElementAnnotated` |
 | Label | Étiquette | A word shared by cards of a project, to sort and find them. | `ElementLabeled` |
-| Column | Colonne | Where a card sits in a kanban or a retro. | `lane` |
-| Step | Étape | Where a card sits in a timeline workshop. | `col` |
+| Column | Colonne | Where a card sits in a kanban, a retro or a timeline workshop. | `lane`; `col` on a timeline |
 | Link | Lien | A link between two cards; « Relier » is the verb. | `Edge`, `EdgeAdded` |
 | Note, thread | Note, fil | A remark on a board or a card, and its replies. | |
 | Task | Tâche | A kanban card for work to do. | type `task`, letter `T` |
-| User task | Tâche utilisateur | A story map card for what a user does, Jeff Patton's term. | type `task`, letter `T` |
+| Step | Étape | A story map card for a moment of the user's journey, under an activity. | type `task`, letter `T`, before a2c1718 |
+| Action | Action | A card for something done: in a flow, a move along the path (letter `F`); in a retro, what the team will try (letter `T`). | flow type `step`, still read and taken by `add` |
 | Gesture | Geste | What someone does with the pointer or the keyboard. | |
 | Change | Changement | What one command did; Undo takes back a whole change. | `Gesture` in `undo.ts` |
 | Session | Session | An agent's conversation, known to the companion. | |
@@ -182,8 +182,7 @@ a card touches it, never the other way round.
 
 Words with two senses, kept apart on purpose: `export --format` is the
 format of an export, not a workshop; the letter `T` is shared by the kanban
-task, the story map user task and the retro action, a question left to the
-core workshops.
+task and the retro action, a question left to the core workshops (S441).
 
 A new concept gets its word here before it gets a type in the code.
 

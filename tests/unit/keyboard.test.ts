@@ -58,7 +58,7 @@ describe("a screen reader reads the board as it is drawn, not as it was made", (
     t.do({ kind: "add", board: "commande", type: "actor", label: "Caisse", col: 2 });
     const board = t.board();
     const read = readingGroups(board, layoutBoard(board));
-    expect(read.map((g) => g.label)).toEqual(["step 1", "step 2"]);
+    expect(read.map((g) => g.label)).toEqual(["column 1", "column 2"]);
     expect(read[0]?.ids).toEqual(["P1", "C1", "E1"]);
     expect(read[1]?.ids[0]).toBe("P2");
   });
@@ -101,8 +101,8 @@ describe("a card says what it is linked to, for who cannot see the arrows", () =
 describe("a card says where it is, for who cannot see the board", () => {
   test("on a timeline, its step and its row", () => {
     const board = table(ORDERING).board();
-    expect(cardPlace(board, layoutBoard(board).bands, "R1")).toBe("step 2, row Policy");
-    expect(cardPlace(board, layoutBoard(board, "fr").bands, "R1", "fr")).toBe("étape 2, rangée Règle");
+    expect(cardPlace(board, layoutBoard(board).bands, "R1")).toBe("column 2, row Policy");
+    expect(cardPlace(board, layoutBoard(board, "fr").bands, "R1", "fr")).toBe("colonne 2, rangée Règle");
   });
 
   test("in a cell of several cards, its rank there, top to bottom", () => {
@@ -110,9 +110,9 @@ describe("a card says where it is, for who cannot see the board", () => {
 add event "Un" --col 1
 add event "Deux" --col 1
 add event "Trois" --col 1`).board();
-    expect(cardPlace(board, layoutBoard(board).bands, "E2")).toBe("step 1, row Event, 2 of 3");
+    expect(cardPlace(board, layoutBoard(board).bands, "E2")).toBe("column 1, row Event, 2 of 3");
     expect(cardPlace(board, layoutBoard(board, "fr").bands, "E3", "fr")).toBe(
-      "étape 1, rangée Événement, 3 sur 3",
+      "colonne 1, rangée Événement, 3 sur 3",
     );
   });
 

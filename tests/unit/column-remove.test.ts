@@ -78,14 +78,14 @@ describe("the page offers to remove an empty step", () => {
   test("pointing at a cell of an empty step offers a « × » at the top right of that step", () => {
     const t = table(GAP);
     const offer = removal(t, 3);
-    expect(offer).toMatchObject({ column: 3, text: "×", label: "Remove step 3" });
+    expect(offer).toMatchObject({ column: 3, text: "×", label: "Remove column 3" });
     const step = layoutBoard(t.board()).bands.find((b) => b.kind === "step" && b.id === "3");
     if (!step || !offer) throw new Error("drawn");
     expect(offer.x).toBeGreaterThan(step.x + step.w / 2);
     expect(offer.x + offer.w).toBeLessThanOrEqual(step.x + step.w);
     expect(removal(t, 3, "command")?.y).toBe(offer.y);
     expect(addOffers(t.board(), { kind: "cell", col: 3, type: "event" }, "fr").at(-1)?.label).toBe(
-      "Supprimer l'étape 3",
+      "Supprimer la colonne 3",
     );
   });
 

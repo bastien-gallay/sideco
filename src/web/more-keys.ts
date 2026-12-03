@@ -30,7 +30,7 @@ const MORE: Record<Locale, More[]> = {
       after: "Alt +",
       starts: true,
       row: ["A", "Add a card linked from this one"],
-      graph: ["A", "The same: the next step, linked"],
+      graph: ["A", "The same: the next card, linked"],
     },
     { after: "E", row: ["I", "Read its detail, in the right panel"] },
     {
@@ -82,7 +82,7 @@ const MORE: Record<Locale, More[]> = {
       after: "Alt +",
       starts: true,
       row: ["A", "Ajouter une carte liée à celle-ci"],
-      graph: ["A", "De même : l'étape suivante, liée"],
+      graph: ["A", "De même : la carte suivante, liée"],
     },
     { after: "E", row: ["I", "Lire son détail, dans le panneau de droite"] },
     {

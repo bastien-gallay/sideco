@@ -2353,7 +2353,7 @@ describe("adding where the pointer is", () => {
     await page.mouse.move(step.x + step.width / 2, e1.y);
     const remove = page.locator('.sideco-board .add-here[data-type="remove-column"][data-column="2"]');
     await remove.waitFor();
-    expect(await remove.getAttribute("aria-label")).toBe("Remove step 2");
+    expect(await remove.getAttribute("aria-label")).toBe("Remove column 2");
     await Bun.sleep(200);
     await shot("21-remove-step");
 
@@ -3869,7 +3869,7 @@ describe("a card reordered in its cell, by the mouse", () => {
     expect((await elementOf(BOARD, three))?.col).toBe(1);
     // The ear hears where it now sits: its step, its row, its rank in the cell.
     await until("Trois is heard first in its cell", async () =>
-      ((await card(three).getAttribute("aria-label")) ?? "").includes("step 1, row Event, 1 of 3"),
+      ((await card(three).getAttribute("aria-label")) ?? "").includes("column 1, row Event, 1 of 3"),
     );
   });
 

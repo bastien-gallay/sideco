@@ -1,5 +1,5 @@
 /**
- * A flow: steps, decisions and outcomes, placed from their links.
+ * A flow: actions, decisions and outcomes, placed from their links.
  */
 import { DARK, type Format, t } from "./types.ts";
 
@@ -14,10 +14,12 @@ export const FLOW: Format = {
   lanes: [],
   types: [
     {
-      id: "step",
-      label: t("Step", "Étape"),
+      // An action, not a step: a story map's step is a moment of the journey, this one something done.
+      id: "action",
+      label: t("Action", "Action"),
       prefix: "F",
       formerPrefixes: ["S"],
+      formerIds: ["step"],
       fill: "#E8EEF4",
       ink: DARK,
       shape: "box",

@@ -74,7 +74,7 @@ const LETTERS: Record<string, Record<string, string>> = {
     hotspot: "H",
   },
   "c4-context": { person: "P", system: "Y", external: "X" },
-  flow: { step: "F", decision: "D", outcome: "O" },
+  flow: { action: "F", decision: "D", outcome: "O" },
   retro: { point: "Q", action: "T" },
   "story-map": { activity: "A", step: "J", story: "S" },
   kanban: { story: "S", task: "T", blocker: "B" },
@@ -98,7 +98,7 @@ test("a kind keeps the letters it minted before, never one another kind of its f
   }
   const storming = findFormat("event-storming");
   expect(storming?.types.find((t) => t.id === "actor")?.formerPrefixes).toEqual(["X"]);
-  expect(findFormat("flow")?.types.find((t) => t.id === "step")?.formerPrefixes).toEqual(["S"]);
+  expect(findFormat("flow")?.types.find((t) => t.id === "action")?.formerPrefixes).toEqual(["S"]);
   expect(findFormat("retro")?.types.find((t) => t.id === "point")?.formerPrefixes).toEqual(["K", "P"]);
 });
 

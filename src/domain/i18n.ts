@@ -36,7 +36,6 @@ export interface Words {
   openLane: (name: string, cards: number) => string;
   /** An author, in a table cell. */
   who: Record<Actor, string>;
-  step: string;
   column: string;
   elements: string;
   noElement: string;
@@ -78,7 +77,6 @@ export const WORDS: Record<Locale, Words> = {
     foldLane: (name) => `Fold the column ${name}`,
     openLane: (name, cards) => `Open the column ${name}, ${cards} card${cards > 1 ? "s" : ""}`,
     who: { human: "human", agent: "agent", system: "system" },
-    step: "Step",
     column: "Column",
     elements: "Cards",
     noElement: "No card.",
@@ -114,7 +112,6 @@ export const WORDS: Record<Locale, Words> = {
     foldLane: (name) => `Replier la colonne ${name}`,
     openLane: (name, cards) => `Ouvrir la colonne ${name}, ${cards} carte${cards > 1 ? "s" : ""}`,
     who: { human: "humain", agent: "agent", system: "système" },
-    step: "Étape",
     column: "Colonne",
     elements: "Cartes",
     noElement: "Aucune carte.",

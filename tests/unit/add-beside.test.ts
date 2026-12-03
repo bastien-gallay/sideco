@@ -88,7 +88,7 @@ describe("Alt and an arrow say where the new card goes, by the board's own rules
 
   test("on a graph, right and down: the next node, linked from it; left and up: nothing", () => {
     const board = table(FLOW).board();
-    expect(keyAdd(board, "F2", "right")).toEqual({ type: "step", from: "F2" });
+    expect(keyAdd(board, "F2", "right")).toEqual({ type: "action", from: "F2" });
     expect(keyAdd(board, "D1", "down")).toEqual({ type: "decision", from: "D1" });
     expect(keyAdd(board, "F2", "left")).toBeUndefined();
     expect(keyAdd(board, "F2", "up")).toBeUndefined();
