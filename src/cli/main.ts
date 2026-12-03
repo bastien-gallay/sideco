@@ -42,7 +42,7 @@ import {
   showPage,
   stopServer,
 } from "./client.ts";
-import { dataText } from "./data.ts";
+import { data } from "./data.ts";
 import { exportOne, publish } from "./export.ts";
 import { HELP } from "./help.ts";
 import { hookFromStdin } from "./hook.ts";
@@ -139,7 +139,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
       console.log(formatsText());
       return 0;
     case "data":
-      console.log(dataText());
+      console.log(await data(args, cwd));
       return 0;
   }
 

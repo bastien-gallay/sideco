@@ -42,9 +42,19 @@ export function idOf(root: string, home = homeDir()): string {
   const taken = new Set(Object.values(known));
   let minted = mint(root);
   while (taken.has(minted)) minted = mint(root);
-  mkdirSync(home, { recursive: true });
-  writeFileSync(registry(home), `${JSON.stringify({ ...known, [root]: minted }, null, 2)}\n`);
+  save({ ...known, [root]: minted }, home);
   return minted;
+}
+
+function save(known: Record<string, string>, home: string): void {
+  mkdirSync(home, { recursive: true });
+  writeFileSync(registry(home), `${JSON.stringify(known, null, 2)}\n`);
+}
+
+/** Gives `id` to the folder `to`, its only one now: a project found again at a new path. */
+export function rekey(id: string, to: string, home = homeDir()): void {
+  const kept = Object.entries(workspaces(home)).filter(([root, known]) => known !== id && root !== to);
+  save({ ...Object.fromEntries(kept), [to]: id }, home);
 }
 
 /** The project an id was given to. */

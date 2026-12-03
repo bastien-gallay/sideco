@@ -16,7 +16,7 @@ import { journalBytes, openJournal } from "./journal.ts";
 import { buildPage } from "./page.ts";
 import { companion, PROTOCOL, type Space, Spaces } from "./spaces.ts";
 
-export { homeDir, idOf, register, workspaces } from "./home.ts";
+export { homeDir, idOf, register, rekey, rootOf, workspaces } from "./home.ts";
 export { IDLE_GRACE_MS } from "./idle.ts";
 export { journalBytes } from "./journal.ts";
 export { PROTOCOL } from "./spaces.ts";
@@ -42,12 +42,12 @@ export interface Running {
  * the `.sideco/` it would have. The folder that holds the home of Sideco (the
  * user's own, by default) is no exception: that `.sideco/` is the home, not its boards.
  */
-export function dataDir(root: string): string {
+export function dataDir(root: string, home = homeDir()): string {
   const current = join(root, ".sideco");
-  if (existsSync(current) && resolve(current) !== resolve(homeDir())) return current;
+  if (existsSync(current) && resolve(current) !== resolve(home)) return current;
   const legacy = join(root, ".vico");
   if (existsSync(legacy)) return legacy;
-  return homeData(root) ?? current;
+  return homeData(root, home) ?? current;
 }
 
 /** The workspace as the journal of `root` holds it, read without a server. */

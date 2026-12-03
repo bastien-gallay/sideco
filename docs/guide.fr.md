@@ -342,7 +342,7 @@ flowchart LR
 
 <sub>Source : `src/domain/` (`workspace.ts`, sa fonction `replay` ; `layout/`, `render/svg.ts`). Le même peintre SVG sert la page et les exports.</sub>
 
-Les fichiers d'un projet sont rangés dans `~/.sideco/<id>/` (`$SIDECO_HOME` pour un autre dossier), sous un id que le registre `~/.sideco/workspaces.json` donne au projet ; tous les worktrees d'un clone partagent le sien. `sideco data` liste les projets, leur poids et ceux dont le dossier a disparu. Un projet qui a un dossier `.sideco/` y garde ses fichiers : créer ce dossier avant le premier tableau permet de versionner le journal.
+Les fichiers d'un projet sont rangés dans `~/.sideco/<id>/` (`$SIDECO_HOME` pour un autre dossier), sous un id que le registre `~/.sideco/workspaces.json` donne au projet ; tous les worktrees d'un clone partagent le sien. `sideco data` liste les projets, leur poids et ceux dont le dossier a disparu ; `sideco data --relink ID DOSSIER` rend son id, et ses tableaux, à un projet déplacé. Un projet qui a un dossier `.sideco/` y garde ses fichiers : créer ce dossier avant le premier tableau permet de versionner le journal. `sideco data --move` range les tableaux du projet dans son `.sideco/`, ou les en sort vers `~/.sideco` ; le compagnon lâche d'abord le projet, et git voit le dossier apparaître ou disparaître.
 
 | Fichier | Contenu | Git, dans `.sideco/` |
 | --- | --- | --- |

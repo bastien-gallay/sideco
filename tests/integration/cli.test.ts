@@ -15,7 +15,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { dataDir } from "../../src/server/start.ts";
+import { dataDir, workspaces } from "../../src/server/start.ts";
 
 const SIDECO = join(import.meta.dir, "..", "..", "bin", "sideco");
 
@@ -1016,6 +1016,48 @@ describe("a companion nobody uses", () => {
     } finally {
       await run(["stop"]);
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("moving a project's boards (T322)", () => {
+  test("`sideco data --move` lets the companion go, takes the boards to .sideco/ and back, and they read the same", async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "sideco-move-")));
+    // A second project keeps the companion up once this one is let go.
+    const other = realpathSync(mkdtempSync(join(tmpdir(), "sideco-other-")));
+    const env = apartHome(dir);
+    const run = (args: string[]) => sideco(args, { cwd: dir, env });
+    try {
+      await run(["init"]);
+      expect((await run(["board", "new", "Plan", "--format", "kanban"])).code).toBe(0);
+      const home = join(env.SIDECO_HOME, workspaces(env.SIDECO_HOME)[dir] ?? "?");
+      const space = new URL((await run(["url"])).out);
+      await sideco(["init"], { cwd: other, env });
+      expect((await sideco(["board", "new", "Other"], { cwd: other, env })).out).toContain(space.origin);
+      expect(await run(["data", "--move"])).toEqual({
+        code: 0,
+        out: `boards of ${dir} moved to ${join(dir, ".sideco")}`,
+        err: "",
+      });
+      expect(existsSync(join(home, "boards.jsonl"))).toBe(false);
+      // The companion that served the project before the move now writes where it went.
+      const posted = await fetch(`${space.origin}${space.pathname.replace(/\/$/, "")}/api/commands`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          actor: "agent",
+          commands: [{ kind: "create-board", board: "s", title: "Suite", format: "kanban" }],
+        }),
+      });
+      expect(posted.status).toBe(200);
+      expect(readFileSync(join(dir, ".sideco", "boards.jsonl"), "utf8")).toContain('"Suite"');
+      expect((await run(["data", "--move"])).out).toBe(`boards of ${dir} moved to ${home}`);
+      expect(existsSync(join(dir, ".sideco"))).toBe(false);
+      expect((await run(["boards"])).out).toContain("Suite");
+    } finally {
+      await run(["stop"]);
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(other, { recursive: true, force: true });
     }
   });
 });
