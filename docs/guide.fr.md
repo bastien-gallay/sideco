@@ -199,12 +199,15 @@ Un atelier est une donnée (un fichier par atelier dans `src/domain/formats/`, l
 | `retro` | Que garde-t-on, qu'arrête-t-on, qu'essaie-t-on ? | colonnes | `point` `Q`, `action` `T` |
 | `impact-effort` | Que fait-on d'abord, pour ce que ça rapporte et ce que ça coûte ? | colonnes, en plan 2 × 2 | `item` `I` |
 | `c4-context` | Qui utilise le système, et de quoi dépend-il ? (C4, niveau 1) | graphe | `person` `P`, `system` `Y`, `external` `X` |
+| `c4-container` | De quoi le système est-il fait, et qui parle à quoi ? (C4, niveau 2) | graphe | `person` `P`, `container` `CT`, `database` `DB`, `system` `Y`, `external` `X` |
 
 Un `flow` trop long pour tenir en hauteur se replie, si la fenêtre est assez large, en colonnes côte à côte : on lit la première de haut en bas, puis la flèche monte par l'allée et reprend en haut de la suivante. Le repli ne coupe qu'à un endroit où une seule flèche passe, jamais sous une boucle qui remonte, et suit la largeur de la fenêtre ; les exports gardent une seule colonne.
 
 Un `flow` ou un `c4-context` peut aussi passer en **Snap** : ses cartes restent où tu les poses. Glisse une carte, pousse-la avec `Maj` et une flèche, presse le bouton Snap de la palette, ou dis `sideco place ID X Y` : tout le diagramme se fige là où il se tient, avec la hauteur que les liens donnaient aux cartes. Un lien ajouté ensuite ne déplace plus aucune carte, et se trace en courbe. Une carte ajoutée se met sous celle d'où elle part, à la première place libre. Claude apprend la carte posée et le passage en Snap, pas chaque carte restée en place, et `sideco show` lui dit où est chaque carte. Snap relâché, ou `sideco placing auto`, rend le placement aux liens ; les places posées reviennent avec Snap ou `sideco placing hand`.
 
 Sur un `c4-context`, le détail d'une carte est sa description : la carte en montre le début sous son nom, en plus petit, trois lignes au plus (`sideco detail Y1 "Catalogue, panier, paiement"`). Une personne porte une tête et des épaules au-dessus de son nom. Exporté en `svg`, `md` ou `html`, un C4 part avec son titre (« Contexte du système : Boutique ») et sa légende, les trois sortes de cartes nommées, comme le demande la notation.
+
+Un `c4-container` détaille un système en ses conteneurs (`CT`, une application ou un service déployé à part) et ses bases de données (`DB`), qui partagent la couleur du C4 et se distinguent par leur sorte entre crochets, `[Conteneur]` ou `[Base de données]`. Une file (Kafka…) est un conteneur. Pour partir d'un niveau 1 : `sideco copy P1 X1 Y1 --board contexte --to-board conteneurs`, puis `sideco retype Y1 container`. Le système détaillé n'a pas encore de cadre.
 
 Sur une `story-map`, une activité possède les colonnes qui vont de la sienne à celle d'avant l'activité suivante : une bande à sa couleur les couvre dans la rangée des activités, et pointer la bande donne son nom. Une colonne avant la première activité n'est à aucune.
 

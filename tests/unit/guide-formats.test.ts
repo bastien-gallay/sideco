@@ -13,7 +13,7 @@ const guide = readFileSync("docs/guide.fr.md", "utf8");
 function kindsOf(format: string): string[] {
   const row = guide.split("\n").find((line) => line.startsWith(`| \`${format}\` |`));
   const cell = row?.split("|").at(-2) ?? "";
-  return [...cell.matchAll(/`([a-z-]+)` `([A-Z])`/g)].map(([, kind, letter]) => `${kind} ${letter}`);
+  return [...cell.matchAll(/`([a-z-]+)` `([A-Z]{1,2})`/g)].map(([, kind, letter]) => `${kind} ${letter}`);
 }
 
 test.each(FORMATS.map((format) => [format.id, format]))(

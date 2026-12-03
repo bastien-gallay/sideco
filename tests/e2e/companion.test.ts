@@ -198,6 +198,7 @@ describe("first look", () => {
       "Retrospective",
       "Impact / Effort",
       "C4 · System context",
+      "C4 · Containers",
     ]);
     expect(await status().textContent()).toBe("No Claude Code session linked");
     await shot("01-empty");
@@ -1793,6 +1794,23 @@ describe("other workshops", () => {
     const board = (await workspace()).boards.find((b) => b.id === "livraison");
     expect(board?.edges.some((e) => e.src === ship && e.dst === delivered)).toBe(true);
     await shot("08-flow");
+  });
+
+  test("c4 containers: the palette offers a container and a database, each under its two letters (T413)", async () => {
+    const [person] = await agent(
+      'board new "Conteneurs" --format c4-container --id conteneurs\nadd person "Client"',
+    );
+    await page.locator(".board-picker select").selectOption("conteneurs");
+    await card(person).waitFor();
+    await card(person).click();
+    await paletteType("Container").click();
+    await typeInEditor("API");
+    await card("CT1").waitFor();
+    expect(await paletteType("Database").isVisible()).toBe(true);
+    const board = (await workspace()).boards.find((b) => b.id === "conteneurs");
+    expect(board?.edges.some((e) => e.src === person && e.dst === "CT1")).toBe(true);
+    await agent("board rm conteneurs");
+    await leftBoard("conteneurs");
   });
 
   test("impact / effort: four lanes say the impact and the effort they stand for, and a drag re-sorts", async () => {

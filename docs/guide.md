@@ -99,6 +99,7 @@ The name in the first column is the one the `sideco` command takes, as in `sidec
 | `retro` | What do we keep, stop and try? | Column |
 | `impact-effort` | What do we do first, for what it brings and what it costs? | Quadrant |
 | `c4-context` | Who uses the system, and what does it depend on? | Link from another card |
+| `c4-container` | What is the system made of, and who talks to what? | Link from another card |
 
 A `flow` or a `c4-context` can also go **Snap**: its cards stay where you put them. Drag a card, nudge it with `Shift` and an arrow, press the Snap button of the palette, or have Claude run `sideco place ID X Y`: the whole diagram stays where it stands. A link added then moves no card and is drawn as a curve; a card added goes under the one it comes from. Releasing Snap, or `sideco placing auto`, gives the placing back to the links, and the places come back with Snap. The [guide détaillé](guide.fr.md#les-ateliers) says more.
 

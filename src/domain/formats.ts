@@ -3,6 +3,7 @@
  * board is laid out, and what to tell the agent about it. Adding a workshop means
  * adding a file under formats/ and an entry here, not writing a renderer.
  */
+import { C4_CONTAINER } from "./formats/c4-container.ts";
 import { C4_CONTEXT } from "./formats/c4-context.ts";
 import { EVENT_STORMING } from "./formats/event-storming.ts";
 import { FLOW } from "./formats/flow.ts";
@@ -24,6 +25,7 @@ export const FORMATS: readonly Format[] = [
   RETRO,
   IMPACT_EFFORT,
   C4_CONTEXT,
+  C4_CONTAINER,
 ];
 
 /** The prefix reserved for notes, on every board. */
