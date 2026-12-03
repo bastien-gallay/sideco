@@ -49,6 +49,16 @@ export interface Messages extends AgentWords {
   laneMovedTo: (name: string, position: number, of: number) => string;
   laneNotEmpty: (name: string) => string;
   laneRemoved: (name: string) => string;
+  /** A story map's lanes, laid across (T363): a kanban's words for its columns. */
+  storyLaneHeading: (name: string, count: number) => string;
+  storyLaneKeys: string;
+  storyLaneMovedTo: (name: string, position: number, of: number) => string;
+  storyLaneNotEmpty: (name: string) => string;
+  storyLaneRemoved: (name: string) => string;
+  addStoryLane: string;
+  removeStoryLane: (name: string) => string;
+  /** Where a story is when its map is drawn in lanes: its column, its lane, its rank among the stories there. */
+  storyCell: (step: number, lane: string, rank?: [at: number, of: number]) => string;
   /** The bubble of a card cited by #ID that its board removed (T402). */
   citedRemoved: (id: string, board: string) => string;
   removeStep: (col: number) => string;
@@ -170,6 +180,7 @@ export interface Messages extends AgentWords {
   // A card's actions.
   cardLabel: string;
   laneName: string;
+  storyLaneName: string;
   /** The editor on what a lane stands for, under its name; emptied, the workshop's words come back. */
   laneHintName: string;
   /** Shown in a lane's heading under the pointer, where a subtitle would go. */
@@ -322,6 +333,15 @@ const en: Messages = {
   laneMovedTo: (name, position, of) => `Column ${name} moved: ${position} of ${of}.`,
   laneNotEmpty: (name) => `Column ${name} still has cards: move or remove them first.`,
   laneRemoved: (name) => `Column ${name} removed.`,
+  storyLaneHeading: (name, count) => `Lane ${name}, ${count} stor${count === 1 ? "y" : "ies"}`,
+  storyLaneKeys:
+    "Enter: rename · Shift and ↑ or ↓: move · Delete: remove if empty · + or Alt and ↓: add a lane under it · ↑ ↓: the next lane · →: its stories",
+  storyLaneMovedTo: (name, position, of) => `Lane ${name} moved: ${position} of ${of}.`,
+  storyLaneNotEmpty: (name) => `Lane ${name} still has stories: move them first.`,
+  storyLaneRemoved: (name) => `Lane ${name} removed.`,
+  addStoryLane: "Add a lane here",
+  removeStoryLane: (name) => `Remove the lane ${name}`,
+  storyCell: (step, lane, rank) => `column ${step}, lane ${lane}${rank ? `, ${rank[0]} of ${rank[1]}` : ""}`,
   citedRemoved: (id, board) => `${id} was removed from ${board}`,
   removeStep: (col) => `Remove column ${col}`,
   stepRemoved: (col) => `Column ${col} removed.`,
@@ -428,6 +448,7 @@ const en: Messages = {
 
   cardLabel: "Title",
   laneName: "Column name",
+  storyLaneName: "Lane name",
   laneHintName: "Column subtitle (empty: the workshop's)",
   addLaneHint: "Add a subtitle",
   axisName: "Axis name (empty: the workshop's)",
@@ -615,6 +636,16 @@ const fr: Messages = {
   laneMovedTo: (name, position, of) => `Colonne ${name} déplacée : ${position} sur ${of}.`,
   laneNotEmpty: (name) => `La colonne ${name} a encore des cartes : déplace-les ou supprime-les d'abord.`,
   laneRemoved: (name) => `Colonne ${name} supprimée.`,
+  storyLaneHeading: (name, count) => `Couloir ${name}, ${count} stor${count > 1 ? "ies" : "y"}`,
+  storyLaneKeys:
+    "Entrée : renommer · Maj et ↑ ou ↓ : déplacer · Suppr : supprimer si vide · + ou Alt et ↓ : ajouter un couloir dessous · ↑ ↓ : le couloir voisin · → : ses stories",
+  storyLaneMovedTo: (name, position, of) => `Couloir ${name} déplacé : ${position} sur ${of}.`,
+  storyLaneNotEmpty: (name) => `Le couloir ${name} a encore des stories : déplace-les d'abord.`,
+  storyLaneRemoved: (name) => `Couloir ${name} supprimé.`,
+  addStoryLane: "Ajouter un couloir ici",
+  removeStoryLane: (name) => `Supprimer le couloir ${name}`,
+  storyCell: (step, lane, rank) =>
+    `colonne ${step}, couloir ${lane}${rank ? `, ${rank[0]} sur ${rank[1]}` : ""}`,
   citedRemoved: (id, board) => `${id} a été retirée de ${board}`,
   removeStep: (col) => `Supprimer la colonne ${col}`,
   stepRemoved: (col) => `Colonne ${col} supprimée.`,
@@ -724,6 +755,7 @@ const fr: Messages = {
 
   cardLabel: "Titre",
   laneName: "Nom de la colonne",
+  storyLaneName: "Nom du couloir",
   laneHintName: "Sous-titre de la colonne (vide : celui de l'atelier)",
   addLaneHint: "Ajouter un sous-titre",
   axisName: "Nom de l'axe (vide : celui de l'atelier)",

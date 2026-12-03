@@ -4206,6 +4206,93 @@ describe("a story map cut into lanes", () => {
       return !(await page.evaluate(() => location.hash)).startsWith("#/b/lots");
     });
   });
+
+  test("its lanes are named, added, moved and removed from the margin, and a story is carried into another (T363)", async () => {
+    const BOARD = "couloirs-t363";
+    const [, one, two] = await agent(
+      `board new "Couloirs" --format story-map --id ${BOARD}\nadd activity "Acheter" --col 1\nadd story "Un" --col 1\nadd story "Deux" --col 1`,
+    );
+    await page.locator(".board-picker select").selectOption(BOARD);
+    await card(two).waitFor();
+    const mapped = async () => (await workspace()).boards.find((b) => b.id === BOARD);
+    // By their names: an id is never given twice, the lane undone kept its own.
+    const lanes = async () => {
+      const board = await mapped();
+      return (board?.laneOrder ?? []).map((id) => board?.lanes[id] ?? id).join();
+    };
+    const idOf = async (label: string) => {
+      const board = await mapped();
+      return (board?.laneOrder ?? []).find((id) => (board?.lanes[id] ?? id) === label);
+    };
+    const laneOfOne = async () => (await mapped())?.elements.find((e) => e.id === one)?.lane;
+    const name = (text: string | RegExp) => page.locator(".heads-rows .slice-label", { hasText: text });
+    const editor = page.locator("textarea.card-editor");
+    const write = async (words: string) => {
+      await editor.fill(words);
+      await editor.press("Enter");
+    };
+    // A map of one lane: its stories' row offers the second from the margin. One Undo takes it back, and no story moves.
+    const before = await settled(one);
+    const frame = await page.locator("svg.sideco-board").boundingBox();
+    if (!frame) throw new Error("no board");
+    await page.mouse.move(frame.x + 40, before.y + before.height / 2);
+    await page.locator('g.add-here[data-type="lane"]').click();
+    await write("Lot 1");
+    await name(/To sort/).waitFor();
+    await page.locator("button", { hasText: "Undo" }).first().click();
+    await name(/To sort/).waitFor({ state: "detached" });
+    expect(await settled(one)).toEqual(before);
+    await agent('lane add "Lot 1"', BOARD);
+    // A lane's name is a stop of the keyboard, said as a kanban's; To sort is named as any other.
+    await name(/To sort/).focus();
+    expect(await name(/To sort/).getAttribute("aria-label")).toBe("Lane To sort, 2 stories");
+    await page.keyboard.press("Enter");
+    await write("Plus tard");
+    await name("Plus tard").waitFor();
+    // + on a name adds a lane under it.
+    await name("Lot 1").focus();
+    await page.keyboard.press("+");
+    await write("Lot 2");
+    await until("a lane under Lot 1", async () => (await lanes()) === "Lot 1,Lot 2,Plus tard");
+    // ↓ goes to the name of the lane under it, ↑ back.
+    await name("Lot 1").focus();
+    await page.keyboard.press("ArrowDown");
+    await until("Lot 2 has the keyboard", () => name("Lot 2").evaluate((n) => n === document.activeElement));
+    await page.keyboard.press("ArrowUp");
+    await until("Lot 1 has the keyboard", () => name("Lot 1").evaluate((n) => n === document.activeElement));
+    // A story carried into another band takes its lane.
+    const lot = await name("Lot 1").boundingBox();
+    if (!lot) throw new Error("no lane Lot 1");
+    await dragTo(one, (await centre(one)).x, lot.y + lot.height / 2);
+    await until("the story is in Lot 1", async () => (await laneOfOne()) === (await idOf("Lot 1")));
+    // The page draws it there before a key moves it on: the keys read the board as drawn.
+    await until("the page draws the story in Lot 1", async () => {
+      const [story, top, under] = await Promise.all(
+        [card(one), name("Lot 1"), name("Lot 2")].map((l) => l.boundingBox()),
+      );
+      return !!story && !!top && !!under && story.y > top.y - top.height && story.y < under.y;
+    });
+    // Shift and ↓ past the foot of its band: into the lane under it.
+    await card(one).focus();
+    await page.keyboard.press("Shift+ArrowDown");
+    await until("the story is in Lot 2", async () => (await laneOfOne()) === (await idOf("Lot 2")));
+    // Shift and ↓ on the name of a lane moves it under the next.
+    await name("Lot 1").focus();
+    await page.keyboard.press("Shift+ArrowDown");
+    await until("Lot 1 under Lot 2", async () => (await lanes()) === "Lot 2,Lot 1,Plus tard");
+    // Delete on the name of a lane left empty removes it, once the page has it empty.
+    await until(
+      "Lot 1 is said empty",
+      async () => (await name("Lot 1").getAttribute("aria-label")) === "Lane Lot 1, 0 stories",
+    );
+    await name("Lot 1").focus();
+    await page.keyboard.press("Delete");
+    await until("Lot 1 is gone", async () => (await lanes()) === "Lot 2,Plus tard");
+    // The pointer goes back out of the way: on the next board, no card is under it.
+    await page.mouse.move(0, 0);
+    await agent(`board rm ${BOARD}`);
+    await leftBoard(BOARD);
+  });
 });
 
 describe("the spotlight on links (S325)", () => {

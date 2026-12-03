@@ -32,14 +32,14 @@ import { h, svg } from "./dom.ts";
 import { showDrop } from "./drop-hint.ts";
 import { type Held, headingsDrop, holdInView, liftHeadings } from "./headings.ts";
 import { mountLaneFold, seen } from "./lane-fold.ts";
-import { laneNames } from "./lane-names.ts";
+import { LANE_NAME, laneNamed, laneNames, offersAt } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
 import { linkHandle } from "./link-handle.ts";
 import { linkChosen, linkFrom } from "./link-hint.ts";
 import { locale, t } from "./locale.ts";
 import { arrange } from "./reading-order.ts";
 import { changed, isLive, send, state } from "./store.ts";
-import { type AddPlace, addOffers, type Direction, keyAdd, neighbour, readingGroups } from "./view.ts";
+import { type AddPlace, type Direction, keyAdd, neighbour, readingGroups } from "./view.ts";
 
 const DRAG_THRESHOLD = 4;
 /** The offers drawn in the headings: they come down with them when the board scrolls. */
@@ -176,7 +176,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   /** The lane heading a key moved, named or added takes the keyboard back once drawn, unless the human has gone on elsewhere. */
   function landOnLane(): void {
     if (!laneArriving) return;
-    const label = heads.querySelector<SVGTextElement>(`text.lane-label[data-lane="${laneArriving}"]`);
+    const label = heads.querySelector<SVGTextElement>(laneNamed(laneArriving));
     const at = document.activeElement;
     if (!label || !(at === null || at === document.body || at === editor.el || !at.isConnected)) return;
     label.focus({ preventScroll: true });
@@ -327,7 +327,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       drag?.moving === true ||
       laneDrag?.moving === true ||
       stepDrag?.moving === true;
-    const offers = quiet || !board ? [] : addOffers(board, pointed, locale, seen(board, span));
+    const offers = quiet || !board ? [] : offersAt(board, pointed, locale, seen(board, span), scene.bands);
     const drop = headsDrop();
     const signature = JSON.stringify({ offers, drop });
     if (signature === offered) return;
@@ -931,7 +931,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
 
   /** What a double click writes, by what it lands on: a name, a hint, a word of an axis, a link. False for none of them. */
   function writeUnder(target: Element | null): boolean {
-    const heading = target?.closest<SVGTextElement>("text.lane-label");
+    const heading = target?.closest<SVGTextElement>(LANE_NAME);
     const hinted = target?.closest<SVGTextElement>("text.lane-hint, text.lane-hint-blank")?.dataset.lane;
     const axis = target?.closest<SVGTextElement>("text.axis-label, text.axis-bound");
     const conn = target?.closest<SVGGElement>("g.conn")?.dataset;

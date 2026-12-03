@@ -132,7 +132,7 @@ export function bandMarkup(b: Band): string {
     }
     case "slice":
       // A band of stories across the board, a rule on top and its name in the margin, as a row's (S376).
-      return `<g class="band band-slice"><line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="12" y="${mid + 4}">${esc(b.label)}</text></g>`;
+      return `<g class="band band-slice"><line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="12" y="${mid + 4}" data-lane="${esc(b.id)}">${esc(b.label)}</text></g>`;
     case "lane":
       // Folded, the whole band opens it: its background says so to the page.
       return `<g class="band band-lane${b.folded ? " is-folded" : ""}"><rect class="lane-bg"${b.folded ? ` data-fold="${esc(b.id)}"` : ""}${laneWindow(b)} x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"/>${b.folded ? foldedHeading(b) : laneHeading(b)}</g>`;

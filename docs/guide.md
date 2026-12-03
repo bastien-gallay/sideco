@@ -65,6 +65,7 @@ What Claude receives is net of back-and-forth: a card added then renamed reads a
 | Drag a card | Moves it to another column, or within its cell. On a `flow` or a `c4-context`, puts it where it is let go; Snap then keeps it there |
 | Select a card | Opens its action bar: rename, detail, a plus when the card leads to another, note for Claude; link, add a linked card, send to top or bottom, mark done and remove are under `⋯` |
 | `I` on a card | Reads its detail in the right panel, without opening it for writing |
+| The name of a lane of a `story-map`, in the margin | Takes the gestures of a `kanban` column's name, its arrows turned a quarter: `Enter` renames it, `↑` `↓` go to the next lane, `→` to its stories, `Shift` + `↑` or `↓` moves it, `+` adds one under it, `Delete` removes an empty one. Under the pointer, the margin offers a « + » under each lane and a « × » on an empty one. A story dragged into another band, or moved by `Shift` + `↑` or `↓` past the end of its own, takes that lane |
 | `E` on a card, or in its panel | Writes its detail in the right panel; typed in a field of the panel, `e` is a letter |
 | A path in the detail, such as `src/web/markdown.ts:26` (in backticks, the name alone does) or `[words](docs/guide.md)` | Opens the file with its app on your machine, if git tracks it in the project; one that would run, or that git leaves out, is refused and the link says why |
 | `Shift` + `Home` or `End` on a card | Sends it to the top of its cell, or to its foot |

@@ -64,6 +64,18 @@ function laneHead(band: Band, index: number, texts: Iterable<Element>, keyed: bo
   return head;
 }
 
+/** The name of a story map's lane is a Tab stop, as a kanban's: its keys rename, move, remove it, or add one (T363). */
+function storyLaneHead(band: Band, texts: NodeListOf<SVGTextElement>): SVGTextElement[] {
+  for (const label of texts) {
+    if (!label.classList.contains("slice-label")) continue;
+    label.setAttribute("tabindex", "0");
+    label.setAttribute("role", "button");
+    label.setAttribute("aria-label", t.storyLaneHeading(band.label, band.count ?? 0));
+    label.setAttribute("aria-description", t.storyLaneKeys);
+  }
+  return [...texts];
+}
+
 /**
  * Takes the names out of `bands`, behind the cards, up to `heads`, the layer
  * over them. `keyed` says the lanes are the board's own, reached by the keyboard.
@@ -92,8 +104,8 @@ export function liftHeadings(heads: SVGGElement, bands: SVGGElement, scene: Scen
     const kind = band?.kind;
     if (kind === "step") steps.append(...group.querySelectorAll("text"));
     else if (kind === "row") rows.append(...group.querySelectorAll("rect, text"));
-    // A slice's name stays in the frozen margin, like a row's; its line runs on under the cards.
-    else if (kind === "slice") rows.append(...group.querySelectorAll("text"));
+    // A story map's lane: its name stays in the frozen margin, like a row's; its line runs on under the cards.
+    else if (band && kind === "slice") rows.append(...storyLaneHead(band, group.querySelectorAll("text")));
     else if (band && kind === "lane") {
       laneTop = Math.max(laneTop, band.hint ? LANE_HEAD_HINTED : LANE_HEAD);
       heads.append(laneHead(band, index, group.querySelectorAll("text"), keyed));

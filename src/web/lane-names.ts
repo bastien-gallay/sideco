@@ -2,16 +2,63 @@
  * The names of a kanban's lanes, taken out of mountBoard (T363, tidy): what a double click,
  * the "+" and the "×" of the headings, and the keys on a name do with a lane. Each gesture
  * sends a command; the board changes when the event comes back.
+ *
+ * A story map's lanes (T404) are the same lanes laid across: their names, in the margin,
+ * take the same gestures, the arrows turned a quarter (T363): ↑ ↓ to the next lane, → to
+ * its stories, Shift and ↑ or ↓ to move it. What their margin offers under the pointer is
+ * in story-lane-offers.ts.
  */
 
 import { lanesOf } from "../domain/formats.ts";
 import type { Scene } from "../domain/layout/index.ts";
+import { inLane, laneKind } from "../domain/story-lanes.ts";
 import type { Board } from "../domain/workspace.ts";
-import { type LaneKey, laneKey } from "./board-keys.ts";
+import { type Keyed, type LaneKey, laneKey } from "./board-keys.ts";
 import type { mountEditor } from "./card-editor.ts";
 import { t } from "./locale.ts";
 import { isLive, send } from "./store.ts";
 import { type Direction, laneKeyMove } from "./view.ts";
+
+export { offersAt } from "./story-lane-offers.ts";
+
+/** The name of any lane: a kanban's heading, or a story map's in the margin. */
+export const LANE_NAME = "text.lane-label, text.slice-label";
+
+/** The name of the lane `lane`, as a selector. */
+export const laneNamed = (lane: string): string => `:is(${LANE_NAME})[data-lane="${CSS.escape(lane)}"]`;
+
+/** A story map's lane is laid across: its name's arrows turn a quarter. */
+const across = (label: Element): boolean => label.classList.contains("slice-label");
+
+const TURNED: Record<string, string> = {
+  ArrowUp: "ArrowLeft",
+  ArrowDown: "ArrowRight",
+  ArrowRight: "ArrowDown",
+  ArrowLeft: "ArrowUp",
+};
+
+/** A key on a lane's name, as on a kanban's: across, ↑ ↓ go from lane to lane and → to its cards. */
+const asKanban = (label: Element, e: Keyed): Keyed =>
+  across(label)
+    ? {
+        key: TURNED[e.key] ?? e.key,
+        shiftKey: e.shiftKey,
+        altKey: e.altKey,
+        metaKey: e.metaKey,
+        ctrlKey: e.ctrlKey,
+      }
+    : e;
+
+/** The words of a board's lanes: a kanban's columns, a story map's lanes. */
+const wordsOf = (board: Board) =>
+  laneKind(board)
+    ? {
+        name: t.storyLaneName,
+        movedTo: t.storyLaneMovedTo,
+        notEmpty: t.storyLaneNotEmpty,
+        removed: t.storyLaneRemoved,
+      }
+    : { name: t.laneName, movedTo: t.laneMovedTo, notEmpty: t.laneNotEmpty, removed: t.laneRemoved };
 
 /** What the lanes' names need of the board on screen. */
 export interface LaneNameHooks {
@@ -45,7 +92,7 @@ function renameLane(hooks: LaneNameHooks, heading: SVGTextElement): void {
   hooks.open(
     new DOMRect(box.left - 6, box.top - 6, 180, 36),
     heading.textContent ?? "",
-    t.laneName,
+    wordsOf(board).name,
     { fill: "var(--surface)", ink: "var(--ink)" },
     (label) => {
       return hooks.saved(send({ kind: "name-lane", board: boardId, lane, label }));
@@ -104,9 +151,12 @@ function nameLaneAt(hooks: LaneNameHooks, box: DOMRect, before: string | undefin
 function removeLane(hooks: LaneNameHooks, lane: string): void {
   const board = hooks.board();
   if (!board || !isLive()) return;
-  const name = hooks.bands().find((band) => band.kind === "lane" && band.id === lane)?.label ?? lane;
+  const named = hooks
+    .bands()
+    .find((band) => (band.kind === "lane" || band.kind === "slice") && band.id === lane);
+  const name = named?.label ?? lane;
   void send({ kind: "remove-lane", board: board.id, lane }).then((done) => {
-    if (done !== undefined) hooks.removed(t.laneRemoved(name));
+    if (done !== undefined) hooks.removed(wordsOf(board).removed(name));
   });
 }
 
@@ -120,9 +170,9 @@ interface OnLane {
 }
 
 const focusLane = (hooks: LaneNameHooks, id: string | undefined): void =>
-  hooks.heads
-    .querySelector<SVGTextElement>(`text.lane-label[data-lane="${id}"]`)
-    ?.focus({ preventScroll: true });
+  id === undefined
+    ? undefined
+    : hooks.heads.querySelector<SVGTextElement>(laneNamed(id))?.focus({ preventScroll: true });
 
 /** Moves a lane by its keys, and says where it got; false where it cannot go that way. */
 function moveLaneByKey(
@@ -136,15 +186,15 @@ function moveLaneByKey(
   hooks.arrive(lane);
   void send(command).then((done) => {
     if (done !== undefined)
-      hooks.announce(t.laneMovedTo(name, at + (direction === "right" ? 2 : 0), lanes.length));
+      hooks.announce(wordsOf(on).movedTo(name, at + (direction === "right" ? 2 : 0), lanes.length));
   });
   return true;
 }
 
 /** Removes a lane by its key: one that holds cards says why not, and the last one stays. */
 function removeLaneByKey(hooks: LaneNameHooks, { on, label, lane, lanes, at }: OnLane): boolean {
-  if (on.elements.some((e) => e.lane === lane)) {
-    hooks.notice(t.laneNotEmpty(label.textContent ?? lane));
+  if (on.elements.some((e) => inLane(on, e, lane))) {
+    hooks.notice(wordsOf(on).notEmpty(label.textContent ?? lane));
     return true;
   }
   if (lanes.length < 2) return false;
@@ -163,7 +213,7 @@ function laneActions(hooks: LaneNameHooks): LaneActions {
       if (next) focusLane(hooks, next);
     },
     "to-cards": (l) => {
-      const first = l.on.elements.find((e) => e.lane === l.lane);
+      const first = l.on.elements.find((e) => inLane(l.on, e, l.lane));
       if (first) hooks.focusCard(first.id);
     },
     move: (l, key) => moveLaneByKey(hooks, l, key.direction),
@@ -175,7 +225,9 @@ function laneActions(hooks: LaneNameHooks): LaneActions {
         key.after ? l.lanes[l.at + 1] : l.lane,
       );
     },
+    // A story map's lanes say nothing more under their names.
     hint: (l) => {
+      if (across(l.label)) return false;
       hooks.arrive(l.lane);
       hintLane(hooks, l.lane);
     },
@@ -190,11 +242,11 @@ function laneActions(hooks: LaneNameHooks): LaneActions {
 export function laneNames(root: SVGSVGElement, hooks: LaneNameHooks): LaneNames {
   const onLane = laneActions(hooks);
   root.addEventListener("keydown", (event) => {
-    const label = (event.target as Element | null)?.closest?.<SVGTextElement>("text.lane-label");
+    const label = (event.target as Element | null)?.closest?.<SVGTextElement>(LANE_NAME);
     const lane = label?.dataset.lane;
     const board = hooks.board();
     if (!label || !lane || !board) return;
-    const key = laneKey(event);
+    const key = laneKey(asKanban(label, event));
     if (!key || !("reads" in key || isLive())) return;
     const lanes = lanesOf(board);
     const l: OnLane = { on: board, label, lane, lanes, at: lanes.indexOf(lane) };

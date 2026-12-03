@@ -42,6 +42,8 @@ interface Row {
   h: number;
   /** The lane of the stories this row holds, once a story map has two lanes (T404). */
   lane?: string;
+  /** How many stories that lane holds. */
+  count?: number;
 }
 
 export interface TimelineGrid {
@@ -54,7 +56,7 @@ export function timelineGrid(board: Board, format: Format): TimelineGrid {
   const rowOf = (type: string, cards: Element[], lane?: string): Row => {
     const tallest = Math.max(0, ...cellHeights(cards));
     const h = tallest === 0 ? EMPTY_ROW_H : 2 * ROW_PAD + tallest;
-    const row = { type, y, h, ...(lane === undefined ? {} : { lane }) };
+    const row = { type, y, h, ...(lane === undefined ? {} : { lane, count: cards.length }) };
     y += h;
     return row;
   };
@@ -158,7 +160,10 @@ function laneBands(board: Board, rows: readonly Row[], width: number, locale: Lo
   return rows.flatMap((row) => {
     if (row.lane === undefined) return [];
     const label = storyLaneName(board, row.lane, locale);
-    return [{ kind: "slice" as const, id: row.lane, label, x: 0, y: row.y, w: width, h: row.h }];
+    // How many stories it holds: what its name says to a screen reader (T363).
+    return [
+      { kind: "slice" as const, id: row.lane, label, count: row.count, x: 0, y: row.y, w: width, h: row.h },
+    ];
   });
 }
 
@@ -230,6 +235,9 @@ export function locateInTimeline(
   const grid = timelineGrid(board, format);
   const row = grid.rows.find((candidate) => y >= candidate.y && y < candidate.y + candidate.h);
   const col = Math.floor((x - HEADER_W) / COL_W) + 1;
+  // In the margin, the name of a lane of the stories, or their row while they have one lane (T363).
+  if (row && format.sliced === row.type && x >= 0 && x < HEADER_W)
+    return { kind: "lane-name", lane: row.lane ?? "" };
   if (!row || col < 1 || col > grid.columns) return { kind: "none" };
   // The stack as it would be without the card in the hand: the drop lands before the first card whose upper half is under the pointer.
   let top = row.y + ROW_PAD;
@@ -241,7 +249,8 @@ export function locateInTimeline(
       top += h + STACK_GAP;
       return under;
     });
-  return { kind: "cell", col, type: row.type, ...(before ? { before: before.id } : {}) };
+  const lane = row.lane === undefined ? {} : { lane: row.lane };
+  return { kind: "cell", col, type: row.type, ...(before ? { before: before.id } : {}), ...lane };
 }
 
 /** The free room of a cell: under its stack, or from the top of an empty cell, down to the foot of its row. */

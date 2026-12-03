@@ -4,7 +4,7 @@
  * any other rule.
  */
 import type { Recorded } from "../domain/events.ts";
-import { FORMATS, findFormat, laneName } from "../domain/formats.ts";
+import { FORMATS, findFormat, laneName, laneWord } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
 import type { Session } from "../domain/sessions.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
@@ -25,8 +25,12 @@ function kindName(type: string, locale: Locale): string {
 export function describeEvent(e: Recorded, locale: Locale = DEFAULT_LOCALE, ws?: Workspace): string {
   const session = e.event === "TurnPassed" && e.target && ws ? findSession(ws, e.target) : undefined;
   return clip(
-    WORDING[locale](e, session ? ` (${sessionName(session)})` : "", laneCalled(e, locale, ws)) +
-      answered(e, locale),
+    WORDING[locale](
+      e,
+      session ? ` (${sessionName(session)})` : "",
+      laneCalled(e, locale, ws),
+      across(e, ws),
+    ) + answered(e, locale),
   );
 }
 
@@ -48,6 +52,12 @@ function laneCalled(e: Recorded, locale: Locale, ws?: Workspace): LaneCalled {
   };
 }
 
+/** Whether the event's board lays its lanes across, as a story map does: they are lanes, not columns (T363). */
+function across(e: Recorded, ws?: Workspace): boolean {
+  const board = ws && "board" in e ? ws.boards.find((b) => b.id === e.board) : undefined;
+  return board !== undefined && laneWord(findFormat(board.format)) === "lane";
+}
+
 /** A session as the page names it: its name once given, else its folder and the start of its id. */
 export function sessionName(session: Session): string {
   if (session.name) return session.name;
@@ -57,7 +67,7 @@ export function sessionName(session: Session): string {
 }
 
 /** `to` is said after Claude in a hand-over: the session it went to, or nothing. */
-const WORDING: Record<Locale, (e: Recorded, to: string, lane: LaneCalled) => string> = {
+const WORDING: Record<Locale, (e: Recorded, to: string, lane: LaneCalled, across: boolean) => string> = {
   en: english,
   fr: french,
 };
@@ -74,7 +84,8 @@ function answered(e: Recorded, locale: Locale): string {
   return e.redoes !== undefined ? ANSWERS[locale].redo : "";
 }
 
-function english(e: Recorded, to: string, lane: LaneCalled): string {
+function english(e: Recorded, to: string, lane: LaneCalled, across: boolean): string {
+  const col = across ? "lane" : "column";
   const you = e.actor === "human";
   const who = { human: "You", agent: "Claude", system: "Sideco" }[e.actor];
   /** `You add`, `Claude adds`. */
@@ -90,24 +101,24 @@ function english(e: Recorded, to: string, lane: LaneCalled): string {
         : `${does("give")} the board its workshop's question back`;
     case "LaneNamed":
       return e.label
-        ? `${does("name")} the column ${lane(e.lane, true)} “${e.label}”`
-        : `${does("give")} the column ${lane(e.lane)} its workshop's name back`;
+        ? `${does("name")} the ${col} ${lane(e.lane, true)} “${e.label}”`
+        : `${does("give")} the ${col} ${lane(e.lane)} its workshop's name back`;
     case "LaneHinted":
       return e.hint
-        ? `${does("say")} what the column ${lane(e.lane)} stands for: “${e.hint}”`
-        : `${does("give")} the column ${lane(e.lane)} its workshop's hint back`;
+        ? `${does("say")} what the ${col} ${lane(e.lane)} stands for: “${e.hint}”`
+        : `${does("give")} the ${col} ${lane(e.lane)} its workshop's hint back`;
     case "AxisNamed":
       return e.label
         ? `${does("name")} the axis ${e.axis} “${e.label}”${e.low || e.high ? `, from “${e.low ?? "…"}” to “${e.high ?? "…"}”` : ""}`
         : `${does("give")} the axis ${e.axis} its workshop's name back`;
     case "LaneAdded":
       return e.label
-        ? `${does("add")} the column “${e.label}”`
-        : `${does("put")} the column ${lane(e.lane)} back`;
+        ? `${does("add")} the ${col} “${e.label}”`
+        : `${does("put")} the ${col} ${lane(e.lane)} back`;
     case "LaneRemoved":
-      return `${does("remove")} the column ${lane(e.lane)}`;
+      return `${does("remove")} the ${col} ${lane(e.lane)}`;
     case "LaneMoved":
-      return `${does("move")} the column ${lane(e.lane)}`;
+      return `${does("move")} the ${col} ${lane(e.lane)}`;
     case "SliceAdded":
       return `${does("add")} the lane “${e.label}”`;
     case "SliceRemoved":
@@ -219,7 +230,8 @@ const COULEURS: Record<string, string> = {
   grey: "gris",
 };
 
-function french(e: Recorded, to: string, lane: LaneCalled): string {
+function french(e: Recorded, to: string, lane: LaneCalled, across: boolean): string {
+  const [la, àLa] = across ? ["le couloir", "au couloir"] : ["la colonne", "à la colonne"];
   const you = e.actor === "human";
   const who = { human: "Tu", agent: "Claude", system: "Sideco" }[e.actor];
   /** `Tu ajoutes`, `Claude ajoute`. */
@@ -235,24 +247,24 @@ function french(e: Recorded, to: string, lane: LaneCalled): string {
         : `${verb("rends", "rend")} au tableau la question de son atelier`;
     case "LaneNamed":
       return e.label
-        ? `${verb("nommes", "nomme")} la colonne ${lane(e.lane, true)} « ${e.label} »`
-        : `${verb("rends", "rend")} à la colonne ${lane(e.lane)} le nom de son atelier`;
+        ? `${verb("nommes", "nomme")} ${la} ${lane(e.lane, true)} « ${e.label} »`
+        : `${verb("rends", "rend")} ${àLa} ${lane(e.lane)} le nom de son atelier`;
     case "LaneHinted":
       return e.hint
-        ? `${verb("dis", "dit")} ce que la colonne ${lane(e.lane)} représente : « ${e.hint} »`
-        : `${verb("rends", "rend")} à la colonne ${lane(e.lane)} le sous-titre de son atelier`;
+        ? `${verb("dis", "dit")} ce que ${la} ${lane(e.lane)} représente : « ${e.hint} »`
+        : `${verb("rends", "rend")} ${àLa} ${lane(e.lane)} le sous-titre de son atelier`;
     case "AxisNamed":
       return e.label
         ? `${verb("nommes", "nomme")} l'axe ${e.axis} « ${e.label} »${e.low || e.high ? `, de « ${e.low ?? "…"} » à « ${e.high ?? "…"} »` : ""}`
         : `${verb("rends", "rend")} à l'axe ${e.axis} le nom de son atelier`;
     case "LaneAdded":
       return e.label
-        ? `${verb("ajoutes", "ajoute")} la colonne « ${e.label} »`
-        : `${verb("remets", "remet")} la colonne ${lane(e.lane)}`;
+        ? `${verb("ajoutes", "ajoute")} ${la} « ${e.label} »`
+        : `${verb("remets", "remet")} ${la} ${lane(e.lane)}`;
     case "LaneRemoved":
-      return `${verb("supprimes", "supprime")} la colonne ${lane(e.lane)}`;
+      return `${verb("supprimes", "supprime")} ${la} ${lane(e.lane)}`;
     case "LaneMoved":
-      return `${verb("déplaces", "déplace")} la colonne ${lane(e.lane)}`;
+      return `${verb("déplaces", "déplace")} ${la} ${lane(e.lane)}`;
     case "SliceAdded":
       return `${verb("ajoutes", "ajoute")} le couloir « ${e.label} »`;
     case "SliceRemoved":

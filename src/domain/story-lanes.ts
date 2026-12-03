@@ -96,6 +96,22 @@ export function storiesByLane(board: Board, among: readonly Element[] = board.el
   }));
 }
 
+/** The stories of a step in one lane, in their order: the cell a story moves in and is ranked in (T363). */
+export function laneCellOf(
+  board: Board,
+  story: Pick<Element, "type" | "col">,
+  lane: string | undefined,
+): Element[] {
+  const lanes = storyLanes(board);
+  return board.elements.filter(
+    (e) => e.type === story.type && e.col === story.col && laneAmong(lanes, e) === lane,
+  );
+}
+
+/** Whether a card is in the lane: of a story map's stories, the lane it is drawn in; else its own. */
+export const inLane = (board: Board, e: Element, lane: string): boolean =>
+  laneKind(board) === e.type ? laneOfStory(board, e) === lane : e.lane === lane;
+
 /** The name of a card's lane, for a column of a table; no column while the lanes are not drawn. */
 export function laneCell(board: Board, locale: Locale): ((e: Element) => string) | undefined {
   const lanes = storyLanes(board);

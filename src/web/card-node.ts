@@ -10,7 +10,8 @@ import type { Board } from "../domain/workspace.ts";
 import { changedMark, ringMarkup, unreadMark } from "./card-marks.ts";
 import { svg } from "./dom.ts";
 import { locale, t } from "./locale.ts";
-import { cardLinks, cardPlace } from "./view.ts";
+import { placeSaid } from "./story-place.ts";
+import { cardLinks } from "./view.ts";
 
 export interface CardNode {
   g: SVGGElement;
@@ -106,7 +107,7 @@ function cutCard(g: SVGGElement, card: Card): void {
 function cardSaid(board: Board, bands: Scene["bands"], card: Card, marks: Marks): string {
   return [
     cardName(card),
-    cardPlace(board, bands, card.id, locale),
+    placeSaid(board, bands, card.id, locale),
     card.hasDetail ? t.hasDetail : undefined,
     card.notes > 0 ? t.openNotesOn(card.notes) : undefined,
     card.labels?.length ? t.labelledWith(card.labels.map(chipText).join(", ")) : undefined,

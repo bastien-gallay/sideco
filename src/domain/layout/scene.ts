@@ -129,8 +129,13 @@ export interface Room {
 
 /** Where a pointer position lands, in the board's own terms. */
 export type Target =
-  /** `before`: the card of the cell a drop would land before; none at the foot of its stack. */
-  | { kind: "cell"; col: number; type: string; before?: string }
+  /**
+   * `before`: the card of the cell a drop would land before; none at the foot of its stack.
+   * `lane`: in the stories' row of a story map drawn in lanes, the lane of the band under the pointer (T363).
+   */
+  | { kind: "cell"; col: number; type: string; before?: string; lane?: string }
+  /** In the margin of a story map, the name of a lane; "" for the stories' row of a map of one lane (T363). */
+  | { kind: "lane-name"; lane: string }
   | { kind: "slot"; lane: string; before?: string }
   /** The edge between two steps of a timeline: a column inserted there takes the number `col`. */
   | { kind: "boundary"; col: number }
