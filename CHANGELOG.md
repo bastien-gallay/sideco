@@ -162,6 +162,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- In French, the page and the guide say « étiquette » for a label, as the
+  glossary does; the command `sideco label` keeps its name.
 - A story map's step of the journey is a `step` minted under `J`: a kanban's
   task is a piece of work, and the two no longer share a name or a letter.
   `add task` on a story map still makes a step, a journal's `task` cards are

@@ -267,7 +267,7 @@ function french(e: Recorded, to: string, lane: LaneCalled): string {
     case "ElementLabeled":
       return `${verb("étiquettes", "étiquette")} ${e.id} « ${e.label} »`;
     case "ElementUnlabeled":
-      return `${verb("retires", "retire")} à ${e.id} le label « ${e.label} »`;
+      return `${verb("retires", "retire")} à ${e.id} l'étiquette « ${e.label} »`;
     case "ElementMoved":
       return `${verb("déplaces", "déplace")} ${e.id}`;
     case "ElementPlaced":
@@ -341,8 +341,8 @@ function french(e: Recorded, to: string, lane: LaneCalled): string {
       return "Claude a lu tes changements";
     case "LabelColoured":
       return e.colour
-        ? `${verb("colores", "colore")} les labels « ${e.key} » en ${COULEURS[e.colour] ?? e.colour}`
-        : `${verb("rends", "rend")} leur couleur aux labels « ${e.key} »`;
+        ? `${verb("colores", "colore")} les étiquettes « ${e.key} » en ${COULEURS[e.colour] ?? e.colour}`
+        : `${verb("rends", "rend")} leur couleur aux étiquettes « ${e.key} »`;
   }
 }
 

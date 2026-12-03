@@ -22,7 +22,7 @@ describe("the sheet of keys", () => {
     const en = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en").map(([keys]) => keys);
     expect(en[en.indexOf("E") + 2]).toBe("T");
     expect(says(withMoreKeys(MESSAGES.fr.shortcutList("kanban", true), "fr"))).toContain(
-      "T = Ajouter un label, dans le panneau de droite",
+      "T = Ajouter une étiquette, dans le panneau de droite",
     );
   });
 

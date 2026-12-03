@@ -35,7 +35,7 @@ const WORDS: Record<Locale, Words> = {
     filter: "Filtre",
     count: (shown, of) => `${shown} carte${shown > 1 ? "s" : ""} sur ${of}`,
     clear: "Tout montrer",
-    only: (label) => `Ne montrer que les cartes qui portent le label ${label}`,
+    only: (label) => `Ne montrer que les cartes qui portent l'étiquette ${label}`,
     cleared: "Filtre levé : toutes les cartes sont montrées",
   },
 };

@@ -79,7 +79,7 @@ describe("what the agent and the history read", () => {
     const t = table(KANBAN).script("label T1 type:bug\nunlabel T1 type:bug", "human");
     const [put, taken] = t.events.slice(-2);
     expect(describeEvent(put as never)).toBe("You label T1 “type:bug”");
-    expect(describeEvent(taken as never, "fr")).toBe("Tu retires à T1 le label « type:bug »");
+    expect(describeEvent(taken as never, "fr")).toBe("Tu retires à T1 l'étiquette « type:bug »");
   });
 });
 

@@ -95,8 +95,8 @@ const MORE: Record<Locale, More[]> = {
       row: ["Maj + Début, Fin", "Envoyer la carte en haut de sa case, ou en bas"],
       kanban: ["Maj + Début, Fin", "Envoyer la carte en haut de sa colonne, ou en bas"],
     },
-    { after: "E", row: ["T", "Ajouter un label, dans le panneau de droite"] },
-    { after: "E", row: ["C", "Sur un label du panneau de droite : la couleur de sa clé"] },
+    { after: "E", row: ["T", "Ajouter une étiquette, dans le panneau de droite"] },
+    { after: "E", row: ["C", "Sur une étiquette à droite : la couleur de sa clé"] },
     { after: "L", row: ["O", "Suivre ses liens, O encore le suivant ; Maj + O, y revenir"] },
     { after: "N", row: ["R", "Répondre à sa note, à droite ; Maj + R la résout"] },
     {

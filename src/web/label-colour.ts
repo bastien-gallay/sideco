@@ -44,8 +44,8 @@ const WORDS: Record<
       `“${from}” is now “${to}” on ${cards} card${cards > 1 ? "s" : ""}: Undo takes it back, board by board`,
   },
   fr: {
-    of: (key) => `Couleur des labels « ${key} »`,
-    everywhere: (key) => `Couleur des labels « ${key} », sur tous les tableaux`,
+    of: (key) => `Couleur des étiquettes « ${key} »`,
+    everywhere: (key) => `Couleur des étiquettes « ${key} », sur tous les tableaux`,
     auto: "Auto",
     autoTitle: "La couleur que le hasard donne à cette clé",
     names: ["bleu", "vert", "violet", "orange", "sarcelle", "rose", "olive", "gris"],

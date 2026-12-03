@@ -52,8 +52,8 @@ export const WORDS: Record<
   },
   fr: {
     chosen: (cards) => `${cards} cartes choisies`,
-    label: (cards) => `Ajouter un label aux ${cards} cartes choisies`,
-    labelHint: "Les labéliser : type:bug, @nom… (Entrée)",
+    label: (cards) => `Étiqueter les ${cards} cartes choisies`,
+    labelHint: "Les étiqueter : type:bug, @nom… (Entrée)",
     labelled: (labels, cards) =>
       `${labels} ajouté à ${cards} carte${cards > 1 ? "s" : ""} : Undo le retire d'un coup`,
     worn: (labels) => `Les cartes choisies portent déjà toutes ${labels}`,
