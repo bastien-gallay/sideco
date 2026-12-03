@@ -84,7 +84,8 @@ async function react(
   const cwd = str(input.cwd) ?? process.cwd();
   if (!session) return QUIET;
   const event = str(input.hook_event_name);
-  const server = await locate(cwd, event === "SessionStart" && !rewake);
+  // At a session's start, the wake parked beside it may run first: either may start the companion (T336).
+  const server = await locate(cwd, event === "SessionStart");
   if (!server) return QUIET;
   if (rewake) return unattended(env) ? QUIET : rewakeOnTurn(server, session);
   const send = (commands: WireCommand[]): Promise<unknown> =>

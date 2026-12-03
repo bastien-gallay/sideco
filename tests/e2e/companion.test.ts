@@ -55,9 +55,9 @@ async function agent(script: string, board?: string): Promise<Made> {
   return minted.filter((id): id is string => id !== null) as Made;
 }
 
-/** Claude Code's side: one hook event, through the code the plugin runs. */
-function hook(payload: Record<string, unknown>): ReturnType<typeof runHook> {
-  return runHook({ session_id: SESSION, cwd: root, ...payload }, {}, false);
+/** Claude Code's side: one hook event, through the code the plugin runs; `rewake` for the hook parked in the background. */
+function hook(payload: Record<string, unknown>, rewake = false): ReturnType<typeof runHook> {
+  return runHook({ session_id: SESSION, cwd: root, ...payload }, {}, rewake);
 }
 
 const workspace = async (): Promise<Workspace> =>
@@ -1297,6 +1297,66 @@ describe("the human edits, the agent is told", () => {
     await page.waitForFunction(
       () => document.querySelector(".status-text")?.textContent !== "Claude is waiting for you to send",
     );
+  });
+
+  /**
+   * What Claude Code runs on `event`, as the plugin declares it: the background hooks that can wake Claude, for a
+   * notification only those whose matcher is its type (T336).
+   */
+  function wakeOn(event: string, payload: Record<string, unknown> = {}): ReturnType<typeof runHook>[] {
+    const file = JSON.parse(
+      readFileSync(join(import.meta.dir, "..", "..", "hooks", "hooks.json"), "utf8"),
+    ) as {
+      hooks: Record<string, { matcher?: string; hooks: { command: string; asyncRewake?: boolean }[] }[]>;
+    };
+    const kind = payload.notification_type;
+    return (file.hooks[event] ?? [])
+      .filter((group) => group.matcher === undefined || group.matcher === kind)
+      .flatMap((group) => group.hooks.filter((parked) => parked.asyncRewake))
+      .map(() => hook({ hook_event_name: event, ...payload }, true));
+  }
+
+  /** Hands over from the page to the hooks parked; gives what they returned once the page saw Claude woken. */
+  async function handOver(words: string, parked: ReturnType<typeof runHook>[]) {
+    await status()
+      .filter({ hasText: /^Claude is waiting for you to send$/ })
+      .waitFor();
+    await page.locator(".pass textarea").fill(words);
+    await page.locator(".pass button").click();
+    const results = await Promise.all(parked);
+    await page.waitForFunction(
+      () => document.querySelector(".status-text")?.textContent !== "Claude is waiting for you to send",
+    );
+    return results;
+  }
+
+  test("a session resumed, with no turn ended since, is woken by Send to Claude (T336)", async () => {
+    const parked = wakeOn("SessionStart", { source: "resume" });
+    expect(parked.length).toBe(1);
+    const [result] = await handOver("Après la reprise", parked);
+    expect(result?.exitCode).toBe(2);
+    expect(result?.stderr).toContain("Après la reprise");
+  });
+
+  test("a turn cut short, with no Stop, is woken once Claude Code says the prompt is idle (T336)", async () => {
+    try {
+      await hook({ hook_event_name: "UserPromptSubmit", prompt: "Un tour interrompu" });
+      expect(wakeOn("Notification", { notification_type: "permission_prompt" }).length).toBe(0);
+      const parked = wakeOn("Notification", {
+        notification_type: "idle_prompt",
+        message: "Claude is waiting for your input",
+      });
+      expect(parked.length).toBe(1);
+      const [result] = await handOver("Après l'interruption", parked);
+      expect(result?.exitCode).toBe(2);
+      expect(result?.stderr).toContain("Après l'interruption");
+    } finally {
+      // The turn cut short is closed, as the next tests read an idle Claude.
+      await hook({ hook_event_name: "Stop" });
+      await status()
+        .filter({ hasText: /^Claude is idle$/ })
+        .waitFor();
+    }
   });
 
   test("handing over while Claude is not listening says what will make it read", async () => {

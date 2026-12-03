@@ -69,11 +69,18 @@ describe("hooks/hooks.json", () => {
     }
   });
 
-  test("only Stop parks a background hook that can wake Claude, and it outlasts its own wait", () => {
+  test("a background hook that can wake Claude is parked at a turn's end, a session's start and an idle prompt (T336)", () => {
     const waking = entries(hooksFile()).filter(([, hook]) => hook.asyncRewake);
-    expect(waking.map(([event]) => event)).toEqual(["Stop"]);
-    expect(waking[0]?.[1].command).toEndWith("hook --rewake");
-    expect((waking[0]?.[1].timeout ?? 0) * 1000).toBeGreaterThan(REWAKE_WAIT_MS);
+    expect(waking.map(([event]) => event).sort()).toEqual(["Notification", "SessionStart", "Stop"]);
+    for (const [, hook] of waking) {
+      expect(hook.command).toEndWith("hook --rewake");
+      expect((hook.timeout ?? 0) * 1000).toBeGreaterThan(REWAKE_WAIT_MS);
+    }
+    // Only when Claude Code says the prompt is idle: a turn cut short ends with no Stop.
+    const idle = hooksFile().hooks.Notification?.find((group) =>
+      group.hooks.some((hook) => hook.asyncRewake),
+    );
+    expect(idle?.matcher).toBe("idle_prompt");
   });
 
   test("the parked hook listens for a working day: a lunch or a meeting does not close it", () => {

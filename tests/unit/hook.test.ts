@@ -306,6 +306,31 @@ describe("bringing the human's changes back to the agent", () => {
     expect(hub.listening).toBe(0);
   });
 
+  test("the wake parked at a session's start may start the companion, as the start itself does (T336)", async () => {
+    const asked: boolean[] = [];
+    const locate = async (_cwd: string, start: boolean) => {
+      asked.push(start);
+      return undefined;
+    };
+    const input = { session_id: "s1", cwd: "/repo", hook_event_name: "SessionStart", source: "resume" };
+    await runHook(input, {}, true, locate);
+    expect(asked).toEqual([true]);
+  });
+
+  test("a session's start then a turn's end leave one wait, not two: the newer wins (T336)", async () => {
+    hub.subscribe(() => {});
+    const atStart = fire("SessionStart", { source: "resume" }, { rewake: true });
+    await Bun.sleep(5);
+    expect(hub.listening).toBe(1);
+    const atStop = fire("Stop", {}, { rewake: true });
+    expect(await atStart).toEqual(QUIET);
+    await Bun.sleep(5);
+    expect(hub.listening).toBe(1);
+    human("pass --to agent");
+    expect((await atStop).exitCode).toBe(2);
+    expect(hub.listening).toBe(0);
+  });
+
   test("an idle agent is woken when the human hands over: exit code 2, the changes on stderr", async () => {
     hub.subscribe(() => {});
     const parked = fire("Stop", {}, { rewake: true });
