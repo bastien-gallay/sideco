@@ -201,3 +201,29 @@ describe("a card cited by #ID (T343)", () => {
     expect(parseInline("`#T1`")).toEqual([{ kind: "code", text: "#T1" }]);
   });
 });
+
+describe("an image kept beside the journal, in a detail (T345)", () => {
+  const HASH = "0123456789abcdef".repeat(4);
+
+  test("![words](files/<hash>.<kind>) is the image, its words its text", () => {
+    expect(parseInline(`Voici ![l'écran](files/${HASH}.png) :`)).toEqual([
+      { kind: "text", text: "Voici " },
+      { kind: "image", src: `files/${HASH}.png`, alt: "l'écran" },
+      { kind: "text", text: " :" },
+    ]);
+    expect(parseInline(`![](files/${HASH}.webp)`)).toEqual([
+      { kind: "image", src: `files/${HASH}.webp`, alt: "" },
+    ]);
+  });
+
+  test("never an image from the web, nor a path the companion does not give", () => {
+    for (const text of [
+      "![x](https://example.org/a.png)",
+      `![x](files/${HASH}.svg)`,
+      `![x](files/../${HASH}.png)`,
+      "![x](files/abc.png)",
+      `![x](/files/${HASH}.png)`,
+    ])
+      expect(parseInline(text).some((i) => i.kind === "image")).toBe(false);
+  });
+});

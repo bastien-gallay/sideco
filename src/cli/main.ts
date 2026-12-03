@@ -10,6 +10,7 @@ import { type Command, CommandError, slugify } from "../domain/commands.ts";
 import { describeApplied, describeDone } from "../domain/describe.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
 import { fromModel } from "../domain/export/model.ts";
+import { filesAt } from "../domain/files-at.ts";
 import { FORMATS } from "../domain/formats.ts";
 import { asLocale, DEFAULT_LOCALE, LOCALES, type Locale } from "../domain/i18n.ts";
 import { describeFind, describeLabels, describeSessions } from "../domain/project-digest.ts";
@@ -221,7 +222,8 @@ async function run(verb: string, rest: string[]): Promise<number> {
     case "show": {
       const { board, card } = named(read(), args);
       const server = card ? await findServer(root) : undefined;
-      const [head, ...rest] = shown(board, card, args).split("\n");
+      // An image a detail cites, by the path Claude reads it at (T345).
+      const [head, ...rest] = filesAt(shown(board, card, args), dataDir(root)).split("\n");
       console.log(
         [head, ...(server ? [`  ${addressOf(server.url, board, card, server.links)}`] : []), ...rest].join(
           "\n",

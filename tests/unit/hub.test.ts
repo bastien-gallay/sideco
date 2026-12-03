@@ -389,3 +389,14 @@ describe("what a page opens on", () => {
     expect([...older, ...events].map((e) => e.seq)).toEqual(hub.events.map((e) => e.seq));
   });
 });
+
+test("the agent is told an image a detail cites by the path it reads it at (T345)", () => {
+  const hub = new Hub({ ...memoryJournal(), dir: "/repo/.sideco" });
+  const image = `files/${"ab".repeat(32)}.png`;
+  hub.dispatch(batch('board new "B" --format kanban --id b\nadd task "T"'), {
+    actor: "agent",
+    session: "s1",
+  });
+  hub.dispatch(batch(`detail T1 "Voir ![](${image})"`, "b"), { actor: "human" });
+  expect(hub.changesFor("s1", false).text).toContain(`](/repo/.sideco/${image})`);
+});

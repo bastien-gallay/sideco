@@ -8,6 +8,7 @@ import { type Command, CommandError } from "../domain/commands.ts";
 import { type Context, decide } from "../domain/decide.ts";
 import { type Changes, describeChanges } from "../domain/digest.ts";
 import type { Recorded, SidecoEvent } from "../domain/events.ts";
+import { filesAt } from "../domain/files-at.ts";
 import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/opening.ts";
 import { concerns, forThePage } from "../domain/sessions.ts";
 import { apply, findSession, replay, type Turn, type Workspace } from "../domain/workspace.ts";
@@ -21,6 +22,8 @@ import { Guide } from "./go.ts";
 export interface Journal {
   load(): Recorded[];
   append(events: readonly Recorded[]): void;
+  /** The folder it is kept in, whose `files/` keeps the images of the details (T345); none in memory. */
+  readonly dir?: string;
 }
 
 export interface Dispatched {
@@ -173,6 +176,11 @@ export class Hub {
     return (end === -1 ? this.events : this.events.slice(0, end)).filter(forThePage(this.workspace));
   }
 
+  /** The journal's folder, whose `files/` keeps the images of the details (T345); none in memory. */
+  get dataDir(): string | undefined {
+    return this.journal.dir;
+  }
+
   /**
    * What the human changed that `session` has not been told yet, and a hand-over to it from another session,
    * which the human's digest leaves out (T387); `ack` records that it now has been told.
@@ -183,7 +191,9 @@ export class Hub {
       concerns(this.workspace, session, board),
     );
     const turn = human.passed ? undefined : this.pendingTurn(session, after);
-    const changes = turn ? withTurn(human, turn) : human;
+    const told = turn ? withTurn(human, turn) : human;
+    // An image a detail cites, by the path the agent reads it at (T345).
+    const changes = { ...told, text: filesAt(told.text, this.dataDir) };
     if (ack && changes.text !== "")
       this.dispatch([{ kind: "delivered", upTo: changes.upTo }], { actor: "system", session });
     return changes;

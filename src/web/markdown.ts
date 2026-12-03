@@ -2,10 +2,12 @@
  * A card's detail, read as a small markdown: paragraphs whose lines stay lines,
  * lists, fenced code, and inside a line bold, italic, code and links to the web,
  * a mail, or a file of the repository (T327), which the companion opens, and a
- * card cited by `#ID` (T343), which leads to it on its board. Nothing else: HTML is words, never markup. The page builds the
+ * card cited by `#ID` (T343), which leads to it on its board, and an image the
+ * companion keeps, `![words](files/<hash>.png)` (T345), never one from the web. Nothing else: HTML is words, never markup. The page builds the
  * nodes itself, by `textContent`, so no string here ever reaches `innerHTML`.
  */
 
+import { IMAGE_NAME } from "../domain/files-at.ts";
 import { type BoardId, type ElementId, isElementId } from "../domain/ids.ts";
 import { cardLink } from "../domain/links.ts";
 import { h } from "./dom.ts";
@@ -16,7 +18,8 @@ export type Inline =
   | { kind: "strong" | "em"; children: Inline[] }
   | { kind: "link"; href: string; children: Inline[] }
   | { kind: "file"; path: string; children: Inline[] }
-  | { kind: "card"; id: ElementId };
+  | { kind: "card"; id: ElementId }
+  | { kind: "image"; src: string; alt: string };
 
 export type Block =
   | { kind: "p"; lines: Inline[][] }
@@ -155,7 +158,16 @@ function cardAt(text: string, i: number): Read | undefined {
   return isElementId(id) ? { inline: { kind: "card", id }, next: i + 1 + id.length } : undefined;
 }
 
-const READERS = [codeAt, emphasisAt, linkAt, bareFileAt, cardAt];
+/** An image the companion keeps, by the name it gave: never one from the web, nor any other path. */
+const IMAGE = new RegExp(String.raw`^!\[([^\]\n]*)\]\((files\/${IMAGE_NAME})\)`);
+function imageAt(text: string, i: number): Read | undefined {
+  const image = text[i] === "!" ? IMAGE.exec(text.slice(i)) : null;
+  return image
+    ? { inline: { kind: "image", src: image[2] ?? "", alt: image[1] ?? "" }, next: i + image[0].length }
+    : undefined;
+}
+
+const READERS = [codeAt, emphasisAt, imageAt, linkAt, bareFileAt, cardAt];
 
 const wordChar = (c: string | undefined): boolean => c !== undefined && /[\p{L}\p{N}]/u.test(c);
 
@@ -235,6 +247,8 @@ function nodeOf(inline: Inline, boardOf: CardBoard): Node | string {
         { href: "#", class: "file-link", "data-path": inline.path },
         ...inline.children.map(inlineNode),
       );
+    case "image":
+      return h("img", { src: inline.src, alt: inline.alt, class: "detail-image", loading: "lazy" });
     case "card": {
       const board = boardOf(inline.id);
       return board

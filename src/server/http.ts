@@ -17,6 +17,7 @@ import { ACTORS, type Actor } from "../domain/events.ts";
 import { DEFAULT_LOCALE } from "../domain/i18n.ts";
 import type { Presence } from "../domain/presence.ts";
 import { heldElsewhere } from "./claims.ts";
+import { keptImage, servedImage } from "./files.ts";
 import { going } from "./go.ts";
 import { atCommand, BatchError, type Hub } from "./hub.ts";
 import { mcp } from "./mcp.ts";
@@ -114,6 +115,8 @@ function got(
   }
   if (url.pathname.startsWith("/pub/")) return published(siteDir, url.pathname.slice("/pub/".length));
   if (url.pathname.startsWith("/go/")) return goFrom(site, url);
+  if (url.pathname.startsWith("/files/"))
+    return servedImage(site.hub.dataDir, url.pathname.slice("/files/".length));
   return undefined;
 }
 
@@ -139,6 +142,8 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
       return json({ opened: show ? await show(`${url.origin}${prefix}`) : false });
     case "/api/open-file":
       return opening(root, request, openFile);
+    case "/api/files":
+      return keptImage(site.hub.dataDir, request);
     case "/api/go-ack": {
       const { nonce } = (await request.json().catch(() => ({}))) as { nonce?: unknown };
       return typeof nonce === "string" && site.hub.guide.went(nonce)

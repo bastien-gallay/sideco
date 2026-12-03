@@ -53,6 +53,7 @@ import { messageField, wordsField } from "./message-field.ts";
 import { mountNotices, type Offer } from "./notices.ts";
 import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
+import { pasteImages } from "./paste-image.ts";
 import { meetUpdates } from "./reload.ts";
 import { paintSession, sessionPanel } from "./session-panel.ts";
 import {
@@ -902,8 +903,12 @@ onRenumbered((r) => {
   if (r.board === state.boardId) view.renamed(r.id, r.to);
 });
 /** Made once: the words being written keep their place and the keyboard through every repaint. */
-const detailField = completeCards(
-  h("textarea", { name: "detail", class: "card-panel-editor", rows: 3, "aria-describedby": "detail-keys" }),
+// A # offers the cards (T344); an image pasted is kept beside the journal (T345).
+const detailField = pasteImages(
+  completeCards(
+    h("textarea", { name: "detail", class: "card-panel-editor", rows: 3, "aria-describedby": "detail-keys" }),
+  ),
+  say,
 );
 const fitDetailField = (): void => {
   detailField.style.height = "auto";

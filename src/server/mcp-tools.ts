@@ -8,6 +8,7 @@
 
 import { CommandError } from "../domain/commands.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/describe.ts";
+import { filesAt } from "../domain/files-at.ts";
 import { asElementId } from "../domain/ids.ts";
 import { describeFind } from "../domain/project-digest.ts";
 import type { Hub } from "./hub.ts";
@@ -142,5 +143,6 @@ function show({ hub, session }: ToolContext, args: Args): string {
       });
   // Reading a board is following it, as `sideco show` does.
   hub.dispatch([{ kind: "follow", boards: [board.id] }], { actor: "agent", session });
-  return shown;
+  // An image a detail cites, by the path the agent reads it at (T345).
+  return filesAt(shown, hub.dataDir);
 }

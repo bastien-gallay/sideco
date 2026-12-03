@@ -7,6 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -2677,6 +2678,42 @@ describe("the chosen card, read in the right panel", () => {
     await field.press("Escape");
     await field.waitFor({ state: "hidden" });
     expect((await workspace()).seq).toBe(before);
+  });
+
+  test("an image pasted in the detail is kept beside the journal and shown; Undo takes the citation, never the bytes (T345)", async () => {
+    const field = panel().locator("textarea.card-panel-editor");
+    await panel().locator("button", { hasText: "Edit the detail" }).click();
+    await field.waitFor({ state: "visible" });
+    await field.press("End");
+    // A pixel, pasted as the clipboard gives it.
+    await field.evaluate((f: HTMLTextAreaElement) => {
+      const pixel =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+      const bytes = Uint8Array.from(atob(pixel), (c) => c.charCodeAt(0));
+      const clipboardData = new DataTransfer();
+      clipboardData.items.add(new File([bytes], "écran.png", { type: "image/png" }));
+      f.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+    });
+    await until("the image is cited at the caret", async () =>
+      /!\[\]\(files\/[0-9a-f]{64}\.png\)$/.test(await field.inputValue()),
+    );
+    const path = /files\/[0-9a-f]{64}\.png/.exec(await field.inputValue())?.[0] ?? "";
+    expect(existsSync(join(dataDir(root), path))).toBe(true);
+    await field.press("ControlOrMeta+Enter");
+    const image = panel().locator(".card-panel-detail img.detail-image");
+    await image.waitFor();
+    expect(await image.getAttribute("src")).toBe(path);
+    await until("the image is served", async () =>
+      image.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth === 1),
+    );
+    await page.locator(".undo button").first().click();
+    await image.waitFor({ state: "detached" });
+    expect(existsSync(join(dataDir(root), path))).toBe(true);
+    await page.locator(".undo button").last().click();
+    await image.waitFor();
+    // As it was for the tests after this one.
+    await page.locator(".undo button").first().click();
+    await image.waitFor({ state: "detached" });
   });
 
   test("E on a card opens its detail in the panel; another card chosen meanwhile waits", async () => {

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { type Handler, handler } from "../../src/server/http.ts";
 import { Hub } from "../../src/server/hub.ts";
-import { memoryJournal } from "../../src/server/journal.ts";
+import { memoryJournal, openJournal } from "../../src/server/journal.ts";
 import { frames } from "../sse.ts";
 import { ORDERING, T0 } from "../support.ts";
 
@@ -456,5 +456,50 @@ describe("POST /api/open-file (T327)", () => {
     expect((await ask("notes.md", "http://evil.example")).status).toBe(403);
     expect(opened).toHaveLength(1);
     rmSync(here, { recursive: true, force: true });
+  });
+});
+
+describe("images of the details, kept and served (T345)", () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7]);
+  // A journal on disk: its folder keeps the images.
+  const site = () =>
+    handler({
+      hub: new Hub(openJournal(dir)),
+      page: { html: "", build: BUILD, worker: "" },
+      root: "/repo",
+      siteDir: join(dir, "site"),
+    });
+  // As a browser sends it: with its length.
+  const send = (body: unknown, origin?: string, text = JSON.stringify(body)) =>
+    site()(
+      new Request(`${BASE}/api/files`, {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:4747",
+          "content-type": "application/json",
+          "content-length": String(Buffer.byteLength(text)),
+          ...(origin ? { origin } : {}),
+        },
+        body: text,
+      }),
+    );
+  const read = (path: string) =>
+    site()(new Request(`${BASE}${path}`, { headers: { host: "127.0.0.1:4747" } }));
+
+  test("an image sent comes back by its path, as its kind, never sniffed", async () => {
+    const sent = await send({ base64: PNG.toString("base64") });
+    const { path } = (await sent.json()) as { path: string };
+    expect(path).toMatch(/^files\/[0-9a-f]{64}\.png$/);
+    const got = await read(`/${path}`);
+    expect(got.status).toBe(200);
+    expect(got.headers.get("content-type")).toBe("image/png");
+    expect(got.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(Buffer.from(await got.arrayBuffer())).toEqual(PNG);
+  });
+
+  test("refused, one case a status: not an image, another origin, a way out of files/", async () => {
+    expect((await send({ base64: Buffer.from("<svg/>").toString("base64") })).status).toBe(400);
+    expect((await send({ base64: PNG.toString("base64") }, "http://evil.example")).status).toBe(403);
+    expect((await read("/files/%2e%2e%2fboards.jsonl")).status).toBe(404);
   });
 });

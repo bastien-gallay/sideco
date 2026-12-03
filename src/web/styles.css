@@ -3248,3 +3248,12 @@ button.zen-exit {
   width: auto;
   max-width: 420px;
 }
+
+/* An image pasted in a detail (T345): whole, within the panel. */
+.detail-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}

@@ -91,6 +91,7 @@ sideco wait
   it in the page, its address as `sideco url T152` prints it, `/w/<id>/go/`
   included: clicked, it brings the page already open to it.
   On the board, in a detail or a note, cite a card as `#T152`: the page makes it a link.
+- **An image in a detail** is `![](/…/files/<hash>.png)`, its path on this machine: read it with Read.
 - **Write in the user's language** on the board.
 - **Never touch the files under `~/.sideco` or `.sideco/`.** The journal is the history: do
   not edit, move or delete it. To clear the table, remove boards with

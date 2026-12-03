@@ -18,6 +18,7 @@ export function openJournal(dir: string): Journal {
   const boards = join(dir, "boards.jsonl");
   const sessions = join(dir, "sessions.jsonl");
   return {
+    dir,
     load() {
       return [...read(boards), ...read(sessions)].sort((a, b) => a.seq - b.seq);
     },
