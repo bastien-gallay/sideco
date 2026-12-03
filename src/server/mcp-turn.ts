@@ -7,9 +7,8 @@
  * calls it again, or carries on.
  */
 import { holderOf } from "../domain/choose-board.ts";
-import { type Command, parseCommand } from "../domain/commands.ts";
 import { asElementId } from "../domain/ids.ts";
-import { type Args, chosen, text } from "./mcp-args.ts";
+import { type Args, chosen, run, text } from "./mcp-args.ts";
 import type { ToolContext } from "./mcp-tools.ts";
 
 /** What wait says when the user sent without changing anything. */
@@ -42,13 +41,6 @@ export const TURN_PROPERTIES: Record<string, unknown> = {
 
 const cardsOf = (args: Args): string[] =>
   Array.isArray(args.cards) ? args.cards.filter((card): card is string => typeof card === "string") : [];
-
-/** One command run as the agent of this session, as `sideco` runs it: checked first, then said as `ok (seq N)`. */
-function run({ hub, session }: ToolContext, raw: Record<string, unknown>): string {
-  const command: Command = parseCommand(raw);
-  hub.dispatch([command], { actor: "agent", session });
-  return `ok (seq ${hub.workspace.seq})`;
-}
 
 export const TURN_ACTIONS = {
   focus: async (context: ToolContext, args: Args): Promise<string> => {

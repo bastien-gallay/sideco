@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type Command, CommandError, slugify } from "../domain/commands.ts";
+import { describeApplied, describeDone } from "../domain/describe.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
 import { fromModel } from "../domain/export/model.ts";
 import { FORMATS } from "../domain/formats.ts";
@@ -268,10 +269,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
       const commands = parseBatch(text, defaultBoard(read(), args, false));
       if (commands.length === 0) throw new UsageError("nothing to apply");
       const done = await post(server, actor, session, commands);
-      const ids = done.minted.filter((id): id is string => id !== null);
-      console.log(
-        `applied ${commands.length} command${commands.length > 1 ? "s" : ""} (seq ${done.seq})${ids.length ? `: ${ids.join(" ")}` : ""}`,
-      );
+      console.log(describeApplied(commands.length, done.seq, done.minted));
       return 0;
     }
     case "import": {
@@ -321,7 +319,7 @@ const BOARDLESS: ReadonlySet<string> = new Set(["board", "session", "colour"]);
 function outcome(action: Action, done: Posted, url: string): string {
   if (action.command.kind === "create-board") return `${action.board} (${url}/#/b/${action.board})`;
   if (action.command.kind === "remove-board") return `removed board ${action.command.board}`;
-  return done.minted[0] ?? `ok (seq ${done.seq})`;
+  return describeDone(done.minted[0], done.seq);
 }
 
 const setting = (name: string): string | undefined => readSetting(name, process.env);

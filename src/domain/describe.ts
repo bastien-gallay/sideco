@@ -157,3 +157,18 @@ export function describeBoards(ws: Workspace): string {
   if (ws.boards.length === 0) return 'no board yet; create one with `sideco board new "Title"`';
   return ws.boards.map((b) => `${b.id}  ${b.format}  ${b.elements.length} cards  "${b.title}"`).join("\n");
 }
+
+/** What a command says once done, at the command line and to an MCP client: the id it minted, if any. */
+export function describeDone(minted: string | null | undefined, seq: number): string {
+  return minted ?? `ok (seq ${seq})`;
+}
+
+/** What a batch says once applied: how many commands, and the ids they minted, in order. */
+export function describeApplied(
+  count: number,
+  seq: number,
+  minted: readonly (string | null | undefined)[],
+): string {
+  const ids = minted.filter((id): id is string => typeof id === "string");
+  return `applied ${count} command${count > 1 ? "s" : ""} (seq ${seq})${ids.length ? `: ${ids.join(" ")}` : ""}`;
+}
