@@ -116,6 +116,7 @@ describe("every registered event leaves a trace in the journal", () => {
     });
     server = {
       url: "http://127.0.0.1:4747",
+      links: "go",
       fetch: (url, init) =>
         handle(new Request(url, { ...init, headers: { host: "127.0.0.1:4747", ...init?.headers } })),
     };

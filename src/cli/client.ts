@@ -4,6 +4,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import type { Links } from "../domain/links.ts";
 import type { Workspace } from "../domain/workspace.ts";
 import {
   checkJournal,
@@ -112,6 +113,8 @@ export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 export interface Server {
   url: string;
   fetch: Fetch;
+  /** The links it serves: a companion started before /go/ links serves only the page's own (T393). */
+  links: Links;
 }
 
 /**
@@ -134,8 +137,9 @@ export async function findServer(
   if (typeof url !== "string") return undefined;
   try {
     const response = await fetcher(`${url}/health`, { signal: AbortSignal.timeout(timeoutMs) });
-    const health = (await response.json()) as { name?: string; workspace?: string };
-    return health.name === "sideco" && health.workspace === root ? { url, fetch: fetcher } : undefined;
+    const health = (await response.json()) as { name?: string; workspace?: string; links?: string };
+    if (health.name !== "sideco" || health.workspace !== root) return undefined;
+    return { url, fetch: fetcher, links: health.links === "go" ? "go" : "hash" };
   } catch (error) {
     if ((error as { code?: unknown }).code === "EPERM")
       throw new Blocked(`connect to the companion at ${url} (EPERM): a sandbox blocks local connections`);

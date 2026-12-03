@@ -96,6 +96,8 @@ function got(
         seq: hub.workspace.seq,
         listening: hub.listening,
         watching: hub.watching,
+        // The links it serves: a CLI that meets a companion without /go/ gives the page's own (T393).
+        links: "go",
       });
     case "/api/workspace":
       return json(hub.workspace);

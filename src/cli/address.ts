@@ -4,16 +4,25 @@
  * what exists, so a link printed is never a dead one.
  */
 import { asBoardId, asElementId } from "../domain/ids.ts";
-import { goLink } from "../domain/links.ts";
+import { type Links, linkOf } from "../domain/links.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 import { UsageError } from "./argv.ts";
+import type { Server } from "./client.ts";
 
-/** The board's address, or one of its cards' when `card` names one. */
-export function addressOf(origin: string, board: Board, card?: string): string {
+/** The board's address, or one of its cards' when `card` names one; the page's own link from a companion older than /go/ (T393). */
+export function addressOf(origin: string, board: Board, card: string | undefined, links: Links): string {
   const id = asBoardId(board.id);
   if (!id) throw new Error(`board ${board.id} has no board id`);
-  if (card === undefined) return `${origin}/${goLink(id)}`;
+  if (card === undefined) return `${origin}/${linkOf(links, id)}`;
   const element = asElementId(card);
   if (!element || !findElement(board, element)) throw new UsageError(`no ${card} on ${board.id}`);
-  return `${origin}/${goLink(id, element)}`;
+  return `${origin}/${linkOf(links, id, element)}`;
+}
+
+/** Says, apart from the address, that the companion runs code older than /go/ links, and how to renew it (T393). */
+export function warnIfOld(server: Server | undefined): void {
+  if (server?.links === "hash")
+    console.error(
+      "the companion runs older code: `sideco stop`, then `sideco url`, gives links that bring the open page",
+    );
 }

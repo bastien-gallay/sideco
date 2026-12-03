@@ -56,6 +56,7 @@ describe("reading", () => {
       seq: 0,
       listening: 0,
       watching: 0,
+      links: "go",
     });
     // A page following the journal is a watcher: `sideco open` need not open another.
     const stream = frames(await get("/api/events"));

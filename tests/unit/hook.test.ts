@@ -28,6 +28,7 @@ beforeEach(() => {
   });
   server = {
     url: BASE,
+    links: "go",
     fetch: (url, init) =>
       handle(new Request(url, { ...init, headers: { host: "127.0.0.1:4747", ...init?.headers } })),
   };
@@ -246,7 +247,7 @@ describe("bringing the human's changes back to the agent", () => {
   });
 
   test("with nothing changed, a prompt carries only where the companion is, a tool nothing", async () => {
-    expect(context(await fire("UserPromptSubmit", { prompt: "bonjour" }))).toBe(reminder(BASE));
+    expect(context(await fire("UserPromptSubmit", { prompt: "bonjour" }))).toBe(reminder(BASE, "go"));
     expect(await fire("PreToolUse", { tool_name: "Read", tool_use_id: "t1", tool_input: {} })).toEqual(QUIET);
     expect(await fire("PostToolUse", { tool_name: "Read", tool_use_id: "t1", tool_input: {} })).toEqual(
       QUIET,
@@ -256,11 +257,13 @@ describe("bringing the human's changes back to the agent", () => {
   test("every prompt says where the companion is, and how to link what a reply cites", async () => {
     human('rename E1 "Commande validée"');
     const told = context(await fire("UserPromptSubmit", { prompt: "go" }));
-    expect(told.startsWith(reminder(BASE))).toBe(true);
+    expect(told.startsWith(reminder(BASE, "go"))).toBe(true);
     expect(told).toContain("Commande validée");
-    expect(reminder(BASE)).toContain(BASE);
-    expect(reminder(BASE)).toContain(`(${BASE}/go/BOARD/E1)`);
-    expect(reminder(BASE).split("\n")).toHaveLength(1);
+    expect(reminder(BASE, "go")).toContain(BASE);
+    expect(reminder(BASE, "go")).toContain(`(${BASE}/go/BOARD/E1)`);
+    expect(reminder(BASE, "go").split("\n")).toHaveLength(1);
+    // A companion older than /go/ answers 404 there: the page's own links instead (T393).
+    expect(reminder(BASE, "hash")).toContain(`(${BASE}/#/b/BOARD/E1)`);
   });
 
   test("mid-turn, the agent is interrupted only when the human hands over", async () => {
@@ -382,6 +385,7 @@ describe("bringing the human's changes back to the agent", () => {
     const answers = ["timeout", "timeout", "passed"];
     const slow: Server = {
       url: BASE,
+      links: "go",
       fetch: async (url) => {
         const query = new URL(String(url)).searchParams;
         watched.push(query.get("watched"));
@@ -462,12 +466,14 @@ describe("a hook never gets in the agent's way", () => {
   test("a companion that fails or answers nonsense: silence", async () => {
     const broken: Server = {
       url: BASE,
+      links: "go",
       fetch: async () => {
         throw new Error("connection refused");
       },
     };
     const garbled: Server = {
       url: BASE,
+      links: "go",
       fetch: async () => new Response("<html>oops</html>", { status: 502 }),
     };
     for (const failing of [broken, garbled]) {

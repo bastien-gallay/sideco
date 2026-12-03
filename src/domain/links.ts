@@ -26,8 +26,16 @@ export const cardLink = (board: BoardId, card: ElementId): string => `${boardLin
  * The link a reply gives, under the space: the companion sends the page already
  * open to the board or the card, and the link's own tab closes (T378).
  */
-export const goLink = (board: BoardId, card?: ElementId): string =>
-  card ? `go/${board}/${card}` : `go/${board}`;
+export const goLink = (board: BoardId, card?: ElementId): string => linkOf("go", board, card);
+
+/** The links a companion serves: `go` (T378), or the page's own, `hash`, from one started before them. */
+export type Links = "go" | "hash";
+
+/** The link to a board, or to a card on it, as a companion that serves `links` reads it (T393). */
+export function linkOf(links: Links, board: string, card?: string): string {
+  const path = card === undefined ? board : `${board}/${card}`;
+  return links === "go" ? `go/${path}` : `#/b/${path}`;
+}
 
 /** The board and the card an address names; nothing when it is not one of ours. */
 export function readLink(hash: string): Linked | undefined {

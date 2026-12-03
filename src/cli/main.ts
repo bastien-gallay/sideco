@@ -16,7 +16,7 @@ import { describeFind, describeLabels, describeSessions } from "../domain/projec
 import { latestSession, NO_SESSION } from "../domain/sessions.ts";
 import type { Board, Workspace } from "../domain/workspace.ts";
 import { DEFAULT_PORT, dataDir, IDLE_GRACE_MS, readJournal, readWorkspace, start } from "../server/start.ts";
-import { addressOf } from "./address.ts";
+import { addressOf, warnIfOld } from "./address.ts";
 import {
   type Action,
   type Args,
@@ -157,9 +157,10 @@ async function run(verb: string, rest: string[]): Promise<number> {
 
   switch (verb) {
     case "url": {
-      const origin = (await ensureServer(root)).url;
+      const server = await ensureServer(root);
       const { board, card } = args.positional[0] === undefined ? {} : named(read(), args);
-      console.log(board ? addressOf(origin, board, card) : origin);
+      console.log(board ? addressOf(server.url, board, card, server.links) : server.url);
+      warnIfOld(server);
       return 0;
     }
     case "open": {
@@ -221,7 +222,12 @@ async function run(verb: string, rest: string[]): Promise<number> {
       const { board, card } = named(read(), args);
       const server = card ? await findServer(root) : undefined;
       const [head, ...rest] = shown(board, card, args).split("\n");
-      console.log([head, ...(server ? [`  ${addressOf(server.url, board, card)}`] : []), ...rest].join("\n"));
+      console.log(
+        [head, ...(server ? [`  ${addressOf(server.url, board, card, server.links)}`] : []), ...rest].join(
+          "\n",
+        ),
+      );
+      warnIfOld(server);
       await followQuietly(root, sessionGiven(args), board.id);
       return 0;
     }

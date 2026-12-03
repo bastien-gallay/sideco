@@ -11,6 +11,7 @@ import { join, relative } from "node:path";
 import { captureCommands, captureDiagrams } from "../domain/capture.ts";
 import { LIMITS } from "../domain/commands.ts";
 import { frameChanges } from "../domain/framed.ts";
+import { type Links, linkOf } from "../domain/links.ts";
 import type { WireCommand } from "./argv.ts";
 import { ensureServer, findRoot, findServer, get, listen, post, type Server } from "./client.ts";
 import { sessionTitle } from "./session-title.ts";
@@ -102,7 +103,7 @@ async function react(
     }
     case "UserPromptSubmit": {
       await send([...named(input), { kind: "prompt", text: clip(str(input.prompt) ?? "", LIMITS.prompt) }]);
-      return context(event, await changes(server, session, false), reminder(server.url));
+      return context(event, await changes(server, session, false), reminder(server.url, server.links));
     }
     case "PreToolUse":
       await send([
@@ -190,8 +191,9 @@ function context(event: string, text: string, lead = ""): HookResult {
  * links what it cites. It outlives a compacted conversation, where the welcome
  * of the session start is gone.
  */
-export function reminder(url: string): string {
-  return `Sideco runs at ${url}. When a reply cites a board or one of its cards, link it: [E1](${url}/go/BOARD/E1), [BOARD](${url}/go/BOARD).`;
+export function reminder(url: string, links: Links): string {
+  const card = linkOf(links, "BOARD", "E1");
+  return `Sideco runs at ${url}. When a reply cites a board or one of its cards, link it: [E1](${url}/${card}), [BOARD](${url}/${linkOf(links, "BOARD")}).`;
 }
 
 async function welcome(server: Server): Promise<string> {

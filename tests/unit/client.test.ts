@@ -113,6 +113,18 @@ function noted(code: string): Fetch {
   }) as unknown as Fetch;
 }
 
+/** A companion that answers its health note as `extra` says. */
+function answering(extra: Record<string, unknown>): Fetch {
+  initRoot(dir);
+  writeFileSync(join(dataDir(dir), "server.json"), JSON.stringify({ url: "http://127.0.0.1:4747" }));
+  return (async () => Response.json({ name: "sideco", workspace: dir, ...extra })) as unknown as Fetch;
+}
+
+test("a companion says the links it serves: one older than /go/ gets the page's own links (T393)", async () => {
+  expect((await findServer(dir, 50, answering({ links: "go" })))?.links).toBe("go");
+  expect((await findServer(dir, 50, answering({})))?.links).toBe("hash");
+});
+
 test("a companion that is not there is simply not found", async () => {
   expect(await findServer(dir, 50, noted("ConnectionRefused"))).toBeUndefined();
 });
@@ -156,15 +168,15 @@ test("showPage asks the companion to open its page, and takes any other answer a
       return Response.json(body, { status });
     }) as Fetch;
   const url = "http://127.0.0.1:4747";
-  expect(await showPage({ url, fetch: answering(200, { opened: true }) })).toBe(true);
+  expect(await showPage({ url, fetch: answering(200, { opened: true }), links: "go" })).toBe(true);
   expect(asked).toEqual([`POST ${url}/api/open`]);
-  expect(await showPage({ url, fetch: answering(200, { opened: false }) })).toBe(false);
+  expect(await showPage({ url, fetch: answering(200, { opened: false }), links: "go" })).toBe(false);
   // A companion from before this route answers 404; one out of reach throws.
-  expect(await showPage({ url, fetch: answering(404, { error: "not found" }) })).toBe(false);
+  expect(await showPage({ url, fetch: answering(404, { error: "not found" }), links: "go" })).toBe(false);
   const unreachable = (async () => {
     throw new Error("connection refused");
   }) as unknown as Fetch;
-  expect(await showPage({ url, fetch: unreachable })).toBe(false);
+  expect(await showPage({ url, fetch: unreachable, links: "go" })).toBe(false);
 });
 
 /** As long as an agent at rest is listened for. */
@@ -183,7 +195,11 @@ function polled(outcomes: string[], asked: number[]): Fetch {
 test("listening longer than a request can stay open is done in legs, each short enough", async () => {
   const asked: number[] = [];
   const url = "http://127.0.0.1:4747";
-  const waited = await listen({ url, fetch: polled(["timeout", "timeout", "passed"], asked) }, "s1", 540_000);
+  const waited = await listen(
+    { url, fetch: polled(["timeout", "timeout", "passed"], asked), links: "go" },
+    "s1",
+    540_000,
+  );
   expect(waited).toEqual({ outcome: "passed", text: "The human passed you the turn." });
   expect(asked).toEqual([WAIT_LEG_MS, WAIT_LEG_MS, 540_000 - 2 * WAIT_LEG_MS]);
   // The runtime gives up on a request left silent for 360 s (measured, Bun 1.4.4): a leg ends well before.
@@ -196,7 +212,12 @@ test("once parked, the listening does not ask for a page again: one that reloads
     watched.push(new URL(String(input)).searchParams.get("watched"));
     return Response.json({ outcome: watched.length < 3 ? "timeout" : "passed", text: "" });
   }) as Fetch;
-  const waited = await listen({ url: "http://127.0.0.1:4747", fetch }, "s1", 3 * WAIT_LEG_MS, true);
+  const waited = await listen(
+    { url: "http://127.0.0.1:4747", fetch, links: "go" },
+    "s1",
+    3 * WAIT_LEG_MS,
+    true,
+  );
   expect(waited.outcome).toBe("passed");
   expect(watched).toEqual(["1", null, null]);
 });
@@ -214,7 +235,7 @@ test("once parked, a request that fails is made again after a pause: a companion
     }) as unknown as Fetch;
 
   const heard = await listen(
-    { url, fetch: companion(["timeout", "down", "down", "passed"]) },
+    { url, fetch: companion(["timeout", "down", "down", "passed"]), links: "go" },
     "s1",
     REWAKE_LIKE_MS,
     true,
@@ -225,25 +246,29 @@ test("once parked, a request that fails is made again after a pause: a companion
 
   // Out of reach from the start, there is nothing to listen to; gone for good, the listening gives up.
   pauses.length = 0;
-  expect(listen({ url, fetch: companion([]) }, "s1", REWAKE_LIKE_MS, true, rest)).rejects.toThrow("refused");
+  expect(
+    listen({ url, fetch: companion([]), links: "go" }, "s1", REWAKE_LIKE_MS, true, rest),
+  ).rejects.toThrow("refused");
   expect(pauses).toEqual([]);
-  expect(listen({ url, fetch: companion(["timeout"]) }, "s1", REWAKE_LIKE_MS, true, rest)).rejects.toThrow(
-    "refused",
-  );
+  expect(
+    listen({ url, fetch: companion(["timeout"]), links: "go" }, "s1", REWAKE_LIKE_MS, true, rest),
+  ).rejects.toThrow("refused");
 });
 
 test("listening stops at its time, and at once when the session moves on", async () => {
   const asked: number[] = [];
   const url = "http://127.0.0.1:4747";
-  expect(await listen({ url, fetch: polled([], asked) }, "s1", 300_000)).toEqual({
+  expect(await listen({ url, fetch: polled([], asked), links: "go" }, "s1", 300_000)).toEqual({
     outcome: "timeout",
     text: "",
   });
   expect(asked.reduce((sum, ms) => sum + ms, 0)).toBe(300_000);
   asked.length = 0;
-  expect((await listen({ url, fetch: polled(["released"], asked) }, "s1", 540_000)).outcome).toBe("released");
+  expect(
+    (await listen({ url, fetch: polled(["released"], asked), links: "go" }, "s1", 540_000)).outcome,
+  ).toBe("released");
   expect(asked).toHaveLength(1);
   asked.length = 0;
-  expect((await listen({ url, fetch: polled([], asked) }, "s1", 5_000)).outcome).toBe("timeout");
+  expect((await listen({ url, fetch: polled([], asked), links: "go" }, "s1", 5_000)).outcome).toBe("timeout");
   expect(asked).toEqual([5_000]);
 });

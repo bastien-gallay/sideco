@@ -24,6 +24,7 @@ function companion(): Server {
   });
   return {
     url: URL_,
+    links: "go",
     fetch: async (url, init) => {
       if (slow && String(init?.body).includes("tools/call")) await slow;
       const failing = failNext;

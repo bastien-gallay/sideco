@@ -3,8 +3,10 @@
  * An element id is unique only within its board, so a card's link carries both.
  */
 import { describe, expect, test } from "bun:test";
+import { addressOf } from "../../src/cli/address.ts";
 import { type BoardId, type ElementId, isBoardId, isElementId } from "../../src/domain/ids.ts";
 import { boardLink, cardLink, readLink } from "../../src/domain/links.ts";
+import { table } from "../support.ts";
 
 const board = (id: string): BoardId => {
   if (!isBoardId(id)) throw new Error(id);
@@ -32,5 +34,17 @@ describe("a link to a board or a card", () => {
   test("anything else names nothing", () => {
     for (const hash of ["", "#", "#/b/", "#/b/Backlog", "#/b/backlog/t1", "#/b/backlog/T1/x", "#/x/backlog"])
       expect(readLink(hash)).toBeUndefined();
+  });
+});
+
+describe("the address `sideco url` prints (T378, T393)", () => {
+  const board = table('board new "Commande" --id commande\nadd event "Payée" --col 1').board("commande");
+  test("a /go/ link, which brings the page already open to it", () => {
+    expect(addressOf("http://x/w/p", board, "E1", "go")).toBe("http://x/w/p/go/commande/E1");
+    expect(addressOf("http://x/w/p", board, undefined, "go")).toBe("http://x/w/p/go/commande");
+  });
+  test("the page's own link, from a companion older than /go/", () => {
+    expect(addressOf("http://x/w/p", board, "E1", "hash")).toBe("http://x/w/p/#/b/commande/E1");
+    expect(addressOf("http://x/w/p", board, undefined, "hash")).toBe("http://x/w/p/#/b/commande");
   });
 });
