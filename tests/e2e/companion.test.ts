@@ -5411,6 +5411,33 @@ describe("zen: the board alone", () => {
     if (await zen()) await page.locator("button.zen-exit").click();
   });
 
+  test("B then N opens the sheet of a new board, its title ready to type (T423)", async () => {
+    const [task] = await agent('board new "Clavier" --format kanban --id clavier\nadd task "Taper"');
+    await page.locator(".board-picker select").selectOption("clavier");
+    await card(task).waitFor();
+    await page.locator(".stage").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("b");
+    await until(
+      "the hint of B names N",
+      async () => (await page.locator(".chord-hint").textContent())?.includes("N") ?? false,
+    );
+    await page.keyboard.press("n");
+    const sheet = page.locator("dialog.new-board");
+    await until("the sheet of a new board is open", () =>
+      sheet.evaluate((d) => (d as HTMLDialogElement).open),
+    );
+    expect(await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.name)).toBe(
+      "title",
+    );
+    await page.keyboard.press("Escape");
+    await until(
+      "the sheet is shut",
+      async () => !(await sheet.evaluate((d) => (d as HTMLDialogElement).open)),
+    );
+    await agent("board rm clavier");
+    await leftBoard("clavier");
+  });
+
   test("B then Z leaves the board and a word of Claude, the same keys or the button bring the rest back", async () => {
     await page.locator(".board-picker select").selectOption("commande");
     const board = (await workspace()).boards.find((b) => b.id === "commande");

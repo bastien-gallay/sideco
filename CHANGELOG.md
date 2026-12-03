@@ -8,6 +8,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `B` then `N` opens the sheet of a new board, as the boards' menu does
+  (T423).
 - A class diagram exports to Mermaid as a `classDiagram`: a class a card,
   its properties as written, `+ - # ~` left for Mermaid to read; a link an
   association named by its label (T411).

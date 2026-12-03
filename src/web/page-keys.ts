@@ -6,6 +6,7 @@
 
 import type { Locale } from "../domain/i18n.ts";
 import { removeShownBoard } from "./board-menu.ts";
+import { openNewBoard } from "./boards.ts";
 import { cardOf } from "./card-key.ts";
 import { lead, tell } from "./chords.ts";
 import { cardNode } from "./lane-scroll.ts";
@@ -81,20 +82,23 @@ export function mountPageKeys(on: PageKeys): void {
   });
 }
 
-const WORDS: Record<Locale, { zen: string; remove: string; boards: string; noCard: string }> = {
-  en: {
-    zen: "zen: the board alone",
-    remove: "remove the board",
-    boards: "the list of boards",
-    noCard: "Choose a card first: Detail reads the card chosen",
-  },
-  fr: {
-    zen: "zen : le tableau seul",
-    remove: "supprimer le tableau",
-    boards: "la liste des tableaux",
-    noCard: "Choisis d'abord une carte : Détail lit la carte choisie",
-  },
-};
+const WORDS: Record<Locale, { zen: string; remove: string; boards: string; fresh: string; noCard: string }> =
+  {
+    en: {
+      zen: "zen: the board alone",
+      remove: "remove the board",
+      boards: "the list of boards",
+      fresh: "a new board",
+      noCard: "Choose a card first: Detail reads the card chosen",
+    },
+    fr: {
+      zen: "zen : le tableau seul",
+      remove: "supprimer le tableau",
+      boards: "la liste des tableaux",
+      fresh: "un nouveau tableau",
+      noCard: "Choisis d'abord une carte : Détail lit la carte choisie",
+    },
+  };
 
 /** The card that holds the keyboard, as an element: P then D reads it, as I does. */
 const heldCard = (): SVGGElement | null | undefined =>
@@ -121,10 +125,15 @@ function toDetail(on: PageKeys): void {
 }
 const w = WORDS[locale];
 
-/** The leading letters of the page (T353): B for the board, P for the right panel; anywhere but in a text. */
+/** The leading letters of the page (T353): B for the board, and N for a new one (T423), P for the right panel; anywhere but in a text. */
 function mountLeads(on: PageKeys): void {
   const anywhere = (target: EventTarget | null): boolean => !typing(target);
-  const BOARD: Record<string, () => unknown> = { z: on.zen, d: removeShownBoard, b: () => toPicker("board") };
+  const BOARD: Record<string, () => unknown> = {
+    z: on.zen,
+    d: removeShownBoard,
+    b: () => toPicker("board"),
+    n: () => openNewBoard(),
+  };
   lead("b", {
     leads: anywhere,
     follow: (event) => BOARD[event.key.toLowerCase()],
@@ -132,6 +141,7 @@ function mountLeads(on: PageKeys): void {
       ["Z", w.zen],
       ["D", w.remove],
       ["B", w.boards],
+      ["N", w.fresh],
     ],
   });
   lead("p", {

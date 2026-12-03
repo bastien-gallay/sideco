@@ -61,6 +61,7 @@ const MORE: Record<Locale, More[]> = {
     },
     { columns: true, after: "Space", row: ["C then Z", "Fold the column, or open it"] },
     { after: "Space", row: ["F", "Put it in the focus or take it out; several, all"] },
+    { after: "< and >, or [ and ]", row: ["B then N", "A new board: its title, its workshop"] },
     { after: "< and >, or [ and ]", row: ["B then D", "Remove the board, once asked"] },
     {
       after: "< and >, or [ and ]",
@@ -116,6 +117,7 @@ const MORE: Record<Locale, More[]> = {
     },
     { columns: true, after: "Espace", row: ["C puis Z", "Replier la colonne, ou l'ouvrir"] },
     { after: "Espace", row: ["F", "La mettre au focus ou l'en sortir ; à plusieurs, toutes"] },
+    { after: "< et >, ou [ et ]", row: ["B puis N", "Un nouveau tableau : son titre, son atelier"] },
     { after: "< et >, ou [ et ]", row: ["B puis D", "Supprimer le tableau, après confirmation"] },
     {
       after: "< et >, ou [ et ]",

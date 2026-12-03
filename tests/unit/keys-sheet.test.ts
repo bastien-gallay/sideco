@@ -130,10 +130,14 @@ describe("the sheet of keys", () => {
 });
 
 describe("the zen mode on the sheet", () => {
-  test("tells B then D and B then Z after the keys that fold the panels: the board removed, alone, and back (T353)", () => {
+  test("tells B then N, B then D and B then Z after the keys that fold the panels: a new board, the board removed, alone, and back (T353, T423)", () => {
     const en = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en");
     const keys = en.map(([key]) => key);
-    expect(keys.slice(keys.indexOf("< and >, or [ and ]") + 1).slice(0, 2)).toEqual(["B then D", "B then Z"]);
+    expect(keys.slice(keys.indexOf("< and >, or [ and ]") + 1).slice(0, 3)).toEqual([
+      "B then N",
+      "B then D",
+      "B then Z",
+    ]);
     expect(says(en)).toContain("B then Z = Zen: the board alone; again, the rest comes back");
     expect(says(withMoreKeys(MESSAGES.fr.shortcutList("graph", false), "fr"))).toContain(
       "B puis Z = Zen : le tableau seul ; de nouveau, le reste revient",
