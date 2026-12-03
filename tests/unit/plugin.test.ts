@@ -156,8 +156,9 @@ describe("the skill", () => {
     expect(/^description: (.+)$/m.exec(front)?.[1]?.length ?? 0).toBeGreaterThan(80);
   });
 
-  test("teaches only commands that exist", () => {
-    const taught = new Set([...skill().matchAll(/\bsideco ([a-z][a-z-]*)/g)].map((match) => match[1] ?? ""));
+  test("teaches only commands that exist, in the skill and its reference", () => {
+    const text = skill() + read("skills/sideco/commands.md");
+    const taught = new Set([...text.matchAll(/\bsideco ([a-z][a-z-]*)/g)].map((match) => match[1] ?? ""));
     expect(taught.size).toBeGreaterThan(10);
     const known = new Set([...BOARD_VERBS, ...CLI_VERBS]);
     expect([...taught].filter((verb) => !known.has(verb))).toEqual([]);
