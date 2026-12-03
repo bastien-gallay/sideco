@@ -5,6 +5,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { WORDS as UNDO_WORDS } from "../../src/web/undo-words.ts";
 
 /** The prose of a markdown file: its code blocks and its code spans left out. */
 function prose(path: string): string[] {
@@ -30,5 +31,13 @@ describe("the words of the guides", () => {
     expect(prose("docs/guide.fr.md").filter((line) => /post-it|nœud|pass(er|e) la main/i.test(line))).toEqual(
       [],
     );
+  });
+
+  test("what Undo takes back is a change, not a gesture (T384)", () => {
+    // A gesture is what the pointer or the keyboard does; one Undo takes back a whole change.
+    const undoGesture = /(dernier|seul|d'autre) geste\b|geste-là|en un geste qu'un/i;
+    expect(prose("docs/guide.fr.md").filter((line) => undoGesture.test(line))).toEqual([]);
+    for (const words of Object.values(UNDO_WORDS))
+      expect(Object.values(words).filter((text) => /\bgestures?\b|\bgestes?\b/i.test(text))).toEqual([]);
   });
 });

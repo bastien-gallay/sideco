@@ -15,17 +15,16 @@ interface Words {
 export const WORDS: Record<Locale, Words> = {
   en: {
     question: "Claude changed it since. Undo anyway?",
-    consequence:
-      "Undoing anyway overwrites Claude's change. Keeping it takes your gesture off the Undo list.",
-    gone: "Claude removed what your gesture changed: it can no longer be undone, and leaves the Undo list.",
+    consequence: "Undoing anyway overwrites Claude's change. Keeping it takes your change off the Undo list.",
+    gone: "Claude removed what your change touched: it can no longer be undone, and leaves the Undo list.",
     keep: "Keep Claude's change",
     anyway: "Undo anyway",
   },
   fr: {
     question: "Claude l'a changé depuis. Annuler quand même ?",
     consequence:
-      "Annuler quand même efface le changement de Claude. Le garder retire ton geste de la liste d'annulation.",
-    gone: "Claude a retiré ce que ton geste avait changé : il ne peut plus être annulé et quitte la liste d'annulation.",
+      "Annuler quand même efface le changement de Claude. Le garder retire ton changement de la liste d'annulation.",
+    gone: "Claude a retiré ce que ton changement touchait : il ne peut plus être annulé et quitte la liste d'annulation.",
     keep: "Garder le changement de Claude",
     anyway: "Annuler quand même",
   },
