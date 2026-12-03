@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type Command, CommandError, parseCommand, slugify } from "../domain/commands.ts";
-import { describeApplied, describeCopied, describeDone, linksLeft } from "../domain/describe.ts";
+import { describeApplied, describeCopy, describeDone } from "../domain/describe.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
 import { fromModel } from "../domain/export/model.ts";
 import { filesAt } from "../domain/files-at.ts";
@@ -15,7 +15,7 @@ import { FORMATS } from "../domain/formats.ts";
 import { asLocale, DEFAULT_LOCALE, LOCALES, type Locale } from "../domain/i18n.ts";
 import { describeFind, describeLabels, describeSessions } from "../domain/project-digest.ts";
 import { latestSession, NO_SESSION } from "../domain/sessions.ts";
-import { type Board, findBoard, type Workspace } from "../domain/workspace.ts";
+import type { Board, Workspace } from "../domain/workspace.ts";
 import { DEFAULT_PORT, dataDir, IDLE_GRACE_MS, readJournal, readWorkspace, start } from "../server/start.ts";
 import { addressOf, warnIfOld } from "./address.ts";
 import {
@@ -332,8 +332,7 @@ function outcome(action: Action, done: Posted, url: string, before?: Workspace):
   if (command.kind === "remove-board") return `removed board ${command.board}`;
   const copied = before ? parseCommand(command) : undefined;
   if (before && copied?.kind === "copy") {
-    const from = findBoard(before, copied.board);
-    return describeCopied(copied.ids, done.minted[0] ?? "", from ? linksLeft(from, copied.ids) : 0);
+    return describeCopy(before, copied, done.minted[0]);
   }
   return describeDone(done.minted[0], done.seq);
 }

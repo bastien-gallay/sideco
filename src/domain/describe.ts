@@ -12,6 +12,7 @@ import { threads } from "./threads.ts";
 import {
   type Board,
   type Element,
+  findBoard,
   findElement,
   type Slice,
   type Thread,
@@ -217,6 +218,16 @@ export function describeApplied(
 export function linksLeft(from: Board, ids: readonly string[]): number {
   const copied = new Set(ids);
   return from.edges.filter((edge) => copied.has(edge.src) !== copied.has(edge.dst)).length;
+}
+
+/** What a copy says, read on the workspace it left: copying takes nothing from the board it copies from (T398, T399). */
+export function describeCopy(
+  ws: Workspace,
+  copy: { board: string; ids: readonly string[] },
+  minted: string | null | undefined,
+): string {
+  const from = findBoard(ws, copy.board);
+  return describeCopied(copy.ids, minted ?? "", from ? linksLeft(from, copy.ids) : 0);
 }
 
 /** What a copy says: each card and its copy, in the order given, then the links left behind (T398). */

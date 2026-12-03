@@ -42,7 +42,7 @@ describe("the writing tools say what the command line says (T350)", () => {
     );
     expect(actions).toEqual({
       sideco_boards: ["list", "show", "find"],
-      sideco_cards: ["add", "rename", "detail", "move", "rm", "done", "undone", "label", "unlabel"],
+      sideco_cards: ["add", "rename", "detail", "move", "copy", "rm", "done", "undone", "label", "unlabel"],
       sideco_links: ["link", "unlink", "reverse", "relink"],
       sideco_notes: ["note", "reply", "resolve"],
       sideco_batch: ["apply"],
@@ -214,7 +214,61 @@ describe("sideco_batch: typed actions, all or nothing (T350)", () => {
     expect(
       (await call("sideco_batch", { action: "apply", actions: [{ tool: "cards", action: "fly" }] })).text,
     ).toBe(
-      'action 1: cards has no action "fly": add, rename, detail, move, rm, done, undone, label, unlabel',
+      'action 1: cards has no action "fly": add, rename, detail, move, copy, rm, done, undone, label, unlabel',
     );
+  });
+});
+
+describe("moving and copying cards to another board (T399)", () => {
+  beforeEach(() => {
+    hub.dispatch(
+      [parseCommand({ kind: "create-board", board: "suite", title: "Suite", format: "event-storming" })],
+      { actor: "human" },
+    );
+  });
+  const on = (id: string, holder: string) => {
+    const found = findBoard(hub.workspace, holder);
+    return found ? findElement(found, id) : undefined;
+  };
+
+  test("move with to_board sends the cards there under their ids, as `sideco move --to-board`", async () => {
+    const moved = await call("sideco_cards", { action: "move", card: "E1", to_board: "suite" });
+    expect(moved).toEqual({ text: `ok (seq ${hub.workspace.seq})`, isError: false });
+    expect(on("E1", "suite")?.label).toBe("Commande passée");
+    expect(on("E1", "commande")).toBeUndefined();
+  });
+
+  test("copy leaves the cards and answers each copy, then the links left, as `sideco copy`", async () => {
+    hub.dispatch([parseCommand({ kind: "link", board: "commande", src: "E1", dst: "C1" })], {
+      actor: "human",
+    });
+    const copied = await call("sideco_cards", { action: "copy", cards: ["C1"], to_board: "suite" });
+    expect(copied.isError).toBe(false);
+    expect(copied.text).toMatch(/^copied C1 → C\d+\n1 link to a card not copied was left$/);
+    expect(on("C1", "commande")?.label).toBe("Payer");
+    expect(findBoard(hub.workspace, "suite")?.elements.map((e) => e.label)).toEqual(["Payer"]);
+  });
+
+  test("several cards at once; the board is the first card's; copy without to_board is refused", async () => {
+    expect(
+      (await call("sideco_cards", { action: "move", cards: ["E1", "C1"], to_board: "suite" })).isError,
+    ).toBe(false);
+    expect(findBoard(hub.workspace, "suite")?.elements.map((e) => e.id)).toEqual(["E1", "C1"]);
+    const refused = await call("sideco_cards", { action: "copy", card: "E1" });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toContain("to_board");
+  });
+
+  test("in a batch, copy and move to another board run as the others do", async () => {
+    const applied = await call("sideco_batch", {
+      action: "apply",
+      actions: [
+        { tool: "cards", action: "copy", card: "E1", to_board: "suite" },
+        { tool: "cards", action: "move", card: "C1", to_board: "suite" },
+      ],
+    });
+    expect(applied.isError).toBe(false);
+    expect(on("C1", "suite")).toBeDefined();
+    expect(on("E1", "commande")).toBeDefined();
   });
 });

@@ -48,7 +48,7 @@ export function commandFor(
   otherwise?: string,
 ): Command {
   try {
-    const held = writing.heldBy.map((key) => text(args, key));
+    const held = writing.heldBy.map((key) => (key === "cards" ? firstOf(args, key) : text(args, key)));
     return parseCommand(build(args, boardOf(ws, text(args, "board") ?? board, held, otherwise).id));
   } catch (error) {
     throw inWords(error, writing);
@@ -57,11 +57,35 @@ export function commandFor(
 
 const card = (args: Args) => text(args, "card");
 
+/** The first card of a list, which tells the board as one card does. */
+const firstOf = (args: Args, key: string): string | undefined => {
+  const list = args[key];
+  return Array.isArray(list) && typeof list[0] === "string" ? list[0] : undefined;
+};
+
+/** The cards sent to another board: the list, else the one card (T399). */
+const cardsOf = (args: Args): unknown => {
+  const one = card(args);
+  return strings(args, "cards") ?? (one === undefined ? undefined : [one]);
+};
+
+/** To another board, as `sideco move|copy ID… --to-board B [--lane L]` (T399); `copy` needs one. */
+function toBoard(
+  kind: "transfer" | "copy",
+  verb: string,
+  args: Args,
+  board: string,
+): Record<string, unknown> {
+  const to = text(args, "to_board");
+  if (to === undefined) throw new Refused(`${verb} to another board needs to_board`);
+  return { kind, board, ids: cardsOf(args), to, lane: text(args, "lane") };
+}
+
 export const CARDS: Writing = {
   tool: {
     name: "sideco_cards",
     description:
-      "Write the cards of a Sideco board, as the sideco command line does. add: a card of a type, placed by col, lane or from a card (linked, with an edge label); answers its id. rename, detail, move (col, lane, before), rm, done, undone, label, unlabel: one card, by its id. The board is the card's, or the only one; name it otherwise.",
+      "Write the cards of a Sideco board, as the sideco command line does. add: a card of a type, placed by col, lane or from a card (linked, with an edge label); answers its id. rename, detail, move (col, lane, before), rm, done, undone, label, unlabel: one card, by its id. move with to_board: the cards go to another board under their ids; copy: copies of them go there, the cards stay, and it answers each copy. The board is the card's, or the only one; name it otherwise.",
     inputSchema: {
       type: "object",
       properties: {
@@ -71,7 +95,13 @@ export const CARDS: Writing = {
         title: { type: "string", description: "add, rename: the card's title, six words or fewer." },
         detail: { type: "string", description: "add, detail: the card's detail: rules, examples, sources." },
         col: { type: "integer", minimum: 1, description: "add, move: the column of a timeline." },
-        lane: { type: "string", description: "add, move: the lane of a kanban, a retro or a plan." },
+        lane: { type: "string", description: "add, move, copy: the lane of a kanban, a retro or a plan." },
+        to_board: { type: "string", description: "move, copy: the board the cards go to (T399)." },
+        cards: {
+          type: "array",
+          items: { type: "string" },
+          description: "move, copy to another board: several cards at once, instead of card.",
+        },
         before: { type: "string", description: "add, move: the card to stand before, in its cell." },
         from: { type: "string", description: "add: the card the new one follows, linked from it." },
         edge: { type: "string", description: "add: the label of the link from `from`." },
@@ -85,7 +115,7 @@ export const CARDS: Writing = {
       required: ["action"],
     },
   },
-  heldBy: ["card", "from", "before"],
+  heldBy: ["card", "cards", "from", "before"],
   words: { label: "title", id: "card", edgeLabel: "edge" },
   builds: {
     add: (args, board) => ({
@@ -104,14 +134,18 @@ export const CARDS: Writing = {
     rename: (args, board) => ({ kind: "rename", board, id: card(args), label: text(args, "title") }),
     // An empty detail clears it, as `sideco detail E1 ""` does.
     detail: (args, board) => ({ kind: "annotate", board, id: card(args), detail: args.detail }),
-    move: (args, board) => ({
-      kind: "move",
-      board,
-      id: card(args),
-      col: integer(args, "col"),
-      lane: text(args, "lane"),
-      before: text(args, "before"),
-    }),
+    move: (args, board) =>
+      args.to_board === undefined
+        ? {
+            kind: "move",
+            board,
+            id: card(args),
+            col: integer(args, "col"),
+            lane: text(args, "lane"),
+            before: text(args, "before"),
+          }
+        : toBoard("transfer", "move", args, board),
+    copy: (args, board) => toBoard("copy", "copy", args, board),
     rm: (args, board) => ({ kind: "remove", board, id: card(args) }),
     done: (args, board) => ({ kind: "mark", board, id: card(args), done: true }),
     undone: (args, board) => ({ kind: "mark", board, id: card(args), done: false }),
