@@ -50,7 +50,6 @@ import { type LinkRow, linkRows } from "./link-rows.ts";
 import { languagePicker, locale, t } from "./locale.ts";
 import { markdownNodes, refreshCited } from "./markdown.ts";
 import { messageField, wordsField } from "./message-field.ts";
-import type { NoteArrival } from "./note-link.ts";
 import { mountNotices, type Offer } from "./notices.ts";
 import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
@@ -837,18 +836,6 @@ function showNotes(card?: string): void {
   item?.scrollIntoView({ block: "nearest" });
 }
 
-/** A link to a note (T406): the Notes tab on its discussion, a closed one in the closed list; a note gone is said. */
-function showNote(note: NoteArrival): void {
-  if (!note.thread) {
-    say(t.noteGone(note.id));
-    return;
-  }
-  showNotes();
-  // The closed list opens on the page itself: its toggle keeps the choice, as the reader's own would.
-  if (note.resolved) notes.querySelector<HTMLDetailsElement>("details.resolved")?.setAttribute("open", "");
-  document.getElementById(`thread-${note.thread}`)?.scrollIntoView({ block: "center" });
-}
-
 /**
  * The Notes tab, said: how many discussions are open, and a mark while one waits for the reader.
  * A note Claude adds, that waits for them, opens the tab on its own, unless the reader is writing
@@ -1383,7 +1370,8 @@ function render(): void {
   const landing = arrived(board?.id);
   if (landing) requestAnimationFrame(() => view.focus(landing, true));
   const note = noteArrived(board?.id);
-  if (note) requestAnimationFrame(() => showNote(note));
+  // A link to a note (T406) arrives as a mention does on its discussion; one gone is said.
+  if (note) requestAnimationFrame(() => (note.thread ? goTo(note.id) : say(t.noteGone(note.id))));
 
   // The card whose detail is being written stays in the panel until it is saved or left.
   if (detailEdit && !board?.elements.some((e) => e.id === detailEdit?.id)) {

@@ -11,7 +11,7 @@
  * a local navigation, with no write.
  */
 import { LOCALES, type Locale, type Text } from "../domain/i18n.ts";
-import { boardLink, cardLink, type Go, type Linked, readLink } from "../domain/links.ts";
+import { type Go, type Linked, linkOf, readLink } from "../domain/links.ts";
 import { findBoard, findElement, type Workspace } from "../domain/workspace.ts";
 
 /** How long a link waits for the open page to say it went. */
@@ -64,10 +64,8 @@ export function linked(ws: Workspace, path: string): Linked | undefined {
 }
 
 /** Where a link leads in the page: the card, or the note, else its board. */
-export const addressIn = (prefix: string, target: Linked): string => {
-  if (target.note) return `${prefix}/${boardLink(target.board)}/${target.note}`;
-  return `${prefix}/${target.card ? cardLink(target.board, target.card) : boardLink(target.board)}`;
-};
+export const addressIn = (prefix: string, target: Linked): string =>
+  `${prefix}/${linkOf("hash", target.board, target.card ?? target.note)}`;
 
 /** What the link's tab answers: it goes to the card itself, or closes once the open page went. */
 export async function going(

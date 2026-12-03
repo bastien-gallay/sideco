@@ -13,21 +13,21 @@ const t = () =>
 
 describe("where a link to a note lands", () => {
   test("on its card, at its discussion", () => {
-    expect(noteArrival(t().board(), "N1")).toEqual({ id: "N1", thread: "N1", resolved: false, card: "E1" });
+    expect(noteArrival(t().board(), "N1")).toEqual({ id: "N1", thread: "N1", card: "E1" });
   });
 
   test("a reply opens the discussion it answers", () => {
-    expect(noteArrival(t().board(), "N2")).toEqual({ id: "N2", thread: "N1", resolved: false, card: "E1" });
+    expect(noteArrival(t().board(), "N2")).toEqual({ id: "N2", thread: "N1", card: "E1" });
   });
 
   test("a note of the board alone opens with no card chosen", () => {
-    expect(noteArrival(t().board(), "N3")).toEqual({ id: "N3", thread: "N3", resolved: false });
+    expect(noteArrival(t().board(), "N3")).toEqual({ id: "N3", thread: "N3" });
   });
 
-  test("a closed discussion opens too, closed", () => {
+  test("a closed discussion opens too, on its card", () => {
     expect(noteArrival(t().script("resolve N1").board(), "N2")).toMatchObject({
       thread: "N1",
-      resolved: true,
+      card: "E1",
     });
   });
 
