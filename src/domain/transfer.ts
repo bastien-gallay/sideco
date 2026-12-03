@@ -20,11 +20,14 @@ export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[
   if (!to) throw noBoard(ws, cmd.to);
   const format = requireFormat(to.format);
   const cards = [...new Set(cmd.ids)].map((id) => requireElement(from, id));
+  // From one timeline to another, each card keeps its column (T367): the next column would gather them all.
+  const keepCol = format.layout === "timeline" && requireFormat(from.format).layout === "timeline";
   const taken = cards.map((el) => {
     const type = findType(format, el.type);
     if (!type) throw new CommandError(`${format.name.en} has no "${el.type}": ${el.id} cannot go there`);
     const lane = cmd.lane ?? (lanesOf(to).includes(el.lane) ? el.lane : undefined);
     const { col, lane: there } = placeNew(to, format, type, {
+      col: keepCol ? el.col : undefined,
       lane: format.layout === "columns" ? lane : undefined,
     });
     return { el, col, lane: there };

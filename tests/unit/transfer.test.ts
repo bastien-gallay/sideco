@@ -92,3 +92,21 @@ note "Le sprint"
     expect(notes(t, "sprint").toSorted()).toEqual(["N1", "N2", "N3", "N4"]);
   });
 });
+
+describe("move --to-board, on a timeline (T367)", () => {
+  test("each card keeps its column", () => {
+    const t = table(`
+board new "Archive" --format story-map --id archive
+board new "Carte" --format story-map --id carte
+add story "Chercher" --col 1
+add story "Payer" --col 3
+add story "Livrer" --col 3
+`);
+    t.script("move S1 S2 S3 --to-board archive", "agent", "carte");
+    expect(on(t, "archive").elements.map((e) => [e.id, e.col])).toEqual([
+      ["S1", 1],
+      ["S2", 3],
+      ["S3", 3],
+    ]);
+  });
+});
