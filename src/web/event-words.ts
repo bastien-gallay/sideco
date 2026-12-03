@@ -23,7 +23,7 @@ function kindName(type: string, locale: Locale): string {
   return kind ? kind.label[locale].toLowerCase() : type;
 }
 
-export function describeEvent(e: Recorded, locale: Locale = DEFAULT_LOCALE, ws?: Workspace): string {
+export function describeEvent(e: Said, locale: Locale = DEFAULT_LOCALE, ws?: Workspace): string {
   const session = e.event === "TurnPassed" && e.target && ws ? findSession(ws, e.target) : undefined;
   return clip(
     WORDING[locale](
@@ -45,8 +45,9 @@ export function describeMoment(
   locale: Locale = DEFAULT_LOCALE,
   ws?: Workspace,
 ): string {
-  const run = e.event === "ColumnMoved" ? columnRunAt(events, events.indexOf(e)) : undefined;
-  return describeEvent(run && e.event === "ColumnMoved" ? { ...e, ...run } : e, locale, ws);
+  if (e.event !== "ColumnMoved") return describeEvent(e, locale, ws);
+  // The rows told are near the end of the journal.
+  return describeEvent({ ...e, ...columnRunAt(events, events.lastIndexOf(e)) }, locale, ws);
 }
 
 /**
@@ -67,9 +68,9 @@ function laneCalled(e: Recorded, locale: Locale, ws?: Workspace): LaneCalled {
   };
 }
 
-/** The last column of a run moved in one gesture, as describeMoment hands it over (T425). */
-const runEnd = (e: Recorded): number | undefined =>
-  "last" in e && typeof e.last === "number" ? e.last : undefined;
+/** An event as a line says it: a column moved may be the first of a run, `last` its last (T425). */
+type Moved = Extract<Recorded, { event: "ColumnMoved" }>;
+type Said = Exclude<Recorded, Moved> | (Moved & { last?: number });
 
 /** Whether the event's board lays its lanes across, as a story map does: they are lanes, not columns (T363). */
 function across(e: Recorded, ws?: Workspace): boolean {
@@ -86,7 +87,7 @@ export function sessionName(session: Session): string {
 }
 
 /** `to` is said after Claude in a hand-over: the session it went to, or nothing. */
-const WORDING: Record<Locale, (e: Recorded, to: string, lane: LaneCalled, across: boolean) => string> = {
+const WORDING: Record<Locale, (e: Said, to: string, lane: LaneCalled, across: boolean) => string> = {
   en: english,
   fr: french,
 };
@@ -103,7 +104,7 @@ function answered(e: Recorded, locale: Locale): string {
   return e.redoes !== undefined ? ANSWERS[locale].redo : "";
 }
 
-function english(e: Recorded, to: string, lane: LaneCalled, across: boolean): string {
+function english(e: Said, to: string, lane: LaneCalled, across: boolean): string {
   const col = across ? "lane" : "column";
   const you = e.actor === "human";
   const who = { human: "You", agent: "Claude", system: "Sideco" }[e.actor];
@@ -182,7 +183,7 @@ function english(e: Recorded, to: string, lane: LaneCalled, across: boolean): st
       return `${does("remove")} column ${e.at}`;
     case "ColumnMoved":
       // A run moved in one gesture says its first and last columns (T425).
-      if (runEnd(e)) return `${does("move")} columns ${e.from} to ${runEnd(e)} to ${e.to}`;
+      if (e.last) return `${does("move")} columns ${e.from} to ${e.last} to ${e.to}`;
       return `${does("move")} column ${e.from} to ${e.to}`;
     case "EdgeAdded":
       return `${does("link")} ${e.src} → ${e.dst}${e.label ? ` “${e.label}”` : ""}`;
@@ -251,7 +252,7 @@ const COULEURS: Record<string, string> = {
   grey: "gris",
 };
 
-function french(e: Recorded, to: string, lane: LaneCalled, across: boolean): string {
+function french(e: Said, to: string, lane: LaneCalled, across: boolean): string {
   const [la, àLa] = across ? ["le couloir", "au couloir"] : ["la colonne", "à la colonne"];
   const you = e.actor === "human";
   const who = { human: "Tu", agent: "Claude", system: "Sideco" }[e.actor];
@@ -328,7 +329,7 @@ function french(e: Recorded, to: string, lane: LaneCalled, across: boolean): str
     case "ColumnRemoved":
       return `${verb("supprimes", "supprime")} la colonne ${e.at}`;
     case "ColumnMoved":
-      if (runEnd(e)) return `${verb("déplaces", "déplace")} les colonnes ${e.from} à ${runEnd(e)} en ${e.to}`;
+      if (e.last) return `${verb("déplaces", "déplace")} les colonnes ${e.from} à ${e.last} en ${e.to}`;
       return `${verb("déplaces", "déplace")} la colonne ${e.from} en ${e.to}`;
     case "EdgeAdded":
       return `${verb("relies", "relie")} ${e.src} → ${e.dst}${e.label ? ` « ${e.label} »` : ""}`;

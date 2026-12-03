@@ -34,12 +34,20 @@ export function columnRun(moves: readonly Pick<Moved, "from" | "to">[]): ColumnR
 
 /** The run that the event at `i` belongs to, with the moves of its gesture before and after it. */
 export function columnRunAt(events: readonly Recorded[], i: number): ColumnRun | undefined {
-  if (!moved(events[i])) return undefined;
-  let start = i;
-  while (joinedMove(events[start]) && moved(events[start - 1])) start--;
-  let end = i;
-  while (joinedMove(events[end + 1])) end++;
-  return columnRun(events.slice(start, end + 1).filter(moved));
+  const here = events[i];
+  if (!moved(here)) return undefined;
+  const moves: Moved[] = [here];
+  for (let k = i; joinedMove(events[k]); k--) {
+    const before = events[k - 1];
+    if (!moved(before)) break;
+    moves.unshift(before);
+  }
+  for (let k = i + 1; ; k++) {
+    const after = events[k];
+    if (!moved(after) || !after.joined) break;
+    moves.push(after);
+  }
+  return columnRun(moves);
 }
 
 /** Whether the event at `i` is a move of a run that goes on after it: the run is told once, at its end. */
