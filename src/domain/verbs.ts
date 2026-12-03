@@ -1,0 +1,111 @@
+/**
+ * The verbs of the cards, their links and their notes, once for the command line
+ * and the MCP tools (T391): each builds the command on the wire from arguments
+ * named as the tools name them (card, cards, title, detail, edge, to_board…). The
+ * wire's own words (label, id, edgeLabel) live here only. The command line names
+ * its positional arguments and its flags, then calls the same build; `parseCommand`
+ * checks what comes out, on both ways.
+ *
+ * Known limit: focus and pass, which the MCP says through sideco_turn, are not here.
+ */
+import { CommandError } from "./commands.ts";
+
+/** The arguments of a verb, by name. */
+export type Named = Record<string, unknown>;
+
+/** The raw command a verb stands for, on the board it acts on. */
+export type Build = (args: Named, board: string) => Record<string, unknown>;
+
+/** A word given, or undefined: an empty string says nothing, on the command line as to a tool. */
+export const text = (args: Named, key: string): string | undefined =>
+  typeof args[key] === "string" && args[key] !== "" ? args[key] : undefined;
+const integer = (args: Named, key: string): number | undefined =>
+  typeof args[key] === "number" ? args[key] : undefined;
+const strings = (args: Named, key: string): unknown => (Array.isArray(args[key]) ? args[key] : undefined);
+const card = (args: Named) => text(args, "card");
+
+/** The cards sent to another board: the list, else the one card. */
+export const cardsOf = (args: Named): unknown => {
+  const one = card(args);
+  return strings(args, "cards") ?? (one === undefined ? undefined : [one]);
+};
+
+/** To another board, as `sideco move|copy ID… --to-board B [--lane L]` (T399); `copy` needs one. */
+function toBoard(
+  kind: "transfer" | "copy",
+  verb: string,
+  args: Named,
+  board: string,
+): Record<string, unknown> {
+  const to = text(args, "to_board");
+  if (to === undefined) throw new CommandError(`${verb} to another board needs to_board`);
+  return { kind, board, ids: cardsOf(args), to, lane: text(args, "lane") };
+}
+
+const ends = (args: Named) => ({ src: text(args, "src"), dst: text(args, "dst") });
+
+/** relink moves one end of the link: its start to `from`, or its arrow to `to`. */
+function relink(args: Named, board: string): Record<string, unknown> {
+  const from = text(args, "from");
+  const to = text(args, "to");
+  if ((from === undefined) === (to === undefined))
+    throw new CommandError("relink moves one end: give from (the new start) or to (the new arrow), not both");
+  return { kind: "relink", board, ...ends(args), end: from ? "src" : "dst", to: from ?? to };
+}
+
+const add: Build = (args, board) => ({
+  kind: "add",
+  board,
+  type: text(args, "type"),
+  label: text(args, "title"),
+  id: text(args, "id"),
+  col: integer(args, "col"),
+  lane: text(args, "lane"),
+  detail: text(args, "detail"),
+  before: text(args, "before"),
+  from: text(args, "from"),
+  edgeLabel: text(args, "edge"),
+  alias: text(args, "alias"),
+});
+
+const move: Build = (args, board) =>
+  text(args, "to_board") === undefined
+    ? {
+        kind: "move",
+        board,
+        id: card(args),
+        col: integer(args, "col"),
+        lane: text(args, "lane"),
+        before: text(args, "before"),
+      }
+    : toBoard("transfer", "move", args, board);
+
+/** The verbs both ways share, by the name the command line and the tools give them. */
+export const VERBS = {
+  add,
+  rename: (args, board) => ({ kind: "rename", board, id: card(args), label: text(args, "title") }),
+  // An empty detail clears it, as `sideco detail E1 ""` does.
+  detail: (args, board) => ({ kind: "annotate", board, id: card(args), detail: args.detail }),
+  move,
+  copy: (args, board) => toBoard("copy", "copy", args, board),
+  rm: (args, board) => ({ kind: "remove", board, id: card(args) }),
+  done: (args, board) => ({ kind: "mark", board, id: card(args), done: true }),
+  undone: (args, board) => ({ kind: "mark", board, id: card(args), done: false }),
+  label: (args, board) => ({ kind: "label", board, id: card(args), labels: strings(args, "labels") }),
+  unlabel: (args, board) => ({ kind: "unlabel", board, id: card(args), labels: strings(args, "labels") }),
+  link: (args, board) => ({ kind: "link", board, ...ends(args), label: text(args, "label") }),
+  unlink: (args, board) => ({ kind: "unlink", board, ...ends(args) }),
+  reverse: (args, board) => ({ kind: "reverse", board, ...ends(args) }),
+  relink,
+  note: (args, board) => ({
+    kind: "note",
+    board,
+    text: text(args, "text"),
+    target: card(args),
+    alias: text(args, "alias"),
+  }),
+  reply: (args, board) => ({ kind: "reply", board, to: text(args, "note"), text: text(args, "text") }),
+  resolve: (args, board) => ({ kind: "resolve", board, id: text(args, "note") }),
+} satisfies Record<string, Build>;
+
+export type Verb = keyof typeof VERBS;

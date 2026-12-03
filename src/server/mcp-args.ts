@@ -9,11 +9,9 @@ import type { Board, Workspace } from "../domain/workspace.ts";
 import type { ToolContext } from "./mcp-tools.ts";
 import { Refused } from "./refused.ts";
 
-export type Args = Record<string, unknown>;
-
-/** A word the call gives, or undefined: an empty string says nothing. */
-export const text = (args: Args, key: string): string | undefined =>
-  typeof args[key] === "string" && args[key] !== "" ? args[key] : undefined;
+/** A tool's arguments, by name, as the verbs read them (verbs.ts). */
+export type { Named as Args } from "../domain/verbs.ts";
+export { text } from "../domain/verbs.ts";
 
 /** The board a call means: the one it names, else the only one there is; refused in words that list them. */
 export function chosen(ws: Workspace, id: string | undefined): Board {

@@ -1,8 +1,10 @@
 /**
  * The verbs of the cards, their links and their notes, as the command line says
- * them: the ones the MCP tools also have (T391). Each reads its words from the
- * line through the helpers of `boardAction`.
+ * them: the ones the MCP tools also have (T391). Each names the words of its line
+ * as the tools name them, then builds its command from the same table, verbs.ts;
+ * only the shape of the line is checked here.
  */
+import { type Named, VERBS, type Verb } from "../domain/verbs.ts";
 import { UsageError } from "./args.ts";
 
 /** A command as it goes on the wire; the server validates it. */
@@ -21,97 +23,86 @@ export interface Line {
   useAll(): void;
 }
 
-const add = (l: Line): WireCommand => ({
-  kind: "add",
-  board: l.target(),
+/** The words of a line, named as the tools name them, for the verb of the table. */
+type Naming = (l: Line) => Named;
+
+const flag = (l: Line, name: string) => l.flags.get(name);
+
+const add: Naming = (l) => ({
   type: l.need(0, "a type"),
-  label: l.need(1, "a title"),
-  id: l.flags.get("id"),
+  title: l.need(1, "a title"),
+  id: flag(l, "id"),
   col: l.number("col"),
-  lane: l.flags.get("lane"),
-  detail: l.flags.get("detail"),
-  before: l.flags.get("before"),
-  from: l.flags.get("from"),
-  edgeLabel: l.flags.get("edge"),
-  alias: l.flags.get("alias"),
+  lane: flag(l, "lane"),
+  detail: flag(l, "detail"),
+  before: flag(l, "before"),
+  from: flag(l, "from"),
+  edge: flag(l, "edge"),
+  alias: flag(l, "alias"),
 });
 
-const labelling = (l: Line): WireCommand => {
+const one: Naming = (l) => ({ card: l.need(0, "an id") });
+
+const labels: Naming = (l) => {
   l.need(1, "a label");
   l.useAll();
-  return { kind: l.verb, board: l.target(), id: l.need(0, "an id"), labels: l.positional.slice(1) };
+  return { card: l.need(0, "an id"), labels: l.positional.slice(1) };
 };
 
-const copy = (l: Line): WireCommand => {
-  const to = l.flags.get("to-board");
-  if (l.positional.length === 0 || !to) throw new UsageError("usage: copy ID... --to-board BOARD [--lane L]");
+/** Cards to another board, all the positional arguments. */
+const elsewhere = (l: Line, verb: string): Named => {
+  const to = flag(l, "to-board");
+  if (l.positional.length === 0 || to === undefined)
+    throw new UsageError(`usage: ${verb} ID... --to-board BOARD [--lane L]`);
   l.useAll();
-  return { kind: "copy", board: l.target(), ids: l.positional, to, lane: l.flags.get("lane") };
+  return { cards: [...l.positional], to_board: to, lane: flag(l, "lane") };
 };
 
-const move = (l: Line): WireCommand => {
-  if (l.flags.has("to-board")) {
-    if (l.positional.length === 0) throw new UsageError("usage: move ID... --to-board BOARD [--lane L]");
-    l.useAll();
-    const to = l.flags.get("to-board") ?? "";
-    return { kind: "transfer", board: l.target(), ids: l.positional, to, lane: l.flags.get("lane") };
-  }
+const move: Naming = (l) => {
+  if (l.flags.has("to-board")) return elsewhere(l, "move");
   if (l.positional.length < 2 && !["lane", "col", "before"].some((name) => l.flags.has(name)))
     throw new UsageError("`move` needs where to: --lane L, --col N or --before ID");
-  return {
-    kind: "move",
-    board: l.target(),
-    id: l.need(0, "an id"),
-    col: l.number("col"),
-    lane: l.flags.get("lane"),
-    before: l.flags.get("before"),
-  };
+  return { card: l.need(0, "an id"), col: l.number("col"), lane: flag(l, "lane"), before: flag(l, "before") };
 };
 
-const ends = (l: Line) => ({
-  board: l.target(),
-  src: l.need(0, "a source id"),
-  dst: l.need(1, "a target id"),
-});
+const ends: Naming = (l) => ({ src: l.need(0, "a source id"), dst: l.need(1, "a target id") });
 
-const relink = (l: Line): WireCommand => {
-  const from = l.flags.get("from");
-  const to = from ?? l.flags.get("to");
-  if (to === undefined || (from !== undefined && l.flags.has("to")))
+const relink: Naming = (l) => {
+  const from = flag(l, "from");
+  if ((from ?? flag(l, "to")) === undefined || (from !== undefined && l.flags.has("to")))
     throw new UsageError("usage: relink SRC DST --from ID | --to ID");
-  return { kind: "relink", ...ends(l), end: from === undefined ? "dst" : "src", to };
+  return { ...ends(l), from, to: flag(l, "to") };
 };
 
-const mark = (l: Line): WireCommand => ({
-  kind: "mark",
-  board: l.target(),
-  id: l.need(0, "an id"),
-  done: l.verb === "done",
-});
+const NAMING: Readonly<Record<Verb, Naming>> = {
+  add,
+  rename: (l) => ({ card: l.need(0, "an id"), title: l.need(1, "a title") }),
+  detail: (l) => ({ card: l.need(0, "an id"), detail: l.at(1) ?? "" }),
+  move,
+  copy: (l) => elsewhere(l, "copy"),
+  rm: one,
+  done: one,
+  undone: one,
+  label: labels,
+  unlabel: labels,
+  link: (l) => ({ ...ends(l), label: l.at(2) }),
+  unlink: ends,
+  reverse: ends,
+  relink,
+  note: (l) => ({ text: l.need(0, "a text"), card: flag(l, "on"), alias: flag(l, "alias") }),
+  reply: (l) => ({ note: l.need(0, "a note id"), text: l.need(1, "a text") }),
+  resolve: (l) => ({ note: l.need(0, "a note id") }),
+};
+
+/** A card verb of the line: the board first, so a line with none is refused for that; its words, then the table's build. */
+const said =
+  (verb: Verb) =>
+  (l: Line): WireCommand => {
+    const board = l.target();
+    return VERBS[verb](NAMING[verb](l), board) as WireCommand;
+  };
 
 /** The card verbs, by the word the line starts with. */
-export const CARD_VERBS: Readonly<Record<string, (line: Line) => WireCommand>> = {
-  add,
-  rename: (l) => ({ kind: "rename", board: l.target(), id: l.need(0, "an id"), label: l.need(1, "a title") }),
-  detail: (l) => ({ kind: "annotate", board: l.target(), id: l.need(0, "an id"), detail: l.at(1) ?? "" }),
-  label: labelling,
-  unlabel: labelling,
-  done: mark,
-  undone: mark,
-  copy,
-  move,
-  rm: (l) => ({ kind: "remove", board: l.target(), id: l.need(0, "an id") }),
-  link: (l) => ({ kind: "link", ...ends(l), label: l.at(2) }),
-  unlink: (l) => ({ kind: "unlink", ...ends(l) }),
-  reverse: (l) => ({ kind: "reverse", ...ends(l) }),
-  relink,
-  note: (l) => ({
-    kind: "note",
-    board: l.target(),
-    text: l.need(0, "a text"),
-    target: l.flags.get("on"),
-    alias: l.flags.get("alias"),
-  }),
-  reply: (l) => ({ kind: "reply", board: l.target(), to: l.need(0, "a note id"), text: l.need(1, "a text") }),
-  resolve: (l) => ({ kind: "resolve", board: l.target(), id: l.need(0, "a note id") }),
-};
+export const CARD_VERBS: Readonly<Record<string, (line: Line) => WireCommand>> = Object.fromEntries(
+  (Object.keys(NAMING) as Verb[]).map((verb) => [verb, said(verb)]),
+);
