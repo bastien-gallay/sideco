@@ -65,6 +65,7 @@ Ask for one by its name, or let Claude choose from your question.
 | Impact / Effort | What do we do first, for what it brings and what it costs? |
 | C4 context | Who uses the system, and what does it depend on? |
 | C4 containers | What is the system made of, and who talks to what? |
+| Classes | Which objects, with which properties, and how do they hold together? |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/sideco-two-workshops-dark.png">

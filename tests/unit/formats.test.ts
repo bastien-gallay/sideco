@@ -76,6 +76,7 @@ const LETTERS: Record<string, Record<string, string>> = {
   },
   "c4-context": { person: "P", system: "Y", external: "X" },
   "c4-container": { person: "P", container: "CT", database: "DB", system: "Y", external: "X" },
+  "class-diagram": { class: "CL" },
   flow: { action: "F", decision: "D", outcome: "O" },
   retro: { point: "Q", action: "T" },
   "story-map": { activity: "A", step: "J", story: "S" },

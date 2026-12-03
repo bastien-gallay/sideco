@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A workshop for classes, `class-diagram`: one kind of card, the class
+  (`CL`), its detail its properties, one per line, shown under its name;
+  its relations are ordinary links, named freely (T409). Drawn in outline,
+  as the C4s, without a kind in brackets.
 - A C4 card says its technology as C4 does, from a `tech:` label:
   `[Container: Bun]`, `[Conteneur : Bun]` in French; the label's chip leaves
   the card, and no new field is needed (T414).

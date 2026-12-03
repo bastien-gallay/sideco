@@ -202,6 +202,7 @@ describe("first look", () => {
       "Impact / Effort",
       "C4 · System context",
       "C4 · Containers",
+      "Classes",
     ]);
     expect(await status().textContent()).toBe("No Claude Code session linked");
     await shot("01-empty");

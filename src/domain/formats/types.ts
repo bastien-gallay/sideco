@@ -54,8 +54,11 @@ export interface ElementType {
 export interface Look {
   /** An outline in the kind's colour on the page, the words in that colour too, the name in bold. */
   outline: true;
-  /** The kind written under the name, in brackets: C4 asks every element to say what it is. */
-  kinds: true;
+  /**
+   * The kind written under the name, in brackets: C4 asks every element to say what
+   * it is. A workshop of one kind leaves it out, where it would only repeat itself.
+   */
+  kinds: boolean;
   /** Wide enough, and lines enough, for the whole of a description. */
   width: number;
   blurbLines: number;

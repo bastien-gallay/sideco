@@ -5,6 +5,7 @@
  */
 import { C4_CONTAINER } from "./formats/c4-container.ts";
 import { C4_CONTEXT } from "./formats/c4-context.ts";
+import { CLASS_DIAGRAM } from "./formats/class-diagram.ts";
 import { EVENT_STORMING } from "./formats/event-storming.ts";
 import { FLOW } from "./formats/flow.ts";
 import { IMPACT_EFFORT } from "./formats/impact-effort.ts";
@@ -26,6 +27,7 @@ export const FORMATS: readonly Format[] = [
   IMPACT_EFFORT,
   C4_CONTEXT,
   C4_CONTAINER,
+  CLASS_DIAGRAM,
 ];
 
 /** The prefix reserved for notes, on every board. */

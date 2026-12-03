@@ -225,7 +225,8 @@ function lookOf(
   if (!format.look || !type) return {};
   const kind = type.label[locale];
   const said = tech ? `${kind}${WORDS[locale].colon} ${tech}` : kind;
-  return { tone: { light: type.fill, dark: type.dark ?? type.fill }, kind: `[${said}]` };
+  const tone = { light: type.fill, dark: type.dark ?? type.fill };
+  return format.look.kinds ? { tone, kind: `[${said}]` } : { tone };
 }
 
 /** A label on one line: the name a card is heard by. */
