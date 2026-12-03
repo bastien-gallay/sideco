@@ -7,7 +7,7 @@
 import { type Gesture, goneFrom } from "../domain/undo.ts";
 import { findBoard } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
-import { describeEvent } from "./event-words.ts";
+import { describeMoment } from "./event-words.ts";
 import { locale } from "./locale.ts";
 import { send, state } from "./store.ts";
 import { WORDS } from "./undo-words.ts";
@@ -26,7 +26,7 @@ export function askBeforeUndo(board: string, gesture: Gesture, overwrite: () => 
   const w = WORDS[locale];
   const said = (seq: number, name: string): string => {
     const event = state.events.find((e) => e.seq === seq);
-    return event ? describeEvent(event, locale, state.live) : name;
+    return event ? describeMoment(state.events, event, locale, state.live) : name;
   };
   const live = findBoard(state.live, board);
   const possible = live !== undefined && goneFrom(live, gesture) === undefined;

@@ -3,6 +3,7 @@
  * which lane, to which session a turn went. Pure, so the wording is tested like
  * any other rule.
  */
+import { columnRunAt } from "../domain/column-run.ts";
 import type { Recorded } from "../domain/events.ts";
 import { FORMATS, findFormat, laneName, laneWord } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
@@ -35,6 +36,20 @@ export function describeEvent(e: Recorded, locale: Locale = DEFAULT_LOCALE, ws?:
 }
 
 /**
+ * A moment of the history in one line: an event, or the run of columns its
+ * gesture moved, told once at its end (T425).
+ */
+export function describeMoment(
+  events: readonly Recorded[],
+  e: Recorded,
+  locale: Locale = DEFAULT_LOCALE,
+  ws?: Workspace,
+): string {
+  const run = e.event === "ColumnMoved" ? columnRunAt(events, events.indexOf(e)) : undefined;
+  return describeEvent(run && e.event === "ColumnMoved" ? { ...e, ...run } : e, locale, ws);
+}
+
+/**
  * How a line names a lane: by the name the reader sees, quoted, when the board
  * is at hand, else by its id. `workshop` asks for the name its workshop gives,
  * the one a renaming starts from.
@@ -51,6 +66,10 @@ function laneCalled(e: Recorded, locale: Locale, ws?: Workspace): LaneCalled {
     return name === lane ? lane : `${open}${name}${close}`;
   };
 }
+
+/** The last column of a run moved in one gesture, as describeMoment hands it over (T425). */
+const runEnd = (e: Recorded): number | undefined =>
+  "last" in e && typeof e.last === "number" ? e.last : undefined;
 
 /** Whether the event's board lays its lanes across, as a story map does: they are lanes, not columns (T363). */
 function across(e: Recorded, ws?: Workspace): boolean {
@@ -162,6 +181,8 @@ function english(e: Recorded, to: string, lane: LaneCalled, across: boolean): st
     case "ColumnRemoved":
       return `${does("remove")} column ${e.at}`;
     case "ColumnMoved":
+      // A run moved in one gesture says its first and last columns (T425).
+      if (runEnd(e)) return `${does("move")} columns ${e.from} to ${runEnd(e)} to ${e.to}`;
       return `${does("move")} column ${e.from} to ${e.to}`;
     case "EdgeAdded":
       return `${does("link")} ${e.src} → ${e.dst}${e.label ? ` “${e.label}”` : ""}`;
@@ -307,6 +328,7 @@ function french(e: Recorded, to: string, lane: LaneCalled, across: boolean): str
     case "ColumnRemoved":
       return `${verb("supprimes", "supprime")} la colonne ${e.at}`;
     case "ColumnMoved":
+      if (runEnd(e)) return `${verb("déplaces", "déplace")} les colonnes ${e.from} à ${runEnd(e)} en ${e.to}`;
       return `${verb("déplaces", "déplace")} la colonne ${e.from} en ${e.to}`;
     case "EdgeAdded":
       return `${verb("relies", "relie")} ${e.src} → ${e.dst}${e.label ? ` « ${e.label} »` : ""}`;

@@ -5,6 +5,7 @@
  * No DOM here, so the wording is tested like any other rule.
  */
 
+import { passedInRun } from "../domain/column-run.ts";
 import { lastColumn } from "../domain/columns.ts";
 import type { Command } from "../domain/commands.ts";
 import { type Changes, describeChanges } from "../domain/digest.ts";
@@ -97,17 +98,14 @@ export function historyBoard(
  * The journal positions the history stops at, oldest first. For one board, its
  * events, from its creation: no earlier moment would show it. For the whole
  * journal, every event, and 0, the moment before the first. Neither stops at
- * the cards a diagram keeps in place as it goes Snap.
+ * the cards a diagram keeps in place as it goes Snap; a run of columns moved
+ * in one gesture stops once, at its end (T425).
  */
 export function historyStops(events: readonly Recorded[], board?: string): number[] {
-  const stops = events.filter((e) => !drawn(e));
+  // A card kept where the links drew it, as a diagram goes Snap: nobody moved it.
+  const stops = events.filter((e, i) => !(e.event === "ElementPlaced" && e.drawn) && !passedInRun(events, i));
   if (board === undefined) return [0, ...stops.map((e) => e.seq)];
   return stops.filter(onBoard(board)).map((e) => e.seq);
-}
-
-/** A card kept where the links drew it, as a diagram goes Snap: nobody moved it, so the history does not stop there. */
-function drawn(e: Recorded): boolean {
-  return e.event === "ElementPlaced" && e.drawn === true;
 }
 
 /** The last stop is the present: being there is being live, which a null position says. */

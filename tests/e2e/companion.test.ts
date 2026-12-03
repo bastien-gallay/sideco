@@ -4374,6 +4374,25 @@ describe("a story map cut into lanes", () => {
   });
 });
 
+describe("a run of columns moved in one gesture, in History (T425)", () => {
+  test("reads as one line, its first and last columns and where it went", async () => {
+    const BOARD = "suite-t425";
+    await agent(
+      `board new "Suite" --format event-storming --id ${BOARD}\nadd event "Un" --col 1\nadd event "Deux" --col 2\nadd event "Trois" --col 3`,
+    );
+    await page.locator(".board-picker select").selectOption(BOARD);
+    await agent(`move-col 2-3 1 --board ${BOARD}`);
+    await openHistory();
+    const runs = page.locator(".history-list .moment", { hasText: "Claude moves columns 2 to 3 to 1" });
+    await runs.first().waitFor();
+    expect(await runs.count()).toBe(1);
+    expect(await page.locator(".history-list .moment", { hasText: /moves column \d/ }).count()).toBe(0);
+    await page.locator("#tab-session").click();
+    await agent(`board rm ${BOARD}`);
+    await leftBoard(BOARD);
+  });
+});
+
 describe("an activity of a story map folded by its reader (T416)", () => {
   test("its button folds it with its steps into one band, C then Z too, and a click on the band opens it", async () => {
     const BOARD = "replis-t416";

@@ -39,7 +39,7 @@ import {
 import { linkSection } from "./card-links.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
 import { clock, h, region, stepShown } from "./dom.ts";
-import { describeEvent, sessionName } from "./event-words.ts";
+import { describeMoment, sessionName } from "./event-words.ts";
 import { mountFind } from "./find-bar.ts";
 import { focusBar, focusButton, focusShown, paintFocusBar, pointAtChosen } from "./focus-bar.ts";
 import { keysSheet, openKeys } from "./keys-sheet.ts";
@@ -1274,7 +1274,7 @@ async function undo(ifChanged?: "overwrite"): Promise<void> {
   if (gesture?.blocked && !ifChanged) return askBeforeUndo(board, gesture, () => void undo("overwrite"));
   const event = gesture && state.events.find((e) => e.seq === gesture.seq);
   if (await send({ kind: "undo", board, ifChanged }))
-    speak(t.undone(event ? describeEvent(event, locale) : board));
+    speak(t.undone(event ? describeMoment(state.events, event, locale) : board));
 }
 
 /** Undo, offered beside what was just done: it holds until the reader's next gesture, which Undo would take back instead. */
@@ -1472,7 +1472,7 @@ function render(): void {
         ? t.live(place.of)
         : place.at === 0
           ? t.beforeFirst
-          : `${place.at} / ${place.of}${latest ? ` · ${clock(latest.ts)} · ${describeEvent(latest, locale, state.live)}` : ""}`,
+          : `${place.at} / ${place.of}${latest ? ` · ${clock(latest.ts)} · ${describeMoment(state.events, latest, locale, state.live)}` : ""}`,
     board: followed,
     choice: wholeJournal || followed,
   });
@@ -1492,7 +1492,7 @@ function render(): void {
           to: k === 0 ? null : seq,
           at: e ? clock(e.ts) : "",
           by: e?.actor ?? "",
-          text: e ? describeEvent(e, locale, state.live) : t.beforeFirst,
+          text: e ? describeMoment(state.events, e, locale, state.live) : t.beforeFirst,
           // Claude's, while the reader was away and not yet seen: the list marks them too.
           missed:
             visit !== undefined &&
