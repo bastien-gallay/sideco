@@ -25,7 +25,7 @@ import type { Actor, Recorded } from "./events.ts";
 import { findFormat, planAxis } from "./formats.ts";
 import { findBoard, findElement, type Workspace } from "./workspace.ts";
 
-export { describeBoard, describeCard, type Part } from "./describe.ts";
+export { describeBoard, describeBoards, describeCard, type Part } from "./describe.ts";
 
 export interface Changes {
   /** Empty when nothing changed. */

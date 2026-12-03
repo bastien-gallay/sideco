@@ -8,7 +8,7 @@
 import { CommandError } from "./commands.ts";
 import { findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
 import { threads } from "./threads.ts";
-import { type Board, type Element, findElement, type Thread } from "./workspace.ts";
+import { type Board, type Element, findElement, type Thread, type Workspace } from "./workspace.ts";
 
 /** A part of a board to read instead of the whole; the fields combine. */
 export interface Part {
@@ -150,4 +150,10 @@ export function under(text: string): string {
 /** Words between quotes, their own double quotes turned single. */
 export function quote(text: string): string {
   return `"${text.replace(/"/g, "'")}"`;
+}
+
+/** Every board of the workspace, one line each, as `sideco boards` prints it and the MCP tool answers. */
+export function describeBoards(ws: Workspace): string {
+  if (ws.boards.length === 0) return 'no board yet; create one with `sideco board new "Title"`';
+  return ws.boards.map((b) => `${b.id}  ${b.format}  ${b.elements.length} cards  "${b.title}"`).join("\n");
 }

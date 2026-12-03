@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type Command, CommandError, slugify } from "../domain/commands.ts";
-import { describeBoard, describeCard } from "../domain/digest.ts";
+import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
 import { fromModel } from "../domain/export/model.ts";
 import { FORMATS } from "../domain/formats.ts";
 import { asLocale, DEFAULT_LOCALE, LOCALES, type Locale } from "../domain/i18n.ts";
@@ -186,7 +186,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
       console.log(await statusText(root, readJournal(root)));
       return 0;
     case "boards":
-      console.log(boardsText(read()));
+      console.log(describeBoards(read()));
       return 0;
     case "labels":
       console.log(describeLabels(read(), args.positional[0]));
@@ -430,11 +430,6 @@ function formatsText(): string {
     const types = f.types.map((t) => `    ${t.id.padEnd(10)} ${t.prefix}  ${t.hint.en}`);
     return [`${f.id} — ${f.name.en}: ${f.purpose.en}`, `  ${place}`, ...lanes, ...types].join("\n");
   }).join("\n\n");
-}
-
-function boardsText(ws: Workspace): string {
-  if (ws.boards.length === 0) return 'no board yet; create one with `sideco board new "Title"`';
-  return ws.boards.map((b) => `${b.id}  ${b.format}  ${b.elements.length} cards  "${b.title}"`).join("\n");
 }
 
 if (import.meta.main) process.exit(await main(process.argv.slice(2)));

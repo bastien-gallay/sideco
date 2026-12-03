@@ -40,7 +40,7 @@ O2, avec :
 - six outils typés à paramètre `action` : `sideco_boards`, `sideco_cards`,
   `sideco_links`, `sideco_notes`, `sideco_turn`, `sideco_batch` ;
 - des réponses dans le texte de la CLI, produit par le même code ;
-- une session par processus de relais ;
+- une session par processus de relais (amendé le 2026-12-03 : par appel) ;
 - `wait` borné à 150 s ;
 - un seul skill, outils MCP d'abord, CLI en repli.
 
@@ -54,3 +54,19 @@ O2, avec :
   autres routes.
 - 🔁 À revoir si l'essai d'agy (T349) montre qu'il ne donne ni `roots` ni
   dossier courant utilisable.
+
+## Amendements
+
+### 2026-12-03 : session et retour de l'humain, après l'essai d'agy (T349)
+
+- D6, session : elle se résout à chaque `tools/call`, et non plus une fois par
+  processus. On prend d'abord `_meta["antigravity.google/conversation_id"]`, puis
+  `CLAUDE_CODE_SESSION_ID`, puis un identifiant par processus de relais. Un même
+  relais peut servir plusieurs conversations d'agy, et le curseur « ce que tu n'as
+  pas encore vu » suit la session ainsi résolue.
+- D7, retour de l'humain : les changements restent en fin de réponse d'outil, avec
+  le même cadre que les hooks. L'essai le valide : agy les reçoit dans son contexte
+  et les restitue quand on l'interroge. Sans question, il ne les cite pas, comme
+  Claude Code ; le skill (T351) lui dira d'en tenir compte.
+- La révision 🔁 est levée : agy donne `roots` et un dossier courant, tous deux
+  sur le dossier du projet.
