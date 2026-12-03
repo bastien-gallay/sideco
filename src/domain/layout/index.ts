@@ -5,7 +5,7 @@
 import { type ElementType, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, formerly, type Locale, WORDS } from "../i18n.ts";
 import { kinMark, kinOf, kinSaid } from "../kin.ts";
-import { type Chosen, isTech, labelKey, techsOf } from "../render/labels.ts";
+import { type Chosen, isTech, labelKey, techSaid } from "../render/labels.ts";
 import { threads } from "../threads.ts";
 import type { Board, Element } from "../workspace.ts";
 import {
@@ -156,7 +156,7 @@ function cardMaker(
     const type = findType(format, e.type);
     const lines = wrap(e.label, charsFor(w), maxLines);
     const blurb = blurbOf(format, e, w);
-    const look = lookOf(format, type, locale, techsOf(e.labels));
+    const look = lookOf(format, type, locale, techSaid(e.labels));
     const labels = look.kind ? e.labels?.filter((l) => !isTech(l)) : e.labels;
     const head = type?.shape === "person" ? PERSON_HEAD : 0;
     const kin = kinMark(kinOf(board, e.id));
@@ -220,11 +220,11 @@ function lookOf(
   format: Format,
   type: ElementType | undefined,
   locale: Locale,
-  techs: readonly string[],
+  tech: string,
 ): Pick<Card, "tone" | "kind"> {
   if (!format.look || !type) return {};
   const kind = type.label[locale];
-  const said = techs.length > 0 ? `${kind}${WORDS[locale].colon} ${techs.join(", ")}` : kind;
+  const said = tech ? `${kind}${WORDS[locale].colon} ${tech}` : kind;
   return { tone: { light: type.fill, dark: type.dark ?? type.fill }, kind: `[${said}]` };
 }
 

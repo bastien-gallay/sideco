@@ -16,7 +16,8 @@ All notable changes to Sideco are listed here. The format follows
   their letters (T413). A container and a database share one blue and say
   which they are in brackets; a queue is a container. Copy a context's
   cards, then retype its system as a container. The system detailed has no
-  frame yet, and its Mermaid export is still a flowchart.
+  frame yet. Its Mermaid export is `C4Container`: `Container` and
+  `ContainerDb` take the technology of their `tech:` labels (T415).
 - On a story map, a band in each activity's colour spans the columns it owns,
   from its own to the one before the next activity, as its steps already sat
   (T370). It is in the SVG export too.

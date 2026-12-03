@@ -4,7 +4,6 @@
  * databases under two letters, the person and the systems under level 1's.
  */
 import { describe, expect, test } from "bun:test";
-import { exportBoard } from "../../src/domain/export/index.ts";
 import { findFormat } from "../../src/domain/formats.ts";
 import { layoutBoard } from "../../src/domain/layout/index.ts";
 import { table } from "../support.ts";
@@ -74,10 +73,4 @@ board new "Conteneurs" --format c4-container --id conteneurs
     const copied = t.board("conteneurs").elements;
     expect(copied.map((e) => [e.type, e.label])).toEqual([["person", "Client"]]);
   });
-});
-
-test("its Mermaid export, until C4Container (T415), is a flowchart that holds every card", () => {
-  const mermaid = exportBoard(table(SHOP).board(), "mermaid", { exportedAt: "2026-12-03T10:00:00.000Z" });
-  expect(mermaid).toMatch(/^flowchart/m);
-  for (const id of ["P1", "CT1", "CT2", "DB1", "X1"]) expect(mermaid).toContain(id);
 });

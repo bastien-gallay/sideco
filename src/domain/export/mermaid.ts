@@ -5,6 +5,7 @@
  */
 import { type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../i18n.ts";
+import { techSaid } from "../render/labels.ts";
 import { storiesByLane, storyLaneName } from "../story-lanes.ts";
 import type { Board, Element } from "../workspace.ts";
 
@@ -12,7 +13,8 @@ export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE): string
   const format = findFormat(board.format);
   if (!format) return "flowchart TD";
   if (format.layout === "columns") return kanban(board, format, locale);
-  if (format.id === "c4-context") return c4Context(board);
+  const c4 = C4_DIAGRAMS[format.id as keyof typeof C4_DIAGRAMS];
+  if (c4) return c4Diagram(board, c4);
   return flowchart(board, format, locale);
 }
 
@@ -66,16 +68,29 @@ function stepLines(board: Board, format: Format, col: number, locale: Locale): s
   ];
 }
 
-/** The C4 macro for each type of a system context. */
-const C4_MACROS: Record<string, string> = { person: "Person", system: "System", external: "System_Ext" };
+/** Mermaid's C4 diagram for each C4 workshop, level 1 and level 2 (T415). */
+const C4_DIAGRAMS = { "c4-context": "C4Context", "c4-container": "C4Container" } as const;
 
-/** Mermaid's own C4 notation: a card's detail is its description, a link's label what it does. */
-function c4Context(board: Board): string {
-  const lines = ["C4Context", `  title ${c4(board.title)}`];
+/** Each C4 kind's macro, and whether it takes a technology before its description (T415). */
+const C4_MACROS: Record<string, { macro: string; tech?: true }> = {
+  person: { macro: "Person" },
+  system: { macro: "System" },
+  external: { macro: "System_Ext" },
+  container: { macro: "Container", tech: true },
+  database: { macro: "ContainerDb", tech: true },
+};
+
+/**
+ * Mermaid's own C4 notation, level 1 or 2: a card's detail is its description, a
+ * container's tech: labels its technology, a link's label what it does.
+ */
+function c4Diagram(board: Board, diagram: (typeof C4_DIAGRAMS)[keyof typeof C4_DIAGRAMS]): string {
+  const lines = [diagram, `  title ${c4(board.title)}`];
   for (const e of board.elements) {
-    const macro = C4_MACROS[e.type] ?? "System";
-    const description = e.detail ? `, "${c4(e.detail)}"` : "";
-    lines.push(`  ${macro}(${e.id}, "${c4(labelSaid(board, e))}"${description})`);
+    const { macro, tech } = C4_MACROS[e.type] ?? { macro: "System" };
+    const args = [labelSaid(board, e), ...(tech ? [techSaid(e.labels)] : []), e.detail ?? ""];
+    while (args.length > 1 && !args.at(-1)) args.pop();
+    lines.push(`  ${macro}(${e.id}, ${args.map((arg) => `"${c4(arg)}"`).join(", ")})`);
   }
   for (const edge of board.edges) lines.push(`  Rel(${edge.src}, ${edge.dst}, "${c4(edge.label ?? "")}")`);
   return lines.join("\n");

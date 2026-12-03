@@ -50,6 +50,9 @@ export const isTech = (label: string): boolean => labelKey(label) === "tech" && 
 export const techsOf = (labels: readonly string[] | undefined): string[] =>
   (labels ?? []).filter(isTech).map((label) => label.slice("tech:".length));
 
+/** Those technologies as C4 writes them, after a container's kind: "Bun, Hono"; empty when none. */
+export const techSaid = (labels: readonly string[] | undefined): string => techsOf(labels).join(", ");
+
 /**
  * The colours of a label: the one chosen for its key, else always the same for
  * one key, from a small FNV-1a hash of it.
