@@ -115,6 +115,17 @@ async function until(what: string, holds: () => Promise<boolean>): Promise<void>
   throw new Error(`still not true after 4 s: ${what}`);
 }
 
+/**
+ * Waits for the page to leave a board just removed. Run alone, a test's board may be
+ * the only one: the picker goes with it (T381, T403).
+ */
+async function leftBoard(board: string): Promise<void> {
+  await until(`the page has left the board ${board} removed`, async () => {
+    const picker = page.locator(".board-picker select");
+    return (await picker.count()) === 0 || (await picker.inputValue()) !== board;
+  });
+}
+
 const elementOf = async (boardId: string, id: string) =>
   (await workspace()).boards.find((b) => b.id === boardId)?.elements.find((e) => e.id === id);
 
@@ -3254,9 +3265,7 @@ describe("adding from the keyboard", () => {
     await card(above).waitFor({ state: "detached" });
     expect((await lanes())["To do"]).toEqual([first]);
     await agent(`board rm ${BOARD}`);
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== BOARD;
-    });
+    await leftBoard(BOARD);
   });
 });
 
@@ -3720,9 +3729,7 @@ describe("a column folded by its reader (S307)", () => {
 
     await page.keyboard.press("Escape");
     await agent("board rm repli");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "repli";
-    });
+    await leftBoard("repli");
   });
 
   test("C then Z folds a column, from its name or a card, and leaves the page whole; the keyboard stays on the column (T353)", async () => {
@@ -3780,9 +3787,7 @@ describe("a column folded by its reader (S307)", () => {
     await page.keyboard.press("Enter");
     await card(second).waitFor();
     await agent("board rm repli-clavier");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "repli-clavier";
-    });
+    await leftBoard("repli-clavier");
   });
 });
 
@@ -4048,11 +4053,7 @@ describe("a kanban's own lanes, from the page", () => {
     await page.keyboard.press("ArrowDown");
     expect(await page.evaluate(() => document.activeElement?.getAttribute("data-id"))).toBe(held);
     await agent(`board rm ${KEYS}`);
-    // Alone, it was the only board: the picker goes with it.
-    await until("the page has left the board removed", async () => {
-      const picker = page.locator(".board-picker select");
-      return (await picker.count()) === 0 || (await picker.inputValue()) !== KEYS;
-    });
+    await leftBoard(KEYS);
   });
 });
 
@@ -4105,9 +4106,7 @@ describe("a card reordered in its cell, by the mouse", () => {
     await until("the cards are in step 1", async () => (await elementOf(BOARD, one))?.col === 1);
     expect((await elementOf(BOARD, two))?.col).toBe(1);
     await agent(`board rm ${BOARD}`);
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== BOARD;
-    });
+    await leftBoard(BOARD);
   });
 });
 
@@ -4136,9 +4135,7 @@ describe("a story map's step taken by its heading", () => {
     await page.mouse.up();
     await until("Payer is in step 1", async () => (await elementOf("poignee", pay))?.col === 1);
     await agent("board rm poignee");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "poignee";
-    });
+    await leftBoard("poignee");
   });
 });
 
@@ -4161,9 +4158,7 @@ describe("a story map scrolled down", () => {
     await page.locator(".heads-steps .step-caption", { hasText: "Chercher par titre" }).waitFor();
     await shot("49-story-map-backbone");
     await agent("board rm carte-longue");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "carte-longue";
-    });
+    await leftBoard("carte-longue");
   });
 });
 
@@ -4265,9 +4260,7 @@ describe("the spotlight on links (S325)", () => {
     await until("the spotlight is out", async () => (await spotlit()) === 0);
 
     await agent("board rm phare");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "phare";
-    });
+    await leftBoard("phare");
   });
 
   test("a link picked is reversed from its bar, and one Undo turns it back (S349)", async () => {
@@ -4289,9 +4282,7 @@ describe("the spotlight on links (S325)", () => {
     await conn(stock, ship).waitFor();
     expect(await conn(ship, stock).count()).toBe(0);
     await agent("board rm sens");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "sens";
-    });
+    await leftBoard("sens");
   });
 
   test("an end of a link picked is pulled to another card, and one Undo puts it back (S350)", async () => {
@@ -4395,9 +4386,7 @@ describe("the spotlight on links (S325)", () => {
     await page.keyboard.press("Escape");
 
     await agent("board rm bouts");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "bouts";
-    });
+    await leftBoard("bouts");
   });
 });
 
@@ -4471,9 +4460,7 @@ describe("a link drawn from the handle of the card chosen (S326)", () => {
     await page.mouse.up();
     for (; zoomed > 0; zoomed--) await page.getByRole("button", { name: "Zoom out" }).click();
     await agent("board rm long-fil");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "long-fil";
-    });
+    await leftBoard("long-fil");
   });
 
   test("pulled onto another card, it links them; pulled again onto it, it unlinks them", async () => {
@@ -4573,9 +4560,7 @@ describe("a link drawn from the handle of the card chosen (S326)", () => {
     expect(await conn(ship, order).count()).toBe(0);
 
     await agent("board rm poignee");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "poignee";
-    });
+    await leftBoard("poignee");
   });
 });
 
@@ -4652,9 +4637,7 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
 
     await page.keyboard.press("Escape");
     await agent("board rm liens");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "liens";
-    });
+    await leftBoard("liens");
   });
 
   test("the card at the other end of a link is a click away: it is chosen, and the tab reads it (T328)", async () => {
@@ -4680,9 +4663,7 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
     );
     await page.keyboard.press("Escape");
     await agent("board rm bouts");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "bouts";
-    });
+    await leftBoard("bouts");
   });
 });
 
@@ -4731,9 +4712,7 @@ describe("a flow's branches named from the page", () => {
     await named(stock, ship).waitFor({ state: "detached" });
 
     await agent("board rm branches");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "branches";
-    });
+    await leftBoard("branches");
   });
 });
 
@@ -4759,9 +4738,7 @@ describe("a long flow in a wide window", () => {
     expect(room).toEqual({ wide: true, tall: true });
     await shot("52-flow-folded");
     await agent("board rm chaine");
-    await until("the page has left the board removed", async () => {
-      return (await page.locator(".board-picker select").inputValue()) !== "chaine";
-    });
+    await leftBoard("chaine");
   });
 });
 
