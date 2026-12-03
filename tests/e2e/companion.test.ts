@@ -3450,6 +3450,22 @@ describe("a reply handed over in one chord (T208)", () => {
     expect(await reply.inputValue()).toBe("");
     await agent("board rm accord");
   });
+
+  test("⌘↵ in an empty reply hands the turn to Claude, with nothing to send first (T407)", async () => {
+    const [, who] = await agent(
+      `board new "Accord vide" --id accord-vide\nadd event "Livré" --col 1 --alias l\nnote "Qui livre ?" --on @l`,
+    );
+    await page.locator(".board-picker select").selectOption("accord-vide");
+    await page.locator("#tab-notes").click();
+    const reply = page.locator(`.notes .thread[data-thread="${who}"] .thread-reply [name^=reply-]`);
+    const board = async () => (await workspace()).boards.find((b) => b.id === "accord-vide");
+    // As after Enter sent a reply, or on reaching the field: it is empty, and the chord still hands over.
+    await reply.focus();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await until("the turn is Claude's", async () => (await board())?.turn?.to === "agent");
+    await agent("board rm accord-vide");
+    await leftBoard("accord-vide");
+  });
 });
 
 describe("every board at a glance (T90)", () => {

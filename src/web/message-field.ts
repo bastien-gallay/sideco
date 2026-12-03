@@ -52,7 +52,7 @@ export function wordsField(
   props: Props,
   words: string,
   oninput: (words: string) => void,
-  chord: () => void,
+  chord: (sending: boolean) => void,
   say: (text: string) => void,
 ): HTMLTextAreaElement {
   const field = h("textarea", {
@@ -67,8 +67,10 @@ export function wordsField(
     if (event.key === "Escape" && !event.isComposing) leaveForBoard(event);
     if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
     event.preventDefault();
+    // Whether there were words to send: an empty field hands over at once (T407).
+    const sending = field.value.trim() !== "";
     field.form?.requestSubmit();
-    if (event.metaKey || event.ctrlKey) chord();
+    if (event.metaKey || event.ctrlKey) chord(sending);
   });
   // A # offers the project's cards (T344).
   return pasteImages(completeCards(field), say);

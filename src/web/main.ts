@@ -332,9 +332,10 @@ const passName = h("span", { class: "pass-name", hidden: true });
 const passButton = h("button", { type: "submit", class: "primary" }, t.handOver, passName);
 /** The board the turn is handed over on: the one on screen. */
 let passOn: string | undefined;
-/** ⌘↵ in a field of the Notes tab: once its words are saved, the turn goes to Claude with them (T208). */
-function handOverAfter(): void {
-  const before = state.gestures;
+/** ⌘↵ in a field of the Notes tab: once its words are saved, the turn goes to Claude with them (T208); with none, at once (T407). */
+function handOverAfter(sending: boolean): void {
+  // With nothing to send, any count will do: the turn goes at once.
+  const before = sending ? state.gestures : -1;
   void settled().then(() => state.gestures > before && passButton.form?.requestSubmit(passButton));
 }
 const turnBar = h(
