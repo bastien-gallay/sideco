@@ -5,6 +5,8 @@
  * it was let go on nothing. `sendDrop` sends it, or carries the cards chosen
  * with it (T341).
  */
+
+import { activityDrop, activityKeyMove, isActivity } from "../domain/activity-moves.ts";
 import type { Command } from "../domain/commands.ts";
 import { findFormat } from "../domain/formats.ts";
 import type { Scene, Target } from "../domain/layout/index.ts";
@@ -31,6 +33,9 @@ export function dropCommand(
       ...(to.span ? { span: Math.round(to.span) } : {}),
     };
   }
+  // An activity takes its steps along, before or after the one let go on, never into its middle (T416).
+  if (element && isActivity(board, element))
+    return target.kind === "cell" ? activityDrop(board, element, target.col) : undefined;
   // Into another step, or to another place in its own cell, or into another lane of a story map (T363).
   if (element && target.kind === "cell" && target.type === element.type)
     return cellDrop(board, element, target);
@@ -67,6 +72,8 @@ export function keyCommand(board: Board, scene: Scene, id: string, direction: Di
   const el = findElement(board, id);
   if (el && (direction === "up" || direction === "down") && inStoryLanes(board, el))
     return storyKeyMove(board, el, direction);
+  if (el && (direction === "left" || direction === "right") && isActivity(board, el))
+    return activityKeyMove(board, el, direction);
   if (findFormat(board.format)?.layout !== "graph") return keyMove(board, id, direction);
   return keyPlace(board, scene, id, direction, span);
 }
@@ -81,6 +88,8 @@ function keyPlace(board: Board, scene: Scene, id: string, direction: Direction, 
 /** Where a move sends a card, in words for the ear: a step, a lane, or a point of a diagram. */
 export function whereTo(command: Command, scene: Scene): string | undefined {
   if (command.kind === "place") return command.cards.map((spot) => `${spot.x}, ${spot.y}`).join("; ");
+  // An activity, with its steps (T416): the step it now starts at.
+  if (command.kind === "move-column") return t.step(command.to);
   if (command.kind !== "move") return undefined;
   if (command.col !== undefined) return t.step(command.col);
   return scene.bands.find((band) => band.kind === "lane" && band.id === command.lane)?.label;

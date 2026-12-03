@@ -1005,7 +1005,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
 
   /** Sends a move asked by a key or a list, then follows the card and says where it went. */
   function moveBy(id: string, command: Command | undefined): void {
-    if (command?.kind !== "move" && command?.kind !== "place") return;
+    if (!command || !["move", "place", "move-column"].includes(command.kind)) return;
     const place = whereTo(command, scene);
     void send(command).then((done) => {
       if (done === undefined) return;
