@@ -4294,17 +4294,19 @@ describe("a story map cut into lanes", () => {
     if (!lot) throw new Error("no lane Lot 1");
     await dragTo(one, (await centre(one)).x, lot.y + lot.height / 2);
     await until("the story is in Lot 1", async () => (await laneOfOne()) === (await idOf("Lot 1")));
-    // The page draws it there before a key moves it on: the keys read the board as drawn.
-    await until("the page draws the story in Lot 1", async () => {
-      const [story, top, under] = await Promise.all(
-        [card(one), name("Lot 1"), name("Lot 2")].map((l) => l.boundingBox()),
-      );
-      return !!story && !!top && !!under && story.y > top.y - top.height && story.y < under.y;
-    });
+    // The page has it there before a key moves it on: the keys read the board as drawn, and a card says its lane.
+    const said = (lane: string) => async () =>
+      (await card(one).getAttribute("aria-label"))?.includes(`lane ${lane}`) ?? false;
+    await until("the page has the story in Lot 1", said("Lot 1"));
     // Shift and ↓ past the foot of its band: into the lane under it.
     await card(one).focus();
     await page.keyboard.press("Shift+ArrowDown");
     await until("the story is in Lot 2", async () => (await laneOfOne()) === (await idOf("Lot 2")));
+    // Moved, the card takes the keyboard back once the move is saved: only then does the name take it.
+    await until(
+      "the page has the story in Lot 2, the keyboard on it",
+      async () => (await said("Lot 2")()) && (await card(one).evaluate((g) => g === document.activeElement)),
+    );
     // Shift and ↓ on the name of a lane moves it under the next.
     await name("Lot 1").focus();
     await page.keyboard.press("Shift+ArrowDown");
