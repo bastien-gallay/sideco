@@ -21,9 +21,13 @@ import {
   type Target,
   wrap,
 } from "./scene.ts";
+import { HEADER_W, stepColumns } from "./step-columns.ts";
 
-export const COL_W = 176;
-const HEADER_W = 136;
+/** The steps across the page. */
+const steps = stepColumns();
+
+export { COL_W } from "./step-columns.ts";
+
 const TOP_H = 32;
 /** What a caption under a step number holds, at the size it is drawn. */
 const CAPTION_CHARS = 26;
@@ -97,7 +101,7 @@ export function layoutTimeline(
   locale: Locale,
 ): Scene {
   const grid = timelineGrid(board, format);
-  const width = HEADER_W + grid.columns * COL_W + MARGIN;
+  const width = steps.width(grid.columns) + MARGIN;
   const bottom = grid.rows.reduce((max, row) => Math.max(max, row.y + row.h), TOP_H);
   const bands = [
     ...stepBands(grid.columns, captionsOf(board, format, grid.columns), bottom),
@@ -125,9 +129,9 @@ function stepBands(columns: number, captions: string[][] | undefined, bottom: nu
       kind: "step",
       id: String(col),
       label: String(col),
-      x: columnX(col),
+      x: steps.x(col),
       y: 0,
-      w: COL_W,
+      w: steps.w(col),
       h: bottom,
       ...(caption ? { caption } : {}),
     });
@@ -167,9 +171,9 @@ function activityBands(board: Board, format: Format, rows: readonly Row[]): Band
     kind: "activity" as const,
     id: span.id,
     label: span.label,
-    x: columnX(span.from) + SPAN_INSET,
+    x: steps.x(span.from) + SPAN_INSET,
     y: row.y,
-    w: (span.to - span.from + 1) * COL_W - 2 * SPAN_INSET,
+    w: steps.x(span.to + 1) - steps.x(span.from) - 2 * SPAN_INSET,
     h: row.h,
     ...(swatch ? { swatch } : {}),
   }));
@@ -204,7 +208,7 @@ function placeCards(
     if (!row) continue;
     const cell = `${e.type}:${e.col}:${row.lane ?? ""}`;
     const above = filled.get(cell) ?? 0;
-    const x = columnX(e.col) + (COL_W - CARD_W) / 2;
+    const x = steps.x(e.col) + (steps.w(e.col) - CARD_W) / 2;
     const placed = card(e, x, row.y + ROW_PAD + above);
     cards.push(placed);
     filled.set(cell, above + placed.h + STACK_GAP);
@@ -247,17 +251,17 @@ export function locateInTimeline(
   moving?: string,
 ): Target {
   if (y >= 0 && y < TOP_H) {
-    const edge = columnBoundary(x);
-    const inReach = x >= HEADER_W - COL_W / 2 && edge <= lastColumn(board);
+    const edge = steps.edge(x);
+    const inReach = x >= HEADER_W - steps.w(1) / 2 && edge <= lastColumn(board);
     // Near an edge, a column to insert there; in the middle of a heading, the step itself.
-    const step = Math.floor((x - HEADER_W) / COL_W) + 1;
-    if (Math.abs(x - columnX(edge)) > EDGE_REACH && step >= 1 && step <= lastColumn(board))
+    const step = steps.at(x);
+    if (Math.abs(x - steps.x(edge)) > EDGE_REACH && step >= 1 && step <= lastColumn(board))
       return { kind: "step-head", col: step };
     return inReach ? { kind: "boundary", col: edge } : { kind: "none" };
   }
   const grid = timelineGrid(board, format);
   const row = grid.rows.find((candidate) => y >= candidate.y && y < candidate.y + candidate.h);
-  const col = Math.floor((x - HEADER_W) / COL_W) + 1;
+  const col = steps.at(x);
   // In the margin, the name of a lane of the stories, or their row while they have one lane (T363).
   if (row && format.sliced === row.type && x >= 0 && x < HEADER_W)
     return { kind: "lane-name", lane: row.lane ?? "" };
@@ -286,36 +290,27 @@ export function roomInTimeline(board: Board, format: Format, col: number, type: 
     board.elements.filter((e) => e.type === type && e.col === col && inRow(board, row, e)),
   );
   const y = stack === undefined ? row.y : row.y + ROW_PAD + stack;
-  return { x: columnX(col) + (COL_W - CARD_W) / 2, y, w: CARD_W, h: row.y + row.h - y };
+  return { x: steps.x(col) + (steps.w(col) - CARD_W) / 2, y, w: CARD_W, h: row.y + row.h - y };
 }
 
 /** Where an edge between two steps is pointed at: on its rule, as high as the heading of the steps. */
 /** The heading of a step: where what is done to the whole column is offered. */
 export function stepHeading(col: number): Room {
-  return { x: columnX(col), y: 0, w: COL_W, h: TOP_H };
+  return { x: steps.x(col), y: 0, w: steps.w(col), h: TOP_H };
 }
 
 export function roomOnBoundary(col: number): Room {
-  return { x: columnX(col), y: 0, w: 0, h: TOP_H };
+  return { x: steps.x(col), y: 0, w: 0, h: TOP_H };
 }
 
 /** The top of a step, under its number: where what is done to the whole step is offered. */
 export function stepTop(col: number): Room {
-  return { x: columnX(col), y: TOP_H, w: COL_W, h: 0 };
-}
-
-/** The column whose left edge is nearest to `x`: a column inserted there takes that number. */
-function columnBoundary(x: number): number {
-  return Math.max(1, Math.round((x - HEADER_W) / COL_W) + 1);
-}
-
-function columnX(col: number): number {
-  return HEADER_W + (col - 1) * COL_W;
+  return { x: steps.x(col), y: TOP_H, w: steps.w(col), h: 0 };
 }
 
 /** The step a column dragged by its heading would take the number of, with the pointer at `x`; undefined where it is. */
 export function dropStep(board: Board, x: number, from: number): number | undefined {
   const last = lastColumn(board);
-  const to = Math.min(last, Math.max(1, Math.floor((x - HEADER_W) / COL_W) + 1));
+  const to = Math.min(last, Math.max(1, steps.at(x)));
   return to === from ? undefined : to;
 }
