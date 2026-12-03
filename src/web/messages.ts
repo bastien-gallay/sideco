@@ -583,15 +583,15 @@ const en: Messages = {
       : ([
           ["Double-click a column's name", "Rename it for this board"],
           [
-            "Double-click a column's subtitle, or Add a subtitle under its name",
-            "Write what the column stands for; emptied, the workshop's words come back",
+            "Double-click a subtitle, or Add a subtitle",
+            "What it stands for; emptied, the workshop's words return",
           ],
         ] as [string, string][])),
     ...(how === "grid"
       ? ([
           [
             "Double-click an axis, or a word at one of its ends",
-            "Rename it for this board; emptied, the workshop's words come back",
+            "Rename it here; emptied, the workshop's words return",
           ],
         ] as [string, string][])
       : []),
@@ -849,10 +849,10 @@ const fr: Messages = {
       how === "graph"
         ? "Pousser un peu la carte ; Snap s'active, elle y reste"
         : how === "timeline"
-          ? "Déplacer la carte : ← → une étape, ↑ ↓ sa place dans sa case"
+          ? "Déplacer la carte : ← → d'une étape, ↑ ↓ dans sa case"
           : how === "grid"
             ? `Déplacer la carte d'une case : ↑ ↓ ${axes?.y ?? "l'impact"}, ← → ${axes?.x ?? "l'effort"}`
-            : "Déplacer la carte : ← → une colonne, ↑ ↓ sa place dans la colonne",
+            : "Déplacer la carte : ← → de colonne, ↑ ↓ dans la colonne",
     ],
     how === "graph"
       ? ["Alt + → ↓", "Ajouter l'étape suivante, reliée depuis la carte"]
@@ -870,7 +870,7 @@ const fr: Messages = {
     ["⌘↵ / Ctrl+Entrée", "Envoyer à Claude"],
     ["Échap", "Fermer, annuler, désélectionner"],
     ["?", "Cette feuille, et en sortir"],
-    ["< et >, ou [ et ]", "Replier le panneau de gauche, celui de droite ; ou le rouvrir"],
+    ["< et >, ou [ et ]", "Replier le panneau gauche, le droit ; ou le rouvrir"],
   ],
   mouseList: (how) => [
     [
@@ -898,15 +898,15 @@ const fr: Messages = {
       : ([
           ["Double-clic sur le nom d'une colonne", "La renommer pour ce tableau"],
           [
-            "Double-clic sur le sous-titre d'une colonne, ou sur Ajouter un sous-titre sous son nom",
-            "Écrire ce que la colonne représente ; vidé, les mots de l'atelier reviennent",
+            "Double-clic sur un sous-titre, ou sur Ajouter un sous-titre",
+            "Ce qu'elle représente ; vidé, l'atelier reprend ses mots",
           ],
         ] as [string, string][])),
     ...(how === "grid"
       ? ([
           [
             "Double-clic sur un axe, ou un mot à l'un de ses bouts",
-            "Le renommer pour ce tableau ; vidé, les mots de l'atelier reviennent",
+            "Le renommer ici ; vidé, l'atelier reprend ses mots",
           ],
         ] as [string, string][])
       : []),

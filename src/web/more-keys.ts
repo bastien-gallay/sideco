@@ -48,7 +48,7 @@ const MORE: Record<Locale, More[]> = {
     { after: "L", row: ["O", "Follow its links, O again the next; Shift + O, back to it"] },
     { after: "N", row: ["R", "Answer its note, in the right panel; Shift + R resolves it"] },
     { after: "Space", row: ["X", "Keep it chosen, and choose more"] },
-    { after: "Space", row: ["M", "With several chosen: the menu that moves them to a column"] },
+    { after: "Space", row: ["M", "With several chosen: move them to a column"] },
     {
       columns: true,
       after: "Space",
@@ -57,17 +57,14 @@ const MORE: Record<Locale, More[]> = {
     {
       columns: true,
       after: "Space",
-      row: [
-        "⌘A / Ctrl+A, or C then A",
-        "Choose every card of the column; ⌘A again, the board but folded or faded cards",
-      ],
+      row: ["⌘A / Ctrl+A, or C then A", "Choose the column; again, all but folded or faded cards"],
     },
     { columns: true, after: "Space", row: ["C then Z", "Fold the column, or open it"] },
-    { after: "Space", row: ["F", "Put the card chosen in the focus, or take it out; several, all of them"] },
+    { after: "Space", row: ["F", "Put it in the focus or take it out; several, all"] },
     { after: "< and >, or [ and ]", row: ["B then D", "Remove the board, once asked"] },
     {
       after: "< and >, or [ and ]",
-      row: ["B then Z", "Zen: the board alone, the rest steps aside; again, it comes back"],
+      row: ["B then Z", "Zen: the board alone; again, the rest comes back"],
     },
     {
       after: "< and >, or [ and ]",
@@ -78,10 +75,7 @@ const MORE: Record<Locale, More[]> = {
     {
       after: "← → ↑ ↓",
       columns: true,
-      row: [
-        "Pg préc., Pg suiv., Début, Fin",
-        "Le long de la colonne : une page plus loin, sa première carte, sa dernière",
-      ],
+      row: ["Pg préc., Pg suiv., Début, Fin", "Dans la colonne : une page plus loin, le début, la fin"],
     },
     { after: "← → ↑ ↓", columns: true, row: ["G, puis 1 à 9", "À cette colonne : sa première carte"] },
     {
@@ -118,17 +112,14 @@ const MORE: Record<Locale, More[]> = {
     {
       columns: true,
       after: "Espace",
-      row: [
-        "⌘A / Ctrl+A, ou C puis A",
-        "Choisir toute la colonne ; ⌘A encore, le tableau sauf repliées ou estompées",
-      ],
+      row: ["⌘A / Ctrl+A, ou C puis A", "Choisir la colonne ; encore, tout sauf replié ou estompé"],
     },
     { columns: true, after: "Espace", row: ["C puis Z", "Replier la colonne, ou l'ouvrir"] },
-    { after: "Espace", row: ["F", "Mettre la carte choisie au focus, ou l'en sortir ; plusieurs, toutes"] },
+    { after: "Espace", row: ["F", "La mettre au focus ou l'en sortir ; à plusieurs, toutes"] },
     { after: "< et >, ou [ et ]", row: ["B puis D", "Supprimer le tableau, après confirmation"] },
     {
       after: "< et >, ou [ et ]",
-      row: ["B puis Z", "Zen : le tableau seul, le reste s'efface ; de nouveau, il revient"],
+      row: ["B puis Z", "Zen : le tableau seul ; de nouveau, le reste revient"],
     },
     {
       after: "< et >, ou [ et ]",

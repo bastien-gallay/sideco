@@ -32,7 +32,7 @@ describe("the sheet of keys", () => {
     expect(en[en.indexOf("← → ↑ ↓") + 1]).toBe("PgUp, PgDn, Home, End");
     expect(withMoreKeys(rows, "en").map(([keys]) => keys)).not.toContain("PgUp, PgDn, Home, End");
     expect(says(withMoreKeys(MESSAGES.fr.shortcutList("kanban", true), "fr", true))).toContain(
-      "Pg préc., Pg suiv., Début, Fin = Le long de la colonne",
+      "Pg préc., Pg suiv., Début, Fin = Dans la colonne",
     );
   });
 
@@ -69,19 +69,22 @@ describe("the sheet of keys", () => {
     // X stands by Space, which chooses too.
     const keys = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en").map(([key]) => key);
     expect(keys[keys.indexOf("Space") + 1]).toBe("X");
-    // No row of the sheet is a paragraph, on the sheet each board shows; those of X, A and B, S, which were two
-    // lines and three, fit the 38 letters a column of the wide sheet gives. The guide tells the rest.
+    // Each row says what it does in one line of the wide sheet, which holds 58 letters at 1440 px (T319): the
+    // guide tells the rest. A gesture of the mouse, in the narrower column of keys, takes two lines at most.
     for (const locale of ["en", "fr"] as const)
-      for (const how of ["timeline", "lanes", "kanban", "grid", "graph"] as const)
-        for (const [key, does] of withMoreKeys(
+      for (const how of ["timeline", "lanes", "kanban", "grid", "graph"] as const) {
+        for (const [, does] of withMoreKeys(
           MESSAGES[locale].shortcutList(how, true),
           locale,
           how === "kanban",
           how !== "graph",
-        )) {
-          expect(does.length).toBeLessThanOrEqual(80);
-          if (["X", "A", "B then B, S"].includes(key)) expect(does.length).toBeLessThanOrEqual(38);
+        ))
+          expect(does.length, does).toBeLessThanOrEqual(58);
+        for (const [gesture, does] of MESSAGES[locale].mouseList(how)) {
+          expect(does.length, does).toBeLessThanOrEqual(58);
+          expect(gesture.length, gesture).toBeLessThanOrEqual(60);
         }
+      }
   });
 
   test("tells Shift and Home or End, which send a card to an end of its cell, after Shift and the arrows (S355)", () => {
@@ -115,7 +118,7 @@ describe("the sheet of keys", () => {
 
   test("tells the double-clicks on a subtitle, and on an axis or its ends", () => {
     const kanban = says(MESSAGES.en.mouseList("kanban"));
-    expect(kanban).toContain("Double-click a column's subtitle, or Add a subtitle under its name");
+    expect(kanban).toContain("Double-click a subtitle, or Add a subtitle");
     expect(kanban).not.toContain("axis");
     const grid = says(MESSAGES.en.mouseList("grid"));
     expect(grid).toContain("Double-click an axis, or a word at one of its ends");
@@ -131,9 +134,9 @@ describe("the zen mode on the sheet", () => {
     const en = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en");
     const keys = en.map(([key]) => key);
     expect(keys.slice(keys.indexOf("< and >, or [ and ]") + 1).slice(0, 2)).toEqual(["B then D", "B then Z"]);
-    expect(says(en)).toContain("B then Z = Zen: the board alone, the rest steps aside; again, it comes back");
+    expect(says(en)).toContain("B then Z = Zen: the board alone; again, the rest comes back");
     expect(says(withMoreKeys(MESSAGES.fr.shortcutList("graph", false), "fr"))).toContain(
-      "B puis Z = Zen : le tableau seul, le reste s'efface ; de nouveau, il revient",
+      "B puis Z = Zen : le tableau seul ; de nouveau, le reste revient",
     );
   });
 });

@@ -3664,6 +3664,16 @@ describe("a kanban's own lanes, from the page", () => {
       // Their headings stand whole under the title, not half hidden by it (T355).
       const under = await sheet.locator(".keys-head").evaluate((el) => el.getBoundingClientRect().bottom);
       expect(Math.min(...tops)).toBeGreaterThanOrEqual(Math.floor(under));
+      // What each key does is said in one line (T319).
+      const wrapped = await sheet.locator(".key-list:not(.mark-list) dd").evaluateAll((all) =>
+        all.flatMap((dd) => {
+          const range = document.createRange();
+          range.selectNodeContents(dd);
+          const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+          return lines > 1 ? [dd.textContent] : [];
+        }),
+      );
+      expect(wrapped).toEqual([]);
       await page.setViewportSize({ width: 560, height: 800 });
       expect(await columns()).toBe("auto");
       expect(await beside()).toBe(false);

@@ -113,8 +113,8 @@ All notable changes to Sideco are listed here. The format follows
 - `B` then `B` gives the keyboard to the list of boards and `S` to the list of Claude's
   sessions, where there are several; `Esc` leaves the list for the card it came
   from.
-- The sheet of keys (`?`) is in two columns in a wide window, and puts each key
-  over what it does in a narrow one. It writes the keys of the keyboard that
+- The sheet of keys (`?`) is in two columns in a wide window, each key and what
+  it does in one line, and puts each key over what it does in a narrow one. It writes the keys of the keyboard that
   reads it, `⌘` on a Mac and `Ctrl` elsewhere, each drawn as one key; its way
   out is a cross beside its title. The keys that move a card or add one have
   their heading, and so have those of an axis on a plan.

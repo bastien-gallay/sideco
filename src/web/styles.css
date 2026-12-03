@@ -1030,11 +1030,11 @@ input[type="text"] {
 
 /*
  * A window wide enough shows the sheet in two columns, so that it is read at a glance and not scrolled; a
- * section is never cut in two (T303).
+ * section is never cut in two (T303). At 1440 px, what a key does holds in one line of its column (T319).
  */
 @media (min-width: 1100px) {
   dialog.sheet.keys {
-    width: min(1040px, calc(100vw - 32px));
+    width: min(1360px, calc(100vw - 32px));
   }
 
   .key-sections {
