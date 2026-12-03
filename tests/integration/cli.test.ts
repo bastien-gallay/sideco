@@ -1055,7 +1055,9 @@ describe("moving a project's boards (T322)", () => {
       expect(existsSync(join(dir, ".sideco"))).toBe(false);
       expect((await run(["boards"])).out).toContain("Suite");
     } finally {
+      // The move let this project go: the companion runs on for the other one, which stops it (T389).
       await run(["stop"]);
+      await sideco(["stop"], { cwd: other, env });
       rmSync(dir, { recursive: true, force: true });
       rmSync(other, { recursive: true, force: true });
     }
