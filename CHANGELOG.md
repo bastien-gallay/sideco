@@ -14,6 +14,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- The button that turns on the system notifications says what it is for:
+  "Notify me when Claude needs me" ("Me notifier quand Claude a besoin de
+  moi"); its tooltip keeps the detail (T420).
 - A story map's slices are lanes, the kanban's laid across its columns (T404):
   `lane add`, `lane rm`, `lane move`, `lane L "Name"` and `move --lane` work
   on it, and its own lane `to-sort` (« To sort », « À trier ») stays under the

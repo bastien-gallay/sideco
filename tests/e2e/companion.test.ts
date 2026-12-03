@@ -6864,7 +6864,7 @@ describe("a system notification when Claude points while the page is hidden (T37
     }, BOARD);
     await agent(`focus ${first} --why "Qui livre ?"`, BOARD);
     const ask = page.getByRole("button", {
-      name: /Tell me when Claude points|Me prévenir quand Claude pointe/,
+      name: /Notify me when Claude needs me|Me notifier quand Claude a besoin de moi/,
     });
     await ask.click();
     await until("the button goes once allowed", async () => (await ask.count()) === 0);

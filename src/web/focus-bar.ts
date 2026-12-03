@@ -46,7 +46,7 @@ const WORDS: Record<
     out: "Take out of the focus",
     isIn: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "are" : "is"} in the focus`,
     isOut: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "are" : "is"} out of the focus`,
-    ask: "Tell me when Claude points",
+    ask: "Notify me when Claude needs me",
     askTitle: "A system notification while this page is hidden, when Claude points or hands over",
   },
   fr: {
@@ -61,7 +61,7 @@ const WORDS: Record<
     out: "Sortir du focus",
     isIn: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "sont" : "est"} au focus`,
     isOut: (ids) => `${ids.join(", ")} ${ids.length > 1 ? "sont sortis" : "est sorti"} du focus`,
-    ask: "Me prévenir quand Claude pointe",
+    ask: "Me notifier quand Claude a besoin de moi",
     askTitle: "Une notification système quand la page est cachée et que Claude pointe ou passe la main",
   },
 };
