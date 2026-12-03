@@ -8,6 +8,7 @@ import { findFormat } from "../domain/formats.ts";
 import { formerly, WORDS } from "../domain/i18n.ts";
 import { SVG_STYLE } from "../domain/render/svg.ts";
 import { readerOf, shownSession, TURNS_SHOWN } from "../domain/sessions.ts";
+import { heardStatus } from "../domain/silence.ts";
 import { findBoard } from "../domain/workspace.ts";
 import { arrived, keepChosen } from "./address.ts";
 import { type Status, shownStatus } from "./agent-status.ts";
@@ -60,6 +61,7 @@ import {
   sessionChoices,
   sessionPicker,
 } from "./session-picker.ts";
+import { repaintAtSilence } from "./silence-watch.ts";
 import {
   caughtUpYet,
   changed,
@@ -353,7 +355,7 @@ const turnBar = h(
         });
         passMessage.value = "";
         // The page cannot wake a terminal at rest: say what will make Claude read this.
-        const notice = handOverNotice(to?.status, state.listening, locale);
+        const notice = handOverNotice(to && heardStatus(to, Date.now()), state.listening, locale);
         if (notice) say(notice);
       },
     },
@@ -1317,6 +1319,8 @@ function render(): void {
   const board = currentBoard();
   const session = currentSession();
   const live = isLive();
+  const now = Date.now();
+  const status = agentStatus(session, live ? state.listening : 0, now, locale);
   // What Claude would be told, for the session the page tells about: the one chosen, else the board's.
   const liveSession = shownSession(state.live, board?.id, state.sessionId ?? undefined);
   const pending = pendingChanges(journalFor(liveSession), liveSession);
@@ -1336,7 +1340,8 @@ function render(): void {
     live,
   });
   paintSessionPicker(sessionChoices(ws.sessions, session));
-  paintStatus(shownStatus(agentStatus(session, live ? state.listening : 0, locale), state, locale));
+  paintStatus(shownStatus(status, state, locale));
+  repaintAtSilence([session, liveSession], now, render);
   paintBoardMenu({ board: board && { id: board.id, title: board.title }, live });
   paintWaits({ waiting: live ? claudeWaits(ws) : undefined, current: board?.id, listening: state.listening });
   const mine = live ? (state.boardId ?? undefined) : undefined;
@@ -1439,7 +1444,7 @@ function render(): void {
 
   paintTabs();
   paintSession({
-    status: agentStatus(session, live ? state.listening : 0, locale),
+    status,
     todos: (session?.todos ?? []).map((t) => ({ text: t.text, status: t.status })),
     turns: recentTurns(session, TURNS_SHOWN).map((turn) => ({
       at: clock(turn.startedAt),
@@ -1520,10 +1525,10 @@ function render(): void {
     board: board?.id,
     live,
     pending: pending.count,
-    hint: handOverHint(liveSession?.status, state.listening, locale),
+    hint: handOverHint(liveSession && heardStatus(liveSession, now), state.listening, locale),
     theirs: turn?.to === "human" ? (turn.message ?? "") : undefined,
     to: addressed ? sessionName(addressed) : undefined,
-    several: state.live.sessions.filter((s) => choosable(s, Date.now())).length > 1,
+    several: state.live.sessions.filter((s) => choosable(s, now)).length > 1,
     known: board ? [...board.elements.map((e) => e.id), ...board.notes.map((n) => n.id)] : [],
   });
 

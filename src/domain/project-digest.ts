@@ -5,6 +5,7 @@
 import { type Found, findInWorkspace } from "./find.ts";
 import { normalLabel } from "./labels.ts";
 import { isOpen } from "./sessions.ts";
+import { heardStatus } from "./silence.ts";
 import { findBoard, type Workspace } from "./workspace.ts";
 
 /**
@@ -72,7 +73,7 @@ export function describeSessions(ws: Workspace, me: string | undefined, now: num
       const who = s.name ? `${s.name} (${s.id.slice(0, 8)})` : s.id.slice(0, 8);
       const boards = (ws.follows[s.id] ?? []).filter((board) => findBoard(ws, board));
       const follows = boards.length > 0 ? `follows ${boards.join(", ")}` : "follows no board";
-      return `${who}  ${s.status}  ${follows}${s.id === me ? "  ← you" : ""}`;
+      return `${who}  ${heardStatus(s, now)}  ${follows}${s.id === me ? "  ← you" : ""}`;
     })
     .join("\n");
 }

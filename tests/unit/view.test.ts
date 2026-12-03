@@ -26,6 +26,8 @@ import {
 } from "../../src/web/view.ts";
 import { FLOW, KANBAN, ORDERING, T0, type Table, table } from "../support.ts";
 
+const AT = Date.parse(T0);
+
 function withSession(script = ORDERING): Table {
   const t = table(script);
   t.do({ kind: "session-start", cwd: "/repo" }, "agent", "s1");
@@ -35,18 +37,18 @@ const session = (t: Table): Table["ws"]["sessions"][number] | undefined => t.ws.
 
 describe("agentStatus says what Claude is doing, in words", () => {
   test("no session linked yet", () => {
-    expect(agentStatus(undefined, 0)).toEqual({ tone: "off", text: "No Claude Code session linked" });
+    expect(agentStatus(undefined, 0, AT)).toEqual({ tone: "off", text: "No Claude Code session linked" });
   });
 
   test("at rest, thinking, running a tool, waiting in the terminal", () => {
     const t = withSession();
-    expect(agentStatus(session(t), 0)).toEqual({ tone: "idle", text: "Claude is idle" });
+    expect(agentStatus(session(t), 0, AT)).toEqual({ tone: "idle", text: "Claude is idle" });
     t.do({ kind: "prompt", text: "go" }, "agent", "s1");
-    expect(agentStatus(session(t), 0)).toEqual({ tone: "busy", text: "Claude is thinking" });
+    expect(agentStatus(session(t), 0, AT)).toEqual({ tone: "busy", text: "Claude is thinking" });
     t.do({ kind: "tool-start", call: "c1", tool: "Bash", summary: "bun test" }, "agent", "s1");
-    expect(agentStatus(session(t), 0)).toEqual({ tone: "busy", text: "Claude is running Bash bun test" });
+    expect(agentStatus(session(t), 0, AT)).toEqual({ tone: "busy", text: "Claude is running Bash bun test" });
     t.do({ kind: "notify", message: "Claude needs your permission to use Bash" }, "agent", "s1");
-    expect(agentStatus(session(t), 0)).toEqual({
+    expect(agentStatus(session(t), 0, AT)).toEqual({
       tone: "waiting",
       text: "Claude is waiting for you in the terminal to allow Bash",
     });
@@ -55,17 +57,17 @@ describe("agentStatus says what Claude is doing, in words", () => {
   test("why Claude waits is said in the page's language, never pasted in English (T221)", () => {
     const t = withSession();
     t.do({ kind: "notify", message: "Claude needs your permission to use Bash" }, "agent", "s1");
-    expect(agentStatus(session(t), 0, "fr")).toEqual({
+    expect(agentStatus(session(t), 0, AT, "fr")).toEqual({
       tone: "waiting",
       text: "Claude t'attend dans le terminal pour autoriser Bash",
     });
     // Waiting for an input says nothing the sentence did not already say.
     t.do({ kind: "notify", message: "Claude is waiting for your input" }, "agent", "s1");
-    expect(agentStatus(session(t), 0, "fr")).toEqual({
+    expect(agentStatus(session(t), 0, AT, "fr")).toEqual({
       tone: "waiting",
       text: "Claude t'attend dans le terminal",
     });
-    expect(agentStatus(session(t), 0)).toEqual({
+    expect(agentStatus(session(t), 0, AT)).toEqual({
       tone: "waiting",
       text: "Claude is waiting for you in the terminal",
     });
@@ -74,7 +76,7 @@ describe("agentStatus says what Claude is doing, in words", () => {
   test("a reason the page does not know stays out of the sentence, whole in the tooltip (T221)", () => {
     const t = withSession();
     t.do({ kind: "notify", message: "Claude Code login expired" }, "agent", "s1");
-    expect(agentStatus(session(t), 0, "fr")).toEqual({
+    expect(agentStatus(session(t), 0, AT, "fr")).toEqual({
       tone: "waiting",
       text: "Claude t'attend dans le terminal",
       title: "Claude Code login expired",
@@ -97,7 +99,7 @@ describe("agentStatus says what Claude is doing, in words", () => {
   test("a session that ended is no session: the page says none is linked", () => {
     const t = withSession();
     t.do({ kind: "session-end" }, "agent", "s1");
-    expect(agentStatus(session(t), 0)).toEqual({ tone: "off", text: "No Claude Code session linked" });
+    expect(agentStatus(session(t), 0, AT)).toEqual({ tone: "off", text: "No Claude Code session linked" });
     expect(handOverHint("ended", 0)).toBe(handOverHint(undefined, 0));
     expect(handOverNotice("ended", 0)).toBe(handOverNotice(undefined, 0));
   });
@@ -105,7 +107,7 @@ describe("agentStatus says what Claude is doing, in words", () => {
   test("listening wins: an agent blocked on the board waits for the hand-over", () => {
     const t = withSession();
     t.do({ kind: "tool-start", call: "c1", tool: "Bash", summary: "sideco wait" }, "agent", "s1");
-    expect(agentStatus(session(t), 1)).toEqual({
+    expect(agentStatus(session(t), 1, AT)).toEqual({
       tone: "listening",
       text: "Claude is waiting for you to send",
     });
@@ -113,7 +115,7 @@ describe("agentStatus says what Claude is doing, in words", () => {
 });
 
 test("an agent listening with no session linked (plain `sideco wait`) is still shown as listening", () => {
-  expect(agentStatus(undefined, 1)).toEqual({
+  expect(agentStatus(undefined, 1, AT)).toEqual({
     tone: "listening",
     text: "Claude is waiting for you to send",
   });
@@ -297,11 +299,11 @@ test("recentTurns keeps the last turns, oldest first, so the newest sits by the 
 describe("in French, when the reader asks for it", () => {
   test("the status and the hand-over hint", () => {
     const t = withSession();
-    expect(agentStatus(undefined, 0, "fr").text).toBe("Aucune session Claude Code reliée");
-    expect(agentStatus(session(t), 0, "fr").text).toBe("Claude est au repos");
-    expect(agentStatus(session(t), 1, "fr").text).toBe("Claude attend ton envoi");
+    expect(agentStatus(undefined, 0, AT, "fr").text).toBe("Aucune session Claude Code reliée");
+    expect(agentStatus(session(t), 0, AT, "fr").text).toBe("Claude est au repos");
+    expect(agentStatus(session(t), 1, AT, "fr").text).toBe("Claude attend ton envoi");
     t.do({ kind: "tool-start", call: "c1", tool: "Bash", summary: "bun test" }, "agent", "s1");
-    expect(agentStatus(session(t), 0, "fr").text).toBe("Claude exécute Bash bun test");
+    expect(agentStatus(session(t), 0, AT, "fr").text).toBe("Claude exécute Bash bun test");
     expect(handOverHint("running", 0, "fr")).toBe("Claude les lira après son action en cours.");
   });
 

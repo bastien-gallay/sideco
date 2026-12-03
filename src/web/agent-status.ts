@@ -4,7 +4,8 @@
  */
 
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
-import type { AgentStatus, Session } from "../domain/sessions.ts";
+import type { Session } from "../domain/sessions.ts";
+import { busy, type Heard, heardStatus, SILENT_MS } from "../domain/silence.ts";
 import { MESSAGES, type Messages } from "./messages.ts";
 
 export type Tone = "off" | "idle" | "busy" | "waiting" | "listening";
@@ -27,15 +28,20 @@ function waitingStatus(why: string | undefined, m: Messages): Status {
   return { tone: "waiting", text: m.waitingInTerminal(tool), ...(said ? {} : { title: why }) };
 }
 
+/** The minutes `SILENT_MS` stands for, as the page says them. */
+const SILENT_MINUTES = SILENT_MS / 60_000;
+
+/** What Claude is doing at `now`: a busy session not heard from for long says so (T390). */
 export function agentStatus(
   session: Session | undefined,
   listening: number,
+  now: number,
   locale: Locale = DEFAULT_LOCALE,
 ): Status {
   const m = MESSAGES[locale];
   if (listening > 0) return { tone: "listening", text: m.listening };
   if (!session) return { tone: "off", text: m.noSession };
-  switch (session.status) {
+  switch (heardStatus(session, now)) {
     case "ended":
       return { tone: "off", text: m.noSession };
     case "idle":
@@ -46,6 +52,8 @@ export function agentStatus(
       return { tone: "busy", text: m.running(session.statusDetail) };
     case "waiting":
       return waitingStatus(session.statusDetail, m);
+    case "silent":
+      return { tone: "waiting", text: m.silent(SILENT_MINUTES) };
   }
 }
 
@@ -61,28 +69,28 @@ export function shownStatus(
 
 /** The honest answer to "when will Claude see what I just did?". */
 export function handOverHint(
-  status: AgentStatus | undefined,
+  status: Heard | undefined,
   listening: number,
   locale: Locale = DEFAULT_LOCALE,
 ): string {
   const m = MESSAGES[locale];
   if (listening > 0) return m.hintListening;
   if (status === undefined || status === "ended") return m.hintNoSession;
-  if (status === "running" || status === "thinking") return m.hintWorking;
-  return m.hintIdle;
+  if (status !== undefined && busy(status)) return m.hintWorking;
+  return status === "silent" ? m.hintSilent : m.hintIdle;
 }
 /**
  * What the page says right after a hand-over that Claude will not read at once:
  * the page cannot wake a terminal at rest, so it says what will.
  */
 export function handOverNotice(
-  status: AgentStatus | undefined,
+  status: Heard | undefined,
   listening: number,
   locale: Locale = DEFAULT_LOCALE,
 ): string | undefined {
   const m = MESSAGES[locale];
   if (listening > 0) return undefined;
   if (status === undefined || status === "ended") return m.handedOverNoSession;
-  if (status === "running" || status === "thinking") return m.handedOverWorking;
-  return m.handedOverIdle;
+  if (status !== undefined && busy(status)) return m.handedOverWorking;
+  return status === "silent" ? m.handedOverSilent(SILENT_MINUTES) : m.handedOverIdle;
 }

@@ -4,6 +4,7 @@
  */
 import { sharedIdsLine } from "../domain/minting.ts";
 import { latestSession, sessionLabel } from "../domain/sessions.ts";
+import { heardStatus } from "../domain/silence.ts";
 import type { JournalRead } from "../server/start.ts";
 import { Blocked, findServer, get, type Server } from "./client.ts";
 
@@ -30,7 +31,9 @@ export async function statusText(root: string, journal: JournalRead): Promise<st
     `page       ${page}`,
     `journal    seq ${ws.seq}, ${journal.events} events, ${Math.round(journal.bytes / 1024)} kB, read in ${Math.round(journal.ms)} ms, ${ws.boards.length} board${ws.boards.length === 1 ? "" : "s"}, ${ws.sessions.length} session${ws.sessions.length === 1 ? "" : "s"}`,
     ...(session
-      ? [`session    ${sessionLabel(session)} is ${session.status} (all: \`sideco sessions\`)`]
+      ? [
+          `session    ${sessionLabel(session)} is ${heardStatus(session, Date.now())} (all: \`sideco sessions\`)`,
+        ]
       : []),
     ...ws.boards.map((b) => `board      ${b.id}  ${b.format}  ${b.elements.length} cards`),
     ...sharedIdsLine(ws),
