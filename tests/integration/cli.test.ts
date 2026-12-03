@@ -392,6 +392,24 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     await sideco(["board", "rm", "second"]);
   });
 
+  test("cards are copied to another board under new ids, and the terminal is told which (T398)", async () => {
+    await sideco(["board", "new", "Copie", "--format", "kanban", "--id", "copie"]);
+    await sideco(["board", "new", "Source", "--format", "kanban", "--id", "source"]);
+    const add = async (label: string) =>
+      (await sideco(["add", "task", label, "--lane", "todo", "--board", "source"])).out.trim();
+    const [one, two, three] = [await add("Un"), await add("Deux"), await add("Trois")];
+    await sideco(["link", one, two, "--board", "source"]);
+    await sideco(["link", two, three, "--board", "source"]);
+    const copied = await sideco(["copy", one, two, "--to-board", "copie", "--board", "source"]);
+    expect(copied.err).toBe("");
+    expect(copied.out).toMatch(
+      new RegExp(`^copied ${one} → T\\d+, ${two} → T\\d+\n1 link to a card not copied was left$`),
+    );
+    expect((await sideco(["show", "source", "--brief"])).out).toContain(three);
+    await sideco(["board", "rm", "copie"]);
+    await sideco(["board", "rm", "source"]);
+  });
+
   test("a label is renamed on every card of every board, and one undo a board takes it back (S328)", async () => {
     await sideco(["board", "new", "Troisième", "--format", "kanban", "--id", "troisieme"]);
     const add = async (label: string) =>

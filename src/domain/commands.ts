@@ -82,6 +82,8 @@ export type Command =
   | { kind: "remove"; board: string; id: string }
   /** The cards go to board `to` under their ids, whole, with the links between them (T331). */
   | { kind: "transfer"; board: string; ids: string[]; to: string; lane?: string }
+  /** The cards copied to board `to` under new ids, with the links between them; they stay here (T398). */
+  | { kind: "copy"; board: string; ids: string[]; to: string; lane?: string }
   /**
    * Puts cards of a diagram where they are said to go, and the whole diagram by hand (S344).
    * `span`: the width the board has on the page, so that the other cards keep the places it shows.
@@ -304,6 +306,7 @@ export function parseCommand(input: unknown): Command {
         to: idOrName(f, "to"),
       };
     case "transfer":
+    case "copy":
       return {
         kind,
         board: boardId(f),

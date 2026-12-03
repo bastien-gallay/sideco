@@ -1,12 +1,14 @@
 /**
  * The choices of the menu that sends the cards chosen elsewhere (S333): the columns of
- * the board, then the other boards of the project, which take them under their ids (T331).
+ * the board, then the other boards of the project, which take them under their ids (T331)
+ * or a copy of them under new ids (T398).
  */
 import { h } from "./dom.ts";
 
 export interface MenuWords {
   laneHint: string;
   boards: string;
+  copies: string;
 }
 
 export function laneOptions(
@@ -19,6 +21,12 @@ export function laneOptions(
   return [
     h("option", { value: "" }, words.laneHint),
     ...lanes.map(([id, name]) => h("option", { value: id }, name)),
-    ...(others.length > 0 ? [toBoards(words.boards, "board")] : []),
+    ...(others.length > 0 ? [toBoards(words.boards, "board"), toBoards(words.copies, "copy")] : []),
   ];
+}
+
+/** What a choice of another board does: the cards moved there, or copied. */
+export function toBoard(value: string): { kind: "transfer" | "copy"; to: string } | undefined {
+  const [, how, to] = /^(board|copy):(.+)$/.exec(value) ?? [];
+  return to ? { kind: how === "copy" ? "copy" : "transfer", to } : undefined;
 }

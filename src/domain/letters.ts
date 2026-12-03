@@ -7,7 +7,7 @@
  * the board made first; the other holders take the next id of their letter.
  */
 import { findFormat, findType } from "./formats.ts";
-import { highestUsed } from "./minting.ts";
+import { minter } from "./minting.ts";
 import type { Board, Workspace } from "./workspace.ts";
 
 export interface Renumbering {
@@ -27,12 +27,7 @@ function keepers(ws: Workspace): Board[] {
 
 /** Every card to renumber, with the id it takes: none twice, none the project used. */
 export function renumbering(ws: Workspace): Renumbering[] {
-  const given = new Map<string, number>();
-  const next = (prefix: string): string => {
-    const n = (given.get(prefix) ?? highestUsed(ws, prefix)) + 1;
-    given.set(prefix, n);
-    return `${prefix}${n}`;
-  };
+  const next = minter(ws);
   const kept = new Map<string, string>();
   const plan: Renumbering[] = [];
   for (const board of keepers(ws)) {

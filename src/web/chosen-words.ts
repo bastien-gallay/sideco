@@ -24,6 +24,8 @@ export const WORDS: Record<
     laneHint: string;
     moved: (lane: string, cards: number) => string;
     boards: string;
+    copies: string;
+    copied: (board: string, cards: number) => string;
   }
 > = {
   en: {
@@ -41,6 +43,9 @@ export const WORDS: Record<
     moved: (lane, cards) =>
       `${cards} card${cards > 1 ? "s" : ""} moved to ${lane}: Undo takes it back at once`,
     boards: "Another board, ids kept",
+    copies: "A copy on another board, new ids",
+    copied: (board, cards) =>
+      `${cards} card${cards > 1 ? "s" : ""} copied to ${board}: the copies are new cards`,
     done: "Mark done (D)",
     undone: "Mark not done (D)",
     remove: "Remove (Delete)",
@@ -65,6 +70,9 @@ export const WORDS: Record<
     moved: (lane, cards) =>
       `${cards} carte${cards > 1 ? "s" : ""} déplacée${cards > 1 ? "s" : ""} vers ${lane} : Undo ${cards > 1 ? "les" : "la"} ramène d'un coup`,
     boards: "Un autre tableau, ids gardés",
+    copies: "Une copie sur un autre tableau, ids neufs",
+    copied: (board, cards) =>
+      `${cards} carte${cards > 1 ? "s" : ""} copiée${cards > 1 ? "s" : ""} vers ${board} : les copies sont des cartes neuves`,
     done: "Marquer faites (D)",
     undone: "Marquer non faites (D)",
     remove: "Supprimer (Suppr)",

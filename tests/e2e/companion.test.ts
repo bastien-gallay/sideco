@@ -952,8 +952,15 @@ describe("the agent writes, the page follows", () => {
     await card(a).click();
     await card(b).click({ modifiers: ["Shift"] });
     const menu = bar.getByRole("combobox", { name: "Move the 2 cards chosen to a column or a board" });
-    await menu.selectOption({ label: "Rangées" });
-    await until("gone to the other board", async () => (await ids("rangees-t331")) === `${a},${b}`);
+    // A copy first (T398): the cards stay, chosen, and the other board takes new ones, linked as they are.
+    await menu.selectOption("copy:rangees-t331");
+    await until("copied to the other board", async () => (await ids("rangees-t331")).split(",").length === 2);
+    const copies = await ids("rangees-t331");
+    expect(copies.split(",")).not.toContain(a);
+    expect(await ids("travail-t331")).toBe(`${a},${b},${c}`);
+    expect((await workspace()).boards.find((x) => x.id === "rangees-t331")?.edges).toHaveLength(1);
+    await menu.selectOption("board:rangees-t331");
+    await until("gone to the other board", async () => (await ids("rangees-t331")) === `${copies},${a},${b}`);
     expect(await ids("travail-t331")).toBe(c);
     await bar.waitFor({ state: "hidden" });
     await page.locator(".board-picker select").selectOption("commande");

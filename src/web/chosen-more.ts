@@ -16,7 +16,7 @@ import { type Act, WORDS } from "./chosen-words.ts";
 import { h, region } from "./dom.ts";
 import { keptByFilter } from "./label-filter.ts";
 import { foldedOn } from "./lane-fold.ts";
-import { laneOptions } from "./lane-options.ts";
+import { laneOptions, toBoard } from "./lane-options.ts";
 import { locale } from "./locale.ts";
 import { changed, currentBoard, isLive, send, sendTogether, state } from "./store.ts";
 
@@ -401,11 +401,11 @@ laneMenu.addEventListener("change", () => {
   const name = laneMenu.selectedOptions[0]?.textContent ?? lane;
   laneMenu.value = "";
   if (!board || lane === "" || !isLive()) return;
-  if (lane.startsWith("board:")) {
+  const other = toBoard(lane);
+  if (other) {
     const ids = chosenCards(board);
-    const to = lane.slice("board:".length);
-    void send({ kind: "transfer", board: board.id, ids, to }).then((answer) => {
-      if (answer !== undefined) speak(w.moved(name, ids.length));
+    void send({ ...other, board: board.id, ids }).then((answer) => {
+      if (answer !== undefined) speak((other.kind === "copy" ? w.copied : w.moved)(name, ids.length));
     });
     return;
   }

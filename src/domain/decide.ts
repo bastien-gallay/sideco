@@ -28,7 +28,7 @@ import { reverse } from "./reverse.ts";
 import { decideOnSession } from "./session-decide.ts";
 import { addressee } from "./sessions.ts";
 import { threadOf } from "./threads.ts";
-import { heldElsewhere, transfer } from "./transfer.ts";
+import { copy, heldElsewhere, transfer } from "./transfer.ts";
 import { type Board, findBoard, findSession, type Workspace } from "./workspace.ts";
 
 export interface Context {
@@ -235,6 +235,8 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
     }
     case "transfer":
       return { events: transfer(ws, board, cmd) };
+    case "copy":
+      return copy(ws, board, cmd);
     case "remove":
       requireElement(board, cmd.id);
       return { events: [{ event: "ElementRemoved", board: b, id: cmd.id }] };

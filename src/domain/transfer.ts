@@ -7,8 +7,9 @@
  */
 import { CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
-import { findType, lanesOf } from "./formats.ts";
+import { type ElementType, findType, lanesOf } from "./formats.ts";
 import { noBoard, requireElement, requireFormat } from "./guards.ts";
+import { minter } from "./minting.ts";
 import { placeNew } from "./placement.ts";
 import { type Board, type Element, findBoard, findElement, type Workspace } from "./workspace.ts";
 
@@ -17,7 +18,7 @@ type Transfer = { board: string; ids: string[]; to: string; lane?: string };
 /** A card on its way to another board: its kind there, and its place. */
 export interface Crossing {
   el: Element;
-  type: string;
+  type: ElementType;
   col: number;
   lane: string;
 }
@@ -42,7 +43,7 @@ export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board
       col: keepCol ? el.col : undefined,
       lane: format.layout === "columns" ? lane : undefined,
     });
-    return { el, type: type.id, ...place };
+    return { el, type, ...place };
   });
   return { to, cards };
 }
@@ -54,7 +55,7 @@ export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[
       event: "ElementRestored",
       board: to.id,
       id: el.id,
-      type,
+      type: type.id,
       label: el.label,
       col,
       lane,
@@ -84,4 +85,25 @@ export function heldElsewhere(ws: Workspace, board: string, events: readonly Boa
     const other = ws.boards.find((b) => b.id !== board && findElement(b, e.id));
     if (other) throw new CommandError(`${e.id} is on "${other.id}" now: undo there first`);
   }
+}
+
+/**
+ * Cards copied to another board (T398): each a new card under the next id of its letter, with its
+ * detail, its labels and the links between the cards copied; a link to a card left behind stays here.
+ * The cards copied stay, and so do their notes: a new id and a new `addedSeq` keep `followCard` out of it.
+ */
+export function copy(ws: Workspace, from: Board, cmd: Transfer): { events: BoardEvent[]; minted: string } {
+  const { to, cards } = crossing(ws, from, cmd);
+  const next = minter(ws);
+  const copied = cards.map((card) => ({ ...card, id: next(card.type.prefix) }));
+  const idOf = new Map(copied.map(({ el, id }) => [el.id, id]));
+  const added = copied.flatMap(({ el, id, type, col, lane }): BoardEvent[] => [
+    { event: "ElementAdded", board: to.id, id, type: type.id, label: el.label, col, lane, detail: el.detail },
+    ...(el.labels ?? []).map((label): BoardEvent => ({ event: "ElementLabeled", board: to.id, id, label })),
+  ]);
+  const links = from.edges.flatMap(({ src, dst, label }): BoardEvent[] => {
+    const [s, d] = [idOf.get(src), idOf.get(dst)];
+    return s && d ? [{ event: "EdgeAdded", board: to.id, src: s, dst: d, label }] : [];
+  });
+  return { events: [...added, ...links], minted: [...idOf.values()].join(" ") };
 }

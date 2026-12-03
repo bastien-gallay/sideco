@@ -6,8 +6,8 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { type Command, CommandError, slugify } from "../domain/commands.ts";
-import { describeApplied, describeDone } from "../domain/describe.ts";
+import { type Command, CommandError, parseCommand, slugify } from "../domain/commands.ts";
+import { describeApplied, describeCopied, describeDone, linksLeft } from "../domain/describe.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
 import { fromModel } from "../domain/export/model.ts";
 import { filesAt } from "../domain/files-at.ts";
@@ -15,7 +15,7 @@ import { FORMATS } from "../domain/formats.ts";
 import { asLocale, DEFAULT_LOCALE, LOCALES, type Locale } from "../domain/i18n.ts";
 import { describeFind, describeLabels, describeSessions } from "../domain/project-digest.ts";
 import { latestSession, NO_SESSION } from "../domain/sessions.ts";
-import type { Board, Workspace } from "../domain/workspace.ts";
+import { type Board, findBoard, type Workspace } from "../domain/workspace.ts";
 import { DEFAULT_PORT, dataDir, IDLE_GRACE_MS, readJournal, readWorkspace, start } from "../server/start.ts";
 import { addressOf, warnIfOld } from "./address.ts";
 import {
@@ -315,8 +315,10 @@ async function run(verb: string, rest: string[]): Promise<number> {
     return takeBack({ kind, board }, read(), actor, args.flags.has("dry-run"), (command) =>
       post(server, actor, session, [command]),
     );
+  // The board a copy leaves, as it is before: the links left behind are counted there.
+  const before = kind === "copy" ? read() : undefined;
   const done = await post(server, actor, session, [action.command]);
-  console.log(outcome(action, done, server.url));
+  console.log(outcome(action, done, server.url, before));
   return 0;
 }
 
@@ -324,9 +326,15 @@ async function run(verb: string, rest: string[]): Promise<number> {
 const BOARDLESS: ReadonlySet<string> = new Set(["board", "session", "colour"]);
 
 /** What one board command prints: the thing the caller needs next. */
-function outcome(action: Action, done: Posted, url: string): string {
-  if (action.command.kind === "create-board") return `${action.board} (${url}/#/b/${action.board})`;
-  if (action.command.kind === "remove-board") return `removed board ${action.command.board}`;
+function outcome(action: Action, done: Posted, url: string, before?: Workspace): string {
+  const { command } = action;
+  if (command.kind === "create-board") return `${action.board} (${url}/#/b/${action.board})`;
+  if (command.kind === "remove-board") return `removed board ${command.board}`;
+  const copied = before ? parseCommand(command) : undefined;
+  if (before && copied?.kind === "copy") {
+    const from = findBoard(before, copied.board);
+    return describeCopied(copied.ids, done.minted[0] ?? "", from ? linksLeft(from, copied.ids) : 0);
+  }
   return describeDone(done.minted[0], done.seq);
 }
 

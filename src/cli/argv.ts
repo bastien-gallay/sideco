@@ -193,6 +193,12 @@ export function boardAction(tokens: readonly string[], board: string | undefined
       case "placing":
         if (at(0) !== "hand" && at(0) !== "auto") throw new UsageError("usage: placing hand|auto");
         return { command: { kind: "placing", board: target(), byHand: at(0) === "hand" } };
+      case "copy": {
+        const to = flags.get("to-board");
+        if (p.length === 0 || !to) throw new UsageError("usage: copy ID... --to-board BOARD [--lane L]");
+        used = p.length;
+        return { command: { kind: "copy", board: target(), ids: p, to, lane: flags.get("lane") } };
+      }
       case "move":
         if (flags.has("to-board")) {
           if (p.length === 0) throw new UsageError("usage: move ID... --to-board BOARD [--lane L]");
@@ -333,6 +339,7 @@ export const BOARD_VERBS: ReadonlySet<string> = new Set([
   "undo",
   "redo",
   "move",
+  "copy",
   "place",
   "placing",
   "rm",

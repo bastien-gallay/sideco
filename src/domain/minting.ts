@@ -32,6 +32,16 @@ export function mint(ws: Workspace, prefix: string): string {
   return `${prefix}${highestUsed(ws, prefix) + 1}`;
 }
 
+/** Ids given several at once, by one command: each the next of its letter, none twice. */
+export function minter(ws: Workspace): (prefix: string) => string {
+  const given = new Map<string, number>();
+  return (prefix) => {
+    const n = (given.get(prefix) ?? highestUsed(ws, prefix)) + 1;
+    given.set(prefix, n);
+    return `${prefix}${n}`;
+  };
+}
+
 /** The board that holds this id, or held it before removing its element. */
 export function heldBy(ws: Workspace, id: string): Board | undefined {
   return everyBoard(ws).find((b) => b.elements.some((e) => e.id === id) || b.retired.includes(id));

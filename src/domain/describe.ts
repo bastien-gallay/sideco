@@ -172,3 +172,20 @@ export function describeApplied(
   const ids = minted.filter((id): id is string => typeof id === "string");
   return `applied ${count} command${count > 1 ? "s" : ""} (seq ${seq})${ids.length ? `: ${ids.join(" ")}` : ""}`;
 }
+
+/** How many links of the cards copied lead to a card left behind: they stay where they are (T398). */
+export function linksLeft(from: Board, ids: readonly string[]): number {
+  const copied = new Set(ids);
+  return from.edges.filter((edge) => copied.has(edge.src) !== copied.has(edge.dst)).length;
+}
+
+/** What a copy says: each card and its copy, in the order given, then the links left behind (T398). */
+export function describeCopied(ids: readonly string[], minted: string, left: number): string {
+  const copies = minted.split(" ");
+  const pairs = [...new Set(ids)].map((id, i) => `${id} → ${copies[i]}`).join(", ");
+  const behind =
+    left === 0
+      ? ""
+      : `\n${left} link${left === 1 ? " to a card" : "s to cards"} not copied ${left === 1 ? "was" : "were"} left`;
+  return `copied ${pairs}${behind}`;
+}
