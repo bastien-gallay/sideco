@@ -38,7 +38,6 @@ export const FUNCTION_LIMITS: Counts = {
   "src/domain/layout/connector-labels.ts": { complexity: 1 },
   "src/domain/layout/index.ts": { complexity: 1 },
   "src/domain/layout/scene.ts": { complexity: 1 },
-  "src/domain/layout/timeline.ts": { lines: 1 },
   "src/domain/project-digest.ts": { complexity: 1 },
   "src/domain/reverse.ts": { complexity: 1 },
   "src/domain/session-decide.ts": { complexity: 1, lines: 1 },

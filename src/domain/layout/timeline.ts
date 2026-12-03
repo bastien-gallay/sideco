@@ -7,6 +7,7 @@
 import { lastColumn } from "../columns.ts";
 import type { Format } from "../formats.ts";
 import type { Locale } from "../i18n.ts";
+import type { Slice } from "../model.ts";
 import type { Board, Element } from "../workspace.ts";
 import {
   type Band,
@@ -82,10 +83,26 @@ export function layoutTimeline(
   // The slices go under the last row, the stories', one under the other.
   const slices = format.sliced ? (board.slices ?? []) : [];
   const bottom = rowsEnd + slices.length * SLICE_H;
+  const bands = [
+    ...stepBands(grid.columns, captionsOf(board, format, grid.columns), bottom),
+    ...rowBands(grid.rows, format, width, locale),
+    ...sliceBands(slices, rowsEnd, width),
+  ];
+  const first = grid.rows.find((row) => row.type === format.backbone?.[0]);
+  return {
+    width,
+    height: bottom + MARGIN,
+    bands,
+    cards: placeCards(board, grid.rows, card),
+    connectors: [],
+    ...(first ? { backbone: first.y + first.h } : {}),
+  };
+}
 
-  const captions = captionsOf(board, format, grid.columns);
+/** One band per step, as tall as the rows and the slices, its caption under its number. */
+function stepBands(columns: number, captions: string[][] | undefined, bottom: number): Band[] {
   const bands: Band[] = [];
-  for (let col = 1; col <= grid.columns; col++) {
+  for (let col = 1; col <= columns; col++) {
     const caption = captions?.[col - 1];
     bands.push({
       kind: "step",
@@ -98,9 +115,14 @@ export function layoutTimeline(
       ...(caption ? { caption } : {}),
     });
   }
-  for (const row of grid.rows) {
+  return bands;
+}
+
+/** One band per row, the whole width, named by its type. */
+function rowBands(rows: readonly Row[], format: Format, width: number, locale: Locale): Band[] {
+  return rows.map((row) => {
     const type = format.types.find((t) => t.id === row.type);
-    bands.push({
+    return {
       kind: "row",
       id: row.type,
       label: type?.label[locale] ?? row.type,
@@ -109,26 +131,38 @@ export function layoutTimeline(
       w: width,
       h: row.h,
       swatch: type?.fill,
-    });
-  }
-
-  slices.forEach((slice, index) => {
-    bands.push({
-      kind: "slice",
-      id: slice.id,
-      label: slice.label,
-      x: 0,
-      y: rowsEnd + index * SLICE_H,
-      w: width,
-      h: SLICE_H,
-    });
+    };
   });
+}
 
+/** One band per slice, under the rows, one under the other. */
+function sliceBands(
+  slices: readonly { id: string; label: string }[],
+  rowsEnd: number,
+  width: number,
+): Band[] {
+  return slices.map((slice, index) => ({
+    kind: "slice",
+    id: slice.id,
+    label: slice.label,
+    x: 0,
+    y: rowsEnd + index * SLICE_H,
+    w: width,
+    h: SLICE_H,
+  }));
+}
+
+/** Each card in its cell, below the ones already placed there, in board order. */
+function placeCards(
+  board: Board,
+  rows: readonly Row[],
+  card: (e: Element, x: number, y: number) => Card,
+): Card[] {
   const cards: Card[] = [];
   /** Per cell, where its next card goes, below the ones already placed. */
   const filled = new Map<string, number>();
   for (const e of board.elements) {
-    const row = grid.rows.find((candidate) => candidate.type === e.type);
+    const row = rows.find((candidate) => candidate.type === e.type);
     if (!row) continue;
     const cell = `${e.type}:${e.col}`;
     const above = filled.get(cell) ?? 0;
@@ -137,15 +171,7 @@ export function layoutTimeline(
     cards.push(placed);
     filled.set(cell, above + placed.h + STACK_GAP);
   }
-  const first = grid.rows.find((row) => row.type === format.backbone?.[0]);
-  return {
-    width,
-    height: bottom + MARGIN,
-    bands,
-    cards,
-    connectors: [],
-    ...(first ? { backbone: first.y + first.h } : {}),
-  };
+  return cards;
 }
 
 /**
