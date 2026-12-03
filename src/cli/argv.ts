@@ -6,11 +6,11 @@
 import { slugify } from "../domain/commands.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { parseArgs, tokenize, UsageError } from "./args.ts";
+import { CARD_VERBS, type Line, type WireCommand } from "./card-verbs.ts";
 
 export { type Args, parseArgs, tokenize, UsageError } from "./args.ts";
 
-/** A command as it goes on the wire; the server validates it. */
-export type WireCommand = Record<string, unknown> & { kind: string };
+export type { WireCommand } from "./card-verbs.ts";
 
 export interface Action {
   command: WireCommand;
@@ -51,7 +51,21 @@ export function boardAction(tokens: readonly string[], board: string | undefined
     return Number(raw);
   };
 
+  const card = CARD_VERBS[verb];
+  const line: Line = {
+    verb,
+    positional: p,
+    flags,
+    target,
+    at,
+    need,
+    number,
+    useAll: () => {
+      used = p.length;
+    },
+  };
   const action = ((): Action => {
+    if (card) return { command: card(line) };
     switch (verb) {
       case "board": {
         if (at(0) === "rm") {
@@ -160,40 +174,9 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         throw new UsageError(
           'usage: slice add "Name" [--before LANE] | slice rm LANE | slice rename LANE "Name" (until 0.4: use lane add, lane rm, lane LANE "Name")',
         );
-      case "add":
-        return {
-          command: {
-            kind: "add",
-            board: target(),
-            type: need(0, "a type"),
-            label: need(1, "a title"),
-            id: flags.get("id"),
-            col: number("col"),
-            lane: flags.get("lane"),
-            detail: flags.get("detail"),
-            before: flags.get("before"),
-            from: flags.get("from"),
-            edgeLabel: flags.get("edge"),
-            alias: flags.get("alias"),
-          },
-        };
-      case "rename":
-        return {
-          command: { kind: "rename", board: target(), id: need(0, "an id"), label: need(1, "a title") },
-        };
-      case "detail":
-        return { command: { kind: "annotate", board: target(), id: need(0, "an id"), detail: at(1) ?? "" } };
       case "undo":
       case "redo":
         return { command: { kind: verb, board: target() } };
-      case "label":
-      case "unlabel":
-        need(1, "a label");
-        used = p.length;
-        return { command: { kind: verb, board: target(), id: need(0, "an id"), labels: p.slice(1) } };
-      case "done":
-      case "undone":
-        return { command: { kind: "mark", board: target(), id: need(0, "an id"), done: verb === "done" } };
       case "place":
         return {
           command: {
@@ -205,33 +188,6 @@ export function boardAction(tokens: readonly string[], board: string | undefined
       case "placing":
         if (at(0) !== "hand" && at(0) !== "auto") throw new UsageError("usage: placing hand|auto");
         return { command: { kind: "placing", board: target(), byHand: at(0) === "hand" } };
-      case "copy": {
-        const to = flags.get("to-board");
-        if (p.length === 0 || !to) throw new UsageError("usage: copy ID... --to-board BOARD [--lane L]");
-        used = p.length;
-        return { command: { kind: "copy", board: target(), ids: p, to, lane: flags.get("lane") } };
-      }
-      case "move":
-        if (flags.has("to-board")) {
-          if (p.length === 0) throw new UsageError("usage: move ID... --to-board BOARD [--lane L]");
-          const to = flags.get("to-board") ?? "";
-          used = p.length;
-          return { command: { kind: "transfer", board: target(), ids: p, to, lane: flags.get("lane") } };
-        }
-        if (p.length < 2 && !["lane", "col", "before"].some((name) => flags.has(name)))
-          throw new UsageError("`move` needs where to: --lane L, --col N or --before ID");
-        return {
-          command: {
-            kind: "move",
-            board: target(),
-            id: need(0, "an id"),
-            col: number("col"),
-            lane: flags.get("lane"),
-            before: flags.get("before"),
-          },
-        };
-      case "rm":
-        return { command: { kind: "remove", board: target(), id: need(0, "an id") } };
       case "renumber":
         return { command: { kind: "renumber", board: target(), id: need(0, "an id"), to: at(1) } };
       case "retype": {
@@ -254,62 +210,10 @@ export function boardAction(tokens: readonly string[], board: string | undefined
           if (!/^\d+$/.test(raw)) throw new UsageError(`move-col takes whole numbers, got "${raw}"`);
         return { command: { kind: "move-column", board: target(), from: Number(from), to: Number(to) } };
       }
-      case "link":
-        return {
-          command: {
-            kind: "link",
-            board: target(),
-            src: need(0, "a source id"),
-            dst: need(1, "a target id"),
-            label: at(2),
-          },
-        };
-      case "unlink":
-      case "reverse":
-        return {
-          command: {
-            kind: verb,
-            board: target(),
-            src: need(0, "a source id"),
-            dst: need(1, "a target id"),
-          },
-        };
-      case "relink": {
-        const from = flags.get("from");
-        const to = from ?? flags.get("to");
-        if (to === undefined || (from !== undefined && flags.has("to")))
-          throw new UsageError("usage: relink SRC DST --from ID | --to ID");
-        return {
-          command: {
-            kind: "relink",
-            board: target(),
-            src: need(0, "a source id"),
-            dst: need(1, "a target id"),
-            end: from === undefined ? "dst" : "src",
-            to,
-          },
-        };
-      }
       case "focus":
         // Every argument is a card to focus on.
         used = p.length;
         return { command: { kind: "focus", board: target(), ids: p, reason: flags.get("why") } };
-      case "note":
-        return {
-          command: {
-            kind: "note",
-            board: target(),
-            text: need(0, "a text"),
-            target: flags.get("on"),
-            alias: flags.get("alias"),
-          },
-        };
-      case "reply":
-        return {
-          command: { kind: "reply", board: target(), to: need(0, "a note id"), text: need(1, "a text") },
-        };
-      case "resolve":
-        return { command: { kind: "resolve", board: target(), id: need(0, "a note id") } };
       case "pass":
         return {
           command: {
