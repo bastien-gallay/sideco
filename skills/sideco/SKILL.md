@@ -112,7 +112,7 @@ sideco wait
 | what went well or not, what to keep, stop, try | `retro` | `--lane went-well`, `went-badly`, `keep`, `drop` or `try`; an action from a point: `add action "…" --from Q1`; points that say the same: `link Q1 Q2` (Q1 counts them) |
 | what to do first, for what it brings and costs | `impact-effort` | `--lane quick`, `bet`, `fill` or `avoid` |
 | who uses the system, what it depends on (C4 level 1) | `c4-context` | `--from ID --edge "uses"`; the detail is the description |
-| what the system is made of, who talks to what (C4 level 2) | `c4-container` | as `c4-context`; `container` CT, `database` DB; from level 1: `copy` its cards, then `retype Y1 container` |
+| what the system is made of, who talks to what (C4 level 2) | `c4-container` | as `c4-context`; `container` CT, `database` DB; its technology: `label CT1 tech:Bun`, shown `[Container: Bun]`; from level 1: `copy` its cards, then `retype Y1 container` |
 
 `sideco formats` lists every card type with its id prefix, and what each lane of `impact-effort` stands for (`quick`: high impact for a low effort; `avoid`: the reverse).
 

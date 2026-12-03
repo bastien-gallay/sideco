@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A C4 card says its technology as C4 does, from a `tech:` label:
+  `[Container: Bun]`, `[Conteneur : Bun]` in French; the label's chip leaves
+  the card, and no new field is needed (T414).
 - A workshop for C4 level 2, `c4-container`: the containers (`CT`) and
   databases (`DB`) of a system, with level 1's person and systems under
   their letters (T413). A container and a database share one blue and say

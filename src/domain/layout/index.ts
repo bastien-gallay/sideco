@@ -5,7 +5,7 @@
 import { type ElementType, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, formerly, type Locale, WORDS } from "../i18n.ts";
 import { kinMark, kinOf, kinSaid } from "../kin.ts";
-import { type Chosen, labelKey } from "../render/labels.ts";
+import { type Chosen, isTech, labelKey, techsOf } from "../render/labels.ts";
 import { threads } from "../threads.ts";
 import type { Board, Element } from "../workspace.ts";
 import {
@@ -156,7 +156,8 @@ function cardMaker(
     const type = findType(format, e.type);
     const lines = wrap(e.label, charsFor(w), maxLines);
     const blurb = blurbOf(format, e, w);
-    const look = lookOf(format, type, locale);
+    const look = lookOf(format, type, locale, techsOf(e.labels));
+    const labels = look.kind ? e.labels?.filter((l) => !isTech(l)) : e.labels;
     const head = type?.shape === "person" ? PERSON_HEAD : 0;
     const kin = kinMark(kinOf(board, e.id));
     return {
@@ -169,12 +170,12 @@ function cardMaker(
         head +
         (look.kind ? KIND_H : 0) +
         blurbHeight(blurb?.length ?? 0) +
-        labelsHeight(e.labels),
+        labelsHeight(labels),
       lines,
       ...(blurb ? { blurb } : {}),
       ...look,
-      ...(e.labels && e.labels.length > 0 ? { labels: [...e.labels] } : {}),
-      ...tintsOf(e.labels, colours),
+      ...(labels && labels.length > 0 ? { labels: [...labels] } : {}),
+      ...tintsOf(labels, colours),
       fill: type?.fill ?? "#E8EEF4",
       ink: type?.ink ?? "#1F2328",
       shape: type?.shape ?? "box",
@@ -211,10 +212,20 @@ function blurbOf(format: Format, e: Element, w: number): string[] | undefined {
   return wrap(said, Math.floor((charsFor(w) * 13) / 11), format.look?.blurbLines ?? BLURB_LINES);
 }
 
-/** What a card drawn in outline wears beyond a sticky: the tones of its kind, and its kind in words. */
-function lookOf(format: Format, type: ElementType | undefined, locale: Locale): Pick<Card, "tone" | "kind"> {
+/**
+ * What a card drawn in outline wears beyond a sticky: the tones of its kind, and its
+ * kind in words, with the technologies its tech: labels say (T414): [Container: Bun, Hono].
+ */
+function lookOf(
+  format: Format,
+  type: ElementType | undefined,
+  locale: Locale,
+  techs: readonly string[],
+): Pick<Card, "tone" | "kind"> {
   if (!format.look || !type) return {};
-  return { tone: { light: type.fill, dark: type.dark ?? type.fill }, kind: `[${type.label[locale]}]` };
+  const kind = type.label[locale];
+  const said = techs.length > 0 ? `${kind}${WORDS[locale].colon} ${techs.join(", ")}` : kind;
+  return { tone: { light: type.fill, dark: type.dark ?? type.fill }, kind: `[${said}]` };
 }
 
 /** A label on one line: the name a card is heard by. */
