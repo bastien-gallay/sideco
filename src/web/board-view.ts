@@ -20,7 +20,7 @@ import type { Board } from "../domain/workspace.ts";
 import { besideBox, linkedAdd } from "./add-linked.ts";
 import { axisEditorBox, dressAxes } from "./axis-words.ts";
 import type { BoardHooks, BoardView } from "./board-api.ts";
-import { type CardKey, cardKey, type LaneKey, laneKey } from "./board-keys.ts";
+import { type CardKey, cardKey } from "./board-keys.ts";
 import * as links from "./board-links.ts";
 import { keyCommand, sendDrop, snapCommand, whereTo } from "./card-drop.ts";
 import { mountEditor } from "./card-editor.ts";
@@ -32,21 +32,14 @@ import { h, svg } from "./dom.ts";
 import { showDrop } from "./drop-hint.ts";
 import { type Held, headingsDrop, holdInView, liftHeadings } from "./headings.ts";
 import { mountLaneFold, seen } from "./lane-fold.ts";
+import { laneNames } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
 import { linkHandle } from "./link-handle.ts";
 import { linkChosen, linkFrom } from "./link-hint.ts";
 import { locale, t } from "./locale.ts";
 import { arrange } from "./reading-order.ts";
 import { changed, isLive, send, state } from "./store.ts";
-import {
-  type AddPlace,
-  addOffers,
-  type Direction,
-  keyAdd,
-  laneKeyMove,
-  neighbour,
-  readingGroups,
-} from "./view.ts";
+import { type AddPlace, addOffers, type Direction, keyAdd, neighbour, readingGroups } from "./view.ts";
 
 const DRAG_THRESHOLD = 4;
 /** The offers drawn in the headings: they come down with them when the board scrolls. */
@@ -513,48 +506,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     );
   }
 
-  /** Opens the editor on the name of a lane: what is typed is the name this board gives it. */
-  function renameLane(heading: SVGTextElement): void {
-    const lane = heading.dataset.lane;
-    if (!board || !lane) return;
-    const boardId = board.id;
-    const box = heading.getBoundingClientRect();
-    openEditor(
-      new DOMRect(box.left - 6, box.top - 6, 180, 36),
-      heading.textContent ?? "",
-      t.laneName,
-      { fill: "var(--surface)", ink: "var(--ink)" },
-      (label) => {
-        return saved(send({ kind: "name-lane", board: boardId, lane, label }));
-      },
-    );
-  }
-
-  /**
-   * Opens the editor on what a lane stands for, under its name: over the
-   * subtitle, or where one would go. Emptied, the workshop's words come back.
-   */
-  function hintLane(lane: string): void {
-    if (!board || !isLive()) return;
-    const boardId = board.id;
-    const band = scene.bands.find((b) => b.kind === "lane" && b.id === lane);
-    const spot = heads.querySelector<SVGTextElement>(
-      `text.lane-hint[data-lane="${CSS.escape(lane)}"], text.lane-hint-blank[data-lane="${CSS.escape(lane)}"]`,
-    );
-    const box = (
-      spot ?? heads.querySelector(`text.lane-label[data-lane="${CSS.escape(lane)}"]`)
-    )?.getBoundingClientRect();
-    if (!box) return;
-    openEditor(
-      new DOMRect(box.left - 6, box.top - 8, 220, 36),
-      band?.hint ?? "",
-      t.laneHintName,
-      { fill: "var(--surface)", ink: "var(--ink)" },
-      (hint) => saved(send({ kind: "hint-lane", board: boardId, lane, hint })),
-      { name: t.laneHintName, lines: false, blank: true },
-    );
-  }
-
   /**
    * Opens the editor on an axis of a plan: its name, or the word at one of its
    * ends. Emptied, the name gives back the workshop's axis, its ends with it;
@@ -602,34 +553,20 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     axisArriving = undefined;
   }
 
-  /** Opens the editor on the edge where the "+" was: what is typed names the lane added there. */
-  function nameNewLane(offer: SVGGElement): void {
-    const box = offer.getBoundingClientRect();
-    nameLaneAt(new DOMRect(box.left + box.width / 2 - 90, box.top - 7, 180, 36), offer.dataset.before);
-  }
-
-  /** The editor that names a lane added before `before`, else last; once drawn, its heading has the keyboard. */
-  function nameLaneAt(box: DOMRect, before: string | undefined): void {
-    if (!board || !isLive()) return;
-    const boardId = board.id;
-    openEditor(box, "", t.laneName, { fill: "var(--surface)", ink: "var(--ink)" }, (label) =>
-      saved(
-        send({ kind: "add-lane", board: boardId, label, ...(before ? { before } : {}) }).then((minted) => {
-          const lane = minted?.[0];
-          if (lane) laneArriving = lane;
-          return minted;
-        }),
-      ),
-    );
-  }
-
-  function removeLane(lane: string): void {
-    if (!board || !isLive()) return;
-    const name = scene.bands.find((band) => band.kind === "lane" && band.id === lane)?.label ?? lane;
-    void send({ kind: "remove-lane", board: board.id, lane }).then((done) => {
-      if (done !== undefined) hooks.removed(t.laneRemoved(name));
-    });
-  }
+  const lanes = laneNames(root, {
+    board: () => board,
+    bands: () => scene.bands,
+    heads,
+    open: openEditor,
+    saved,
+    arrive: (lane) => {
+      laneArriving = lane;
+    },
+    focusCard: (id) => focusCard(id),
+    announce: (words) => hooks.announce(words),
+    notice: (words) => hooks.notice(words),
+    removed: (words) => hooks.removed(words),
+  });
 
   function removeStep(col: number): void {
     if (!board || !isLive()) return;
@@ -958,8 +895,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   /** A click on what the board offers: a lane, a column or a card to add, a lane or a column to remove. */
   function takeOffer(offer: SVGGElement): void {
     const { column, type, lane } = offer.dataset;
-    if (type === "lane") nameNewLane(offer);
-    else if (type === "remove-lane" && lane) removeLane(lane);
+    if (type === "lane") lanes.nameNew(offer);
+    else if (type === "remove-lane" && lane) lanes.remove(lane);
     else if (type === "remove-column" && column !== undefined) removeStep(Number(column));
     else if (column === undefined) addHere(type ?? "");
     else if (board && isLive()) void send({ kind: "insert-column", board: board.id, at: Number(column) });
@@ -998,8 +935,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     const hinted = target?.closest<SVGTextElement>("text.lane-hint, text.lane-hint-blank")?.dataset.lane;
     const axis = target?.closest<SVGTextElement>("text.axis-label, text.axis-bound");
     const conn = target?.closest<SVGGElement>("g.conn")?.dataset;
-    if (heading) renameLane(heading);
-    else if (hinted) hintLane(hinted);
+    if (heading) lanes.rename(heading);
+    else if (hinted) lanes.hint(hinted);
     else if (axis) nameAxis(axis);
     else if (conn?.src && conn.dst) nameLink(conn.src, conn.dst);
     else return false;
@@ -1131,82 +1068,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
     event.preventDefault();
     nameAxis(word);
-  });
-
-  /** The name of a lane the keyboard is on, among the lanes of its board. */
-  interface OnLane {
-    on: Board;
-    label: SVGTextElement;
-    lane: string;
-    lanes: string[];
-    at: number;
-  }
-
-  const focusLane = (id: string | undefined): void =>
-    heads.querySelector<SVGTextElement>(`text.lane-label[data-lane="${id}"]`)?.focus({ preventScroll: true });
-
-  /** Moves a lane by its keys, and says where it got; false where it cannot go that way. */
-  function moveLaneByKey({ on, label, lane, lanes, at }: OnLane, direction: Direction): boolean {
-    const command = laneKeyMove(on, lane, direction);
-    if (!command) return false;
-    const name = label.textContent ?? lane;
-    laneArriving = lane;
-    void send(command).then((done) => {
-      if (done !== undefined)
-        hooks.announce(t.laneMovedTo(name, at + (direction === "right" ? 2 : 0), lanes.length));
-    });
-    return true;
-  }
-
-  /** Removes a lane by its key: one that holds cards says why not, and the last one stays. */
-  function removeLaneByKey({ on, label, lane, lanes, at }: OnLane): boolean {
-    if (on.elements.some((e) => e.lane === lane)) {
-      hooks.notice(t.laneNotEmpty(label.textContent ?? lane));
-      return true;
-    }
-    if (lanes.length < 2) return false;
-    laneArriving = lanes[at + 1] ?? lanes[at - 1];
-    removeLane(lane);
-    return true;
-  }
-
-  /** What each key of a lane's name does; false for a key that had nothing to do, left to the browser. */
-  const onLane: { [K in LaneKey["ask"]]: (l: OnLane, key: Extract<LaneKey, { ask: K }>) => unknown } = {
-    "to-lane": (l, key) => {
-      const next = l.lanes[l.at + key.by];
-      if (next) focusLane(next);
-    },
-    "to-cards": (l) => {
-      const first = l.on.elements.find((e) => e.lane === l.lane);
-      if (first) focusCard(first.id);
-    },
-    move: (l, key) => moveLaneByKey(l, key.direction),
-    add: (l, key) => {
-      const box = l.label.getBoundingClientRect();
-      nameLaneAt(new DOMRect(box.left - 6, box.bottom + 6, 180, 36), key.after ? l.lanes[l.at + 1] : l.lane);
-    },
-    hint: (l) => {
-      laneArriving = l.lane;
-      hintLane(l.lane);
-    },
-    rename: (l) => {
-      laneArriving = l.lane;
-      renameLane(l.label);
-    },
-    remove: removeLaneByKey,
-  };
-
-  root.addEventListener("keydown", (event) => {
-    const label = (event.target as Element | null)?.closest?.<SVGTextElement>("text.lane-label");
-    const lane = label?.dataset.lane;
-    if (!label || !lane || !board) return;
-    const key = laneKey(event);
-    if (!key || !("reads" in key || isLive())) return;
-    const lanes = lanesOf(board);
-    const l: OnLane = { on: board, label, lane, lanes, at: lanes.indexOf(lane) };
-    if ((onLane[key.ask] as (l: OnLane, key: LaneKey) => unknown)(l, key) === false) return;
-    event.preventDefault();
-    event.stopPropagation();
   });
 
   window.addEventListener("keydown", (event) => {
