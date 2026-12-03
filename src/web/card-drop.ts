@@ -6,11 +6,11 @@
  * with it (T341).
  */
 
-import { activityDrop, activityKeyMove, isActivity } from "../domain/activity-moves.ts";
 import type { Command } from "../domain/commands.ts";
 import { findFormat } from "../domain/formats.ts";
 import type { Scene, Target } from "../domain/layout/index.ts";
-import { cellDrop, inStoryLanes, storyKeyMove } from "../domain/story-moves.ts";
+import { storyMapDrop, storyMapKey } from "../domain/story-gestures.ts";
+import { cellDrop } from "../domain/story-moves.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 import { carryChosen } from "./chosen-more.ts";
 import { t } from "./locale.ts";
@@ -33,9 +33,8 @@ export function dropCommand(
       ...(to.span ? { span: Math.round(to.span) } : {}),
     };
   }
-  // An activity takes its steps along, before or after the one let go on, never into its middle (T416).
-  if (element && isActivity(board, element))
-    return target.kind === "cell" ? activityDrop(board, element, target.col) : undefined;
+  const story = element && storyMapDrop(board, element, target);
+  if (story) return story.command;
   // Into another step, or to another place in its own cell, or into another lane of a story map (T363).
   if (element && target.kind === "cell" && target.type === element.type)
     return cellDrop(board, element, target);
@@ -70,10 +69,8 @@ const NUDGES: Record<Direction, [number, number]> = {
 /** What Shift and an arrow ask for: a move on a board of rows and columns; on a diagram, a place. */
 export function keyCommand(board: Board, scene: Scene, id: string, direction: Direction, span?: number) {
   const el = findElement(board, id);
-  if (el && (direction === "up" || direction === "down") && inStoryLanes(board, el))
-    return storyKeyMove(board, el, direction);
-  if (el && (direction === "left" || direction === "right") && isActivity(board, el))
-    return activityKeyMove(board, el, direction);
+  const story = el && storyMapKey(board, el, direction);
+  if (story) return story.command;
   if (findFormat(board.format)?.layout !== "graph") return keyMove(board, id, direction);
   return keyPlace(board, scene, id, direction, span);
 }
