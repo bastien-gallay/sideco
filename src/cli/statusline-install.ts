@@ -40,7 +40,8 @@ export function planStatusLine(settings: string | undefined, bin: string): Plan 
   return { kind: "set", text: `${JSON.stringify(next, null, 2)}\n` };
 }
 
-function parseObject(text: string | undefined): Record<string, unknown> | undefined {
+/** A JSON object read from a file's text: {} for no text, undefined for anything else. */
+export function parseObject(text: string | undefined): Record<string, unknown> | undefined {
   if (text === undefined || text.trim() === "") return {};
   try {
     const value: unknown = JSON.parse(text);
