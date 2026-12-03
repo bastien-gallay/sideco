@@ -63,12 +63,6 @@ export interface Turn {
   seq: number;
 }
 
-/** A named line across a story map: the stories above it ship before the ones below. */
-export interface Slice {
-  id: string;
-  label: string;
-}
-
 /** An axis of a plan as a board names it: an end left out is the workshop's. */
 export interface Axis {
   label: string;
@@ -90,8 +84,6 @@ export interface Board {
   axes?: Partial<Record<"x" | "y", Axis>>;
   /** The board's own lanes, in order, once it added, moved or removed one; until then, its workshop's (see `lanesOf`). */
   laneOrder?: string[];
-  /** The lines under the stories of a story map, top to bottom: what ships first is above. */
-  slices?: Slice[];
   /** A diagram whose cards stay where they are put, instead of following their links (S344). */
   byHand?: true;
   /** In stacking order: within a cell, earlier elements sit first. */

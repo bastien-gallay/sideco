@@ -28,6 +28,16 @@ export const FORMATS: readonly Format[] = [
 /** The prefix reserved for notes, on every board. */
 export const NOTE_PREFIX = "N";
 
+/** Whether a board's lanes are named and hinted: a board of columns, or a story map's lanes across (T404). */
+export const hasLanes = (format: Format | undefined): boolean =>
+  format?.layout === "columns" || Boolean(format?.sliced);
+
+/** Whether a board adds, moves and removes its own lanes: a kanban's columns, a story map's lanes across (T404). */
+export const addsLanes = (format: Format | undefined): boolean => Boolean(format?.ownLanes || format?.sliced);
+
+/** What a lane is called to the agent: a column of a board of columns, a lane across a story map. */
+export const laneWord = (format: Format | undefined): string => (format?.sliced ? "lane" : "column");
+
 /** A board of columns, as a kanban or a retro: lanes of its own, side by side, not the cells of a grid. */
 export const hasColumns = (format: Format | undefined): boolean => Boolean(format?.ownLanes && !format.grid);
 
@@ -47,8 +57,6 @@ export function laneName(
 
 /** The key of `minted` that counts the lanes a board added: they are lane-1, lane-2… */
 export const LANE_PREFIX = "lane-";
-/** The ids a board gives its slices: `slice-1`, `slice-2`… */
-export const SLICE_PREFIX = "slice-";
 
 /** The lanes of a board, in order: its own when it changed them, else its workshop's. */
 export function lanesOf(board: { format: string; laneOrder?: readonly string[] }): string[] {

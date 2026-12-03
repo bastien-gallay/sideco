@@ -7,7 +7,7 @@ import { place, placeAdded, placing } from "./by-hand.ts";
 import { columnAfterMove, lastColumn } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Actor, BoardEvent, SidecoEvent } from "./events.ts";
-import { type Format, findType, LANE_PREFIX, lanesOf, NOTE_PREFIX, SLICE_PREFIX } from "./formats.ts";
+import { type Format, findType, hasLanes, LANE_PREFIX, lanesOf, laneWord, NOTE_PREFIX } from "./formats.ts";
 import {
   noBoard,
   requireElement,
@@ -15,8 +15,6 @@ import {
   requireLane,
   requireNote,
   requireOwnLanes,
-  requireSlice,
-  requireSliced,
 } from "./guards.ts";
 import { colourLabel } from "./label-colour.ts";
 import { hasLabel, normalLabel, sameLabel } from "./labels.ts";
@@ -27,7 +25,7 @@ import { renumbering } from "./renumber.ts";
 import { reverse } from "./reverse.ts";
 import { decideOnSession } from "./session-decide.ts";
 import { addressee } from "./sessions.ts";
-import { slicesOf, storiesBySlice } from "./slices.ts";
+import { laneAmong, laneAnchor, laneKind } from "./story-lanes.ts";
 import { threadOf } from "./threads.ts";
 import { copy, heldElsewhere, transfer } from "./transfer.ts";
 import { type Board, findBoard, findSession, type Workspace } from "./workspace.ts";
@@ -101,14 +99,13 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       if (board.title === cmd.title) return unchanged();
       return { events: [{ event: "BoardRetitled", board: b, title: cmd.title }] };
     case "name-lane": {
-      if (format.layout !== "columns")
-        throw new CommandError(`${format.name.en} boards have no columns to name`);
+      if (!hasLanes(format)) throw new CommandError(`${format.name.en} boards have no columns to name`);
       const lane = requireLane(board, format, cmd.lane);
       if ((board.lanes[lane] ?? "") === cmd.label) return unchanged();
       return { events: [{ event: "LaneNamed", board: b, lane, label: cmd.label }] };
     }
     case "hint-lane": {
-      if (format.layout !== "columns") throw new CommandError(`${format.name.en} boards have no columns`);
+      if (!hasLanes(format)) throw new CommandError(`${format.name.en} boards have no columns`);
       const lane = requireLane(board, format, cmd.lane);
       if ((board.hints?.[lane] ?? "") === cmd.hint) return unchanged();
       return { events: [{ event: "LaneHinted", board: b, lane, hint: cmd.hint }] };
@@ -137,50 +134,26 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       requireOwnLanes(format, "add");
       if (cmd.before !== undefined) requireLane(board, format, cmd.before);
       const lane = cmd.lane ?? `${LANE_PREFIX}${(board.minted[LANE_PREFIX] ?? 0) + 1}`;
-      if (lanesOf(board).includes(lane)) throw new CommandError(`column ${lane} is already on "${b}"`);
+      if (lanesOf(board).includes(lane))
+        throw new CommandError(`${laneWord(format)} ${lane} is already on "${b}"`);
       return {
-        events: [{ event: "LaneAdded", board: b, lane, label: cmd.label, before: cmd.before }],
+        events: [
+          { event: "LaneAdded", board: b, lane, label: cmd.label, before: laneAnchor(board, cmd.before) },
+        ],
         minted: lane,
       };
     }
-    case "add-slice": {
-      requireSliced(format);
-      if (cmd.before !== undefined) requireSlice(board, cmd.before);
-      const slice = cmd.slice ?? `${SLICE_PREFIX}${(board.minted[SLICE_PREFIX] ?? 0) + 1}`;
-      if (slicesOf(board).some((s) => s.id === slice))
-        throw new CommandError(`slice ${slice} is already on "${b}"`);
-      return {
-        events: [{ event: "SliceAdded", board: b, slice, label: cmd.label, before: cmd.before }],
-        minted: slice,
-      };
-    }
-    case "remove-slice": {
-      requireSliced(format);
-      const slice = requireSlice(board, cmd.slice);
-      // A story is always in a slice: a slice that holds some keeps them until they move (S376).
-      const inside =
-        storiesBySlice(board, format.sliced).find((group) => group.slice.id === slice)?.stories ?? [];
-      if (inside.length > 0)
-        throw new CommandError(
-          `slice ${slice} still has ${inside.length} stor${inside.length > 1 ? "ies" : "y"} (${inside.map((el) => el.id).join(", ")}): move them first`,
-        );
-      return { events: [{ event: "SliceRemoved", board: b, slice }] };
-    }
-    case "name-slice":
-      requireSliced(format);
-      return {
-        events: [{ event: "SliceNamed", board: b, slice: requireSlice(board, cmd.slice), label: cmd.label }],
-      };
     case "remove-lane": {
       requireOwnLanes(format, "remove");
       const lane = requireLane(board, format, cmd.lane);
-      const inside = board.elements.filter((el) => el.lane === lane).map((el) => el.id);
+      const inside = cardsIn(board, lane);
+      const word = laneWord(format);
       if (inside.length > 0)
         throw new CommandError(
-          `column ${lane} still has ${inside.length} card${inside.length > 1 ? "s" : ""} (${inside.join(", ")}): move or remove them first`,
+          `${word} ${lane} still has ${inside.length} card${inside.length > 1 ? "s" : ""} (${inside.join(", ")}): move or remove them first`,
         );
       if (lanesOf(board).length === 1)
-        throw new CommandError(`a ${format.name.en.toLowerCase()} keeps at least one column`);
+        throw new CommandError(`a ${format.name.en.toLowerCase()} keeps at least one ${word}`);
       return { events: [{ event: "LaneRemoved", board: b, lane }] };
     }
     case "move-lane": {
@@ -397,4 +370,13 @@ function add(ws: Workspace, board: Board, format: Format, cmd: BoardCommand & { 
   const placed = placeAdded(board, added, cmd.from);
   if (placed) events.push(placed);
   return { events, minted: id };
+}
+
+/** The cards in a lane: of a story map, the stories it holds, those of no lane counting for To sort (T404). */
+function cardsIn(board: Board, lane: string): string[] {
+  const kind = laneKind(board);
+  const lanes = lanesOf(board);
+  return board.elements
+    .filter((el) => (kind ? el.type === kind && laneAmong(lanes, el) === lane : el.lane === lane))
+    .map((el) => el.id);
 }

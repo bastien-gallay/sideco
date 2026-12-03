@@ -1,6 +1,6 @@
 /**
- * A story map: activities along a timeline, the steps under them and the stories
- * that slice them.
+ * A story map: activities along a timeline, the steps under them, and the stories
+ * in lanes across them, what ships first above.
  */
 import { DARK, type Format, LIGHT, t } from "./types.ts";
 
@@ -12,7 +12,8 @@ export const STORY_MAP: Format = {
     "Quel parcours l'utilisateur suit-il, et que livre-t-on d'abord ?",
   ),
   layout: "timeline",
-  lanes: [],
+  // Its own lane, under the others: a story of no lane is there (T404).
+  lanes: [{ id: "to-sort", label: t("To sort", "À trier") }],
   backbone: ["activity", "step"],
   sliced: "story",
   types: [

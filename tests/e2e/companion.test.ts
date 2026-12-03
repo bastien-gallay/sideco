@@ -4145,10 +4145,10 @@ describe("a story map scrolled down", () => {
   });
 });
 
-describe("a story map cut into slices", () => {
-  test("draws each slice as a band of stories, its name in the frozen margin; a story moves between them (S376)", async () => {
+describe("a story map cut into lanes", () => {
+  test("draws each lane as a band of stories, its name in the frozen margin; a story moves between them (S376, T404)", async () => {
     const [, , search] = await agent(
-      `board new "Lots" --format story-map --id lots\nadd activity "Acheter" --col 1\nadd task "Chercher" --col 1\nadd story "Recherche simple" --col 1\nslice add "Lot 1"\nslice add "Plus tard"`,
+      `board new "Lots" --format story-map --id lots\nadd activity "Acheter" --col 1\nadd task "Chercher" --col 1\nadd story "Recherche simple" --col 1\nlane add "Lot 1"\nlane add "Plus tard"`,
     );
     await page.locator(".board-picker select").selectOption("lots");
     await card(search).waitFor();
@@ -4157,11 +4157,11 @@ describe("a story map cut into slices", () => {
     const later = page.locator(".heads-rows .slice-label", { hasText: "Plus tard" });
     const name = await later.boundingBox();
     const story = await card(search).boundingBox();
-    if (!story || !name) throw new Error("no story or no slice name");
-    // Of no slice, the story is in the default one, under the others.
+    if (!story || !name) throw new Error("no story or no lane name");
+    // Of no lane, the story is in To sort, under the others.
     expect(story.y).toBeGreaterThan(name.y);
-    await agent(`move ${search} --lane slice-1`, "lots");
-    await until("the story goes up to its slice", async () => {
+    await agent(`move ${search} --lane lane-1`, "lots");
+    await until("the story goes up to its lane", async () => {
       const moved = await card(search).boundingBox();
       const under = await later.boundingBox();
       return !!moved && !!under && moved.y + moved.height < under.y;

@@ -1,18 +1,19 @@
 /**
  * The interchange file: one JSON object per board, which `sideco import` turns
  * back into a board. It says its `version`. Version 3, written here, says a story
- * map's slices whole, its default one `slice-0` with them (absent, it was removed),
- * and each story's slice as its `lane` (S376). Version 2 counts `col` from 1 as the
- * board does, and edges are `{src, dst, label}`; its default slice goes unsaid, and
- * is kept. A file with no version is version 1 and still loads: `col` from 0, edges
+ * map's lanes as a kanban's, `to-sort` with them (absent, it was removed), and each
+ * story's lane (T404). A version 3 file of the day before T404 said them as `slices`,
+ * `slice-0` for `to-sort`; it still loads. Version 2 counts `col` from 1 as the
+ * board does, and edges are `{src, dst, label}`; its `slices` leave `to-sort` unsaid,
+ * and it is kept. A file with no version is version 1 and still loads: `col` from 0, edges
  * also as `[src, dst]` pairs, and `external` read as `system`. Unknown fields are
  * ignored on the way in.
  */
 import { type Command, CommandError, type Spot } from "../commands.ts";
-import { type Format, findFormat, findType, wearsDone } from "../formats.ts";
+import { addsLanes, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { isElementId } from "../ids.ts";
 import { heldBy, highestUsed, idNumber } from "../minting.ts";
-import { DEFAULT_SLICE, slicesOf } from "../slices.ts";
+import { DEFAULT_LANE, laneOfSlice } from "../story-lanes.ts";
 import type { Board, Workspace } from "../workspace.ts";
 
 export interface ModelElement {
@@ -45,7 +46,7 @@ export interface Model {
   hints?: Record<string, string>;
   /** The axes of a plan the board names its own way. */
   axes?: Partial<Record<"x" | "y", { label: string; low?: string; high?: string }>>;
-  /** A story map's slices, top to bottom. */
+  /** A story map's lanes as said before T404: read, never written. */
   slices?: { id: string; label: string }[];
   /** A diagram whose cards stay where they were put. */
   byHand?: true;
@@ -67,14 +68,13 @@ export function toModel(board: Board): Model {
     ...(board.purpose ? { purpose: board.purpose } : {}),
     ...(board.hints && Object.keys(board.hints).length > 0 ? { hints: { ...board.hints } } : {}),
     ...(board.axes && Object.keys(board.axes).length > 0 ? { axes: structuredClone(board.axes) } : {}),
-    ...(slicesOf(board).length ? { slices: slicesOf(board).map((s) => ({ id: s.id, label: s.label })) } : {}),
     ...(board.byHand ? { byHand: true as const } : {}),
     elements: board.elements.map((e) => ({
       id: e.id,
       type: e.type,
       label: e.label,
       ...(layout === "timeline" ? { col: e.col } : {}),
-      // A story map's story keeps its slice (S376).
+      // A story map's story keeps its lane (T404).
       ...(layout === "columns" || e.lane ? { lane: e.lane } : {}),
       ...(e.detail ? { detail: e.detail } : {}),
       ...(wearsDone(board, e) ? { done: true } : {}),
@@ -118,7 +118,7 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
     ? model.laneOrder.filter((lane): lane is string => typeof lane === "string")
     : undefined;
   // The board's own lanes first, under their ids; the workshop's it dropped go; then each takes its place.
-  if (order && format?.ownLanes) {
+  if (order && addsLanes(format)) {
     for (const lane of order)
       if (!given.has(lane)) commands.push({ kind: "add-lane", board, lane, label: said(lane) });
     for (const lane of given) if (!order.includes(lane)) commands.push({ kind: "remove-lane", board, lane });
@@ -154,7 +154,7 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
         commands.push({ kind: "name-axis", board, axis, label: said.label, ...word("low"), ...word("high") });
     }
 
-  if (format?.sliced && Array.isArray(model.slices))
+  if (format?.sliced && !order && Array.isArray(model.slices))
     commands.push(...sliceCommands(board, model.slices, version >= 3));
 
   const elements = Array.isArray(model.elements) ? model.elements.map((e, i) => readElement(e, i, v1)) : [];
@@ -274,32 +274,29 @@ function readEdge(input: unknown, v1: boolean): [string, string, string | undefi
 }
 
 /**
- * The commands that give a board the slices of a model, top to bottom. The default
- * slice comes with the first (S376): it is named when the model names it, and taken
- * away when a model that says its slices `whole` (version 3) has it no more.
+ * The commands that give a story map the lanes a model said as slices, before T404,
+ * top to bottom: each above To sort, which `slice-0` names. A version 3 file said its
+ * slices whole: To sort, unsaid, was removed; a version 2 file never said it.
  */
 function sliceCommands(board: string, raws: readonly unknown[], whole: boolean): Command[] {
-  const slices = raws
+  const lanes = raws
     .map((raw) => (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>)
     .filter((slice) => typeof slice.label === "string")
     .map((slice) => ({
       label: slice.label as string,
-      id: typeof slice.id === "string" ? slice.id : undefined,
+      lane: typeof slice.id === "string" ? laneOfSlice(slice.id) : undefined,
     }));
-  const commands: Command[] = slices
-    .filter((slice) => slice.id !== DEFAULT_SLICE)
-    .map((slice) => ({
-      kind: "add-slice",
+  const commands: Command[] = lanes
+    .filter((lane) => lane.lane !== DEFAULT_LANE)
+    .map((lane) => ({
+      kind: "add-lane",
       board,
-      label: slice.label,
-      ...(slice.id ? { slice: slice.id } : {}),
+      label: lane.label,
+      ...(lane.lane ? { lane: lane.lane } : {}),
     }));
-  const kept = slices.find((slice) => slice.id === DEFAULT_SLICE);
-  // The default slice alone, named: it is the board's one slice.
-  if (commands.length === 0)
-    return kept?.label ? [{ kind: "add-slice", board, label: kept.label, slice: DEFAULT_SLICE }] : [];
-  // Before version 3, a file never said the default slice: it was not removed.
-  if (!kept && whole) commands.push({ kind: "remove-slice", board, slice: DEFAULT_SLICE });
-  else if (kept?.label) commands.push({ kind: "name-slice", board, slice: DEFAULT_SLICE, label: kept.label });
+  const kept = lanes.find((lane) => lane.lane === DEFAULT_LANE);
+  if (kept?.label) commands.push({ kind: "name-lane", board, lane: DEFAULT_LANE, label: kept.label });
+  else if (!kept && whole && commands.length > 0)
+    commands.push({ kind: "remove-lane", board, lane: DEFAULT_LANE });
   return commands;
 }

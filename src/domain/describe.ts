@@ -7,14 +7,13 @@
  */
 import { CommandError } from "./commands.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
-import { DEFAULT_SLICE, sliceName, sliceOf, slicesOf, storiesBySlice } from "./slices.ts";
+import { DEFAULT_LANE, laneOfStory, storiesByLane, storyLaneName, storyLanes } from "./story-lanes.ts";
 import { threads } from "./threads.ts";
 import {
   type Board,
   type Element,
   findBoard,
   findElement,
-  type Slice,
   type Thread,
   type Workspace,
 } from "./workspace.ts";
@@ -110,8 +109,9 @@ export function describeBoard(board: Board, part: Part = {}): string {
     for (const e of elements) lines.push(show(e));
   }
 
-  const slices = slicesOf(board);
-  if (slices.length > 0 && !narrowed) lines.push(`slices: ${slices.map(sliceSaid).join(", ")}`);
+  const across = storyLanes(board);
+  if (across.length > 0 && !narrowed)
+    lines.push(`lanes: ${across.map((lane) => laneSaid(board, lane)).join(", ")}`);
   // Of a part, the links and the notes that touch a card shown.
   const edges = part.notes
     ? []
@@ -127,9 +127,9 @@ export function describeBoard(board: Board, part: Part = {}): string {
   return lines.join("\n");
 }
 
-/** A slice as the agent reads it: its id and its name; the default one says it is. */
-const sliceSaid = (slice: Slice): string =>
-  `${slice.id} ${quote(sliceName(slice, "en"))}${slice.id === DEFAULT_SLICE ? " (default)" : ""}`;
+/** A story map's lane as the agent reads it: its id and its name; To sort says it is the default one. */
+const laneSaid = (board: Board, lane: string): string =>
+  `${lane} ${quote(storyLaneName(board, lane, "en"))}${lane === DEFAULT_LANE ? " (default)" : ""}`;
 
 /** A timeline column by column, its rows in order. */
 function timelineLines(
@@ -144,7 +144,7 @@ function timelineLines(
     ...format.types.flatMap((type) =>
       cellLines(
         board,
-        type.id === format.sliced ? format.sliced : undefined,
+        type.id === format.sliced,
         elements.filter((e) => e.col === col && e.type === type.id),
         show,
       ),
@@ -152,17 +152,17 @@ function timelineLines(
   ]);
 }
 
-/** The cards of one cell; of a sliced row, slice by slice, each named before its stories (S376). */
+/** The cards of one cell; of the stories of a story map, lane by lane, each named before its stories (T404). */
 function cellLines(
   board: Board,
-  sliced: string | undefined,
+  inLanes: boolean,
   here: readonly Element[],
   show: (e: Element) => string,
 ): string[] {
-  const groups = storiesBySlice(board, sliced, here);
+  const groups = inLanes ? storiesByLane(board, here) : [];
   if (groups.length === 0) return here.map(show);
-  return groups.flatMap(({ slice, stories }) =>
-    stories.length > 0 ? [`  slice ${sliceSaid(slice)}`, ...stories.map(show)] : [],
+  return groups.flatMap(({ lane, stories }) =>
+    stories.length > 0 ? [`  lane ${laneSaid(board, lane)}`, ...stories.map(show)] : [],
   );
 }
 
@@ -172,8 +172,8 @@ export function describeCard(board: Board, id: string): string {
   if (!e) throw new CommandError(`no card ${id} on "${board.id}"`);
   const format = findFormat(board.format);
   const lines = [heading(board, [`card ${id}`]), cardLine(board, e)];
-  const slice = format?.sliced === e.type ? sliceOf(board, e) : undefined;
-  if (format?.layout === "timeline") lines.push(`  in col ${e.col}${slice ? `, slice ${slice}` : ""}`);
+  const lane = format?.sliced === e.type ? laneOfStory(board, e) : undefined;
+  if (format?.layout === "timeline") lines.push(`  in col ${e.col}${lane ? `, lane ${lane}` : ""}`);
   else if (format?.layout === "columns")
     lines.push(`  in lane ${e.lane} (${laneName(format, board, e.lane, "en")})`);
   const edges = board.edges.filter((edge) => edge.src === id || edge.dst === id);

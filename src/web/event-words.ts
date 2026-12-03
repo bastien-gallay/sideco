@@ -7,6 +7,7 @@ import type { Recorded } from "../domain/events.ts";
 import { FORMATS, findFormat, laneName } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
 import type { Session } from "../domain/sessions.ts";
+import { laneOfSlice } from "../domain/story-lanes.ts";
 import { findSession, type Workspace } from "../domain/workspace.ts";
 
 const MAX_LINE = 90;
@@ -108,13 +109,13 @@ function english(e: Recorded, to: string, lane: LaneCalled): string {
     case "LaneMoved":
       return `${does("move")} the column ${lane(e.lane)}`;
     case "SliceAdded":
-      return `${does("add")} the slice “${e.label}”`;
+      return `${does("add")} the lane “${e.label}”`;
     case "SliceRemoved":
-      return `${does("remove")} the slice ${e.slice}`;
+      return `${does("remove")} the lane ${laneOfSlice(e.slice)}`;
     case "SliceNamed":
       return e.label
-        ? `${does("name")} the slice ${e.slice} “${e.label}”`
-        : `${does("give")} the slice ${e.slice} its default name back`;
+        ? `${does("name")} the lane ${laneOfSlice(e.slice)} “${e.label}”`
+        : `${does("give")} the lane ${laneOfSlice(e.slice)} its default name back`;
     case "BoardRemoved":
       return `${does("remove")} the board “${e.title}”`;
     case "BoardRestored":
@@ -253,13 +254,13 @@ function french(e: Recorded, to: string, lane: LaneCalled): string {
     case "LaneMoved":
       return `${verb("déplaces", "déplace")} la colonne ${lane(e.lane)}`;
     case "SliceAdded":
-      return `${verb("ajoutes", "ajoute")} la tranche « ${e.label} »`;
+      return `${verb("ajoutes", "ajoute")} le couloir « ${e.label} »`;
     case "SliceRemoved":
-      return `${verb("supprimes", "supprime")} la tranche ${e.slice}`;
+      return `${verb("supprimes", "supprime")} le couloir ${laneOfSlice(e.slice)}`;
     case "SliceNamed":
       return e.label
-        ? `${verb("nommes", "nomme")} la tranche ${e.slice} « ${e.label} »`
-        : `${verb("rends", "rend")} à la tranche ${e.slice} son nom par défaut`;
+        ? `${verb("nommes", "nomme")} le couloir ${laneOfSlice(e.slice)} « ${e.label} »`
+        : `${verb("rends", "rend")} au couloir ${laneOfSlice(e.slice)} son nom par défaut`;
     case "BoardRemoved":
       return `${verb("supprimes", "supprime")} le tableau « ${e.title} »`;
     case "BoardRestored":

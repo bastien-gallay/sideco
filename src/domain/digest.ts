@@ -77,7 +77,7 @@ type Said<K extends Change["kind"]> = (
   boardId: string,
 ) => string | undefined;
 
-/** Where a lane or a slice was added: before another, else at the end. */
+/** Where a lane was added: before another, else at the end. */
 const placed = (before: string | undefined): string => (before ? ` before ${before}` : " at the end");
 
 /** How each kind of change is said, in one line. */
@@ -100,9 +100,6 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
   },
   "lane-added": (c) => `+ lane ${c.lane}${c.label ? ` ${quote(c.label)}` : ""} added${placed(c.before)}`,
   "lane-removed": (c) => `− lane ${c.lane} removed`,
-  "slice-added": (c) => `+ slice ${c.slice} ${quote(c.label)} added${placed(c.before)}`,
-  "slice-removed": (c) => `− slice ${c.slice} removed`,
-  "slice-named": (c) => `~ slice ${c.slice} named ${quote(c.label)}`,
   "lane-moved": (c) => `~ lane ${c.lane} moved ${c.before ? `before ${c.before}` : "to the end"}`,
   "board-removed": () => "− board removed",
   "board-restored": () => "+ board restored",
@@ -163,7 +160,7 @@ function named(change: Change): { elements: string[]; thread?: string } {
       return { elements: change.target ? [change.target] : [], thread: change.thread ?? change.id };
     case "resolved":
       return { elements: [], thread: change.id };
-    // The board, its columns, lanes and slices, a turn passed: no card, no thread.
+    // The board, its columns and lanes, a turn passed: no card, no thread.
     default:
       return { elements: [] };
   }

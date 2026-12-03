@@ -4,6 +4,7 @@
  * once works in both.
  */
 import { slugify } from "../domain/commands.ts";
+import { laneOfSlice } from "../domain/story-lanes.ts";
 import { parseArgs, tokenize, UsageError } from "./args.ts";
 
 export { type Args, parseArgs, tokenize, UsageError } from "./args.ts";
@@ -139,25 +140,25 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         if (at(0) === "add")
           return {
             command: {
-              kind: "add-slice",
+              kind: "add-lane",
               board: target(),
               label: need(1, "a name"),
-              before: flags.get("before"),
+              before: sliceSaid(flags.get("before")),
             },
           };
         if (at(0) === "rm")
-          return { command: { kind: "remove-slice", board: target(), slice: need(1, "a slice") } };
+          return { command: { kind: "remove-lane", board: target(), lane: laneOfSlice(need(1, "a lane")) } };
         if (at(0) === "rename")
           return {
             command: {
-              kind: "name-slice",
+              kind: "name-lane",
               board: target(),
-              slice: need(1, "a slice"),
+              lane: laneOfSlice(need(1, "a lane")),
               label: need(2, "a name"),
             },
           };
         throw new UsageError(
-          'usage: slice add "Name" [--before SLICE] | slice rm SLICE | slice rename SLICE "Name"',
+          'usage: slice add "Name" [--before LANE] | slice rm LANE | slice rename LANE "Name" (until 0.4: use lane add, lane rm, lane LANE "Name")',
         );
       case "add":
         return {
@@ -392,3 +393,7 @@ export function parseBatch(text: string, board: string | undefined): WireCommand
   });
   return commands;
 }
+
+/** A lane named as a slice, by the slice commands of 0.2.0: `slice-0` is To sort (T404). */
+const sliceSaid = (slice: string | undefined): string | undefined =>
+  slice === undefined ? undefined : laneOfSlice(slice);

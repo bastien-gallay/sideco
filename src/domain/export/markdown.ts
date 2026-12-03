@@ -5,7 +5,7 @@
 
 import { boardPurpose, findFormat, laneName } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale, WORDS } from "../i18n.ts";
-import { sliceCell, sliceName, storiesBySlice } from "../slices.ts";
+import { laneCell, storiesByLane, storyLaneName } from "../story-lanes.ts";
 import { threads } from "../threads.ts";
 import type { Board, Element, Thread } from "../workspace.ts";
 import { labelSaid, toMermaid } from "./mermaid.ts";
@@ -44,14 +44,12 @@ export function toMarkdown(board: Board, meta: ExportMeta): string {
   if (board.elements.length === 0) out.push(w.noElement, "");
   else {
     const where = layout === "timeline" || layout === "columns" ? w.column : undefined;
-    const inSlice = sliceCell(board, format?.sliced, locale);
-    const sliceSaid = (e: Element): string[] => (inSlice ? [inSlice(e)] : []);
+    const inLane = laneCell(board, locale);
+    const laneSaid = (e: Element): string[] => (inLane ? [inLane(e)] : []);
     out.push(
-      row(["Id", "Type", w.title, ...(where ? [where] : []), ...(inSlice ? [w.slice] : []), w.detail, w.by]),
+      row(["Id", "Type", w.title, ...(where ? [where] : []), ...(inLane ? [w.lane] : []), w.detail, w.by]),
     );
-    out.push(
-      row(["---", "---", "---", ...(where ? ["---"] : []), ...(inSlice ? ["---"] : []), "---", "---"]),
-    );
+    out.push(row(["---", "---", "---", ...(where ? ["---"] : []), ...(inLane ? ["---"] : []), "---", "---"]));
     const sorted = [...board.elements].sort((a, b) => a.col - b.col);
     for (const e of sorted) {
       const place = layout === "timeline" ? [String(e.col)] : layout === "columns" ? [laneLabel(e.lane)] : [];
@@ -61,13 +59,13 @@ export function toMarkdown(board: Board, meta: ExportMeta): string {
           typeLabel(e.type),
           labelSaid(board, e),
           ...place,
-          ...sliceSaid(e),
+          ...laneSaid(e),
           e.detail ?? "",
           w.who[e.by],
         ]),
       );
     }
-    out.push("", ...slicesSection(board, locale));
+    out.push("", ...lanesSection(board, locale));
   }
 
   if (board.edges.length > 0) {
@@ -105,16 +103,16 @@ export function toMarkdown(board: Board, meta: ExportMeta): string {
   return `${out.join("\n").trimEnd()}\n`;
 }
 
-/** A section per slice, top to bottom, its stories in the order of the columns (T364). */
-function slicesSection(board: Board, locale: Locale): string[] {
-  const groups = storiesBySlice(board, findFormat(board.format)?.sliced);
+/** A section per lane of a story map, top to bottom, its stories in the order of the columns (T364, T404). */
+function lanesSection(board: Board, locale: Locale): string[] {
+  const groups = storiesByLane(board);
   if (groups.length === 0) return [];
   const w = WORDS[locale];
   return [
-    `## ${w.slices}`,
+    `## ${w.lanes}`,
     "",
-    ...groups.flatMap(({ slice, stories }) => [
-      `### ${inline(sliceName(slice, locale))}`,
+    ...groups.flatMap(({ lane, stories }) => [
+      `### ${inline(storyLaneName(board, lane, locale))}`,
       "",
       ...(stories.length === 0
         ? [w.noElement]

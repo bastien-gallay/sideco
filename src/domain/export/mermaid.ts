@@ -5,7 +5,7 @@
  */
 import { type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../i18n.ts";
-import { sliceName, storiesBySlice } from "../slices.ts";
+import { storiesByLane, storyLaneName } from "../story-lanes.ts";
 import type { Board, Element } from "../workspace.ts";
 
 export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE): string {
@@ -45,20 +45,20 @@ function flowchart(board: Board, format: Format, locale: Locale): string {
 }
 
 /**
- * The cards of a step; of a sliced story map, the stories of each slice in a box of
- * their own inside the step, named after it (T364).
+ * The cards of a step; of a story map in lanes, the stories of each lane in a box of
+ * their own inside the step, named after it (T364, T404).
  */
 function stepLines(board: Board, format: Format, col: number, locale: Locale): string[] {
   const here = board.elements.filter((e) => e.col === col);
-  const groups = storiesBySlice(board, format.sliced, here);
-  const sliced = (e: Element): boolean => groups.length > 0 && e.type === format.sliced;
+  const groups = storiesByLane(board, here);
+  const inLane = (e: Element): boolean => groups.length > 0 && e.type === format.sliced;
   return [
-    ...here.filter((e) => !sliced(e)).map((e) => `    ${node(e, format)}`),
-    ...groups.flatMap(({ slice, stories }) =>
+    ...here.filter((e) => !inLane(e)).map((e) => `    ${node(e, format)}`),
+    ...groups.flatMap(({ lane, stories }) =>
       stories.length === 0
         ? []
         : [
-            `    subgraph step${col}_${slice.id.replace(/-/g, "_")}["${text(sliceName(slice, locale))}"]`,
+            `    subgraph step${col}_${lane.replace(/-/g, "_")}["${text(storyLaneName(board, lane, locale))}"]`,
             ...stories.map((e) => `      ${node(e, format)}`),
             "    end",
           ],

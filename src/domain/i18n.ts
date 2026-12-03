@@ -37,9 +37,9 @@ export interface Words {
   /** An author, in a table cell. */
   who: Record<Actor, string>;
   column: string;
-  /** A story map's slice, and its slices (S376). */
-  slice: string;
-  slices: string;
+  /** A story map's lane across its columns, and its lanes (T404). */
+  lane: string;
+  lanes: string;
   elements: string;
   noElement: string;
   title: string;
@@ -81,8 +81,8 @@ export const WORDS: Record<Locale, Words> = {
     openLane: (name, cards) => `Open the column ${name}, ${cards} card${cards > 1 ? "s" : ""}`,
     who: { human: "human", agent: "agent", system: "system" },
     column: "Column",
-    slice: "Slice",
-    slices: "Slices",
+    lane: "Lane",
+    lanes: "Lanes",
     elements: "Cards",
     noElement: "No card.",
     title: "Title",
@@ -118,8 +118,8 @@ export const WORDS: Record<Locale, Words> = {
     openLane: (name, cards) => `Ouvrir la colonne ${name}, ${cards} carte${cards > 1 ? "s" : ""}`,
     who: { human: "humain", agent: "agent", system: "système" },
     column: "Colonne",
-    slice: "Tranche",
-    slices: "Tranches",
+    lane: "Couloir",
+    lanes: "Couloirs",
     elements: "Cartes",
     noElement: "Aucune carte.",
     title: "Titre",

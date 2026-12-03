@@ -34,6 +34,7 @@ import type { Todo } from "./events.ts";
 import { type BoardId, isBoardId } from "./ids.ts";
 
 import { LABEL_COLOUR_NAMES, type LabelColourName } from "./render/labels.ts";
+import { laneOfSlice } from "./story-lanes.ts";
 
 export { CommandError, LIMITS, referredName };
 
@@ -49,9 +50,6 @@ export type Command =
   | { kind: "name-axis"; board: string; axis: string; label: string; low?: string; high?: string }
   /** A lane of the board's own; `lane` keeps an id given before, when a model is read back. */
   | { kind: "add-lane"; board: string; label: string; before?: string; lane?: string }
-  | { kind: "add-slice"; board: string; label: string; before?: string; slice?: string }
-  | { kind: "remove-slice"; board: string; slice: string }
-  | { kind: "name-slice"; board: string; slice: string; label: string }
   | { kind: "remove-lane"; board: string; lane: string }
   /** Before `before`, else last. */
   | { kind: "move-lane"; board: string; lane: string; before?: string }
@@ -207,18 +205,24 @@ export function parseCommand(input: unknown): Command {
       };
     case "remove-lane":
       return { kind, board: boardId(f), lane: text(f, "lane", 40) };
+    // Before T404, a story map's lanes were slices: the slice commands still come, as lane commands.
     case "add-slice":
       return {
-        kind,
+        kind: "add-lane",
         board: boardId(f),
         label: text(f, "label", LIMITS.title),
-        before: optional(f, "before", (x, k) => text(x, k, 40)),
-        slice: optional(f, "slice", (x, k) => text(x, k, 40)),
+        before: optional(f, "before", (x, k) => laneOfSlice(text(x, k, 40))),
+        lane: optional(f, "slice", (x, k) => laneOfSlice(text(x, k, 40))),
       };
     case "remove-slice":
-      return { kind, board: boardId(f), slice: text(f, "slice", 40) };
+      return { kind: "remove-lane", board: boardId(f), lane: laneOfSlice(text(f, "slice", 40)) };
     case "name-slice":
-      return { kind, board: boardId(f), slice: text(f, "slice", 40), label: text(f, "label", LIMITS.title) };
+      return {
+        kind: "name-lane",
+        board: boardId(f),
+        lane: laneOfSlice(text(f, "slice", 40)),
+        label: text(f, "label", LIMITS.title),
+      };
     case "move-lane":
       return {
         kind,

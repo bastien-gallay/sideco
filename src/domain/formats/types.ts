@@ -91,7 +91,7 @@ export interface Format {
   purpose: Text;
   layout: LayoutKind;
   types: readonly ElementType[];
-  /** Only for `columns` layouts. */
+  /** For `columns` layouts, and the lanes a `sliced` kind goes in, across a timeline. */
   lanes: readonly Lane[];
   /** Only for `columns` layouts: the lanes are the cells of a plan. */
   grid?: Grid;
@@ -106,8 +106,8 @@ export interface Format {
    */
   backbone?: readonly string[];
   /**
-   * Only for `timeline` layouts: the kind of the last row, under which the board
-   * draws its slices, the lines that say what ships first.
+   * Only for `timeline` layouts: the kind of the last row, which goes in the
+   * board's lanes across its columns: what ships first is above (T404).
    */
   sliced?: string;
   /** Only for `graph` layouts: a card shows the start of its detail under its name, as C4 shows a description. */

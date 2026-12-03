@@ -19,8 +19,9 @@ describe.each(FORMATS.map((f) => [f.id, f] as const))("format %s", (_id, format)
     }
   });
 
-  test("only column layouts have lanes, and they have at least two", () => {
+  test("column layouts have at least two lanes; a story map one, To sort, for its stories (T404); the others none", () => {
     if (format.layout === "columns") expect(format.lanes.length).toBeGreaterThanOrEqual(2);
+    else if (format.sliced) expect(format.lanes.map((lane) => lane.id)).toEqual(["to-sort"]);
     else expect(format.lanes).toEqual([]);
   });
 

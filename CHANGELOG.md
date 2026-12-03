@@ -8,10 +8,21 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
-- The JSON export is version 3: a story map says its slices whole, the
-  default `slice-0` with them, and each story's slice as its `lane`. A
-  version 2 file still loads, its default slice kept; an older Sideco refuses
-  a version 3 file with a clear message instead of guessing.
+- A story map's slices are lanes, the kanban's laid across its columns (T404):
+  `lane add`, `lane rm`, `lane move`, `lane L "Name"` and `move --lane` work
+  on it, and its own lane `to-sort` (« To sort », « À trier ») stays under the
+  others, holding the stories of no lane. Its lanes are drawn as bands once
+  there are two. The slices of a journal read as lanes, `slice-0` as
+  `to-sort`; the exports say « Lane » (« Couloir »).
+- The JSON export is version 3: a story map says its lanes as a kanban does,
+  `to-sort` with them, and each story's lane. A version 2 file still loads,
+  its slices read as lanes; an older Sideco refuses a version 3 file with a
+  clear message instead of guessing.
+
+### Deprecated
+
+- `slice add`, `slice rm` and `slice rename` still work, as the lane
+  commands, for one version: use `lane add`, `lane rm` and `lane L "Name"`.
 
 ## [0.2.0] - 2026-12-03
 

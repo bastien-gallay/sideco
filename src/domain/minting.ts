@@ -4,7 +4,7 @@
  * An id is given once in the whole project, per letter: `minted` keeps, on each
  * board, the highest number used per prefix, and `retired` the ids of the
  * elements it removed. Removed boards count too, since an undo brings them back.
- * Lanes and slices are the exception: they are numbered per board (decide.ts).
+ * Lanes are the exception: they are numbered per board (decide.ts).
  */
 
 import { CommandError } from "./commands.ts";

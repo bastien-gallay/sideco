@@ -6,8 +6,8 @@ import { lastColumn } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
 import { type ElementType, type Format, lanesOf } from "./formats.ts";
-import { refuse, requireElement, requireLane, requireSlice } from "./guards.ts";
-import { sliceOf } from "./slices.ts";
+import { refuse, requireElement, requireLane } from "./guards.ts";
+import { laneAmong } from "./story-lanes.ts";
 import { type Board, type Element, findElement } from "./workspace.ts";
 
 /** A new card goes before `anchor` only if they share a cell: a lane, or a column and a row. */
@@ -40,7 +40,7 @@ export function placeNew(
     case "timeline":
       return {
         col: cmd.col ?? lastColumn(board) + 1,
-        lane: sliceGiven(board, format, type.id, cmd.lane) ?? "",
+        lane: laneGiven(board, format, type.id, cmd.lane) ?? "",
       };
     case "columns":
       refuse(cmd.col, "col", format, "cards are placed by column (--lane)");
@@ -108,8 +108,8 @@ function moveInTimeline(
   cmd: Extract<Command, { kind: "move" }>,
 ): Moved {
   const anchor = cmd.before === undefined ? undefined : requireElement(board, cmd.before);
-  const given = sliceGiven(board, format, el.type, cmd.lane);
-  // A story sent to a slice keeps its column; before a card, it takes that card's cell.
+  const given = laneGiven(board, format, el.type, cmd.lane);
+  // A story sent to a lane keeps its column; before a card, it takes that card's cell.
   const col = cmd.col ?? anchor?.col ?? (given === undefined ? undefined : el.col);
   if (col === undefined) throw new CommandError(`moving ${el.id} needs a column`);
   const lane = given ?? anchor?.lane ?? el.lane;
@@ -117,25 +117,21 @@ function moveInTimeline(
     if (anchor.id === el.id) throw new CommandError(`${el.id} cannot be placed before itself`);
     if (anchor.type !== el.type) throw new CommandError(`${anchor.id} is not a ${el.type}, like ${el.id}`);
     if (anchor.col !== col) throw new CommandError(`${anchor.id} is not in column ${col}`);
-    const target = sliceOf(board, { lane });
-    if (sliceOf(board, anchor) !== target) throw new CommandError(`${anchor.id} is not in slice ${target}`);
+    const lanes = lanesOf(board);
+    const target = laneAmong(lanes, { lane });
+    if (laneAmong(lanes, anchor) !== target) throw new CommandError(`${anchor.id} is not in lane ${target}`);
   }
   return { event: "ElementMoved", board: board.id, id: el.id, col, lane, before: anchor?.id };
 }
 
-/** The slice a card is sent to (S376): only a story goes in one, and only one the board has. */
-function sliceGiven(
-  board: Board,
-  format: Format,
-  type: string,
-  lane: string | undefined,
-): string | undefined {
+/** The lane a card is sent to across a story map (T404): only a story goes in one, and only one the board has. */
+function laneGiven(board: Board, format: Format, type: string, lane: string | undefined): string | undefined {
   if (lane === undefined) return undefined;
   if (type !== format.sliced)
     throw new CommandError(
       format.sliced
-        ? `only a ${format.sliced} goes in a slice; cards move between columns`
+        ? `only a ${format.sliced} goes in a lane; cards move between columns`
         : `${format.name.en} boards take no \`lane\`: cards are placed by column`,
     );
-  return requireSlice(board, lane);
+  return requireLane(board, format, lane);
 }

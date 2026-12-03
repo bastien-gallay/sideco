@@ -169,6 +169,7 @@ a card touches it, never the other way round.
 | Detail | Détail | The longer text of a card, under its title. | `ElementAnnotated` |
 | Label | Étiquette | A word shared by cards of a project, to sort and find them. | `ElementLabeled` |
 | Column | Colonne | Where a card sits in a kanban, a retro or a timeline workshop. | `lane`; `col` on a timeline |
+| Lane | Couloir | A band across the columns of a story map, holding stories; the story map's own, To sort / À trier, stays under the others. A kanban's column laid the other way: the same commands. « Slice / Tranche » before T404. | `lane`, `LaneAdded`; `SliceAdded` before T404 |
 | Link | Lien | A link between two cards; « Relier » is the verb. | `Edge`, `EdgeAdded` |
 | Note, thread | Note, fil | A remark on a board or a card, and its replies. | |
 | Task | Tâche | A kanban card for work to do. | type `task`, letter `T` |

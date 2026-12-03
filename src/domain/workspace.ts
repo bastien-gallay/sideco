@@ -7,7 +7,7 @@
  */
 import { columnAfterMove } from "./columns.ts";
 import type { Recorded } from "./events.ts";
-import { kindNow, LANE_PREFIX, lanesOf, SLICE_PREFIX } from "./formats.ts";
+import { kindNow, LANE_PREFIX, lanesOf } from "./formats.ts";
 import { handledAll } from "./handled-all.ts";
 import { applyToProject } from "./label-colour.ts";
 import { hasLabel, sameLabel } from "./labels.ts";
@@ -15,11 +15,11 @@ import { remember } from "./minting.ts";
 import type { Board, Element, Workspace } from "./model.ts";
 import { renumber } from "./renumber.ts";
 import { applyToSession, follow, type Session, type SessionRecorded } from "./sessions.ts";
-import { slicesOf, withoutSlice, withSlice } from "./slices.ts";
+import { asLaneRecord } from "./story-lanes.ts";
 import { followCard, threadOf } from "./threads.ts";
 import { invert, leaveBehind, remapColumns, remember as rememberGesture, supersede } from "./undo.ts";
 
-export type { Axis, Board, Edge, Element, Note, Slice, Thread, Turn, Workspace } from "./model.ts";
+export type { Axis, Board, Edge, Element, Note, Thread, Turn, Workspace } from "./model.ts";
 
 export function emptyWorkspace(): Workspace {
   return { boards: [], removed: [], sessions: [], follows: {}, left: {}, seq: 0 };
@@ -43,7 +43,9 @@ export function findSession(ws: Workspace, id: string): Session | undefined {
   return ws.sessions.find((s) => s.id === id);
 }
 
-export function apply(ws: Workspace, e: Recorded): void {
+export function apply(ws: Workspace, raw: Recorded): void {
+  // A story map's slices, before T404, are its lanes.
+  const e = asLaneRecord(raw);
   ws.seq = e.seq;
   if ("board" in e) {
     applyToBoard(ws, e);
@@ -148,20 +150,6 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       if (n) board.minted[LANE_PREFIX] = Math.max(board.minted[LANE_PREFIX] ?? 0, Number(n));
       break;
     }
-    case "SliceAdded": {
-      board.slices = withSlice(slicesOf(board), { id: e.slice, label: e.label }, e.before);
-      const n = /^slice-(\d+)$/.exec(e.slice)?.[1];
-      if (n) board.minted[SLICE_PREFIX] = Math.max(board.minted[SLICE_PREFIX] ?? 0, Number(n));
-      break;
-    }
-    case "SliceRemoved":
-      board.slices = withoutSlice(slicesOf(board), e.slice);
-      break;
-    case "SliceNamed":
-      board.slices = slicesOf(board).map((slice) =>
-        slice.id === e.slice ? { ...slice, label: e.label } : slice,
-      );
-      break;
     case "LaneRemoved":
       board.laneOrder = lanesOf(board).filter((lane) => lane !== e.lane);
       delete board.lanes[e.lane];
@@ -328,6 +316,11 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
     }
     case "TurnPassed":
       board.turn = { to: e.to, message: e.message, seq: e.seq, ...(e.target ? { target: e.target } : {}) };
+      break;
+    case "SliceAdded":
+    case "SliceRemoved":
+    case "SliceNamed":
+      // Read as lane events by `apply` (T404).
       break;
     default:
       handledAll(e);

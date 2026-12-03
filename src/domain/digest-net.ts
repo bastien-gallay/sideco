@@ -7,6 +7,7 @@
  */
 import { cancelledOut } from "./cancelled.ts";
 import type { Actor, Point, Recorded } from "./events.ts";
+import { asLaneRecord } from "./story-lanes.ts";
 import {
   apply,
   type Board,
@@ -26,9 +27,6 @@ export type Change =
   | { kind: "lane-hinted"; lane: string; hint: string }
   | { kind: "axis-named"; axis: "x" | "y"; label: string; low?: string; high?: string }
   | { kind: "lane-added"; lane: string; label: string; before?: string }
-  | { kind: "slice-added"; slice: string; label: string; before?: string }
-  | { kind: "slice-removed"; slice: string }
-  | { kind: "slice-named"; slice: string; label: string }
   | { kind: "lane-removed"; lane: string }
   | { kind: "lane-moved"; lane: string; before?: string }
   | { kind: "board-removed" }
@@ -203,15 +201,6 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
     }
     for (const kind of ["lane-edit", "lane", "lane-hint", "lane-place"]) c.entries.delete(c.k(kind, e.lane));
   },
-  SliceAdded: (c, e) =>
-    c.put("slice", e.slice, { kind: "slice-added", slice: e.slice, label: e.label, before: e.before }),
-  SliceRemoved: (c, e) => {
-    // Added and removed since the reader looked: no news.
-    if (c.entries.get(c.k("slice", e.slice))?.change.kind === "slice-added")
-      c.entries.delete(c.k("slice", e.slice));
-    else c.put("slice", e.slice, { kind: "slice-removed", slice: e.slice });
-  },
-  SliceNamed: (c, e) => c.put("slice-name", e.slice, { kind: "slice-named", slice: e.slice, label: e.label }),
   LaneMoved: (c, e) => c.put("lane-place", e.lane, { kind: "lane-moved", lane: e.lane, before: e.before }),
   ElementAdded: (c, e) => {
     c.added.add(c.k("el", e.id));
@@ -332,7 +321,9 @@ export function netChanges(events: readonly Recorded[], after: number, by: Actor
     absent: new Set(),
     shelved: new Map(),
   };
-  for (const e of events) {
+  for (const raw of events) {
+    // A story map's slices, before T404, are its lanes.
+    const e = asLaneRecord(raw);
     const quiet = silent.has(e.seq);
     const at = { quiet, mine: e.seq > after && e.actor === by && !quiet, known: e.seq <= after };
     if (e.event === "BoardCreated") {
