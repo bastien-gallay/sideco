@@ -6,6 +6,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Added
 
 #### One companion for every project
@@ -24,9 +26,9 @@ All notable changes to Sideco are listed here. The format follows
   every worktree of a clone; a project with a `.sideco/` keeps it.
   `sideco data` lists the projects; `--relink` finds a moved project again and
   `--move` takes its boards into or out of its `.sideco/` (T322).
-- A first MCP server, read-only: `sideco mcp` relays an agent (Claude Code,
-  agy) to the companion's `/w/<id>/mcp`, with tools to list, show and find
-  boards and read the changes (T349).
+- An MCP server: `sideco mcp` relays an agent (Claude Code, agy) to the
+  companion's `/w/<id>/mcp`. Its tools list, show and find boards, read the
+  changes (T349), and write cards, links, notes and whole batches (T350).
 - `sideco setup agy` declares that relay to agy in `.agents/mcp_config.json`
   and links the skill; `sideco open` suggests it while agy is installed. The
   skill teaches the MCP tools first, the CLI as fallback (T351).
@@ -94,7 +96,8 @@ All notable changes to Sideco are listed here. The format follows
   is idle, not only at the end of a turn (T336). A hand-over made by another
   session wakes it once, with its words, instead of an empty wake in a loop
   (T387). After a turn interrupted with `Esc`, Claude Code still sends nothing:
-  Claude reads the hand-over at your next message.
+  Claude reads the hand-over at your next message; the page says when Claude
+  has not been heard from for 5 minutes, instead of "thinking" (T390).
 - A git conflict left in the journal is reported with its line and what to do,
   instead of a silent failure (T358).
 - In Detail, the card at the other end of a link is a button that chooses it.
@@ -114,6 +117,10 @@ All notable changes to Sideco are listed here. The format follows
   own `.sideco/` (T324).
 - `sideco url` and `sideco show` find a card held by one board without
   `--board` (T325).
+- A card moved to another board takes its notes along (T368), and keeps its
+  column from one timeline to another (T367).
+- A batch reaches the page as one frame: a card added at a place is drawn
+  there, not first at the end of its lane (T380).
 
 ### Changed
 
@@ -232,4 +239,5 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.2.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.2.0
 [0.1.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.1.0
