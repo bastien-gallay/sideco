@@ -55,8 +55,12 @@ export function focusNext(key: string): void {
   next = key;
 }
 
+/** True while the rule itself gives the keyboard back: that focus is no reader's. */
+let giving = false;
+
 /** The keyboard taken elsewhere, by a click or a focus: a key named ahead no longer has it waiting. */
 export function forgetNext(to?: Focusable | null): void {
+  if (giving) return;
   if (!to || (next !== undefined && focusKey(to) !== next)) next = undefined;
 }
 
@@ -75,10 +79,37 @@ const caretOf = (el: Focusable): Caret | undefined => {
 };
 
 function giveBack(el: Focusable, caret: Caret | undefined): void {
-  el.focus?.({ preventScroll: true });
+  giving = true;
+  try {
+    el.focus?.({ preventScroll: true });
+  } finally {
+    giving = false;
+  }
   const field = el as Partial<HTMLInputElement>;
   if (caret && field.value === caret.value && caret.start !== null)
     field.setSelectionRange?.(caret.start, caret.end ?? caret.start);
+}
+
+/** The element of the part holding the keyboard, named by its key and its caret before the paint. */
+interface Held<E> {
+  el: E;
+  key: string | undefined;
+  caret: Caret | undefined;
+}
+
+function heldIn<E extends Focusable>(host: Host<E>, page: Page<E>): Held<E> | undefined {
+  const el = page.activeElement;
+  return el && el !== page.body && host.contains(el)
+    ? { el, key: focusKey(el), caret: caretOf(el) }
+    : undefined;
+}
+
+/** Drawn still, the element of the key held keeps the keyboard, the same element put back included. */
+function keptAgain<E extends Focusable>(host: Host<E>, held: Held<E>, now: E | null): boolean {
+  const again = held.el.isConnected ? held.el : held.key === undefined ? undefined : find(host, held.key);
+  if (!again) return false;
+  if (now !== again) giveBack(again, held.caret);
+  return true;
 }
 
 /** Runs `paint` on `host`, and gives the keyboard back as the rule says. */
@@ -88,24 +119,16 @@ export function keepingFocus<E extends Focusable = Element>(
   keep: Keep<E> = {},
   page: Page<E> = document as unknown as Page<E>,
 ): void {
-  const active = page.activeElement;
-  const held = active && active !== page.body && host.contains(active) ? active : undefined;
-  const key = held && focusKey(held);
-  const caret = held && caretOf(held);
+  const held = heldIn(host, page);
   paint();
   const now = page.activeElement;
-  const lost = now === null || now === page.body;
-  // A key named ahead takes the keyboard from the page, or from the element it leaves.
-  const ahead = next !== undefined && (lost || now === held) ? find(host, next) : undefined;
-  if (ahead) {
-    next = undefined;
-    giveBack(ahead, undefined);
-    return;
-  }
-  if (!held || held.isConnected || !lost) return;
-  const again = key === undefined ? undefined : find(host, key);
-  if (again) giveBack(again, caret);
-  else keep.fallback?.(key)?.focus?.({ preventScroll: true });
+  if (now !== null && now !== page.body && now !== held?.el) return;
+  if (held && keptAgain(host, held, now)) return;
+  // Gone, it hands the keyboard to the key a gesture named ahead, once drawn; else to the part's fallback.
+  const ahead = next === undefined ? undefined : find(host, next);
+  if (ahead) next = undefined;
+  const to = ahead ?? (held && keep.fallback?.(held.key));
+  if (to) giveBack(to, undefined);
 }
 
 // A press or a focus elsewhere is the reader moving on: no paint gives the keyboard to a key named before it.

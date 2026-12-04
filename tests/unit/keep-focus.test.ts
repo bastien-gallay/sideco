@@ -18,8 +18,10 @@ class El implements Focusable {
   getAttribute(name: string): string | null {
     return this.attrs[name] ?? null;
   }
+  /** As the DOM's: the focusin the page listens to is heard while focus() runs. */
   focus(): void {
     this.page.activeElement = this;
+    forgetNext(this);
   }
   setSelectionRange(start: number, end: number): void {
     this.selectionStart = start;
@@ -39,10 +41,10 @@ class Stage {
   el(attrs: Record<string, string> = {}): El {
     return new El(this, attrs);
   }
+  /** As replaceChildren: every element is taken off, the one focused losing the keyboard, put back or not. */
   draw(...children: El[]): void {
-    const held = this.activeElement && this.children.includes(this.activeElement);
+    if (this.activeElement && this.children.includes(this.activeElement)) this.activeElement = this.body;
     for (const old of this.children) old.isConnected = children.includes(old);
-    if (held && this.activeElement && !children.includes(this.activeElement)) this.activeElement = this.body;
     this.children = children;
   }
 }
@@ -79,7 +81,7 @@ describe("a repaint", () => {
     expect([again.selectionStart, again.selectionEnd]).toEqual([4, 4]);
   });
 
-  test("leaves the keyboard alone when it was not in the part, or its element is still there", () => {
+  test("leaves the keyboard alone when it was not in the part; gives it back to its element put back", () => {
     const outside = stage.el({ id: "elsewhere" });
     outside.focus();
     repaint([stage.el({ name: "note" })]);
@@ -115,6 +117,21 @@ describe("a repaint", () => {
 });
 
 describe("a key named ahead", () => {
+  test("waits while the element the keyboard is on is drawn again, the rule's own focus forgetting nothing", () => {
+    const removing = stage.el({ "data-focus": "remove:type:bug" });
+    stage.draw(removing, stage.el({ "data-focus": "remove:@ana" }));
+    removing.focus();
+    focusNext("remove:@ana");
+    // A paint before the label is taken off: its × is drawn again, and keeps the keyboard.
+    const still = stage.el({ "data-focus": "remove:type:bug" });
+    repaint([still, stage.el({ "data-focus": "remove:@ana" })]);
+    expect(stage.activeElement).toBe(still);
+    // Taken off: the keyboard goes to the × named ahead.
+    const next = stage.el({ "data-focus": "remove:@ana" });
+    repaint([next]);
+    expect(stage.activeElement).toBe(next);
+  });
+
   test("takes the keyboard at the paint that draws it, however many paints come first", () => {
     focusNext("dot:genre");
     repaint([stage.el({ "data-focus": "dot:sorte" })]);
