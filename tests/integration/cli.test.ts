@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dataDir, workspaces } from "../../src/server/start.ts";
 import { type Ran, ran } from "../ran.ts";
+import { LANED_MAP } from "../support.ts";
 
 const SIDECO = join(import.meta.dir, "..", "..", "bin", "sideco");
 
@@ -193,6 +194,25 @@ describe("the agent models from the terminal", () => {
         'add event "Commande passée" --col 1\nadd policy "Réserver le stock" --col 2\nlink C1 E1\nlink E1 R1\n',
     });
     expect(result).toEqual({ code: 0, out: "applied 4 commands (seq 7): E1 R1", err: "" });
+  });
+
+  test("show --lane reads a lane of a story map, its activities with it (T433)", async () => {
+    // A journal of its own: the other tests share `root`.
+    const cwd = realpathSync(mkdtempSync(join(tmpdir(), "sideco-lane-")));
+    await sideco(["init"], { cwd });
+    try {
+      expect((await sideco(["apply"], { cwd, stdin: LANED_MAP })).code).toBe(0);
+      const shown = await sideco(["show", "parcours", "--lane", "lane-1"], { cwd });
+      expect(shown.code).toBe(0);
+      expect(shown.out.split("\n")[0]).toEndWith("· part: lane lane-1");
+      expect(shown.out).toContain("Par carte");
+      expect(shown.out).toContain("Payer");
+      expect(shown.out).not.toContain("Filtrer");
+      expect((await sideco(["show", "parcours", "--col", "1"], { cwd })).out).toContain("Filtrer");
+    } finally {
+      await sideco(["close"], { cwd });
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 
   test("a batch with one bad line changes nothing and names the line", async () => {

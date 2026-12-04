@@ -6,7 +6,7 @@ import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
 import { type Format, hasLanes, LANE_PREFIX, lanesOf, laneWord } from "./formats.ts";
 import { requireLane, requireOwnLanes } from "./guards.ts";
-import { laneAmong, laneAnchor, laneKind } from "./story-lanes.ts";
+import { laneAnchor, laneKind, storiesInLane } from "./story-lanes.ts";
 import type { Board } from "./workspace.ts";
 
 type LaneKind = "name-lane" | "hint-lane" | "name-axis" | "add-lane" | "remove-lane" | "move-lane";
@@ -117,9 +117,8 @@ function removeLane(
 
 /** The cards in a lane: of a story map, the stories it holds, those of no lane counting for To sort (T404). */
 function cardsIn(board: Board, lane: string): string[] {
-  const kind = laneKind(board);
-  const lanes = lanesOf(board);
-  return board.elements
-    .filter((el) => (kind ? el.type === kind && laneAmong(lanes, el) === lane : el.lane === lane))
-    .map((el) => el.id);
+  const cards = laneKind(board)
+    ? storiesInLane(board, lane)
+    : board.elements.filter((el) => el.lane === lane);
+  return cards.map((el) => el.id);
 }

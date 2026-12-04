@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { describeBoard, describeCard } from "../../src/domain/digest.ts";
-import { KANBAN, ORDERING, table } from "../support.ts";
+import { KANBAN, LANED_MAP, ORDERING, table } from "../support.ts";
 
 const kanban = () =>
   table(KANBAN).script(
@@ -64,6 +64,44 @@ describe("a part of a board", () => {
 
   test("the whole board says no part", () => {
     expect(describeBoard(kanban().board()).split("\n")[0]).not.toContain("part");
+  });
+});
+
+describe("a lane of a story map (T433)", () => {
+  test("its stories, with the activities and steps of their columns", () => {
+    const shown = describeBoard(table(LANED_MAP).board(), { lane: "lane-1" });
+    expect(shown.split("\n")[0]).toEndWith("· part: lane lane-1");
+    for (const words of [
+      "Voir le catalogue",
+      "Par carte",
+      "Acheter",
+      "Choisir",
+      "Payer",
+      "Régler",
+      "lane lane-1",
+    ])
+      expect(shown).toContain(words);
+    for (const words of ["Filtrer", "Plus tard", "lane-2", "to-sort"]) expect(shown).not.toContain(words);
+  });
+
+  test("a lane that crosses one activity leaves the other out", () => {
+    const shown = describeBoard(table(LANED_MAP).board(), { lane: "lane-2" });
+    expect(shown).toContain("Filtrer");
+    expect(shown).toContain("Acheter");
+    expect(shown).not.toContain("Payer");
+    expect(shown).not.toContain("col 2");
+  });
+
+  test("a map of one lane still has To sort, though it draws no band for it", () => {
+    const single = table('board new "Seule" --format story-map --id seule\nadd story "Une" --col 1');
+    expect(describeBoard(single.board(), { lane: "to-sort" })).toContain('"Une"');
+  });
+
+  test("its column still reads as one, and a lane it does not have is refused", () => {
+    expect(describeBoard(table(LANED_MAP).board(), { col: 2 })).toContain("Par carte");
+    expect(() => describeBoard(table(LANED_MAP).board(), { lane: "lane-9" })).toThrow(
+      'Story Mapping has no lane "lane-9" (lanes: lane-1, lane-2, to-sort)',
+    );
   });
 });
 

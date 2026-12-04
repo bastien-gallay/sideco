@@ -99,3 +99,20 @@ add step "Commander au fournisseur" --from D1 --edge non
 add outcome "Livrée" --from F2
 link F3 D1 "à réception"
 `;
+
+/** A story map in two lanes: Lot 1 crosses both activities, Lot 2 only the first. */
+export const LANED_MAP = `board new "Parcours" --format story-map --id parcours
+add activity "Acheter" --col 1
+add step "Choisir" --col 1
+add story "Voir le catalogue" --col 1 --alias voir
+add story "Filtrer" --col 1 --alias filtrer
+add activity "Payer" --col 2
+add step "Régler" --col 2
+add story "Par carte" --col 2 --alias carte
+add story "Plus tard" --col 2
+lane add "Lot 1"
+lane add "Lot 2"
+move @voir --lane lane-1
+move @carte --lane lane-1
+move @filtrer --lane lane-2
+`;

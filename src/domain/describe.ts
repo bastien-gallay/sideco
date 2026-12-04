@@ -7,7 +7,15 @@
  */
 import { CommandError } from "./commands.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
-import { DEFAULT_LANE, laneOfStory, storiesByLane, storyLaneName, storyLanes } from "./story-lanes.ts";
+import {
+  DEFAULT_LANE,
+  laneKind,
+  laneOfStory,
+  storiesByLane,
+  storiesInLane,
+  storyLaneName,
+  storyLanes,
+} from "./story-lanes.ts";
 import { threads } from "./threads.ts";
 import {
   type Board,
@@ -116,10 +124,15 @@ export function describeBoard(board: Board, part: Part = {}): string {
   return lines.join("\n");
 }
 
-/** Refuses a part the board does not have: a lane of a board in columns, a column of a timeline. */
+/** Refuses a part the board does not have: a lane of a board in columns or of a story map, a column of a timeline. */
 function checkPart(board: Board, format: Format | undefined, part: Part): void {
   const name = format?.name.en ?? board.format;
-  if (part.lane !== undefined) {
+  if (part.lane !== undefined && laneKind(board)) {
+    // A story map's lanes run across its columns (T404): one is read with the backbone above it (T433).
+    const lanes = lanesOf(board);
+    if (!lanes.includes(part.lane))
+      throw new CommandError(`${name} has no lane "${part.lane}" (lanes: ${lanes.join(", ")})`);
+  } else if (part.lane !== undefined) {
     if (format?.layout !== "columns") throw new CommandError(`${name} boards have no columns`);
     const lanes = lanesOf(board);
     if (!lanes.includes(part.lane))
@@ -131,10 +144,19 @@ function checkPart(board: Board, format: Format | undefined, part: Part): void {
 
 /** The cards of the part asked for: of one lane, of one column, or all of them. */
 function partOf(board: Board, part: Part): Element[] {
+  const kind = laneKind(board);
+  if (part.lane !== undefined && kind) return storyLanePart(board, kind, part.lane, part.col);
   return board.elements.filter(
     (e) =>
       (part.lane === undefined || e.lane === part.lane) && (part.col === undefined || e.col === part.col),
   );
+}
+
+/** A story map's lane: its stories, and the activities and steps of the columns they stand in. */
+function storyLanePart(board: Board, kind: string, lane: string, col: number | undefined): Element[] {
+  const stories = new Set(storiesInLane(board, lane).filter((e) => col === undefined || e.col === col));
+  const columns = new Set([...stories].map((e) => e.col));
+  return board.elements.filter((e) => (e.type === kind ? stories.has(e) : columns.has(e.col)));
 }
 
 /** A story map's lane as the agent reads it: its id and its name; To sort says it is the default one. */

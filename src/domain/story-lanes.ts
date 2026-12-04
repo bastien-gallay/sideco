@@ -70,6 +70,16 @@ export function laneAmong(lanes: readonly string[], story: Pick<Element, "lane">
   return lanes.includes(DEFAULT_LANE) ? DEFAULT_LANE : lanes.at(-1);
 }
 
+/**
+ * The stories a lane holds, of every lane, To sort included, even on a map of one
+ * where none is drawn: a story of no lane counts for To sort (T404, T433).
+ */
+export function storiesInLane(board: Board, lane: string): Element[] {
+  const kind = laneKind(board);
+  const lanes = lanesOf(board);
+  return board.elements.filter((e) => e.type === kind && laneAmong(lanes, e) === lane);
+}
+
 /** The lane a story is drawn in; none while the lanes are not drawn. */
 export const laneOfStory = (board: Board, story: Pick<Element, "lane">): string | undefined =>
   laneAmong(storyLanes(board), story);
