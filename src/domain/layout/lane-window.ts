@@ -18,15 +18,20 @@ export interface LaneWindow {
   room: number;
 }
 
+/** The room between two lines: the same everywhere, or line by line, after each (a kanban folded, T457). */
+export type Gap = number | readonly number[];
+
+const after = (gap: Gap, line: number): number => (typeof gap === "number" ? gap : (gap[line] ?? 0));
+
 /** Where each line starts from the head of its column, and how tall they all stand. */
-function tops(heights: readonly number[], gap: number): { top: number[]; all: number } {
+function tops(heights: readonly number[], gap: Gap): { top: number[]; all: number } {
   const top: number[] = [];
   let y = 0;
-  for (const h of heights) {
+  heights.forEach((h, line) => {
     top.push(y);
-    y += h + gap;
-  }
-  return { top, all: Math.max(0, y - gap) };
+    y += h + (line < heights.length - 1 ? after(gap, line) : 0);
+  });
+  return { top, all: Math.max(0, y) };
 }
 
 /**
@@ -37,7 +42,7 @@ export function windowOf(
   heights: readonly number[],
   skip: number,
   room: number,
-  gap: number,
+  gap: Gap,
 ): LaneWindow | undefined {
   const { top, all } = tops(heights, gap);
   if (all <= room) return undefined;
@@ -60,7 +65,7 @@ export function reveal(
   heights: readonly number[],
   skip: number,
   room: number,
-  gap: number,
+  gap: Gap,
   line: number,
 ): number {
   const cut = windowOf(heights, skip, room, gap);

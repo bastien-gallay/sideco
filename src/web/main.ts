@@ -10,6 +10,7 @@ import { readPair } from "../domain/model.ts";
 import { SVG_STYLE } from "../domain/render/svg.ts";
 import { readerOf, shownSession, TURNS_SHOWN } from "../domain/sessions.ts";
 import { heardStatus } from "../domain/silence.ts";
+import { foldsTasks } from "../domain/viewing.ts";
 import { findBoard } from "../domain/workspace.ts";
 import { arrived, keepChosen, noteArrived } from "./address.ts";
 import { type Status, shownStatus } from "./agent-status.ts";
@@ -54,7 +55,7 @@ import { messageField } from "./message-field.ts";
 import { mountNotes } from "./notes-panel.ts";
 import { mountNotices, type Offer } from "./notices.ts";
 import { mountPageKeys } from "./page-keys.ts";
-import { foldable, type PaletteModel, paletteContent } from "./palette.ts";
+import { type PaletteModel, paletteContent } from "./palette.ts";
 import { editFromPanel } from "./panel-keys.ts";
 import { pasteImages } from "./paste-image.ts";
 import { meetUpdates } from "./reload.ts";
@@ -660,6 +661,10 @@ const paintPalette = region(palette, (m: PaletteModel) =>
     add: (type) => view.beginAdd(type),
     keys: () => openKeys(currentBoard(), axesNamed(currentBoard())),
     snap: (on) => view.snap(on),
+    fold: (on) => {
+      const board = currentBoard();
+      if (board) void send({ kind: "view", board: board.id, ...(on ? { view: "folded" as const } : {}) });
+    },
   }),
 );
 
@@ -1186,7 +1191,7 @@ function render(): void {
     live,
     from: board && findFormat(board.format)?.layout === "graph" ? state.selected : null,
     snap: board && findFormat(board.format)?.layout === "graph" ? board.byHand === true : undefined,
-    folded: board && foldable(board) ? board.view === "folded" : undefined,
+    folded: board && foldsTasks(findFormat(board.format)) ? board.view === "folded" : undefined,
   });
   notesPanel.paint({
     board: board?.id,

@@ -7,8 +7,14 @@ import type { BoardEvent } from "./events.ts";
 import type { Format } from "./formats.ts";
 import type { Board } from "./model.ts";
 
+/** A workshop that has tasks to fold under their story: in lanes, with a kind that splits into another. */
+export function foldsTasks(format: Format | undefined): boolean {
+  if (format?.layout !== "columns" || format.grid) return false;
+  return format.types.some((type) => type.leadsTo?.splits === true);
+}
+
 export function viewing(board: Board, format: Format, cmd: Extract<Command, { kind: "view" }>): BoardEvent[] {
-  if (format.layout !== "columns" || !format.types.some((type) => type.leadsTo?.splits))
+  if (!foldsTasks(format))
     throw new CommandError(`"${board.id}" has no story split into tasks: there is nothing to fold`);
   if (board.view === cmd.view) return [];
   return [{ event: "BoardViewed", board: board.id, ...(cmd.view ? { view: cmd.view } : {}) }];

@@ -9,8 +9,10 @@
  * no pointer either: what passes under the pointer is not pointed at.
  * How far a column is scrolled is the reader's own, kept while the page lives.
  */
+
 import { findFormat } from "../domain/formats.ts";
 import { type LaneSeen, laneWindows, skipToSee } from "../domain/layout/columns.ts";
+import { laneStack } from "../domain/layout/folded.ts";
 import { MARGIN, type View } from "../domain/layout/scene.ts";
 import type { Board } from "../domain/workspace.ts";
 import { changed, currentBoard, state } from "./store.ts";
@@ -241,7 +243,8 @@ function along(event: KeyboardEvent, board: Board, from: string): string | undef
   const format = findFormat(board.format);
   if (!go || !format?.ownLanes || format.grid) return undefined;
   const lane = board.elements.find((e) => e.id === from)?.lane;
-  const stack = board.elements.filter((e) => lane !== undefined && e.lane === lane);
+  // In the order the lane shows them: a kanban folded has each story's tasks under it (T457).
+  const stack = lane === undefined ? [] : laneStack(board, lane).map(({ e }) => e);
   // A page is the cards that show whole, less one: the last one read stays in view.
   const page = Math.max(1, stack.filter((e) => isWhole(e.id)).length - 1);
   const at = stack.findIndex((e) => e.id === from);

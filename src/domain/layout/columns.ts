@@ -10,7 +10,7 @@
 import { type Format, laneHint, laneName, lanesOf, planAxis } from "../formats.ts";
 import { type Locale, WORDS } from "../i18n.ts";
 import type { Board, Element } from "../workspace.ts";
-import { laneStack, type Stacked, UNDER_GAP, UNDER_IN } from "./folded.ts";
+import { laneStack, type Stacked } from "./folded.ts";
 import { cutOf, reveal, windowOf } from "./lane-window.ts";
 import {
   type Band,
@@ -38,6 +38,9 @@ const LANE_SIDE = 20;
 /** Between two cards abreast. */
 const ABREAST_GAP = 12;
 const MIN_SLOTS = 3;
+/** How far in a task stands under its story, and how close it comes to it, in a kanban viewed folded (T457). */
+const UNDER_IN = 16;
+const UNDER_GAP = 4;
 /** A cell of a plan shows less empty room than a lane: there are cells under it. */
 const MIN_SLOTS_IN_CELL = 2;
 /** The room of one full-height card: the free slot at the end of a lane. */
@@ -111,13 +114,15 @@ function stackLines(stack: Stacked[], x: number, top: number, abreast: number, c
       const w = under ? cardW - UNDER_IN : cardW;
       return { e, w, x: x + LANE_SIDE + k * (cardW + ABREAST_GAP) + cardW - w };
     });
-    // A task under its story comes up close to the card above.
-    if (stack[at]?.under && lines.length > 0) y -= STACK_GAP - UNDER_GAP;
+    // A task under its story comes close to the card above.
+    if (lines.length > 0) y += stack[at]?.under ? UNDER_GAP : STACK_GAP;
     const h = Math.max(...cards.map((c) => elementHeight(c.e, charsFor(c.w))));
     lines.push({ y, h, cards });
-    y += h + STACK_GAP;
+    y += h;
   }
-  return { lines, stackH: y - top };
+  // The room after each line, as the window of a column reads it.
+  const gaps = lines.map((line, i) => (lines[i + 1]?.y ?? line.y + line.h + STACK_GAP) - line.y - line.h);
+  return { lines, gaps, stackH: lines.length > 0 ? y - top + STACK_GAP : 0 };
 }
 
 /**
@@ -142,7 +147,7 @@ function stackSeen(
     all.lines.map((line) => line.h),
     skip,
     room,
-    STACK_GAP,
+    all.gaps,
   );
   if (!cut) return { ...all, above: 0, below: 0, skip: 0, most: 0 };
   // The lines that show keep their place in the column, less what is scrolled past: the first and the last may be cut.
@@ -369,10 +374,11 @@ export function skipToSee(
   if (lane === undefined || seen.tall === undefined || format.grid) return undefined;
   const planned = plan(board, format, undefined, seen);
   const stack = laneStack(board, lane);
-  const heights = stackLines(stack, 0, 0, planned.abreast, planned.cardW).lines.map((line) => line.h);
+  const { lines, gaps } = stackLines(stack, 0, 0, planned.abreast, planned.cardW);
   const at = Math.floor(stack.findIndex(({ e }) => e.id === id) / planned.abreast);
   const room = seen.tall - HEADER_H - LANE_PAD - SLOT_H;
-  return { lane, skip: reveal(heights, seen.skip?.get(lane) ?? 0, room, STACK_GAP, at) };
+  const heights = lines.map((line) => line.h);
+  return { lane, skip: reveal(heights, seen.skip?.get(lane) ?? 0, room, gaps, at) };
 }
 
 /** What a column that scrolls alone shows of its cards. */

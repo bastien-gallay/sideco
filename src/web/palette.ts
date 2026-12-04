@@ -4,12 +4,10 @@
  * main.ts (tidy-first for S344) to make room.
  */
 import { boardPurpose, type Format, findFormat } from "../domain/formats.ts";
-import type { Board } from "../domain/workspace.ts";
 import { boardSheetWords, openBoardSheet } from "./board-sheet.ts";
 import { kindSwatch } from "./boards.ts";
 import { type Child, h } from "./dom.ts";
 import { locale, t } from "./locale.ts";
-import { currentBoard, send } from "./store.ts";
 
 export interface PaletteModel {
   format: string | undefined;
@@ -30,6 +28,8 @@ export interface PaletteActs {
   add(type: string): void;
   keys(): void;
   snap(on: boolean): void;
+  /** A kanban's tasks under their story, or in their order (T457). */
+  fold(on: boolean): void;
 }
 
 export function paletteContent(m: PaletteModel, acts: PaletteActs): Child[] {
@@ -52,7 +52,7 @@ export function paletteContent(m: PaletteModel, acts: PaletteActs): Child[] {
     typeList(format, m.live, acts),
     how && h("p", { class: "how" }, how),
     m.snap !== undefined && snapSwitch(m.snap, m.live, acts),
-    m.folded !== undefined && foldSwitch(m.folded, m.live),
+    m.folded !== undefined && foldSwitch(m.folded, m.live, acts),
     h(
       "button",
       {
@@ -116,19 +116,9 @@ const FOLD = {
   },
 };
 
-/** A board that has stories to fold their tasks under: a kanban whose kinds split (T457). */
-export function foldable(board: Board): boolean {
-  const format = findFormat(board.format);
-  return format?.layout === "columns" && format.types.some((type) => type.leadsTo?.splits === true);
-}
-
 /** The switch of a kanban between folded, each story's tasks under it, and its plain order (T457). */
-function foldSwitch(on: boolean, live: boolean): Child {
+function foldSwitch(on: boolean, live: boolean, acts: PaletteActs): Child {
   const words = FOLD[locale];
-  const toggle = (): void => {
-    const board = currentBoard();
-    if (board) void send({ kind: "view", board: board.id, ...(on ? {} : { view: "folded" as const }) });
-  };
   return h(
     "button",
     {
@@ -137,7 +127,7 @@ function foldSwitch(on: boolean, live: boolean): Child {
       "aria-pressed": String(on),
       disabled: !live,
       title: words.tip,
-      onclick: toggle,
+      onclick: () => acts.fold(!on),
     },
     words.name,
   );

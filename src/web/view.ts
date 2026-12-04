@@ -13,6 +13,7 @@ import type { Actor, Recorded } from "../domain/events.ts";
 import { type Found, findInWorkspace, queryWords } from "../domain/find.ts";
 import { findFormat, findType, laneName, lanesOf } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
+import { laneStack } from "../domain/layout/folded.ts";
 import { type Band, headingOf, type Seen, stepOf, type Target, vacancy } from "../domain/layout/index.ts";
 import type { Session, SessionTurn } from "../domain/sessions.ts";
 import { type Board, findBoard, findElement, type Workspace } from "../domain/workspace.ts";
@@ -369,9 +370,9 @@ export function keyMove(board: Board, id: string, direction: Direction): Command
   if (!format || !el || format.layout === "graph") return undefined;
   if (format.grid) return gridMove(board, format.lanes, format.grid.perRow, el, direction);
   const timeline = format.layout === "timeline";
-  const siblings = board.elements.filter((other) =>
-    timeline ? other.col === el.col && other.type === el.type : other.lane === el.lane,
-  );
+  const siblings = timeline
+    ? board.elements.filter((other) => other.col === el.col && other.type === el.type)
+    : laneStack(board, el.lane).map(({ e }) => e);
   const place = timeline ? { col: el.col } : { lane: el.lane };
   const at = siblings.indexOf(el);
   if (direction === "up") {

@@ -12,6 +12,7 @@
 import { foldsActivities } from "../domain/activities.ts";
 import { findFormat, hasColumns, lanesOf } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
+import { laneStack } from "../domain/layout/folded.ts";
 import { storiesOfActivity, storiesOfLane } from "../domain/story-gestures.ts";
 import { storyLanes } from "../domain/story-lanes.ts";
 import { findElement } from "../domain/workspace.ts";
@@ -57,7 +58,7 @@ function toColumn(n: number): void {
   const board = currentBoard();
   const lane = board && hasColumns(findFormat(board.format)) ? lanesOf(board)[n - 1] : undefined;
   if (!board || lane === undefined) return;
-  const first = board.elements.find((e) => e.lane === lane);
+  const first = laneStack(board, lane)[0]?.e;
   if (first) focusCardInView(first.id);
   else document.querySelector<SVGElement>(`text.lane-label[data-lane="${CSS.escape(lane)}"]`)?.focus();
 }

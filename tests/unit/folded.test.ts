@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { describeChanges } from "../../src/domain/digest.ts";
 import { fromModel, toModel } from "../../src/domain/export/model.ts";
 import { layoutBoard } from "../../src/domain/layout/index.ts";
+import { windowOf } from "../../src/domain/layout/lane-window.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
 import { table } from "../support.ts";
 
@@ -76,4 +77,9 @@ describe("the folded view (T457)", () => {
     for (const command of fromModel(model, "copie")) back.do(command);
     expect(findBoard(back.ws, "copie")?.view).toBe("folded");
   });
+});
+
+test("a column's window reads the gaps line by line: tasks close under their story take less room (T457)", () => {
+  expect(windowOf([40, 40], 0, 84, [4])).toBeUndefined();
+  expect(windowOf([40, 40], 0, 84, 10)).toBeDefined();
 });

@@ -12,25 +12,26 @@ export interface Stacked {
   under?: true;
 }
 
-/** How far in a task stands under its story. */
-export const UNDER_IN = 16;
-/** Between a card and a task under it: they read as one block. */
-export const UNDER_GAP = 4;
-
 /** The cards of a lane in the order the board shows them; `without`, a card in the human's hand, takes no place. */
 export function laneStack(board: Board, lane: string, without?: string): Stacked[] {
   const here = board.elements.filter((e) => e.lane === lane && e.id !== without);
   if (board.view !== "folded") return here.map((e) => ({ e }));
-  const under = (e: Element): Element | undefined => {
+  // Each task under its story when the story is in the lane too: one pass, then the others in their order.
+  const parts = new Map<Element, Element[]>();
+  for (const e of here) {
     const parent = parentOf(board, e);
-    return parent && here.includes(parent) ? parent : undefined;
-  };
+    if (parent) parts.set(parent, [...(parts.get(parent) ?? []), e]);
+  }
+  const held = new Set([...parts].flatMap(([parent, tasks]) => (here.includes(parent) ? tasks : [])));
   return here.flatMap((e): Stacked[] =>
-    under(e)
+    held.has(e)
       ? []
       : [
           { e },
-          ...here.filter((task) => under(task) === e).map((task) => ({ e: task, under: true as const })),
+          ...(here.includes(e) ? (parts.get(e) ?? []) : []).map((task) => ({
+            e: task,
+            under: true as const,
+          })),
         ],
   );
 }
