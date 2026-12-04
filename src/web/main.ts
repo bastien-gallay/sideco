@@ -4,7 +4,6 @@
  * Everything shown is a function of the journal; every gesture sends a command.
  */
 
-import type { Command } from "../domain/commands.ts";
 import { findFormat } from "../domain/formats.ts";
 import { formerly, WORDS } from "../domain/i18n.ts";
 import { readPair } from "../domain/model.ts";
@@ -53,7 +52,8 @@ import { mountLinkHint } from "./link-hint.ts";
 import { type LinkRow, linkRows } from "./link-rows.ts";
 import { languagePicker, locale, t } from "./locale.ts";
 import { markdownNodes, refreshCited } from "./markdown.ts";
-import { messageField, wordsField } from "./message-field.ts";
+import { messageField } from "./message-field.ts";
+import { mountNotes } from "./notes-panel.ts";
 import { mountNotices, type Offer } from "./notices.ts";
 import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
@@ -89,8 +89,7 @@ import {
   travelTo,
 } from "./store.ts";
 import { fitTabsIn, nameTab, TABS, type Tab, tabIcon, tabKeys, tabName, titleOfTab } from "./tabs.ts";
-import { noteItem } from "./thread-note.ts";
-import { letGoGone, pointing, revealThreads, shownFromNotes } from "./thread-reveal.ts";
+import { letGoGone, revealThreads, shownFromNotes } from "./thread-reveal.ts";
 import { askBeforeUndo, lastGesture } from "./undo-ask.ts";
 import {
   agentStatus,
@@ -665,162 +664,13 @@ const paintPalette = region(palette, (m: PaletteModel) =>
   }),
 );
 
-interface NotesModel {
-  board: string | undefined;
-  live: boolean;
-  /** The selected card: its discussions stand out. */
-  selected: string | null;
-  threads: Discussion[];
-  /** Closed, kept within reach: what was decided stays readable. */
-  resolved: Discussion[];
-  /** The discussions that carry a note Claude has not read. */
-  unread: string[];
-}
-
-/** The resolved discussions are open to read while the reader keeps them so: a repaint does not fold them back. */
-let resolvedOpen = false;
-
-/** Replies being typed, per discussion: they survive a repaint, such as Claude answering meanwhile. */
-const drafts = new Map<string, string>();
-const draftKey = (board: string, thread: string): string => `${board}/${thread}`;
-
-const paintThreads = region(notes, (m: NotesModel) => {
-  if (!m.board) return [];
-  const boardId = m.board;
-  const key = draftKey(boardId, "new");
-  const input = wordsField(
-    { name: "note", placeholder: t.notePlaceholder, "aria-label": t.newNote },
-    drafts.get(key) ?? "",
-    (words) => drafts.set(key, words),
-    handOverAfter,
-    say,
-  );
-  const add = (event: Event): void => {
-    event.preventDefault();
-    const text = input.value.trim();
-    if (text) void send({ kind: "note", board: boardId, text });
-    input.value = "";
-    drafts.delete(key);
-  };
-  return [
-    h("h2", {}, m.threads.length > 0 ? t.openNotes(m.threads.length) : t.notes),
-    h("ul", { class: "note-list" }, ...m.threads.map((thread) => threadItem(boardId, thread, m))),
-    m.live &&
-      h(
-        "form",
-        { class: "note-form", onsubmit: add },
-        input,
-        h("button", { type: "submit", class: "quiet" }, t.addNote),
-      ),
-    m.resolved.length > 0 &&
-      h(
-        "details",
-        {
-          class: "resolved",
-          open: resolvedOpen,
-          ontoggle: (event: Event) => {
-            resolvedOpen = (event.target as HTMLDetailsElement).open;
-          },
-        },
-        h("summary", {}, t.resolvedNotes(m.resolved.length)),
-        h(
-          "ul",
-          { class: "note-list" },
-          ...m.resolved.map((thread) => threadItem(boardId, thread, { ...m, live: false }, true)),
-        ),
-      ),
-  ];
+const notesPanel = mountNotes(notes, {
+  say: (text) => say(text),
+  handOverAfter,
+  selectFromNotes,
+  selected: () => state.selected,
+  point: () => view.point,
 });
-
-function threadItem(boardId: string, thread: Discussion, m: NotesModel, resolved = false): HTMLElement {
-  const on = thread.on;
-  const key = draftKey(boardId, thread.id);
-  const field = wordsField(
-    { name: `reply-${thread.id}`, placeholder: t.replyPlaceholder, "aria-label": t.replyTo(thread.id) },
-    drafts.get(key) ?? "",
-    (words) => {
-      drafts.set(key, words);
-      offer();
-    },
-    handOverAfter,
-    say,
-  );
-  const closing = h("button", { type: "button", class: "quiet thread-resolve" });
-  /** The closing button says what it will do with the words in the field. */
-  const offer = (): void => {
-    closing.textContent = field.value.trim() ? t.replyAndResolve : t.resolve;
-  };
-  offer();
-  /** The answer being typed, taken out of the field: said once, by whoever asks for it. */
-  const typed = (): Command[] => {
-    const text = field.value.trim();
-    field.value = "";
-    drafts.delete(key);
-    return text ? [{ kind: "reply", board: boardId, to: thread.id, text }] : [];
-  };
-  // Answering a note shows its card, as its title does: the keyboard stays in the answer.
-  field.addEventListener("focus", () => {
-    if (on?.label !== undefined && state.selected !== on.id) selectFromNotes(on.id);
-  });
-  const reply = (event: Event): void => {
-    event.preventDefault();
-    const saying = typed();
-    if (saying.length > 0) void send(...saying);
-  };
-  // Closing with an answer still in the field says it first: nothing typed is lost.
-  closing.onclick = () => void send(...typed(), { kind: "resolve", board: boardId, id: thread.id });
-  return h(
-    "li",
-    {
-      class: on && on.id === m.selected ? "thread is-current" : "thread",
-      // A resolved discussion is named apart: what speaks of an open one never lands on a closed one.
-      [resolved ? "data-resolved" : "data-thread"]: thread.id,
-      "data-on": on?.id,
-      id: `thread-${thread.id}`,
-      ...pointing(view.point, thread.id, resolved, on?.id),
-    },
-    h(
-      "button",
-      {
-        type: "button",
-        class: "thread-on",
-        disabled: on?.label === undefined,
-        title: on?.label === undefined ? undefined : t.showCard(on.id),
-        onclick: () => selectFromNotes(on?.id),
-      },
-      on ? (on.label === undefined ? t.cardGone(on.id) : `${on.id} · ${on.label}`) : t.wholeBoard,
-    ),
-    h("ol", { class: "thread-notes" }, ...thread.notes.map(noteItem)),
-    m.unread.includes(thread.id) && h("p", { class: "thread-unread" }, t.unread),
-    m.live &&
-      h(
-        "form",
-        { class: "thread-reply", onsubmit: reply },
-        field,
-        h("button", { type: "submit", class: "quiet" }, t.reply),
-      ),
-    !resolved &&
-      h(
-        "div",
-        { class: "thread-foot" },
-        h("span", { class: `thread-waits waits-${thread.waits}` }, t.waits[thread.waits]),
-        m.live && closing,
-      ),
-  );
-}
-
-/** Repaints the discussions without taking the keyboard from a reply being typed. */
-function paintNotes(model: NotesModel): void {
-  const active = document.activeElement;
-  const typing = active instanceof HTMLTextAreaElement && notes.contains(active) ? active : undefined;
-  paintThreads(model);
-  if (!typing || typing.isConnected) return;
-  const again = notes.querySelector<HTMLTextAreaElement>(`textarea[name="${typing.name}"]`);
-  if (!again) return;
-  again.value = typing.value;
-  again.focus();
-  again.setSelectionRange(typing.selectionStart, typing.selectionEnd);
-}
 
 /** Opens the Notes tab, the panel too when folded; given a card, its first discussion is brought into view. */
 function showNotes(card?: string): void {
@@ -1073,8 +923,7 @@ function goTo(id: string): void {
   const opening = thread?.thread ?? thread?.id;
   if (!opening) return;
   if (board.notes.find((n) => n.id === opening)?.resolved) {
-    resolvedOpen = true;
-    notes.querySelector<HTMLDetailsElement>("details.resolved")?.setAttribute("open", "");
+    notesPanel.openResolved();
   }
   showNotes();
   const item = document.getElementById(`thread-${opening}`);
@@ -1291,7 +1140,7 @@ mountPageKeys({
 });
 
 /** Meets each build the companion serves: a reload when no words would be lost, else an offer. */
-const meet = meetUpdates(say, () => [...drafts.values()].some((text) => text !== ""));
+const meet = meetUpdates(say, () => notesPanel.holdsWords());
 
 // ── The paint ────────────────────────────────────────────────────────────────
 
@@ -1339,7 +1188,7 @@ function render(): void {
     from: board && findFormat(board.format)?.layout === "graph" ? state.selected : null,
     snap: board && findFormat(board.format)?.layout === "graph" ? board.byHand === true : undefined,
   });
-  paintNotes({
+  notesPanel.paint({
     board: board?.id,
     live,
     selected: state.selected,
