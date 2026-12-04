@@ -35,7 +35,7 @@ test("three sheets at most; a card of the group in another lane keeps its place 
   const cards = layoutBoard(t.board()).cards;
   const top = cards.find((c) => c.id === "Q1");
   expect(top?.pile).toBe(4);
-  expect(top && cardMarkup(top).match(/class="card-sheet"/g)?.length).toBe(3);
+  expect(top && cardMarkup(top).match(/class="card-sheet[^"]*"/g)?.length).toBe(3);
   expect(cards.find((c) => c.id === "Q1")?.kin).toBe("+5");
   expect(cards.find((c) => c.id === "Q5")?.kin).toBe("↳ Q1");
 });
@@ -73,4 +73,30 @@ test("a pile opens for the card chosen or holding the keyboard, its top or one u
   expect(pilesOpenFor(t.board(), ["Q2", null, undefined])).toEqual(new Set(["Q1"]));
   expect(pilesOpenFor(t.board(), ["Q1"])).toEqual(new Set(["Q1"]));
   expect(pilesOpenFor(t.board(), ["Q3"])).toEqual(new Set());
+});
+
+test("past four cards, a shut pile is drawn short: its last sheet dotted, a token with how many it holds (T461)", () => {
+  const more = '\nadd point "Réunions !" --lane went-badly\nadd point "Réunions ?" --lane went-badly';
+  const four = layoutBoard(table(`${RETRO}${more}\ngather Q1 Q2 Q4 Q6`).board()).cards.find(
+    (c) => c.id === "Q1",
+  );
+  const five = layoutBoard(table(`${RETRO}${more}\ngather Q1 Q2 Q4 Q6 Q7`).board()).cards.find(
+    (c) => c.id === "Q1",
+  );
+  if (!four || !five) throw new Error("the tops are drawn");
+  expect(cardMarkup(four)).not.toContain("card-pile-count");
+  expect(cardMarkup(four)).not.toContain("is-more");
+  expect(cardMarkup(five).match(/class="card-sheet[^"]*"/g)).toEqual([
+    'class="card-sheet is-more"',
+    'class="card-sheet"',
+    'class="card-sheet"',
+  ]);
+  expect(cardMarkup(five)).toMatch(
+    /<g class="card-pile-count"[^>]*><circle[^>]*\/><text[^>]*>×5<\/text><\/g>/,
+  );
+  // Open, it shows every card: no token.
+  const open = layoutBoard(table(`${RETRO}${more}\ngather Q1 Q2 Q4 Q6 Q7`).board(), undefined, {
+    opened: new Set(["Q1"]),
+  }).cards.find((c) => c.id === "Q1");
+  expect(open && cardMarkup(open)).not.toContain("card-pile-count");
 });

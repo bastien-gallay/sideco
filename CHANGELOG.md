@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A shut pile of five cards or more is drawn short: its last sheet dotted,
+  a token at its foot saying how many cards it holds; open, it shows every
+  card (T461).
 - A retro's pile opens while its top, or one of its cards, is chosen or
   holds the keyboard: its cards come one under another, a little in, the
   top keeping its count. Another card chosen shuts it. The opening is the

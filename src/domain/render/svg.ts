@@ -12,6 +12,7 @@ import {
   type Card,
   type Connector,
   cardName,
+  drawnShort,
   headOf,
   KIND_H,
   LINE_H,
@@ -198,10 +199,20 @@ export function cardMarkup(c: Card): string {
 /** Behind the top of a pile (T458), a sheet for each card under it, a few at most, each a step further down and right. */
 function sheetsMarkup(c: Card): string {
   const sheets = sheetCount(c.pile);
-  return Array.from({ length: sheets }, (_, i) => {
+  const short = drawnShort(c.pile);
+  const drawn = Array.from({ length: sheets }, (_, i) => {
     const at = (sheets - i) * SHEET_STEP;
-    return `<rect class="card-sheet" x="${at}" y="${at}" width="${c.w}" height="${c.h}" rx="4" fill="${esc(c.fill)}" stroke="rgba(0,0,0,0.25)"/>`;
+    // Past four cards, the last sheet is dotted: there are more under it (T461).
+    const more = short && i === 0;
+    return `<rect class="card-sheet${more ? " is-more" : ""}" x="${at}" y="${at}" width="${c.w}" height="${c.h}" rx="4" fill="${esc(c.fill)}" stroke="rgba(0,0,0,0.25)"${more ? ' stroke-dasharray="3 2"' : ""}/>`;
   }).join("");
+  return short ? drawn + pileCountMarkup(c, sheets * SHEET_STEP) : drawn;
+}
+
+/** The token at the foot of a pile drawn short: how many cards it holds, its top included (T461). */
+function pileCountMarkup(c: Card, out: number): string {
+  const [x, y] = [c.w + out - 6, c.h + out - 6];
+  return `<g class="card-pile-count" transform="translate(${x} ${y})"><circle r="10" fill="#1F2328"/><text y="4" text-anchor="middle" font-size="11" fill="#FFFFFF">×${(c.pile ?? 0) + 1}</text></g>`;
 }
 
 /** The id and the marks beside it, at the top of the card, or under what its shape puts above them. */

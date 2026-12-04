@@ -6441,15 +6441,39 @@ describe("a plan's axes, from the keyboard", () => {
 });
 
 describe("a story and the tasks that split it (S323)", () => {
+  test("a pile of five or more is drawn short, a token saying how many; open, it shows every card (T461)", async () => {
+    const [top, , , , , other] = await agent(
+      [
+        'board new "Grosse pile" --format retro --id pile-t461',
+        ...["Un", "Deux", "Trois", "Quatre", "Cinq"].map(
+          (word, i) => `add point "${word}" --lane went-badly --alias p${i}`,
+        ),
+        'add point "Ailleurs" --lane went-well',
+        "gather @p0 @p1 @p2 @p3 @p4",
+      ].join("\n"),
+    );
+    await page.locator(".board-picker select").selectOption("pile-t461");
+    await card(top).waitFor();
+    await card(other).click();
+    await until(
+      "the token says five",
+      async () => (await card(top).locator(".card-pile-count").textContent()) === "×5",
+    );
+    expect(await card(top).locator(".card-sheet.is-more").count()).toBe(1);
+    await card(top).click();
+    await until("open, no token", async () => (await card(top).locator(".card-pile-count").count()) === 0);
+    await agent("board rm pile-t461");
+  });
+
   test("a pile opens for the card chosen, its cards one under another; another card chosen shuts it (T459)", async () => {
     const [top, long, agenda, other] = await agent(
       [
         'board new "Pile" --format retro --id pile-t459',
-        'add point "Trop de réunions" --lane went-badly',
-        'add point "Réunions trop longues" --lane went-badly',
-        'add point "Sans ordre du jour" --lane went-badly',
+        'add point "Trop de réunions" --lane went-badly --alias a',
+        'add point "Réunions trop longues" --lane went-badly --alias b',
+        'add point "Sans ordre du jour" --lane went-badly --alias c',
         'add point "Bonne entraide" --lane went-well',
-        "gather Q1 Q2 Q3",
+        "gather @a @b @c",
       ].join("\n"),
     );
     await page.locator(".board-picker select").selectOption("pile-t459");
