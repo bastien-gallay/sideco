@@ -8,6 +8,7 @@
  */
 
 import type { View } from "../domain/layout/index.ts";
+import { pilesOpenFor } from "../domain/layout/piles.ts";
 import type { Board } from "../domain/workspace.ts";
 import { foldsWith, stillFolded, toggled } from "./fold-rules.ts";
 import { mountHeadButton } from "./head-button.ts";
@@ -60,7 +61,9 @@ export function seen(board: Board | undefined, span: number | undefined): View {
   const held = document.activeElement?.closest<SVGGElement>("g.card")?.dataset.id;
   const lanes = stillFolded(board, folded, [state.selected, held]);
   if (lanes !== folded) keep(board.id, lanes);
-  return windowed(board, { span, folded: new Set(lanes), colours }, [state.selected, held]);
+  // A pile opens for the card the reader works on, its top or one under it (T459).
+  const opened = pilesOpenFor(board, [state.selected, held]);
+  return windowed(board, { span, folded: new Set(lanes), colours, opened }, [state.selected, held]);
 }
 
 /** Folds the lane, or opens it folded. Folding the column of the card chosen lets the card go: it is put away. */

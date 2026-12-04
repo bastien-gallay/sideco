@@ -194,7 +194,7 @@ function plan(board: Board, format: Format, without?: string, seen?: Seen): Plan
     let x = left;
     const row = ids.slice(start, start + perRow).map((id) => {
       const folded = shut?.has(id) === true;
-      const stack = laneStack(board, id, without);
+      const stack = laneStack(board, id, without, typeof seen === "object" ? seen.opened : undefined);
       const laid = stackSeen(
         folded ? [] : stack,
         x,
@@ -382,12 +382,13 @@ export function skipToSee(
 ): { lane: string; skip: number } | undefined {
   const lane = board.elements.find((e) => e.id === id)?.lane;
   // A card under a pile (T458) is seen at its top.
-  const shown = shownAs(board, id);
   if (lane === undefined || seen.tall === undefined || format.grid) return undefined;
   const planned = plan(board, format, undefined, seen);
-  const stack = laneStack(board, lane);
+  const stack = laneStack(board, lane, undefined, seen.opened);
   const { lines, gaps } = stackLines(stack, 0, 0, planned.abreast, planned.cardW);
-  const at = Math.floor(stack.findIndex(({ e }) => e.id === shown) / planned.abreast);
+  // A card under a pile shut (T458) is seen at its top.
+  const laid = stack.some(({ e }) => e.id === id) ? id : shownAs(board, id);
+  const at = Math.floor(stack.findIndex(({ e }) => e.id === laid) / planned.abreast);
   const room = seen.tall - HEADER_H - LANE_PAD - SLOT_H;
   const heights = lines.map((line) => line.h);
   return { lane, skip: reveal(heights, seen.skip?.get(lane) ?? 0, room, gaps, at) };

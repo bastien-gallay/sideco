@@ -13,7 +13,7 @@
 import { findFormat } from "../domain/formats.ts";
 import { type LaneSeen, laneWindows, skipToSee } from "../domain/layout/columns.ts";
 import { laneStack } from "../domain/layout/folded.ts";
-import { shownAs } from "../domain/layout/piles.ts";
+import { pilesOpenFor, shownAs } from "../domain/layout/piles.ts";
 import { MARGIN, type View } from "../domain/layout/scene.ts";
 import type { Board } from "../domain/workspace.ts";
 import { changed, currentBoard, state } from "./store.ts";
@@ -208,9 +208,9 @@ export const cardNode = (id: string): SVGGElement | null =>
  * first, and it takes the keyboard once drawn, two paintings later (T339).
  */
 export function focusCardInView(given: string): void {
-  // A card under a pile (T458) is reached at its top.
+  // A card under a pile shut (T458) is reached at its top.
   const board = currentBoard();
-  const id = board ? shownAs(board, given) : given;
+  const id = cardNode(given) || !board ? given : shownAs(board, given);
   const to = (): void => {
     const g = cardNode(id);
     g?.focus({ preventScroll: true });
@@ -248,7 +248,9 @@ function along(event: KeyboardEvent, board: Board, from: string): string | undef
   if (!go || !format?.ownLanes || format.grid) return undefined;
   const lane = board.elements.find((e) => e.id === from)?.lane;
   // In the order the lane shows them: a kanban folded has each story's tasks under it (T457).
-  const stack = lane === undefined ? [] : laneStack(board, lane).map(({ e }) => e);
+  // A pile the reader works in is open (T459): its cards are read one by one.
+  const opened = pilesOpenFor(board, [state.selected, from]);
+  const stack = lane === undefined ? [] : laneStack(board, lane, undefined, opened).map(({ e }) => e);
   // A page is the cards that show whole, less one: the last one read stays in view.
   const page = Math.max(1, stack.filter((e) => isWhole(e.id)).length - 1);
   const at = stack.findIndex((e) => e.id === from);

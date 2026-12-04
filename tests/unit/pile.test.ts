@@ -4,7 +4,7 @@
  */
 import { expect, test } from "bun:test";
 import { layoutBoard } from "../../src/domain/layout/index.ts";
-import { shownAs } from "../../src/domain/layout/piles.ts";
+import { pilesOpenFor, shownAs } from "../../src/domain/layout/piles.ts";
 import { cardMarkup } from "../../src/domain/render/svg.ts";
 import { table } from "../support.ts";
 
@@ -50,4 +50,27 @@ test("a card under a pile is reached at its top; one in another lane, or alone, 
   expect(shownAs(t.board(), "Q2")).toBe("Q1");
   expect(shownAs(t.board(), "Q5")).toBe("Q5");
   expect(shownAs(t.board(), "Q3")).toBe("Q3");
+});
+
+test("a pile opened by its reader lays every card of it under its top, a little in, without sheets (T459)", () => {
+  const t = table(`${RETRO}\ngather Q1 Q2 Q4`);
+  const cards = layoutBoard(t.board(), undefined, { opened: new Set(["Q1"]) }).cards;
+  const at = (id: string) => cards.find((c) => c.id === id);
+  expect(cards.map((c) => c.id).sort()).toEqual(["Q1", "Q2", "Q3", "Q4", "Q5"]);
+  expect(at("Q1")?.pile).toBeUndefined();
+  expect(at("Q1")?.kin).toBe("+2");
+  const [top, second, third] = [at("Q1"), at("Q2"), at("Q4")];
+  expect(second && top && second.x - top.x).toBe(16);
+  expect(second && top && second.y - (top.y + top.h)).toBe(4);
+  expect(third && second && third.y - (second.y + second.h)).toBe(4);
+  expect(second?.kin).toBe("↳ Q1");
+  // Shut again, it is a pile.
+  expect(layoutBoard(t.board()).cards.find((c) => c.id === "Q1")?.pile).toBe(2);
+});
+
+test("a pile opens for the card chosen or holding the keyboard, its top or one under it (T459)", () => {
+  const t = table(`${RETRO}\ngather Q1 Q2 Q4`);
+  expect(pilesOpenFor(t.board(), ["Q2", null, undefined])).toEqual(new Set(["Q1"]));
+  expect(pilesOpenFor(t.board(), ["Q1"])).toEqual(new Set(["Q1"]));
+  expect(pilesOpenFor(t.board(), ["Q3"])).toEqual(new Set());
 });

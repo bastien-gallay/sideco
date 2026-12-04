@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A retro's pile opens while its top, or one of its cards, is chosen or
+  holds the keyboard: its cards come one under another, a little in, the
+  top keeping its count. Another card chosen shuts it. The opening is the
+  reader's: the journal and Claude know nothing of it (T459).
 - In a retro, the points of a group are drawn as one pile: the oldest on
   top, keeping its count, a sheet behind it for each other point, three at
   most. A point of the group in another lane keeps its place there and

@@ -6441,6 +6441,37 @@ describe("a plan's axes, from the keyboard", () => {
 });
 
 describe("a story and the tasks that split it (S323)", () => {
+  test("a pile opens for the card chosen, its cards one under another; another card chosen shuts it (T459)", async () => {
+    const [top, long, agenda, other] = await agent(
+      [
+        'board new "Pile" --format retro --id pile-t459',
+        'add point "Trop de réunions" --lane went-badly',
+        'add point "Réunions trop longues" --lane went-badly',
+        'add point "Sans ordre du jour" --lane went-badly',
+        'add point "Bonne entraide" --lane went-well',
+        "gather Q1 Q2 Q3",
+      ].join("\n"),
+    );
+    await page.locator(".board-picker select").selectOption("pile-t459");
+    await card(top).waitFor();
+    await card(long).waitFor({ state: "detached" });
+    // Chosen, the pile opens: each of its cards is read, under its top.
+    await card(top).click();
+    await card(long).waitFor();
+    await card(agenda).waitFor();
+    expect(await card(top).locator(".card-sheet").count()).toBe(0);
+    expect(await card(long).locator(".card-kin").textContent()).toBe(`↳ ${top}`);
+    // One of its cards chosen keeps it open.
+    await card(agenda).click();
+    await page.waitForTimeout(100);
+    expect(await card(long).count()).toBe(1);
+    // Another card chosen, the keyboard on it, the pile shuts, as a folded column does (S307).
+    await card(other).click();
+    await card(long).waitFor({ state: "detached" });
+    expect(await card(top).locator(".card-sheet").count()).toBe(2);
+    await agent("board rm pile-t459");
+  });
+
   test("folded, a story's tasks come under it, a little in; Z gives the plain view back (T457)", async () => {
     const [story, first, second] = await agent(
       'board new "Replié" --format kanban --id replie-t457\nadd story "Payer en ligne" --alias s\nadd task "Brancher la banque" --from @s\nadd task "Écran de paiement" --from @s',
@@ -6538,9 +6569,8 @@ describe("a story and the tasks that split it (S323)", () => {
       "the first counts the others",
       async () => (await card(head).locator(".card-kin").textContent()) === "+2",
     );
-    // One pile (T458): the oldest on top, a sheet behind it for each other card, which no longer stands alone.
-    await card(long).waitFor({ state: "detached" });
-    expect(await card(head).locator(".card-sheet").count()).toBe(2);
+    // One pile (T458), open while its top is chosen (T459): each card of it under the top, naming it.
+    expect(await card(long).locator(".card-kin").textContent()).toBe(`↳ ${head}`);
     await shot("74-gathered");
     // Gathered already: the bar no longer offers it. One Undo lets them all go.
     await until(
@@ -6554,9 +6584,14 @@ describe("a story and the tasks that split it (S323)", () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Control+z");
     await until("let go by one Z", async () => (await groups()) === "-,-,-");
-    await card(long).waitFor();
-    expect(await card(long).locator(".card-kin").count()).toBe(0);
-    expect(await card(head).locator(".card-sheet").count()).toBe(0);
+    // Let go, each card stands on its own again: no pile, no sheet, no top named.
+    await until(
+      "each on its own again",
+      async () =>
+        (await card(long).count()) === 1 &&
+        (await card(long).locator(".card-kin").count()) === 0 &&
+        (await card(head).locator(".card-sheet").count()) === 0,
+    );
 
     // On a kanban, tasks chosen with a story are attached to it, wherever the story is among them.
     const [task, story] = await agent(

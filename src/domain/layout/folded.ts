@@ -12,10 +12,16 @@ import { piled, type Stacked } from "./piles.ts";
 export type { Stacked };
 
 /** The cards of a lane in the order the board shows them; `without`, a card in the human's hand, takes no place. */
-export function laneStack(board: Board, lane: string, without?: string): Stacked[] {
+export function laneStack(
+  board: Board,
+  lane: string,
+  without?: string,
+  opened?: ReadonlySet<string>,
+): Stacked[] {
   const here = piled(
     board,
     board.elements.filter((e) => e.lane === lane && e.id !== without),
+    opened,
   );
   if (board.view !== "folded") return here;
   // A pile folded keeps its sheets: its top stands as any card, with the room of its sheets.

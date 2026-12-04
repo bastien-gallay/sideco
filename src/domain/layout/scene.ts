@@ -123,6 +123,8 @@ export interface View {
   tall?: number;
   /** Per lane, how far the reader scrolled it, in the board's own units. */
   skip?: ReadonlyMap<string, number>;
+  /** The piles the reader opened (T459), by their top: each card of them laid under it. */
+  opened?: ReadonlySet<string>;
 }
 /** The width alone, or all the page gives. */
 export type Seen = number | View | undefined;
