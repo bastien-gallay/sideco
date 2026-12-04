@@ -10,7 +10,9 @@ All notable changes to Sideco are listed here. The format follows
 
 - `sideco archive [--board B] --to ARCHIVE [--dry-run]` passes a board's
   done cards to its archive in one gesture; a done card linked to a card
-  still open stays, and the command says which and why (T442).
+  still open stays, and the command says which and why (T442). In the
+  page, the done column's heading offers the same gesture, Archive…: it
+  shows what goes and what stays before anything moves (T443).
 - `sideco export BOARD --format excalidraw` writes a board as an Excalidraw
   drawing: each card a shape where the page draws it, each link an arrow
   bound to its two cards, with its name; a plain link has no head. The
