@@ -1,0 +1,79 @@
+/**
+ * What a gesture did, in the words of the CLI that would do it (out of undo.ts):
+ * the name an undo, a redo and a refusal say it by.
+ */
+import type { BoardEvent } from "./events.ts";
+import { findFormat } from "./formats.ts";
+import type { Board } from "./workspace.ts";
+
+/** What an event did, in the words of the CLI that would do it. */
+export function nameOf(board: Board, e: BoardEvent): string {
+  const q = (text: string): string => JSON.stringify(text);
+  switch (e.event) {
+    case "BoardCreated":
+      return `board new ${q(e.title)}`;
+    case "BoardRetitled":
+      return `retitle ${q(e.title)}`;
+    case "BoardPurposed":
+      return `purpose ${q(e.purpose)}`;
+    case "LaneNamed":
+      return `lane ${e.lane} ${q(e.label)}`;
+    case "LaneHinted":
+      return `lane hint ${e.lane} ${q(e.hint)}`;
+    case "AxisNamed":
+      return `axis ${e.axis} ${q(e.label)}`;
+    case "LaneAdded":
+      return `lane add ${q(e.label || e.lane)}`;
+    case "LaneRemoved":
+      return `lane rm ${e.lane}`;
+    case "LaneMoved":
+      return `lane move ${e.lane}${e.before ? ` --before ${e.before}` : ""}`;
+    case "BoardRemoved":
+      return `board rm ${e.board}`;
+    case "BoardRestored":
+      return `restore board ${e.board}`;
+    case "ElementAdded":
+      return `add ${e.type} ${q(e.label)} (${e.id})`;
+    case "ElementRestored":
+      return `restore ${e.id}`;
+    case "ElementRenamed":
+      return `rename ${e.id} ${q(e.label)}`;
+    case "ElementAnnotated":
+      return `detail ${e.id}`;
+    case "ElementMarked":
+      return `${e.done ? "done" : "undone"} ${e.id}`;
+    case "ElementLabeled":
+      return `label ${e.id} ${q(e.label)}`;
+    case "ElementUnlabeled":
+      return `unlabel ${e.id} ${q(e.label)}`;
+    case "ElementMoved":
+      return findFormat(board.format)?.layout === "columns"
+        ? `move ${e.id} --lane ${e.lane}`
+        : `move ${e.id} --col ${e.col}`;
+    case "ElementRemoved":
+      return `rm ${e.id}`;
+    case "ElementPlaced":
+    case "BoardPlacing":
+      return placingName(e);
+    case "ElementRenumbered":
+      return e.type ? `retype ${e.id} ${e.type} ${e.to}` : `renumber ${e.id} ${e.to}`;
+    case "ColumnInserted":
+      return `insert-col ${e.at}`;
+    case "ColumnRemoved":
+      return `rm-col ${e.at}`;
+    case "ColumnMoved":
+      return `move-col ${e.from} ${e.to}`;
+    case "EdgeAdded":
+      return `link ${e.src} ${e.dst}${e.label ? ` ${q(e.label)}` : ""}${e.undirected ? " --undirected" : ""}`;
+    case "EdgeRemoved":
+      return `unlink ${e.src} ${e.dst}`;
+    default:
+      return e.event;
+  }
+}
+
+/** What placing by hand did, in the words of the CLI. */
+function placingName(e: Extract<BoardEvent, { event: "ElementPlaced" | "BoardPlacing" }>): string {
+  if (e.event === "BoardPlacing") return `placing ${e.byHand ? "hand" : "auto"}`;
+  return e.at ? `place ${e.id} ${e.at.x} ${e.at.y}` : `place ${e.id}`;
+}
