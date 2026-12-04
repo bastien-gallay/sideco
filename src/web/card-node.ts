@@ -51,18 +51,29 @@ export function dropNodes(nodes: Map<string, CardNode>, alive: ReadonlySet<strin
   }
 }
 
+/** A board chosen from its list: at the paint that shows it, the keyboard on a card left goes to it. */
+let handing = false;
+export function handOnSwitch(): void {
+  handing = true;
+}
+
 /**
  * The card that held the keyboard is gone from the board, taken back or removed by Claude: the keyboard goes to
  * the card Tab stops at, and stays on the board (S353). Scrolled out of its column, the card is still there, and
- * nothing is taken for it: another card focused would bring the column back to itself.
+ * nothing is taken for it: another card focused would bring the column back to itself. Another board shown,
+ * the keyboard on a card left with it stays where it falls, unless the board was chosen from its list (T452):
+ * it then goes to the card Tab stops at on the board shown.
  */
 export function keptOnBoard(
   board: Board,
   switched: boolean,
   to: { here(): Element | undefined },
 ): Keep<Element> {
-  // Another board shown: what the keyboard was on is no card gone.
-  if (switched) return {};
+  if (switched) {
+    const hand = handing;
+    handing = false;
+    return hand ? { fallback: () => to.here() } : {};
+  }
   const gone = (lost: string | undefined): boolean =>
     lost?.startsWith("card:") === true && !board.elements.some((e) => cardFocus(e.id) === lost);
   return { fallback: (lost) => (gone(lost) ? to.here() : undefined) };
