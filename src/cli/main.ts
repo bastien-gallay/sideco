@@ -6,8 +6,8 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { type Command, CommandError, parseCommand } from "../domain/commands.ts";
-import { describeApplied, describeCopy, describeDone, moveSaid } from "../domain/describe.ts";
+import { type Command, CommandError } from "../domain/commands.ts";
+import { describeApplied } from "../domain/describe.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
 import { filesAt } from "../domain/files-at.ts";
 import { FORMATS } from "../domain/formats.ts";
@@ -19,15 +19,7 @@ import { DEFAULT_PORT, dataDir, IDLE_GRACE_MS, readJournal, readWorkspace, start
 import { VERSION } from "../version.ts";
 import { addressOf, warnIfOld } from "./address.ts";
 import { archive } from "./archive.ts";
-import {
-  type Action,
-  type Args,
-  BOARD_VERBS,
-  boardAction,
-  parseArgs,
-  parseBatch,
-  UsageError,
-} from "./argv.ts";
+import { type Args, BOARD_VERBS, boardAction, parseArgs, parseBatch, UsageError } from "./argv.ts";
 import { openBrowser } from "./browser.ts";
 import { chooseBoard, defaultBoard, named } from "./choose.ts";
 import {
@@ -39,7 +31,6 @@ import {
   get,
   initRoot,
   listen,
-  type Posted,
   post,
   Refused,
   type Server,
@@ -52,6 +43,7 @@ import { HELP } from "./help.ts";
 import { hookFromStdin } from "./hook.ts";
 import { importModel } from "./import-model.ts";
 import { mcpFromStdin } from "./mcp.ts";
+import { outcome } from "./outcome.ts";
 import { relabel } from "./relabel.ts";
 import { renumberAll } from "./renumber-all.ts";
 import { readSetting } from "./setting.ts";
@@ -330,18 +322,6 @@ async function run(verb: string, rest: string[]): Promise<number> {
 
 /** The verbs sent as a board's are, that are of no board, or name theirs themselves. */
 const BOARDLESS: ReadonlySet<string> = new Set(["board", "session", "colour"]);
-
-/** What one board command prints: the thing the caller needs next. */
-function outcome(action: Action, done: Posted, url: string, before?: Workspace): string {
-  const { command } = action;
-  if (command.kind === "create-board") return `${action.board} (${url}/#/b/${action.board})`;
-  if (command.kind === "remove-board") return `removed board ${command.board}`;
-  const copied = before ? parseCommand(command) : undefined;
-  if (before && copied?.kind === "copy") return describeCopy(before, copied, done.minted[0]);
-  if (before && copied?.kind === "transfer")
-    return [describeDone(undefined, done.seq), ...moveSaid(before, copied)].join("\n");
-  return describeDone(done.minted[0], done.seq);
-}
 
 const setting = (name: string): string | undefined => readSetting(name, process.env);
 
