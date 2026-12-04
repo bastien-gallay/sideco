@@ -15,8 +15,7 @@ export type { Stacked };
 export function laneStack(
   board: Board,
   lane: string,
-  without?: string,
-  opened?: ReadonlySet<string>,
+  { without, opened }: { without?: string; opened?: ReadonlySet<string> } = {},
 ): Stacked[] {
   const here = piled(
     board,

@@ -59,11 +59,12 @@ export function seen(board: Board | undefined, span: number | undefined): View {
   if (!board) return { span, colours };
   const folded = foldedOn(board.id);
   const held = document.activeElement?.closest<SVGGElement>("g.card")?.dataset.id;
-  const lanes = stillFolded(board, folded, [state.selected, held]);
+  // The cards the reader works on: what they are in opens, a lane as a pile (T459).
+  const atWork = [state.selected, held];
+  const lanes = stillFolded(board, folded, atWork);
   if (lanes !== folded) keep(board.id, lanes);
-  // A pile opens for the card the reader works on, its top or one under it (T459).
-  const opened = pilesOpenFor(board, [state.selected, held]);
-  return windowed(board, { span, folded: new Set(lanes), colours, opened }, [state.selected, held]);
+  const opened = pilesOpenFor(board, atWork);
+  return windowed(board, { span, folded: new Set(lanes), colours, opened }, atWork);
 }
 
 /** Folds the lane, or opens it folded. Folding the column of the card chosen lets the card go: it is put away. */

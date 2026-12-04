@@ -250,7 +250,7 @@ function along(event: KeyboardEvent, board: Board, from: string): string | undef
   // In the order the lane shows them: a kanban folded has each story's tasks under it (T457).
   // A pile the reader works in is open (T459): its cards are read one by one.
   const opened = pilesOpenFor(board, [state.selected, from]);
-  const stack = lane === undefined ? [] : laneStack(board, lane, undefined, opened).map(({ e }) => e);
+  const stack = lane === undefined ? [] : laneStack(board, lane, { opened }).map(({ e }) => e);
   // A page is the cards that show whole, less one: the last one read stays in view.
   const page = Math.max(1, stack.filter((e) => isWhole(e.id)).length - 1);
   const at = stack.findIndex((e) => e.id === from);

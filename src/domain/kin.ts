@@ -77,8 +77,8 @@ export function kinSaid(board: Board, id: string, locale: Locale = DEFAULT_LOCAL
   return kin.gathered ? w.sameCount(kin.children.length) : w.splitDone(kin.done, kin.children.length);
 }
 
-/** The card a gathered card is seen as: the oldest of its group, or itself out of any; its pile's top (T458). */
-export function rootOf(board: Board, id: string): string {
+/** The card a gathered card is seen as: the oldest of its group, or itself out of any. */
+function rootOf(board: Board, id: string): string {
   const members = membersOf(board, findElement(board, id)?.group);
   return members.length > 1 && members[0] ? members[0].id : id;
 }

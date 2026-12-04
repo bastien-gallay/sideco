@@ -181,6 +181,7 @@ function plan(board: Board, format: Format, without?: string, seen?: Seen): Plan
   const grid = format.grid;
   const ids = lanesOf(board);
   const shut = typeof seen === "object" && !grid ? seen.folded : undefined;
+  const opened = typeof seen === "object" ? seen.opened : undefined;
   const perRow = grid?.perRow ?? ids.length;
   const abreast = grid?.abreast ?? 1;
   const cardW = cardWidth(format, ids.length, spanOf(seen), ids.filter((id) => shut?.has(id)).length);
@@ -194,7 +195,7 @@ function plan(board: Board, format: Format, without?: string, seen?: Seen): Plan
     let x = left;
     const row = ids.slice(start, start + perRow).map((id) => {
       const folded = shut?.has(id) === true;
-      const stack = laneStack(board, id, without, typeof seen === "object" ? seen.opened : undefined);
+      const stack = laneStack(board, id, { without, opened });
       const laid = stackSeen(
         folded ? [] : stack,
         x,
@@ -384,7 +385,7 @@ export function skipToSee(
   // A card under a pile (T458) is seen at its top.
   if (lane === undefined || seen.tall === undefined || format.grid) return undefined;
   const planned = plan(board, format, undefined, seen);
-  const stack = laneStack(board, lane, undefined, seen.opened);
+  const stack = laneStack(board, lane, { opened: seen.opened });
   const { lines, gaps } = stackLines(stack, 0, 0, planned.abreast, planned.cardW);
   // A card under a pile shut (T458) is seen at its top.
   const laid = stack.some(({ e }) => e.id === id) ? id : shownAs(board, id);
