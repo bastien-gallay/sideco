@@ -6,10 +6,9 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { type Command, CommandError, parseCommand, slugify } from "../domain/commands.ts";
+import { type Command, CommandError, parseCommand } from "../domain/commands.ts";
 import { describeApplied, describeCopy, describeDone } from "../domain/describe.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
-import { fromModel } from "../domain/export/model.ts";
 import { filesAt } from "../domain/files-at.ts";
 import { FORMATS } from "../domain/formats.ts";
 import { asLocale, DEFAULT_LOCALE, LOCALES, type Locale } from "../domain/i18n.ts";
@@ -49,6 +48,7 @@ import { data } from "./data.ts";
 import { exportOne, publish } from "./export.ts";
 import { HELP } from "./help.ts";
 import { hookFromStdin } from "./hook.ts";
+import { importModel } from "./import-model.ts";
 import { mcpFromStdin } from "./mcp.ts";
 import { relabel } from "./relabel.ts";
 import { renumberAll } from "./renumber-all.ts";
@@ -280,18 +280,9 @@ async function run(verb: string, rest: string[]): Promise<number> {
       console.log(describeApplied(commands.length, done.seq, done.minted));
       return 0;
     }
-    case "import": {
-      const file = args.positional[0];
-      if (!file) throw new UsageError("usage: sideco import FILE [--id ID]");
-      const model: unknown = JSON.parse(readFileSync(file, "utf8"));
-      const title = (model as { title?: unknown }).title;
-      const id =
-        args.flags.get("id") ??
-        slugify(typeof title === "string" ? title : file.replace(/^.*\//, "").replace(/\..*$/, ""));
-      const done = await post(server, actor, session, fromModel(model, id, read()));
-      console.log(`imported as board ${id} (seq ${done.seq})`);
+    case "import":
+      console.log(await importModel(args, read(), (commands) => post(server, actor, session, commands)));
       return 0;
-    }
   }
 
   if (verb === "renumber" && args.flags.has("all")) {
