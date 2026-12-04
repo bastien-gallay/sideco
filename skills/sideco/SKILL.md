@@ -12,11 +12,11 @@ in the page; each side sees the other's changes within a second.
 
 **Tools first.** With the `sideco_*` MCP tools in your list (`sideco_boards`,
 `sideco_cards`, `sideco_links`, `sideco_notes`, `sideco_batch`, `sideco_turn`),
-use them: no shell, no sandbox. Each takes an `action` named as the command,
-and answers as the CLI does; `wait` returns within 150 s: call it again. A
-result may end with the user's edits since you last looked: take them as
-input, and read the board again before writing. Without the tools, or when
-one fails, run the `sideco` command.
+use them: no shell, no sandbox. Each takes an `action` named as the command
+(`list` for `sideco boards`) and answers as the CLI does; `wait` returns within
+150 s: call it again. A result may end with the user's edits since you last
+looked: take them as input, and read the board again before writing. Without
+the tools, when one fails, or for a command none has (see commands.md), run `sideco`.
 
 ## The loop
 
