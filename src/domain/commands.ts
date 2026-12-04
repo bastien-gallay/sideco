@@ -104,7 +104,15 @@ export type Command =
   /** One end of the link src → dst goes to another card: its start (`end: "src"`) or its arrow. */
   | { kind: "relink"; board: string; src: string; dst: string; end: "src" | "dst"; to: string }
   | { kind: "focus"; board: string; ids: string[]; reason?: string }
-  | { kind: "note"; board: string; text: string; target?: string; alias?: string }
+  /** `link`: the note speaks of the link between two cards, by its pair, and has no card for target (T333). */
+  | {
+      kind: "note";
+      board: string;
+      text: string;
+      target?: string;
+      link?: { src: string; dst: string };
+      alias?: string;
+    }
   /** Answers a note, in its thread. */
   | { kind: "reply"; board: string; to: string; text: string }
   /** Closes the thread the note belongs to. */
@@ -129,6 +137,15 @@ export interface Spot {
 export type CommandKind = Command["kind"];
 
 /** A board id from a title: lowercase ASCII words joined by dashes. */
+/** Two cards named as a link's ends: `{ src, dst }`. */
+function pairOf(f: Fields, key: string): { src: string; dst: string } {
+  const value = f[key];
+  if (typeof value !== "object" || value === null)
+    throw new CommandError(`\`${key}\` must be { src, dst }`, key);
+  const ends = value as Fields;
+  return { src: idOrName(ends, "src"), dst: idOrName(ends, "dst") };
+}
+
 export function slugify(title: string): BoardId {
   const slug = title
     .normalize("NFD")
@@ -326,6 +343,7 @@ export function parseCommand(input: unknown): Command {
         board: boardId(f),
         text: text(f, "text", LIMITS.note),
         target: optional(f, "target", idOrName),
+        link: optional(f, "link", pairOf),
         alias: optional(f, "alias", alias),
       };
     case "reply":

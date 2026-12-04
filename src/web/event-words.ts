@@ -25,6 +25,10 @@ function kindName(type: string, locale: Locale): string {
   return kind ? kind.label[locale].toLowerCase() : type;
 }
 
+/** What a note is on: its card, or its link said by its pair (T333). */
+const noteOn = (e: { target?: string; link?: { src: string; dst: string } }): string | undefined =>
+  e.link ? `${e.link.src} → ${e.link.dst}` : e.target;
+
 export function describeEvent(e: Said, locale: Locale = DEFAULT_LOCALE, ws?: Workspace): string {
   const session = e.event === "TurnPassed" && e.target && ws ? findSession(ws, e.target) : undefined;
   return clip(
@@ -195,8 +199,10 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
       return `${does("put")} the focus on ${e.ids.join(", ")}${e.reason ? `: ${e.reason}` : ""}`;
     case "FocusCleared":
       return `${does("clear")} the focus`;
+    case "LinkNotesMoved":
+      return `${does("move")} the notes of ${e.src} → ${e.dst} to ${e.newSrc} → ${e.newDst}`;
     case "NoteAdded": {
-      const on = e.target ? ` on ${e.target}` : "";
+      const on = noteOn(e) ? ` on ${noteOn(e)}` : "";
       if (e.thread) return `${does("reply", "replies")} to ${e.thread}${on}: ${e.text}`;
       return `${does("note")}${on}: ${e.text}`;
     }
@@ -341,8 +347,10 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
       return `${verb("mets", "met")} le focus sur ${e.ids.join(", ")}${e.reason ? ` : ${e.reason}` : ""}`;
     case "FocusCleared":
       return `${verb("retires", "retire")} le focus`;
+    case "LinkNotesMoved":
+      return `${verb("déplaces", "déplace")} les notes de ${e.src} → ${e.dst} vers ${e.newSrc} → ${e.newDst}`;
     case "NoteAdded": {
-      const on = e.target ? ` sur ${e.target}` : "";
+      const on = noteOn(e) ? ` sur ${noteOn(e)}` : "";
       if (e.thread) return `${verb("réponds", "répond")} à ${e.thread}${on} : ${e.text}`;
       return `${verb("notes", "note")}${on} : ${e.text}`;
     }

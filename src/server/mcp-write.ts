@@ -42,7 +42,10 @@ export function commandFor(
   otherwise?: string,
 ): Command {
   try {
-    const held = writing.heldBy.map((key) => (key === "cards" ? firstCard(args) : text(args, key)));
+    // A note on a link names it by its pair, `T1>T2` (T333): its first card tells the board.
+    const held = writing.heldBy.map((key) =>
+      key === "cards" ? firstCard(args) : text(args, key)?.split(">")[0],
+    );
     return parseCommand(build(args, boardOf(ws, text(args, "board") ?? board, held, otherwise).id));
   } catch (error) {
     throw inWords(error, writing);
@@ -155,7 +158,7 @@ export const NOTES: Writing = {
   tool: {
     name: "sideco_notes",
     description:
-      "Discuss on a Sideco board, as the sideco command line does. note: open a thread, on the board or on one card; answers its id. reply: answer a thread in it, never by a new note. resolve: close a whole thread once settled.",
+      "Discuss on a Sideco board, as the sideco command line does. note: open a thread, on the board, on one card, or on a link (card T1>T2); answers its id. reply: answer a thread in it, never by a new note. resolve: close a whole thread once settled.",
     inputSchema: {
       type: "object",
       properties: {
@@ -164,7 +167,11 @@ export const NOTES: Writing = {
           description: "A board id; by default the card's or the note's board, or the only one.",
         },
         text: { type: "string", description: "note, reply: what you write." },
-        card: { type: "string", description: "note: the card the thread is about; none for the board." },
+        card: {
+          type: "string",
+          description:
+            "note: the card the thread is about, or a link by its pair as T1>T2; none for the board.",
+        },
         note: { type: "string", description: "reply, resolve: the thread, by its note id (N1…)." },
         alias: { type: "string", description: "sideco_batch, note: a name later actions use as @name." },
       },

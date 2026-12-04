@@ -823,8 +823,8 @@ function paintNotes(model: NotesModel): void {
 /** Opens the Notes tab, the panel too when folded; given a card, its first discussion is brought into view. */
 function showNotes(card?: string): void {
   tab = "notes";
-  // The card being chosen by the same click keeps the reader here, not in its detail.
-  if (card) detailFor = card;
+  // The card being chosen by the same click keeps the reader here, not in its detail; a link's pair is no card.
+  if (card && !card.includes(">")) detailFor = card;
   if (isFolded("right")) toggleFold("right");
   render();
   if (!card) return;
@@ -1232,7 +1232,9 @@ function select(id: string | undefined): void {
 }
 
 /** A card chosen from its discussion: shown on the board, and the reader stays in the Notes tab. */
-function selectFromNotes(id: string | undefined): void {
+function selectFromNotes(on: string | undefined): void {
+  // A link's discussion chooses the card it starts from (T333).
+  const id = on?.split(">")[0];
   if (!id) return;
   detailFor = id;
   shownFromNotes(id);

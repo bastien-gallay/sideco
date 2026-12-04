@@ -64,7 +64,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco reverse SRC DST              turn the link round, its name kept
   sideco relink SRC DST --from ID | --to ID   move one end of the link to another card, its name kept
   sideco focus [ID…] [--why "…"]      no id clears the focus
-  sideco note "Text" [--on ID]        open a discussion, on the board or on one card
+  sideco note "Text" [--on ID | --on SRC>DST]   open a discussion, on the board, one card or one link
   sideco reply N1 "Text"              answer in the thread of a note
   sideco resolve N1                   close the thread
   sideco apply [FILE]                 run a batch of the commands above, all or nothing (stdin by default)

@@ -5,12 +5,14 @@
  * journal already passed `decide`. `replay` is the pure entry point, and the only
  * way to get a workspace for a past moment.
  */
+
 import { columnAfterMove } from "./columns.ts";
 import type { Recorded } from "./events.ts";
 import { kindNow, LANE_PREFIX, lanesOf } from "./formats.ts";
 import { handledAll } from "./handled-all.ts";
 import { applyToProject } from "./label-colour.ts";
 import { hasLabel, sameLabel } from "./labels.ts";
+import { moveLinkNotes } from "./link-notes.ts";
 import { remember } from "./minting.ts";
 import { type Board, type Element, kindOf, type Workspace } from "./model.ts";
 import { renumber } from "./renumber.ts";
@@ -304,11 +306,15 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
         text: e.text,
         target: e.target,
         thread: e.thread,
+        ...(e.link ? { link: e.link } : {}),
         by: e.actor,
         seq: e.seq,
         at: e.ts,
         resolved: false,
       });
+      break;
+    case "LinkNotesMoved":
+      moveLinkNotes(board, e);
       break;
     case "NoteResolved": {
       for (const note of board.notes) if (threadOf(note) === e.id) note.resolved = true;

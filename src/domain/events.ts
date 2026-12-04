@@ -151,8 +151,21 @@ type BoardFact =
   | { event: "EdgeRemoved"; board: string; src: string; dst: string }
   | { event: "FocusSet"; board: string; ids: string[]; reason?: string }
   | { event: "FocusCleared"; board: string }
-  /** `thread` is the note that opened the discussion this one answers; absent, the note opens one. */
-  | { event: "NoteAdded"; board: string; id: string; text: string; target?: string; thread?: string }
+  /**
+   * `thread` is the note that opened the discussion this one answers; absent, the note opens one. `link`:
+   * the note speaks of the link between two cards, named by its pair (T333).
+   */
+  | {
+      event: "NoteAdded";
+      board: string;
+      id: string;
+      text: string;
+      target?: string;
+      thread?: string;
+      link?: { src: string; dst: string };
+    }
+  /** The notes of the link `src` → `dst` follow it, reversed or moved by one end, to `newSrc` → `newDst` (T333). */
+  | { event: "LinkNotesMoved"; board: string; src: string; dst: string; newSrc: string; newDst: string }
   | { event: "NoteResolved"; board: string; id: string }
   | { event: "TurnPassed"; board: string; to: "agent" | "human"; message?: string; target?: string }
   /**
@@ -237,6 +250,7 @@ const BOARD_EVENTS: ReadonlySet<string> = new Set<BoardEvent["event"]>([
   "FocusSet",
   "FocusCleared",
   "NoteAdded",
+  "LinkNotesMoved",
   "NoteResolved",
   "TurnPassed",
   "UndoRefused",

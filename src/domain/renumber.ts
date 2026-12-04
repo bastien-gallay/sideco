@@ -14,7 +14,7 @@ import type { Board, Workspace } from "./workspace.ts";
 type Renumbered = Extract<Recorded, { event: "ElementRenumbered" }>;
 
 /** The fields of an event that name an element. */
-const NAMING = ["id", "src", "dst", "before", "target"] as const;
+const NAMING = ["id", "src", "dst", "before", "target", "newSrc", "newDst"] as const;
 
 /**
  * The card takes `to`, or the next id of its letter; with `type`, it takes that
@@ -57,11 +57,19 @@ export function renumber(board: Board, e: Renumbered): void {
     edge.src = follow(edge.src);
     edge.dst = follow(edge.dst);
   }
-  for (const note of board.notes) if (note.target !== undefined) note.target = follow(note.target);
+  followNotes(board, follow);
   if (board.focus) board.focus = { ...board.focus, ids: board.focus.ids.map(follow) };
   for (const trail of Object.values(board.trails))
     for (const gesture of [...trail.undo, ...trail.redo])
       gesture.inverse = gesture.inverse.map((back) => followed(back, follow));
+}
+
+/** The notes on the element, or on a link of it (T333), name its new id. */
+function followNotes(board: Board, follow: (id: string) => string): void {
+  for (const note of board.notes) {
+    if (note.target !== undefined) note.target = follow(note.target);
+    if (note.link) note.link = { src: follow(note.link.src), dst: follow(note.link.dst) };
+  }
 }
 
 /** An event of a way back, with the element it names under its new id. */

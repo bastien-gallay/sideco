@@ -7,6 +7,7 @@
  */
 import { CommandError } from "./commands.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
+import { type Pair, samePair } from "./link-notes.ts";
 import { arrowOf } from "./model.ts";
 import {
   DEFAULT_LANE,
@@ -58,6 +59,9 @@ function cardLine(board: Board, e: Element, brief = false): string {
 function linkLine(edge: { src: string; dst: string; label?: string; undirected?: true }): string {
   return `  ${edge.src} ${arrowOf(edge)} ${edge.dst}${edge.label ? ` ${quote(edge.label)}` : ""}`;
 }
+
+/** A link's thread, under the link: one step further in. */
+const underLink = (thread: Thread): string[] => threadLines(thread).map((line) => `  ${line}`);
 
 function threadLines(thread: Thread, sayClosed = false): string[] {
   const [first, ...replies] = thread.notes;
@@ -114,12 +118,16 @@ export function describeBoard(board: Board, part: Part = {}): string {
   const edges = part.notes
     ? []
     : board.edges.filter((edge) => !narrowed || shown.has(edge.src) || shown.has(edge.dst));
-  if (edges.length > 0) lines.push("links", ...edges.map(linkLine));
-  const open = threads(board).filter((thread) => {
+  // A link's open notes go under it; once the link is gone, they are said no more (T333).
+  const open = threads(board).filter((thread) => !thread.resolved);
+  const onLink = (edge: Pair) => open.filter((thread) => samePair(thread.notes[0]?.link, edge));
+  if (edges.length > 0)
+    lines.push("links", ...edges.flatMap((edge) => [linkLine(edge), ...onLink(edge).flatMap(underLink)]));
+  const onCards = open.filter((thread) => {
     const target = thread.notes[0]?.target;
-    return !thread.resolved && (!narrowed || (target !== undefined && shown.has(target)));
+    return thread.notes[0]?.link === undefined && (!narrowed || (target !== undefined && shown.has(target)));
   });
-  if (open.length > 0) lines.push("open notes", ...open.flatMap((thread) => threadLines(thread)));
+  if (onCards.length > 0) lines.push("open notes", ...onCards.flatMap((thread) => threadLines(thread)));
   if (board.focus && !part.notes)
     lines.push(`focus: ${board.focus.ids.join(", ")}${board.focus.reason ? ` — ${board.focus.reason}` : ""}`);
   return lines.join("\n");

@@ -16,6 +16,14 @@ export type Named = Record<string, unknown>;
 /** The raw command a verb stands for, on the board it acts on. */
 export type Build = (args: Named, board: string) => Record<string, unknown>;
 
+/** What a note is on: a card by its id, or a link by its pair, `T1>T2` (T333). */
+function onWhat(on: string | undefined): { target?: string; link?: { src: string; dst: string } } {
+  const pair = on?.split(">");
+  if (pair?.length !== 2) return { target: on };
+  const [src = "", dst = ""] = pair;
+  return { link: { src, dst } };
+}
+
 /** A word given, or undefined: an empty string says nothing, on the command line as to a tool. */
 export const text = (args: Named, key: string): string | undefined =>
   typeof args[key] === "string" && args[key] !== "" ? args[key] : undefined;
@@ -109,7 +117,7 @@ export const VERBS = {
     kind: "note",
     board,
     text: text(args, "text"),
-    target: card(args),
+    ...onWhat(card(args)),
     alias: text(args, "alias"),
   }),
   reply: (args, board) => ({ kind: "reply", board, to: text(args, "note"), text: text(args, "text") }),

@@ -9,6 +9,7 @@ import { connectorMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h, svg } from "./dom.ts";
 import { kindButton, undirectedBetween } from "./link-kind.ts";
+import { linkNoteButtons } from "./link-note-bar.ts";
 import { reverseButton } from "./link-reverse.ts";
 import { t } from "./locale.ts";
 import { type Ends, type Lit, lightAt, linkKey } from "./spotlight.ts";
@@ -59,7 +60,7 @@ export function showLinkTools(
   tools: HTMLElement,
   board: string,
   link: PickedLink,
-  act: { name: () => void; dropped: () => void },
+  act: { name: () => void; dropped: () => void; note: () => void; notes: () => void },
 ): void {
   const remove = (): void => {
     act.dropped();
@@ -76,6 +77,7 @@ export function showLinkTools(
     h("button", { type: "button", onclick: act.name }, t.nameLink),
     reverseButton(link, {}, act.dropped),
     kindButton(kind, {}, act.dropped),
+    ...linkNoteButtons(link, { write: act.note, show: act.notes }),
     h("button", { type: "button", class: "danger", onclick: remove }, t.removeLink),
   );
   tools.hidden = false;

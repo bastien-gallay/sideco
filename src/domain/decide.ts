@@ -13,6 +13,7 @@ import { noBoard, requireElement, requireFormat, requireNote } from "./guards.ts
 import { colourLabel } from "./label-colour.ts";
 import { hasLabel, normalLabel, sameLabel } from "./labels.ts";
 import { decideOnLanes } from "./lane-decide.ts";
+import { noteLink, notesFollow } from "./link-notes.ts";
 import { claim, mint } from "./minting.ts";
 import { kindOf } from "./model.ts";
 import { besideIn, move, placeNew, stays } from "./placement.ts";
@@ -204,6 +205,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
         events: [
           { event: "EdgeRemoved", board: b, src: cmd.src, dst: cmd.dst },
           { event: "EdgeAdded", board: b, src: cmd.dst, dst: cmd.src, label: link.label, ...kindOf(link) },
+          ...notesFollow(board, cmd, { src: cmd.dst, dst: cmd.src }),
         ],
       };
     }
@@ -220,9 +222,12 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       };
     case "note": {
       if (cmd.target) requireElement(board, cmd.target);
+      const link = cmd.link && noteLink(board, cmd.link);
       const id = mint(ws, NOTE_PREFIX);
       return {
-        events: [{ event: "NoteAdded", board: b, id, text: cmd.text, target: cmd.target }],
+        events: [
+          { event: "NoteAdded", board: b, id, text: cmd.text, target: cmd.target, ...(link ? { link } : {}) },
+        ],
         minted: id,
       };
     }
@@ -232,7 +237,15 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       const id = mint(ws, NOTE_PREFIX);
       return {
         events: [
-          { event: "NoteAdded", board: b, id, text: cmd.text, target: note.target, thread: threadOf(note) },
+          {
+            event: "NoteAdded",
+            board: b,
+            id,
+            text: cmd.text,
+            target: note.target,
+            thread: threadOf(note),
+            ...(note.link ? { link: note.link } : {}),
+          },
         ],
         minted: id,
       };

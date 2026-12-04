@@ -29,6 +29,13 @@ function idOf(aliases: Aliases, board: string | undefined): (given: string) => s
   };
 }
 
+/** The pair a note on a link names, each end with its id (T333). */
+const linkOf = (
+  link: { src: string; dst: string } | undefined,
+  id: (given: string) => string,
+): { link?: { src: string; dst: string } } =>
+  link ? { link: { src: id(link.src), dst: id(link.dst) } } : {};
+
 /**
  * The command as it is decided: every `@name` replaced by its id. Refuses a
  * name that no earlier command gave, and a new name that is already taken.
@@ -70,7 +77,7 @@ export function resolveAliases(command: Command, aliases: Aliases): Command {
     case "place":
       return { ...command, cards: command.cards.map((card) => ({ ...card, id: id(card.id) })) };
     case "note":
-      return { ...command, target: optional(command.target) };
+      return { ...command, target: optional(command.target), ...linkOf(command.link, id) };
     case "reply":
       return { ...command, to: id(command.to) };
     default:

@@ -36,8 +36,9 @@ import { LANE_NAME, laneNamed, laneNames, offersAt } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
 import { linkHandle } from "./link-handle.ts";
 import { linkChosen, linkFrom } from "./link-hint.ts";
+import { pairKey } from "./link-note-bar.ts";
 import { locale, t } from "./locale.ts";
-import { type NoteWriting, writeNoteOn } from "./note-writer.ts";
+import { type NoteWriting, writeNoteOn, writeNoteOnLink } from "./note-writer.ts";
 import { arrange } from "./reading-order.ts";
 import { changed, isLive, send, state } from "./store.ts";
 import { type AddPlace, type Direction, keyAdd, neighbour, readingGroups } from "./view.ts";
@@ -410,6 +411,18 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     say: hooks.announce,
   });
 
+  /** The bar of the link picked: Name, Reverse, No direction, its notes (T333), Remove. */
+  function showLinkBar(b: Board, link: links.PickedLink): void {
+    links.showLinkTools(tools, b.id, link, {
+      name: () => nameLink(link.src, link.dst),
+      dropped: () => {
+        pickedLink = undefined;
+      },
+      note: () => writeNoteOnLink(writing(b), tools.getBoundingClientRect(), link),
+      notes: () => hooks.showNotes(pairKey(link)),
+    });
+  }
+
   function paintTools(): void {
     light();
     paintHandle();
@@ -418,10 +431,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     const node = id ? nodes.get(id) : undefined;
     const link = pickedLink;
     if (board && link && isLive() && !editor.writing() && links.stillLinked(board, link)) {
-      const dropped = (): void => {
-        pickedLink = undefined;
-      };
-      links.showLinkTools(tools, board.id, link, { name: () => nameLink(link.src, link.dst), dropped });
+      showLinkBar(board, link);
       return;
     }
     pickedLink = undefined;

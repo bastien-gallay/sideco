@@ -171,6 +171,10 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
       const was = board.edges.find((edge) => edge.src === e.src && edge.dst === e.dst);
       return was && [laidAgain(b, was)];
     }
+    case "LinkNotesMoved":
+      return [
+        { event: "LinkNotesMoved", board: b, src: e.newSrc, dst: e.newDst, newSrc: e.src, newDst: e.dst },
+      ];
     default:
       return undefined;
   }

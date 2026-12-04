@@ -6,6 +6,7 @@
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
 import { requireElement } from "./guards.ts";
+import { notesFollow } from "./link-notes.ts";
 import { kindOf } from "./model.ts";
 import type { Board } from "./workspace.ts";
 
@@ -44,6 +45,7 @@ export function relink(board: Board, cmd: Relink): { events: BoardEvent[] } {
     events: [
       { event: "EdgeRemoved", board: b, src: cmd.src, dst: cmd.dst },
       { event: "EdgeAdded", board: b, src, dst, label: link.label, ...kindOf(link) },
+      ...notesFollow(board, cmd, { src, dst }),
     ],
   };
 }

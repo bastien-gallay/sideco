@@ -52,6 +52,8 @@ export interface Note {
   target?: string;
   /** The note that opened the discussion this one answers. */
   thread?: string;
+  /** The link the discussion is about, by its pair, rather than a card (T333). */
+  link?: { src: string; dst: string };
   by: Actor;
   seq: number;
   /** When it was written, as the journal recorded it (ISO 8601). */

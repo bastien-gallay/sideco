@@ -4546,6 +4546,38 @@ describe("the spotlight on links (S325)", () => {
     await leftBoard("relation");
   });
 
+  test("a link picked takes a note from its bar, found again in the Notes tab by its pair (T333)", async () => {
+    const [stock, ship] = await agent(
+      'board new "Relation notée" --format flow --id relation-notee\nadd decision "En stock ?" --alias d\nadd step "Expédier" --from @d --edge oui',
+    );
+    await page.locator(".board-picker select").selectOption("relation-notee");
+    await conn(stock, ship).waitFor();
+    const at = await onLink(stock, ship);
+    await page.mouse.click(at.x, at.y);
+    const bar = page.locator(".card-tools");
+    // No note yet: Note writes one, and there is no Notes to open.
+    expect(await bar.locator("button", { hasText: /^Notes/ }).count()).toBe(0);
+    await bar.locator("button", { hasText: /^Note$/ }).click();
+    await typeInEditor("Et si le stock est partiel ?");
+    const thread = page.locator(`.notes .thread[data-on="${stock}>${ship}"]`);
+    await thread.waitFor();
+    // The discussion says the link by the titles of its two cards.
+    expect(await thread.locator(".thread-on").textContent()).toBe(`${stock}>${ship} · En stock ? → Expédier`);
+    // Picked again, the bar counts it, and Notes brings it into view.
+    await page.mouse.click(at.x, at.y);
+    await bar.locator("button", { hasText: "Notes · 1" }).click();
+    await thread.waitFor();
+    await shot("t333-link-note");
+    // The link removed, its discussion leaves with it; Undo brings both back.
+    await page.keyboard.press("Escape");
+    await agent(`unlink ${stock} ${ship} --board relation-notee`);
+    await thread.waitFor({ state: "detached" });
+    await agent("undo --board relation-notee");
+    await thread.waitFor();
+    await agent("board rm relation-notee");
+    await leftBoard("relation-notee");
+  });
+
   test("an end of a link picked is pulled to another card, and one Undo puts it back (S350)", async () => {
     const [stock, ship, warn] = await agent(
       'board new "Bouts" --format flow --id bouts\nadd decision "En stock ?" --alias d\nadd step "Expédier" --from @d --edge oui\nadd step "Prévenir"',
