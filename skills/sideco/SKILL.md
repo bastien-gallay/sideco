@@ -80,8 +80,8 @@ sideco wait
   `restored` marks a card or a board they brought back, id unchanged.
 - **Titles are short** (six words or fewer). Rules, examples and sources go
   in the detail: `sideco detail E1 "…"`.
-- **One question at a time.** A hand-over carries a single question; a
-  `hotspot` or a note marks the others.
+- **One question at a time.** A hand-over carries one; a `hotspot` or a note,
+  one topic each, in Markdown (lines, lists, **bold**), marks the others.
 - **Answer a note in its thread**: `sideco reply N1 "…"`. Never answer by
   opening a new note, or only by editing a card: the user could not tell
   what your answer is to. If the answer changed the board, say what changed
