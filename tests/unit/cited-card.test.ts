@@ -1,6 +1,6 @@
 /** A card cited by #ID that a board removed: a struck-through link to that board, saying so (T402). */
 import { describe, expect, test } from "bun:test";
-import { retiredFrom } from "../../src/domain/choose-board.ts";
+import { noteGoneFrom, retiredFrom } from "../../src/domain/choose-board.ts";
 import type { BoardId, ElementId } from "../../src/domain/ids.ts";
 import { citedLink } from "../../src/web/markdown.ts";
 import { table } from "../support.ts";
@@ -49,6 +49,24 @@ describe("the link of a card cited by #ID (T402)", () => {
       href: "#/b/backlog",
       class: "card-link is-removed",
       title: "T12 was removed from backlog",
+    });
+  });
+});
+
+describe("a note cited by #N (T432)", () => {
+  test("held by its board; once that board is removed, gone from it; never seen, from none", () => {
+    const t = table(TWO);
+    t.script('note "Qui relit ?" --on T2', "agent", "sprint");
+    expect(noteGoneFrom(t.ws, "N1")).toBeUndefined();
+    t.script("board rm sprint", "agent", "sprint");
+    expect(noteGoneFrom(t.ws, "N1")).toBe("sprint");
+    expect(noteGoneFrom(t.ws, "N9")).toBeUndefined();
+  });
+
+  test("its link leads to the note on its board, as a card's does", () => {
+    expect(citedLink("N1", { board: "sprint" as BoardId })).toEqual({
+      href: "#/b/sprint/N1",
+      class: "card-link",
     });
   });
 });

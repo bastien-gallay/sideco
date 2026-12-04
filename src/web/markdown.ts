@@ -8,8 +8,8 @@
  */
 
 import { IMAGE_NAME } from "../domain/files-at.ts";
-import { type BoardId, type ElementId, isElementId } from "../domain/ids.ts";
-import { boardLink, cardLink } from "../domain/links.ts";
+import { type BoardId, isElementId } from "../domain/ids.ts";
+import { boardLink, isNoteId, linkOf } from "../domain/links.ts";
 import { h } from "./dom.ts";
 
 export type Inline =
@@ -18,7 +18,8 @@ export type Inline =
   | { kind: "strong" | "em"; children: Inline[] }
   | { kind: "link"; href: string; children: Inline[] }
   | { kind: "file"; path: string; children: Inline[] }
-  | { kind: "card"; id: ElementId }
+  /** A card, or a note (T432): N and a number, which no card's prefix starts with. */
+  | { kind: "card"; id: CitedId }
   | { kind: "image"; src: string; alt: string };
 
 export type Block =
@@ -155,7 +156,9 @@ function bareFileAt(text: string, i: number): Read | undefined {
 function cardAt(text: string, i: number): Read | undefined {
   if (text[i] !== "#" || wordChar(text[i - 1])) return undefined;
   const id = /^#([A-Z]+[0-9]+)(?![\p{L}\p{N}_])/u.exec(text.slice(i))?.[1] ?? "";
-  return isElementId(id) ? { inline: { kind: "card", id }, next: i + 1 + id.length } : undefined;
+  return isElementId(id) || isNoteId(id)
+    ? { inline: { kind: "card", id }, next: i + 1 + id.length }
+    : undefined;
 }
 
 /** An image the companion keeps, by the name it gave: never one from the web, nor any other path. */
@@ -203,11 +206,14 @@ export interface CitedCard {
   removed?: string;
 }
 
-type CardBoard = (id: ElementId) => CitedCard | undefined;
+/** The id after a `#`: a card's, or a note's. */
+export type CitedId = string;
+
+type CardBoard = (id: CitedId) => CitedCard | undefined;
 
 /** The link of a cited card: to it, or, struck through, to the board it was removed from, saying so (T402). */
-export function citedLink(id: ElementId, cited: CitedCard): Record<string, string> {
-  if (cited.removed === undefined) return { href: cardLink(cited.board, id), class: "card-link" };
+export function citedLink(id: CitedId, cited: CitedCard): Record<string, string> {
+  if (cited.removed === undefined) return { href: linkOf("hash", cited.board, id), class: "card-link" };
   return {
     href: boardLink(cited.board),
     class: "card-link is-removed",
@@ -222,7 +228,7 @@ export function citedLink(id: ElementId, cited: CitedCard): Record<string, strin
  */
 export function refreshCited(root: ParentNode, boardOf: CardBoard): void {
   for (const a of root.querySelectorAll<HTMLAnchorElement>("a[data-cited]")) {
-    const id = a.dataset.cited as ElementId;
+    const id = a.dataset.cited ?? "";
     const cited = boardOf(id);
     const props: Record<string, string> = { "data-cited": id, ...(cited ? citedLink(id, cited) : {}) };
     const said = (pairs: [string, string | null][]): string =>

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { answering, citing } from "../../src/web/citing.ts";
+import { answering, citableOf, citing } from "../../src/web/citing.ts";
+import { table } from "../support.ts";
 
 describe("a # being typed offers the cards (T344)", () => {
   test("the # before the caret, and what follows it, from the start of a word", () => {
@@ -26,5 +27,27 @@ describe("a # being typed offers the cards (T344)", () => {
     expect(ids("s")).toEqual(["S31"]);
     expect(ids("zz")).toEqual([]);
     expect(ids("", 2)).toEqual(["T12", "T3"]);
+  });
+});
+
+describe("a # being typed offers the open notes too, after the cards (T432)", () => {
+  test("the cards of every board, the one shown first, then the discussions still open", () => {
+    const t = table(`
+board new "Archive" --format kanban --id archive
+add task "Ranger"
+board new "Sprint" --format kanban --id sprint
+add task "Écrire"
+`);
+    t.script('note "Qui relit ?" --on T2', "agent", "sprint");
+    t.script('note "Et la date ?"', "agent", "sprint");
+    t.script('reply N1 "Moi"', "agent", "sprint");
+    t.script("resolve N2", "agent", "sprint");
+    t.script('note "Archiver quand ?" --on T1', "agent", "archive");
+    expect(citableOf(t.ws, "sprint")).toEqual([
+      { id: "T2", label: "Écrire" },
+      { id: "T1", label: "Ranger" },
+      { id: "N1", label: "Qui relit ?" },
+      { id: "N4", label: "Archiver quand ?" },
+    ]);
   });
 });

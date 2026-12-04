@@ -4,6 +4,8 @@
  */
 
 import { fold } from "../domain/find.ts";
+import { threads } from "../domain/threads.ts";
+import type { Workspace } from "../domain/workspace.ts";
 
 /** A card that may be cited: its id and its title. */
 export interface Citable {
@@ -25,4 +27,19 @@ export function answering(cards: readonly Citable[], query: string, limit = 8): 
   const first = new Set(byId);
   const byTitle = cards.filter((c) => !first.has(c) && fold(c.label).includes(wanted));
   return [...byId, ...byTitle].slice(0, limit);
+}
+
+/**
+ * What `#` offers: the project's cards, those of the board shown first, then its
+ * discussions still open, each by its opening note's first line (T432).
+ */
+export function citableOf(ws: Workspace, here: string | undefined): Citable[] {
+  const boards = [...ws.boards].sort((a, b) => Number(b.id === here) - Number(a.id === here));
+  const cards = boards.flatMap((b) => b.elements.map((e) => ({ id: e.id, label: e.label })));
+  const notes = boards.flatMap((b) =>
+    threads(b)
+      .filter((t) => !t.resolved)
+      .map((t) => ({ id: t.id, label: t.notes[0]?.text.split("\n")[0] ?? "" })),
+  );
+  return [...cards, ...notes];
 }

@@ -6,7 +6,7 @@
  * so the list is the find bar's, under the field.
  */
 import type { Locale } from "../domain/i18n.ts";
-import { answering, type Citable, citing } from "./citing.ts";
+import { answering, type Citable, citableOf, citing } from "./citing.ts";
 import { h } from "./dom.ts";
 import { locale } from "./locale.ts";
 import { currentBoard, shown } from "./store.ts";
@@ -27,12 +27,8 @@ const list = h("ul", {
 type Offered = { field: HTMLTextAreaElement; from: number; cards: Citable[]; at: number };
 let offered: Offered | undefined;
 
-/** The project's cards, those of the board shown first. */
-function citable(): Citable[] {
-  const here = currentBoard()?.id;
-  const boards = [...shown().boards].sort((a, b) => Number(b.id === here) - Number(a.id === here));
-  return boards.flatMap((b) => b.elements.map((e) => ({ id: e.id, label: e.label })));
-}
+/** The project's cards, those of the board shown first, then its open discussions (T432). */
+const citable = (): Citable[] => citableOf(shown(), currentBoard()?.id);
 
 /** The field offers the cards as soon as a `#` is typed in it. */
 export function completeCards(field: HTMLTextAreaElement): HTMLTextAreaElement {

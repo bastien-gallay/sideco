@@ -61,6 +61,8 @@ export interface Messages extends AgentWords {
   storyCell: (step: number, lane: string, rank?: [at: number, of: number]) => string;
   /** The bubble of a card cited by #ID that its board removed (T402). */
   citedRemoved: (id: string, board: string) => string;
+  /** A note cited by #N whose board was removed (T432). */
+  citedNoteGone: (id: string, board: string) => string;
   removeStep: (col: number) => string;
   stepRemoved: (col: number) => string;
   howGraphFrom: (id: string) => string;
@@ -345,6 +347,7 @@ const en: Messages = {
   removeStoryLane: (name) => `Remove the lane ${name}`,
   storyCell: (step, lane, rank) => `column ${step}, lane ${lane}${rank ? `, ${rank[0]} of ${rank[1]}` : ""}`,
   citedRemoved: (id, board) => `${id} was removed from ${board}`,
+  citedNoteGone: (id, board) => `${id} was on ${board}, a board since removed`,
   removeStep: (col) => `Remove column ${col}`,
   stepRemoved: (col) => `Column ${col} removed.`,
   howGraphFrom: (id) => `The new card will be linked to ${id}.`,
@@ -650,6 +653,7 @@ const fr: Messages = {
   storyCell: (step, lane, rank) =>
     `colonne ${step}, couloir ${lane}${rank ? `, ${rank[0]} sur ${rank[1]}` : ""}`,
   citedRemoved: (id, board) => `${id} a été retirée de ${board}`,
+  citedNoteGone: (id, board) => `${id} était sur ${board}, un tableau retiré depuis`,
   removeStep: (col) => `Supprimer la colonne ${col}`,
   stepRemoved: (col) => `Colonne ${col} supprimée.`,
   howGraphFrom: (id) => `La nouvelle carte sera reliée à ${id}.`,

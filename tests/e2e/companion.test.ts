@@ -6592,6 +6592,35 @@ describe("a link to a card", () => {
 });
 
 describe("a link to a note (T406)", () => {
+  test("a note cited by #N in a detail leads to its discussion (T432)", async () => {
+    const BOARD = "note-t432";
+    const [event, open] = await agent(
+      `board new "Citées" --format event-storming --id ${BOARD}
+add event "Payée" --col 1 --alias p
+note "Qui paie ?" --on @p`,
+    );
+    await agent(`detail ${event} "Voir #${open}." --board ${BOARD}`);
+    try {
+      await page.evaluate((h) => (location.hash = h), `#/b/${BOARD}`);
+      await card(event).click();
+      await page.locator("#tab-detail").click();
+      const link = page.locator(".card-panel .card-panel-detail a.card-link");
+      await link.waitFor();
+      expect(await link.textContent()).toBe(`#${open}`);
+      expect(await link.getAttribute("href")).toBe(`#/b/${BOARD}/${open}`);
+      await link.click();
+      await page.locator(`#thread-${open}`).waitFor();
+      await until(
+        "the Notes tab open",
+        async () => (await page.locator("#tab-notes").getAttribute("aria-selected")) === "true",
+      );
+    } finally {
+      await page.locator("#tab-session").click();
+      await agent(`board rm ${BOARD}`);
+      await leftBoard(BOARD);
+    }
+  });
+
   test("opens the Notes tab on its discussion, its card chosen; a closed one in the closed list; one gone is said", async () => {
     const BOARD = "note-t406";
     const [event, open, reply, closed] = await agent(

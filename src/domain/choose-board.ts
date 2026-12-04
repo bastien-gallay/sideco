@@ -26,8 +26,18 @@ export function retiredFrom(ws: Workspace, card: string): string | undefined {
   return retiring.length === 1 ? retiring[0]?.id : undefined;
 }
 
+/** The removed board a note was on, when no board holds it now and only one removed board did (T432). */
+export function noteGoneFrom(ws: Workspace, id: string): string | undefined {
+  if (ws.boards.some((b) => holdsNote(b, id))) return undefined;
+  const gone = ws.removed.filter((b) => holdsNote(b, id));
+  return gone.length === 1 ? gone[0]?.id : undefined;
+}
+
 /** The board that holds the note `id`, when only one does. */
 export function noteHolderOf(ws: Workspace, id: string): string | undefined {
-  const holding = ws.boards.filter((b) => b.notes.some((n) => n.id === id));
+  const holding = ws.boards.filter((b) => holdsNote(b, id));
   return holding.length === 1 ? holding[0]?.id : undefined;
 }
+
+const holdsNote = (board: Workspace["boards"][number], id: string): boolean =>
+  board.notes.some((n) => n.id === id);

@@ -200,6 +200,15 @@ describe("a card cited by #ID (T343)", () => {
   test("in code it stays code", () => {
     expect(parseInline("`#T1`")).toEqual([{ kind: "code", text: "#T1" }]);
   });
+
+  test("#N253 is a note, cited as a card is (T432)", () => {
+    expect(parseInline("Vu en #N253.")).toEqual([
+      { kind: "text", text: "Vu en " },
+      { kind: "card", id: "N253" },
+      { kind: "text", text: "." },
+    ]);
+    for (const text of ["#N0", "#N12x", "N253"]) expect(parseInline(text)).toEqual([{ kind: "text", text }]);
+  });
 });
 
 describe("an image kept beside the journal, in a detail (T345)", () => {
