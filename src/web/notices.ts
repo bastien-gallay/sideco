@@ -95,7 +95,7 @@ function staleBar(w: Words, keep: (text: string) => void): HTMLDivElement {
         () => {},
       );
     const dismiss = h("button", { type: "button", onclick: () => (bar.hidden = true) }, w.dismiss);
-    bar.replaceChildren(`${said} `, h("code", {}, STALE_COMMAND), copy, dismiss);
+    bar.replaceChildren(`${said} `, h("code", { class: "stale-command" }, STALE_COMMAND), copy, dismiss);
     bar.hidden = false;
     keep(`${said} ${STALE_COMMAND}`);
   });
