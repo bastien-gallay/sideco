@@ -22,27 +22,8 @@ import {
   type Target,
   wrap,
 } from "./scene.ts";
-import { COL_W, FOLD_W, HEADER_W, type StepColumns, stepColumns } from "./step-columns.ts";
-
-/**
- * The steps as the reader sees them (T416): the activities they folded, whose columns
- * close into one narrow band and lay no card. `reader` is false on paper, where none folds.
- */
-interface Folds {
-  steps: StepColumns;
-  /** Every activity, left to right; `ids` those the reader folded, undefined on paper. */
-  spans: ActivitySpan[];
-  ids: ReadonlySet<string> | undefined;
-  hidden(col: number): boolean;
-}
-
-export function foldsOf(board: Board, seen?: Seen): Folds {
-  const ids = typeof seen === "object" ? seen.folded : undefined;
-  const spans = activitySpans(board);
-  const shut = ids ? spans.filter((span) => ids.has(span.id)) : [];
-  const hidden = (col: number) => shut.some((span) => holds(span, col));
-  return { steps: stepColumns(shut), spans, ids, hidden };
-}
+import { COL_W, FOLD_W, HEADER_W, type StepColumns } from "./step-columns.ts";
+import { type Folds, foldsOf } from "./timeline-folds.ts";
 
 export { COL_W } from "./step-columns.ts";
 

@@ -1,0 +1,29 @@
+/**
+ * What the reader folded on a timeline, as its layout reads it (out of
+ * timeline.ts): the activities of a story map, whose columns close into one
+ * narrow band (T416). Folds are the reader's own: on paper, none.
+ */
+import { type ActivitySpan, activitySpans, holds } from "../activities.ts";
+import type { Board } from "../workspace.ts";
+import type { Seen } from "./scene.ts";
+import { type StepColumns, stepColumns } from "./step-columns.ts";
+
+/**
+ * The steps as the reader sees them (T416): the activities they folded, whose columns
+ * close into one narrow band and lay no card. `reader` is false on paper, where none folds.
+ */
+export interface Folds {
+  steps: StepColumns;
+  /** Every activity, left to right; `ids` those the reader folded, undefined on paper. */
+  spans: ActivitySpan[];
+  ids: ReadonlySet<string> | undefined;
+  hidden(col: number): boolean;
+}
+
+export function foldsOf(board: Board, seen?: Seen): Folds {
+  const ids = typeof seen === "object" ? seen.folded : undefined;
+  const spans = activitySpans(board);
+  const shut = ids ? spans.filter((span) => ids.has(span.id)) : [];
+  const hidden = (col: number) => shut.some((span) => holds(span, col));
+  return { steps: stepColumns(shut), spans, ids, hidden };
+}
