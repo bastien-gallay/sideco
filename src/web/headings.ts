@@ -7,7 +7,11 @@
  * cover, and holds them in view as the board scrolls, given what
  * board-view.ts reads of the board.
  */
+
+import { findFormat } from "../domain/formats.ts";
 import { type Band, headingSlide, type Scene } from "../domain/layout/index.ts";
+import type { Board } from "../domain/workspace.ts";
+import { ownLanes } from "./board-classes.ts";
 import { svg } from "./dom.ts";
 import { t } from "./locale.ts";
 
@@ -78,9 +82,15 @@ function storyLaneHead(band: Band, texts: NodeListOf<SVGTextElement>): SVGTextEl
 
 /**
  * Takes the names out of `bands`, behind the cards, up to `heads`, the layer
- * over them. `keyed` says the lanes are the board's own, reached by the keyboard.
+ * over them, for `board`: its own lanes are reached by the keyboard.
  */
-export function liftHeadings(heads: SVGGElement, bands: SVGGElement, scene: Scene, keyed: boolean): Frozen {
+export function liftHeadings(
+  heads: SVGGElement,
+  bands: SVGGElement,
+  scene: Scene,
+  board: Board | undefined,
+): Frozen {
+  const keyed = ownLanes(board ? findFormat(board.format) : undefined);
   heads.replaceChildren();
   const steps = svg("g", { class: "heads-steps" });
   const rows = svg("g", { class: "heads-rows" });

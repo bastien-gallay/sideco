@@ -21,6 +21,7 @@ import type { Board } from "../domain/workspace.ts";
 import { besideBox, linkedAdd } from "./add-linked.ts";
 import { axisEditorBox, dressAxes } from "./axis-words.ts";
 import type { BoardHooks, BoardView } from "./board-api.ts";
+import { dressHost } from "./board-classes.ts";
 import { type CardKey, cardKey } from "./board-keys.ts";
 import * as links from "./board-links.ts";
 import { keyCommand, sendDrop, snapCommand, whereTo } from "./card-drop.ts";
@@ -167,7 +168,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       paintedBands = banding;
       bands.innerHTML = banding;
       dressAxes(bands, scene.bands, isLive());
-      frozen = liftHeadings(heads, bands, scene, !!format()?.ownLanes && !format()?.grid);
+      frozen = liftHeadings(heads, bands, scene, board);
     }
     backToAxis();
     holdHeadings();
@@ -278,10 +279,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       requestAnimationFrame(() => {
         for (const g of cards.querySelectorAll(".no-motion")) g.classList.remove("no-motion");
       });
-    host.classList.toggle("is-linking", state.linking !== null);
-    host.classList.toggle("is-past", !isLive());
-    host.classList.toggle("has-steps", format()?.layout === "timeline");
-    host.classList.toggle("has-own-lanes", Boolean(format()?.ownLanes && !format()?.grid));
+    dressHost(host, board);
     paintTools();
     paintOffers();
   }
