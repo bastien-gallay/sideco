@@ -4568,12 +4568,18 @@ describe("the spotlight on links (S325)", () => {
     await bar.locator("button", { hasText: "Notes · 1" }).click();
     await thread.waitFor();
     await shot("t333-link-note");
-    // The link removed from its bar, its discussion leaves with it; one Undo brings both back.
+    // The link removed from its bar, its discussion stays, said as a removed card's is (T437); one Undo
+    // brings the link back, and the discussion names it again.
     await page.mouse.click(at.x, at.y);
     await bar.locator("button", { hasText: "Remove the link" }).click();
-    await thread.waitFor({ state: "detached" });
+    await until(
+      "the discussion says its link removed",
+      async () => ((await thread.locator(".thread-on").textContent()) ?? "") === `${stock}>${ship} (removed)`,
+    );
     await page.getByRole("button", { name: "Undo" }).click();
-    await thread.waitFor({ state: "attached" });
+    await until("the discussion names its link again", async () =>
+      ((await thread.locator(".thread-on").textContent()) ?? "").endsWith("En stock ? → Expédier"),
+    );
     await agent("board rm relation-notee");
     await leftBoard("relation-notee");
   });

@@ -60,18 +60,23 @@ function linkLine(edge: { src: string; dst: string; label?: string; undirected?:
 }
 
 /** What a note is on: its card, or its link by its pair (T333). */
-const onWhat = (note: { target?: string; link?: Pair }): string | undefined =>
-  note.link ? pairKey(note.link) : note.target;
+function onWhat(board: Board, note: { target?: string; link?: Pair } | undefined): string | undefined {
+  const link = note?.link;
+  if (!link) return note?.target;
+  // An open question never leaves in silence: its link gone, it is said so (T437).
+  return board.edges.some((e) => samePair(e, link)) ? pairKey(link) : `a removed link ${pairKey(link)}`;
+}
 
 /** A link's thread, under the link: one step further in. */
-const underLink = (thread: Thread): string[] => threadLines(thread, false, false).map((line) => `  ${line}`);
+const underLink = (thread: Thread): string[] => threadLines(thread, false, "").map((line) => `  ${line}`);
 
-function threadLines(thread: Thread, sayClosed = false, sayOn = true): string[] {
+/** A thread's lines; `on`, what its first note is on, said after its author: none under its link. */
+function threadLines(thread: Thread, sayClosed = false, on = thread.notes[0]?.target): string[] {
   const [first, ...replies] = thread.notes;
   if (!first) return [];
   const closed = sayClosed && thread.resolved ? " (resolved)" : "";
   return [
-    `  ${first.id} by ${first.by}${sayOn && onWhat(first) ? ` on ${onWhat(first)}` : ""}: ${first.text}${closed}`,
+    `  ${first.id} by ${first.by}${on ? ` on ${on}` : ""}: ${first.text}${closed}`,
     ...replies.map((reply) => `    ${reply.id} by ${reply.by}: ${reply.text}`),
   ];
 }
@@ -126,13 +131,17 @@ export function describeBoard(board: Board, part: Part = {}): string {
   const onLink = (edge: Pair) => open.filter((thread) => samePair(thread.notes[0]?.link, edge));
   if (edges.length > 0)
     lines.push("links", ...edges.flatMap((edge) => [linkLine(edge), ...onLink(edge).flatMap(underLink)]));
-  // The notes alone say a link's too, while the link is there.
+  // A link's notes are said apart from it with the notes alone, or once it is gone (T437).
   const onCards = open.filter((thread) => {
     const { target, link } = thread.notes[0] ?? {};
-    if (link) return part.notes === true && board.edges.some((e) => samePair(e, link));
+    if (link) return part.notes === true || (!narrowed && !board.edges.some((e) => samePair(e, link)));
     return !narrowed || (target !== undefined && shown.has(target));
   });
-  if (onCards.length > 0) lines.push("open notes", ...onCards.flatMap((thread) => threadLines(thread)));
+  if (onCards.length > 0)
+    lines.push(
+      "open notes",
+      ...onCards.flatMap((thread) => threadLines(thread, false, onWhat(board, thread.notes[0]))),
+    );
   if (board.focus && !part.notes)
     lines.push(`focus: ${board.focus.ids.join(", ")}${board.focus.reason ? ` — ${board.focus.reason}` : ""}`);
   return lines.join("\n");

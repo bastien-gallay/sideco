@@ -7,6 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { CommandError } from "../../src/domain/commands.ts";
 import { describeBoard } from "../../src/domain/describe.ts";
+import { discussions } from "../../src/web/discussions.ts";
 import { ORDERING, type Table, table } from "../support.ts";
 
 const notes = (t: Table) => t.board().notes;
@@ -61,23 +62,33 @@ describe("a note on a link (T333)", () => {
     expect(t.events.some((e) => e.event === "LinkNotesMoved")).toBe(false);
   });
 
-  test("show lists it under its link, and not once the link is gone; an undo brings it back", () => {
+  test("show lists it under its link; the link gone, among the open notes, said so; an undo puts it back under it", () => {
     const t = table(ORDERING).script('note "Pourquoi ?" --on C1>E1');
     const id = notes(t).at(-1)?.id ?? "";
     const said = () => describeBoard(t.board());
-    expect(said()).toMatch(new RegExp(`  C1 -> E1\\n    ${id} by agent: Pourquoi \\?`));
+    const under = new RegExp(`  C1 -> E1\\n    ${id} by agent: Pourquoi \\?`);
+    expect(said()).toMatch(under);
     t.script("unlink C1 E1");
-    expect(said()).not.toContain(id);
+    // An open question never leaves in silence (T437).
+    expect(said()).toContain(`open notes\n  ${id} by agent on a removed link C1>E1: Pourquoi ?`);
     expect(notes(t).find((n) => n.id === id)?.resolved).toBe(false);
     undo(t);
-    expect(said()).toContain(id);
+    expect(said()).toMatch(under);
+    expect(said()).not.toContain("removed link");
   });
 
-  test("show --notes says it too, by its pair, while its link is there", () => {
+  test("the page's Notes tab shows it as a removed card's, while its link is gone (T437)", () => {
+    const t = table(ORDERING).script('note "Pourquoi ?" --on C1>E1').script("unlink C1 E1");
+    expect(discussions(t.board()).at(-1)?.on).toEqual({ id: "C1>E1", label: undefined });
+  });
+
+  test("show --notes says it too, by its pair, and whether its link is gone", () => {
     const t = table(ORDERING).script('note "Pourquoi ?" --on C1>E1');
     const id = notes(t).at(-1)?.id ?? "";
     expect(describeBoard(t.board(), { notes: true })).toContain(`  ${id} by agent on C1>E1: Pourquoi ?`);
     t.script("unlink C1 E1");
-    expect(describeBoard(t.board(), { notes: true })).not.toContain(id);
+    expect(describeBoard(t.board(), { notes: true })).toContain(
+      `  ${id} by agent on a removed link C1>E1: Pourquoi ?`,
+    );
   });
 });
