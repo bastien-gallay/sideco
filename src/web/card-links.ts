@@ -129,6 +129,7 @@ function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) =>
     h("button", card, r.other),
     r.label !== undefined && h("span", { class: "hint" }, ` (${r.label})`),
   );
+  if (r.part) return partItem(r, id, live, choose);
   if (live && naming && keyOf(naming) === keyOf(r)) return h("li", {}, words, field);
   const remove = (): void => {
     const board = currentBoard();
@@ -143,4 +144,26 @@ function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) =>
     live && directionOf(r, id),
     live && rowButton(r, id, "remove", t.removeLink, remove, "quiet danger"),
   );
+}
+
+/** The card's parent, or one of its parts (T455): the card at the other end, and Detach. */
+function partItem(r: LinkRow, id: string, live: boolean, choose: (id: string) => void): HTMLElement {
+  const end = r.out ? r.dst : r.src;
+  const card = {
+    type: "button",
+    class: "link-card",
+    "data-focus": buttonFocus("card", r),
+    onclick: () => choose(end),
+  };
+  const words = h(
+    "span",
+    { id, class: "link-end" },
+    r.out ? "↳ " : `${t.partOf} `,
+    h("button", card, r.other),
+  );
+  const detach = (): void => {
+    const board = currentBoard();
+    if (board) void send({ kind: "detach", board: board.id, id: r.dst });
+  };
+  return h("li", {}, words, live && rowButton(r, id, "detach", t.detach, detach));
 }

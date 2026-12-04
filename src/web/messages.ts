@@ -210,6 +210,9 @@ export interface Messages extends AgentWords {
   noteOnPlaceholder: (id: string) => string;
   linkBetween: (src: string, dst: string) => string;
   removeLink: string;
+  /** A card's parent and its parts, among its links (T455): the parent named, and the gesture that lets go. */
+  partOf: string;
+  detach: string;
   /** Said once the handle's wire is released: the link made or removed, or no card under it. */
   wired: (link: string | undefined, cut: boolean) => string;
   nameLink: string;
@@ -477,6 +480,8 @@ const en: Messages = {
   noteOnPlaceholder: (id) => `Note for Claude on ${id}…`,
   linkBetween: (src, dst) => `Link ${src} → ${dst}`,
   removeLink: "Remove the link",
+  partOf: "part of",
+  detach: "Detach",
   wired: (link, cut) => (link ? `${link} ${cut ? "removed" : "made"}` : "No card aimed at"),
   nameLink: "Name",
   linkName: "Name of the link, such as yes or no",
@@ -786,6 +791,8 @@ const fr: Messages = {
   noteOnPlaceholder: (id) => `Note pour Claude sur ${id}…`,
   linkBetween: (src, dst) => `Lien ${src} → ${dst}`,
   removeLink: "Supprimer le lien",
+  partOf: "partie de",
+  detach: "Détacher",
   wired: (link, cut) => (link ? `${link} ${cut ? "retiré" : "posé"}` : "Aucune carte visée"),
   nameLink: "Nommer",
   linkName: "Nom du lien, comme oui ou non",

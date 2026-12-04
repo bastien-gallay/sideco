@@ -6530,6 +6530,23 @@ describe("a story and the tasks that split it (S323)", () => {
       "the task names its story",
       async () => (await card(task).locator(".card-kin").textContent()) === `↳ ${story}`,
     );
+    // Z takes the attachment back, as any gesture (T455).
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+z");
+    await until("let go by Z", async () => (await parentOf(task)) === undefined);
+    await card(task).locator(".card-kin").waitFor({ state: "detached" });
+    // Attached again from the terminal, the task is let go from its Detail tab: Detach, among its links.
+    await agent(`attach ${task} ${story} --board attache-s327`);
+    await until("attached again", async () => (await parentOf(task)) === story);
+    await card(task).click();
+    await page.getByRole("tab", { name: "Detail" }).click();
+    const row = page.locator(".card-panel-links li").first();
+    await until(
+      "its story among its links",
+      async () => (await row.textContent())?.includes(`part of ${story}`) === true,
+    );
+    await row.getByRole("button", { name: "Detach" }).click();
+    await until("detached", async () => (await parentOf(task)) === undefined);
     await page.keyboard.press("Escape");
     await page.locator(".board-picker select").selectOption("decoupe-s323");
     await agent("board rm idees-s327");

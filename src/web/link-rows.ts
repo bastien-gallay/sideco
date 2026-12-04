@@ -3,6 +3,7 @@
  * then those it comes by, each with the card at its other end and the link's
  * name. The board offers a link to the pointer only; the panel, to the keyboard.
  */
+import { kinOf } from "../domain/kin.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 
 export interface LinkRow {
@@ -15,16 +16,30 @@ export interface LinkRow {
   label: string | undefined;
   /** A plain relation, with no arrow (T332). */
   undirected: boolean;
+  /** Not a link: `dst` is a part of `src`, a task of its story (T455). Detach lets it go. */
+  part?: true;
 }
 
 export function linkRows(board: Board, id: string): LinkRow[] {
-  const row = (e: Board["edges"][number], out: boolean): LinkRow => {
+  const row = (
+    e: Pick<Board["edges"][number], "src" | "dst" | "label" | "undirected">,
+    out: boolean,
+  ): LinkRow => {
     const end = out ? e.dst : e.src;
     const el = findElement(board, end);
     const other = el ? `${end} ${el.label.replace(/\s+/g, " ").trim()}` : end;
     return { src: e.src, dst: e.dst, out, other, label: e.label, undirected: e.undirected === true };
   };
+  // Its parent first, then its parts: the split of a retro's gathering stays on its links.
+  const kin = kinOf(board, id);
+  const parts: LinkRow[] = kin.gathered
+    ? []
+    : [
+        ...(kin.parent ? [{ src: kin.parent, dst: id }] : []),
+        ...kin.children.map((child) => ({ src: id, dst: child })),
+      ].map((pair) => ({ ...row(pair, pair.src === id), part: true }));
   return [
+    ...parts,
     ...board.edges.filter((e) => e.src === id).map((e) => row(e, true)),
     ...board.edges.filter((e) => e.dst === id).map((e) => row(e, false)),
   ];
