@@ -40,10 +40,27 @@ async function bundle(entry: string): Promise<string> {
   return script;
 }
 
-export async function buildPage(locale: Locale = DEFAULT_LOCALE): Promise<Page> {
+/** What the page is made of, built from src/web: its markup, styles, script and worker. */
+export interface PageSources {
+  html: string;
+  styles: string;
+  script: string;
+  worker: string;
+}
+
+export async function pageSources(): Promise<PageSources> {
   const [script, worker] = await Promise.all([bundle("main.ts"), bundle("stream-worker.ts")]);
-  const styles = readFileSync(join(WEB, "styles.css"), "utf8");
-  const unsigned = readFileSync(join(WEB, "index.html"), "utf8")
+  return {
+    html: readFileSync(join(WEB, "index.html"), "utf8"),
+    styles: readFileSync(join(WEB, "styles.css"), "utf8"),
+    script,
+    worker,
+  };
+}
+
+export async function buildPage(locale: Locale = DEFAULT_LOCALE): Promise<Page> {
+  const { html, styles, script, worker } = await pageSources();
+  const unsigned = html
     .replace('<html lang="en">', () => `<html lang="${locale}">`)
     .replace("/*__STYLES__*/", () => styles)
     .replace("/*__SCRIPT__*/", () => script.replace(/<\/script/gi, "<\\/script"));
