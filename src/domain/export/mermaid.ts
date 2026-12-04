@@ -19,6 +19,10 @@ export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE): string
   return flowchart(board, format, locale);
 }
 
+/** A link of a flowchart: `-->` from its start to its end, `---` for a plain relation (T332). */
+const flowLink = (e: Board["edges"][number]): string =>
+  `  ${e.src} ${e.undirected ? "---" : "-->"}${e.label ? `|"${text(e.label)}"|` : ""} ${e.dst}`;
+
 function flowchart(board: Board, format: Format, locale: Locale): string {
   const timeline = format.layout === "timeline";
   const lines: string[] = [];
@@ -35,9 +39,7 @@ function flowchart(board: Board, format: Format, locale: Locale): string {
   } else {
     for (const e of board.elements) lines.push(`  ${node(e, format)}`);
   }
-  for (const edge of board.edges) {
-    lines.push(`  ${edge.src} -->${edge.label ? `|"${text(edge.label)}"|` : ""} ${edge.dst}`);
-  }
+  lines.push(...board.edges.map(flowLink));
   for (const type of format.types) {
     const ids = board.elements.filter((e) => e.type === type.id).map((e) => e.id);
     if (ids.length === 0) continue;
@@ -93,8 +95,18 @@ function c4Diagram(board: Board, diagram: (typeof C4_DIAGRAMS)[keyof typeof C4_D
     while (args.length > 1 && !args.at(-1)) args.pop();
     lines.push(`  ${macro}(${e.id}, ${args.map((arg) => `"${c4(arg)}"`).join(", ")})`);
   }
-  for (const edge of board.edges) lines.push(`  Rel(${edge.src}, ${edge.dst}, "${c4(edge.label ?? "")}")`);
+  lines.push(...c4Relations(board));
   return lines.join("\n");
+}
+
+/** The links of a C4 diagram. C4 has no relation without a direction: BiRel draws one with an arrow at each end, and says so (T332). */
+function c4Relations(board: Board): string[] {
+  const lines = board.edges.map(
+    (e) => `  ${e.undirected ? "BiRel" : "Rel"}(${e.src}, ${e.dst}, "${c4(e.label ?? "")}")`,
+  );
+  if (board.edges.some((e) => e.undirected))
+    lines.push("%% approximate: a link without a direction is written BiRel, an arrow at each end");
+  return lines;
 }
 
 /** Inside a C4 string, which takes no escape: a double quote becomes a single one, a line break a space. */
@@ -143,7 +155,9 @@ function classDiagram(board: Board): string {
     lines.push(props.length === 0 ? name : [`${name} {`, ...props.map((p) => `    ${p}`), "  }"].join("\n"));
   }
   for (const edge of board.edges)
-    lines.push(`  ${edge.src} --> ${edge.dst}${edge.label ? ` : ${relationLabel(edge.label)}` : ""}`);
+    lines.push(
+      `  ${edge.src} ${edge.undirected ? "--" : "-->"} ${edge.dst}${edge.label ? ` : ${relationLabel(edge.label)}` : ""}`,
+    );
   return lines.join("\n");
 }
 

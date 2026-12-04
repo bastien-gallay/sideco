@@ -60,7 +60,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco lane hint LANE "What for"     say what a column stands for on this board; "" gives the workshop's back
   sideco axis x|y "Name" [Low] [High] name an axis of a plan and its ends (left/bottom, right/top); "" gives it back
   sideco lane add "Name" [--before L] a kanban column, or a story map's lane across, of this board's own; lane rm L (empty) · lane move L [--before L]
-  sideco link SRC DST ["label"]       sideco unlink SRC DST
+  sideco link SRC DST ["label"] [--undirected | --directed]   no direction: a plain relation, no arrow; sideco unlink SRC DST
   sideco reverse SRC DST              turn the link round, its name kept
   sideco relink SRC DST --from ID | --to ID   move one end of the link to another card, its name kept
   sideco focus [ID…] [--why "…"]      no id clears the focus

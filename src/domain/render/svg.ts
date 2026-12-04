@@ -212,7 +212,7 @@ export function connectorMarkup(c: Connector): string {
     : c.unwritten
       ? `<title>${esc(c.label)}</title>`
       : connectorName(c.label, c.labelX, c.labelY);
-  return `<g class="conn" data-src="${esc(c.src)}" data-dst="${esc(c.dst)}"><path d="${c.d}" marker-end="url(#sideco-arrow)"/>${label}</g>`;
+  return `<g class="conn" data-src="${esc(c.src)}" data-dst="${esc(c.dst)}"><path d="${c.d}"${c.undirected ? "" : ' marker-end="url(#sideco-arrow)"'}/>${label}</g>`;
 }
 
 /** A link's name on its lines; cut short, the link says it whole on hover. */

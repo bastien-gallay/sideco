@@ -12,7 +12,7 @@ import { handledAll } from "./handled-all.ts";
 import { applyToProject } from "./label-colour.ts";
 import { hasLabel, sameLabel } from "./labels.ts";
 import { remember } from "./minting.ts";
-import type { Board, Element, Workspace } from "./model.ts";
+import { type Board, type Element, kindOf, type Workspace } from "./model.ts";
 import { renumber } from "./renumber.ts";
 import { applyToSession, follow, type Session, type SessionRecorded } from "./sessions.ts";
 import { asLaneRecord } from "./story-lanes.ts";
@@ -286,7 +286,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
     }
     case "EdgeAdded":
       board.edges = board.edges.filter((edge) => !(edge.src === e.src && edge.dst === e.dst));
-      board.edges.push({ src: e.src, dst: e.dst, label: e.label, by: e.by ?? e.actor });
+      board.edges.push({ src: e.src, dst: e.dst, label: e.label, by: e.by ?? e.actor, ...kindOf(e) });
       break;
     case "EdgeRemoved":
       board.edges = board.edges.filter((edge) => !(edge.src === e.src && edge.dst === e.dst));

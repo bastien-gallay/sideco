@@ -4519,6 +4519,33 @@ describe("the spotlight on links (S325)", () => {
     await leftBoard("sens");
   });
 
+  test("a link picked loses its direction from its bar, keeps its name, and one Undo gives it back (T332)", async () => {
+    const [stock, ship] = await agent(
+      'board new "Relation" --format flow --id relation\nadd decision "En stock ?" --alias d\nadd step "Expédier" --from @d --edge oui',
+    );
+    await page.locator(".board-picker select").selectOption("relation");
+    await conn(stock, ship).waitFor();
+    const arrow = async () => (await conn(stock, ship).locator("path[marker-end]").count()) > 0;
+    expect(await arrow()).toBe(true);
+    const at = await onLink(stock, ship);
+    await page.mouse.click(at.x, at.y);
+    const button = page.locator(".card-tools button", { hasText: "No direction" });
+    expect(await button.getAttribute("aria-pressed")).toBe("false");
+    await button.click();
+    await until("the link is drawn with no arrow", async () => !(await arrow()));
+    expect(await conn(stock, ship).locator("text.conn-label").textContent()).toBe("oui");
+    await shot("t332-undirected");
+    // Picked again, its bar says it with a dash, and the button is pressed.
+    await page.mouse.click(at.x, at.y);
+    expect(await page.locator(".card-tools .tools-label").textContent()).toBe(`Link ${stock} — ${ship}`);
+    expect(await button.getAttribute("aria-pressed")).toBe("true");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await until("the arrow is back", async () => arrow());
+    await agent("board rm relation");
+    await leftBoard("relation");
+  });
+
   test("an end of a link picked is pulled to another card, and one Undo puts it back (S350)", async () => {
     const [stock, ship, warn] = await agent(
       'board new "Bouts" --format flow --id bouts\nadd decision "En stock ?" --alias d\nadd step "Expédier" --from @d --edge oui\nadd step "Prévenir"',

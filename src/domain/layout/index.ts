@@ -5,6 +5,7 @@
 import { type ElementType, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, formerly, type Locale, WORDS } from "../i18n.ts";
 import { kinMark, kinOf, kinSaid } from "../kin.ts";
+import { kindOf } from "../model.ts";
 import { type Chosen, isTech, labelKey, techSaid } from "../render/labels.ts";
 import { threads } from "../threads.ts";
 import type { Board, Element } from "../workspace.ts";
@@ -74,7 +75,7 @@ export function layoutBoard(board: Board, locale: Locale = DEFAULT_LOCALE, seen?
   for (const edge of board.edges) {
     const a = byId.get(edge.src);
     const b = byId.get(edge.dst);
-    if (a && b) scene.connectors.push(curve(a, b, edge.label));
+    if (a && b) scene.connectors.push({ ...curve(a, b, edge.label), ...kindOf(edge) });
   }
   return placeConnectorLabels(scene);
 }

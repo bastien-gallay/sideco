@@ -39,14 +39,16 @@ function gathers(board: Board, el: Element | undefined): boolean {
 
 export function kinOf(board: Board, id: string): Kin {
   const el = findElement(board, id);
+  // A link without a direction is a relation between the two, never a split nor a gathering (T332).
+  const edges = board.edges.filter((e) => !e.undirected);
   const ends = (edges: typeof board.edges, pick: (e: (typeof board.edges)[number]) => string): Element[] =>
     edges.map((e) => findElement(board, pick(e))).filter((other): other is Element => other !== undefined);
   const from = ends(
-    board.edges.filter((e) => e.dst === id),
+    edges.filter((e) => e.dst === id),
     (e) => e.src,
   ).filter((other) => splits(board, other, el));
   const to = ends(
-    board.edges.filter((e) => e.src === id),
+    edges.filter((e) => e.src === id),
     (e) => e.dst,
   ).filter((other) => splits(board, el, other));
   return {

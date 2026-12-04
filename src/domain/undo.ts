@@ -8,6 +8,7 @@
  */
 import type { Actor, BoardEvent, Recorded } from "./events.ts";
 import { findFormat, lanesOf } from "./formats.ts";
+import { kindOf } from "./model.ts";
 import { relaid } from "./relink.ts";
 import type { Board, Element } from "./workspace.ts";
 
@@ -39,6 +40,17 @@ export interface Trail {
 export type Trails = Partial<Record<Actor, Trail>>;
 
 type Happened = Extract<Recorded, { board: string }>;
+
+/** A link laid again as it was: its name, its author and its kind (T332). */
+const laidAgain = (b: string, was: Board["edges"][number]): BoardEvent => ({
+  event: "EdgeAdded",
+  board: b,
+  src: was.src,
+  dst: was.dst,
+  label: was.label,
+  by: was.by,
+  ...kindOf(was),
+});
 
 /**
  * The events that take `e` back, read from the board as it stands before `e`.
@@ -153,15 +165,11 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
       return [{ event: "ColumnMoved", board: b, from: e.to, to: e.from }];
     case "EdgeAdded": {
       const was = board.edges.find((edge) => edge.src === e.src && edge.dst === e.dst);
-      return was
-        ? [{ event: "EdgeAdded", board: b, src: was.src, dst: was.dst, label: was.label, by: was.by }]
-        : [{ event: "EdgeRemoved", board: b, src: e.src, dst: e.dst }];
+      return was ? [laidAgain(b, was)] : [{ event: "EdgeRemoved", board: b, src: e.src, dst: e.dst }];
     }
     case "EdgeRemoved": {
       const was = board.edges.find((edge) => edge.src === e.src && edge.dst === e.dst);
-      return (
-        was && [{ event: "EdgeAdded", board: b, src: was.src, dst: was.dst, label: was.label, by: was.by }]
-      );
+      return was && [laidAgain(b, was)];
     }
     default:
       return undefined;
@@ -300,7 +308,7 @@ export function nameOf(board: Board, e: BoardEvent): string {
     case "ColumnMoved":
       return `move-col ${e.from} ${e.to}`;
     case "EdgeAdded":
-      return `link ${e.src} ${e.dst}${e.label ? ` ${q(e.label)}` : ""}`;
+      return `link ${e.src} ${e.dst}${e.label ? ` ${q(e.label)}` : ""}${e.undirected ? " --undirected" : ""}`;
     case "EdgeRemoved":
       return `unlink ${e.src} ${e.dst}`;
     default:

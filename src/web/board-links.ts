@@ -8,6 +8,7 @@ import type { Scene } from "../domain/layout/index.ts";
 import { connectorMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h, svg } from "./dom.ts";
+import { kindButton, undirected, undirectedBetween } from "./link-kind.ts";
 import { reverseButton } from "./link-reverse.ts";
 import { t } from "./locale.ts";
 import { type Ends, type Lit, lightAt, linkKey } from "./spotlight.ts";
@@ -65,9 +66,14 @@ export function showLinkTools(
     void send({ kind: "unlink", board, src: link.src, dst: link.dst });
   };
   tools.replaceChildren(
-    h("span", { class: "tools-label" }, t.linkBetween(link.src, link.dst)),
+    h(
+      "span",
+      { class: "tools-label" },
+      undirected(link) ? undirectedBetween(link) : t.linkBetween(link.src, link.dst),
+    ),
     h("button", { type: "button", onclick: act.name }, t.nameLink),
     reverseButton(link, {}, act.dropped),
+    kindButton(link, {}, act.dropped),
     h("button", { type: "button", class: "danger", onclick: remove }, t.removeLink),
   );
   tools.hidden = false;

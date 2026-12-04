@@ -6,9 +6,28 @@
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
 import { requireElement } from "./guards.ts";
+import { kindOf } from "./model.ts";
 import type { Board } from "./workspace.ts";
 
 type Relink = Extract<Command, { kind: "relink" }>;
+type Link = Extract<Command, { kind: "link" }>;
+
+/**
+ * A link laid, or named again: it keeps its kind unless the command says one (T332). Nothing is sent when
+ * the link is already what it asks for.
+ */
+export function linked(board: Board, cmd: Link): { events: BoardEvent[] } {
+  requireElement(board, cmd.src);
+  requireElement(board, cmd.dst);
+  if (cmd.src === cmd.dst) throw new CommandError(`${cmd.src} cannot link to itself`);
+  const was = board.edges.find((e) => e.src === cmd.src && e.dst === cmd.dst);
+  const undirected = cmd.undirected ?? was?.undirected === true;
+  if (was && was.label === cmd.label && (was.undirected === true) === undirected) return { events: [] };
+  const kind = kindOf(undirected ? { undirected: true } : undefined);
+  return {
+    events: [{ event: "EdgeAdded", board: board.id, src: cmd.src, dst: cmd.dst, label: cmd.label, ...kind }],
+  };
+}
 
 /** The events that move the end, none when it is already there; refused where no link can be. */
 export function relink(board: Board, cmd: Relink): { events: BoardEvent[] } {
@@ -24,7 +43,7 @@ export function relink(board: Board, cmd: Relink): { events: BoardEvent[] } {
   return {
     events: [
       { event: "EdgeRemoved", board: b, src: cmd.src, dst: cmd.dst },
-      { event: "EdgeAdded", board: b, src, dst, label: link.label },
+      { event: "EdgeAdded", board: b, src, dst, label: link.label, ...kindOf(link) },
     ],
   };
 }

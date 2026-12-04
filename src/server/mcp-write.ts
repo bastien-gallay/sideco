@@ -128,7 +128,7 @@ export const LINKS: Writing = {
   tool: {
     name: "sideco_links",
     description:
-      "Write the links between the cards of a Sideco board, as the sideco command line does. link: from src to dst, with a label; linking again renames it. unlink, reverse (its label kept). relink: move one end, the start to `from` or the arrow to `to`.",
+      "Write the links between the cards of a Sideco board, as the sideco command line does. link: from src to dst, with a label; linking again renames it; undirected true lays a plain relation with no arrow, false gives it back, absent keeps it. unlink, reverse (its label kept). relink: move one end, the start to `from` or the arrow to `to`.",
     inputSchema: {
       type: "object",
       properties: {
@@ -136,6 +136,10 @@ export const LINKS: Writing = {
         src: { type: "string", description: "The card the link starts from (E1, C2…)." },
         dst: { type: "string", description: "The card the link points to." },
         label: { type: "string", description: "link: what the link says, such as yes or then." },
+        undirected: {
+          type: "boolean",
+          description: "link: true for a link without a direction, false for an arrow.",
+        },
         from: { type: "string", description: "relink: the card the link starts from instead." },
         to: { type: "string", description: "relink: the card the link points to instead." },
       },

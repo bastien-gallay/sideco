@@ -93,6 +93,8 @@ export interface Connector {
   labelY: number;
   /** Its name found no spot free of cards and other names: it is read on hover, not written. */
   unwritten?: true;
+  /** A plain relation: drawn with no arrow (T332). */
+  undirected?: true;
 }
 
 export interface Scene {

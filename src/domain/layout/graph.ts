@@ -6,6 +6,7 @@
  * down, runs in a lane of its own to the right of every box. Deterministic: the
  * same board gives the same drawing. Ported from truepath's `layout.py`.
  */
+import { kindOf } from "../model.ts";
 import type { Board, Element } from "../workspace.ts";
 import { nameWidth } from "./connector-labels.ts";
 import {
@@ -256,6 +257,7 @@ function across(edge: Board["edges"][number], s: Card, t: Card, gutter: number, 
     label: edge.label,
     labelX: r(tx + CLEARANCE),
     labelY: r(high + LABEL_BELOW_RAIL),
+    ...kindOf(edge),
   };
 }
 
@@ -322,6 +324,7 @@ function route(
       label: edge.label,
       labelX: r(labelAt[0]),
       labelY: r(labelAt[1]),
+      ...kindOf(edge),
     });
   }
   return { connectors, reach };

@@ -8,6 +8,7 @@
 import { cancelledOut } from "./cancelled.ts";
 import { columnRunAt, passedInRun } from "./column-run.ts";
 import type { Actor, Point, Recorded } from "./events.ts";
+import { kindOf } from "./model.ts";
 import { asLaneRecord } from "./story-lanes.ts";
 import {
   apply,
@@ -47,7 +48,7 @@ export type Change =
   | { kind: "column-removed"; at: number }
   /** Columns `from` to `last` (one when no last) moved to start at `to`: a run in one gesture is told once (T427). */
   | { kind: "column-moved"; from: number; to: number; last?: number }
-  | { kind: "linked"; src: string; dst: string; label?: string }
+  | { kind: "linked"; src: string; dst: string; label?: string; undirected?: true }
   | { kind: "unlinked"; src: string; dst: string }
   | { kind: "focused"; ids: string[]; reason?: string }
   | { kind: "noted"; id: string; text: string; target?: string; thread?: string }
@@ -271,7 +272,13 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
   },
   EdgeAdded: (c, e) => {
     c.entries.delete(c.k("unlink", `${e.src}>${e.dst}`));
-    c.put("link", `${e.src}>${e.dst}`, { kind: "linked", src: e.src, dst: e.dst, label: e.label });
+    c.put("link", `${e.src}>${e.dst}`, {
+      kind: "linked",
+      src: e.src,
+      dst: e.dst,
+      label: e.label,
+      ...kindOf(e),
+    });
   },
   EdgeRemoved: (c, e) => {
     if (!c.entries.delete(c.k("link", `${e.src}>${e.dst}`)))

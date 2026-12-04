@@ -6,6 +6,7 @@
  * the name as it was, and the keyboard goes back to Name.
  */
 import { h } from "./dom.ts";
+import { kindButton, undirected } from "./link-kind.ts";
 import { reverseButton } from "./link-reverse.ts";
 import type { LinkRow } from "./link-rows.ts";
 import { t } from "./locale.ts";
@@ -18,6 +19,8 @@ let naming: LinkRow | undefined;
 let back: string | undefined;
 /** The link just turned round: its Reverse keeps the keyboard, on the row redrawn the other way. */
 let turned: string | undefined;
+/** The row whose link just lost or took its direction (T332): the keyboard stays on its button. */
+let kinded: string | undefined;
 /**
  * The list on screen: the panel repaints only when the card changes, so the
  * list redraws itself as a name is begun or left.
@@ -96,13 +99,25 @@ function reverseOf(r: LinkRow, id: string): HTMLButtonElement {
   return button;
 }
 
+/** No direction, in a row: the row comes back with its link turned, and the keyboard stays on the button. */
+function directionOf(r: LinkRow, id: string): HTMLButtonElement {
+  const button = kindButton(r, { class: "quiet", "aria-describedby": id }, () => {
+    kinded = keyOf(r);
+  });
+  if (kinded === keyOf(r)) {
+    kinded = undefined;
+    queueMicrotask(() => button.focus());
+  }
+  return button;
+}
+
 /** One link: an arrow that says which way it goes, the card at its other end, its name, then what can be done. */
 function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) => void): HTMLElement {
   const end = r.out ? r.dst : r.src;
   const words = h(
     "span",
     { id, class: "link-end" },
-    `${r.out ? "→" : "←"} `,
+    `${undirected(r) ? "—" : r.out ? "→" : "←"} `,
     h("button", { type: "button", class: "link-card", onclick: () => choose(end) }, r.other),
     r.label !== undefined && h("span", { class: "hint" }, ` (${r.label})`),
   );
@@ -129,6 +144,7 @@ function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) =>
     words,
     live && name,
     live && reverseOf(r, id),
+    live && directionOf(r, id),
     live &&
       h(
         "button",

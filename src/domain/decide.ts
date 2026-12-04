@@ -14,8 +14,9 @@ import { colourLabel } from "./label-colour.ts";
 import { hasLabel, normalLabel, sameLabel } from "./labels.ts";
 import { decideOnLanes } from "./lane-decide.ts";
 import { claim, mint } from "./minting.ts";
+import { kindOf } from "./model.ts";
 import { besideIn, move, placeNew, stays } from "./placement.ts";
-import { relink } from "./relink.ts";
+import { linked, relink } from "./relink.ts";
 import { renumbering } from "./renumber.ts";
 import { reverse } from "./reverse.ts";
 import { decideOnSession } from "./session-decide.ts";
@@ -187,12 +188,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       return { events: moves.map((m) => ({ event: "ColumnMoved" as const, board: b, ...m })) };
     }
     case "link":
-      requireElement(board, cmd.src);
-      requireElement(board, cmd.dst);
-      if (cmd.src === cmd.dst) throw new CommandError(`${cmd.src} cannot link to itself`);
-      if (board.edges.some((e) => e.src === cmd.src && e.dst === cmd.dst && e.label === cmd.label))
-        return unchanged();
-      return { events: [{ event: "EdgeAdded", board: b, src: cmd.src, dst: cmd.dst, label: cmd.label }] };
+      return linked(board, cmd);
     case "unlink":
       if (!board.edges.some((e) => e.src === cmd.src && e.dst === cmd.dst)) {
         throw new CommandError(`no link ${cmd.src} → ${cmd.dst} on "${b}"`);
@@ -207,7 +203,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       return {
         events: [
           { event: "EdgeRemoved", board: b, src: cmd.src, dst: cmd.dst },
-          { event: "EdgeAdded", board: b, src: cmd.dst, dst: cmd.src, label: link.label },
+          { event: "EdgeAdded", board: b, src: cmd.dst, dst: cmd.src, label: link.label, ...kindOf(link) },
         ],
       };
     }

@@ -96,7 +96,8 @@ export type Command =
   | { kind: "remove-column"; board: string; at: number }
   /** Moves a whole column of a timeline, or a run of `count` from `from` (T416): the first takes the number `to`. */
   | { kind: "move-column"; board: string; from: number; to: number; count?: number }
-  | { kind: "link"; board: string; src: string; dst: string; label?: string }
+  /** `undirected`: true lays a plain relation, false gives a link its arrow; absent, a link keeps its kind (T332). */
+  | { kind: "link"; board: string; src: string; dst: string; label?: string; undirected?: boolean }
   | { kind: "unlink"; board: string; src: string; dst: string }
   /** Turns the link round: its source becomes its target, its name kept (S349). */
   | { kind: "reverse"; board: string; src: string; dst: string }
@@ -289,6 +290,7 @@ export function parseCommand(input: unknown): Command {
         src: idOrName(f, "src"),
         dst: idOrName(f, "dst"),
         label: optional(f, "label", (x, k) => text(x, k, LIMITS.label)),
+        undirected: optional(f, "undirected", flag),
       };
     case "unlink":
     case "reverse":

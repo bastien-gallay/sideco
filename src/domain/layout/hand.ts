@@ -4,6 +4,7 @@
  * along. A card with no place of its own goes under the card it comes from, at
  * the first free place, or under the lowest card when it comes from none.
  */
+import { kindOf } from "../model.ts";
 import type { Board, Element } from "../workspace.ts";
 import { nodeHeight } from "./graph.ts";
 import { type Card, curve, MARGIN, type Scene } from "./scene.ts";
@@ -28,7 +29,7 @@ export function layoutByHand(board: Board, drawn: CardMaker): Scene {
   const connectors = board.edges.flatMap((edge) => {
     const a = byId.get(edge.src);
     const b = byId.get(edge.dst);
-    return a && b ? [curve(a, b, edge.label)] : [];
+    return a && b ? [{ ...curve(a, b, edge.label), ...kindOf(edge) }] : [];
   });
   const width = Math.max(MARGIN, ...cards.map((c) => c.x + c.w)) + MARGIN;
   const height = Math.max(MARGIN, ...cards.map((c) => c.y + c.h)) + MARGIN;

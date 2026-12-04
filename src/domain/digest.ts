@@ -23,6 +23,7 @@ import {
 } from "./digest-net.ts";
 import type { Actor, Recorded } from "./events.ts";
 import { findFormat, planAxis } from "./formats.ts";
+import { arrowOf } from "./model.ts";
 import { findBoard, findElement, type Workspace } from "./workspace.ts";
 
 export { describeBoard, describeBoards, describeCard, type Part } from "./describe.ts";
@@ -116,7 +117,7 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
   "column-inserted": (c) => `+ empty column inserted at ${c.at} (columns from ${c.at} shifted right)`,
   "column-removed": (c) => `− empty column ${c.at} removed (columns from ${c.at + 1} shifted left)`,
   "column-moved": (c) => columnsMovedLine(c.from, c.last ?? c.from, c.to),
-  linked: (c) => `+ link ${c.src} -> ${c.dst}${c.label ? ` ${quote(c.label)}` : ""}`,
+  linked: (c) => `+ link ${c.src} ${arrowOf(c)} ${c.dst}${c.label ? ` ${quote(c.label)}` : ""}`,
   unlinked: (c) => `− link ${c.src} -> ${c.dst}`,
   // No card: the focus that was there is lifted.
   focused: (c) =>

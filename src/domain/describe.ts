@@ -7,6 +7,7 @@
  */
 import { CommandError } from "./commands.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
+import { arrowOf } from "./model.ts";
 import {
   DEFAULT_LANE,
   laneKind,
@@ -54,8 +55,8 @@ function cardLine(board: Board, e: Element, brief = false): string {
   return `  ${e.id}${former} ${e.type} ${quote(e.label)}${at}${wearsDone(board, e) ? " ✓ done" : ""}${labels}${detail}`;
 }
 
-function linkLine(edge: { src: string; dst: string; label?: string }): string {
-  return `  ${edge.src} -> ${edge.dst}${edge.label ? ` ${quote(edge.label)}` : ""}`;
+function linkLine(edge: { src: string; dst: string; label?: string; undirected?: true }): string {
+  return `  ${edge.src} ${arrowOf(edge)} ${edge.dst}${edge.label ? ` ${quote(edge.label)}` : ""}`;
 }
 
 function threadLines(thread: Thread, sayClosed = false): string[] {

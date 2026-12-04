@@ -135,8 +135,19 @@ type BoardFact =
   | { event: "ColumnRemoved"; board: string; at: number }
   /** The column numbered `from` takes the number `to`, its cards with it; the columns it passes close the gap. */
   | { event: "ColumnMoved"; board: string; from: number; to: number }
-  /** `by` is set when a link returns: it keeps the author it had. */
-  | { event: "EdgeAdded"; board: string; src: string; dst: string; label?: string; by?: Actor }
+  /**
+   * `by` is set when a link returns: it keeps the author it had. `undirected`: a plain relation, drawn
+   * with no arrow (T332); absent, the link points from `src` to `dst`, as every link of an older journal.
+   */
+  | {
+      event: "EdgeAdded";
+      board: string;
+      src: string;
+      dst: string;
+      label?: string;
+      by?: Actor;
+      undirected?: true;
+    }
   | { event: "EdgeRemoved"; board: string; src: string; dst: string }
   | { event: "FocusSet"; board: string; ids: string[]; reason?: string }
   | { event: "FocusCleared"; board: string }

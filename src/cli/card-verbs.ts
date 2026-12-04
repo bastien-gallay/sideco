@@ -85,6 +85,14 @@ const moveCol: Naming = (l) => {
   return { col: first, count: last > first ? last - first + 1 : undefined, to_col: Number(to) };
 };
 
+/** `--undirected` lays a plain relation, `--directed` gives the arrow back; neither keeps the link's kind (T332). */
+function linkKind(l: Line): boolean | undefined {
+  if (l.flags.has("undirected") && l.flags.has("directed"))
+    throw new UsageError("link takes --undirected or --directed, not both");
+  if (l.flags.has("undirected")) return true;
+  return l.flags.has("directed") ? false : undefined;
+}
+
 const NAMING: Readonly<Record<Verb, Naming>> = {
   add,
   rename: (l) => ({ card: l.need(0, "an id"), title: l.need(1, "a title") }),
@@ -96,7 +104,7 @@ const NAMING: Readonly<Record<Verb, Naming>> = {
   undone: one,
   label: labels,
   unlabel: labels,
-  link: (l) => ({ ...ends(l), label: l.at(2) }),
+  link: (l) => ({ ...ends(l), label: l.at(2), undirected: linkKind(l) }),
   unlink: ends,
   reverse: ends,
   relink,
