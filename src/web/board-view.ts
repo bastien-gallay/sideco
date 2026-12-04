@@ -37,6 +37,7 @@ import { linkEnds } from "./link-ends.ts";
 import { linkHandle } from "./link-handle.ts";
 import { linkChosen, linkFrom } from "./link-hint.ts";
 import { locale, t } from "./locale.ts";
+import { type NoteWriting, writeNoteOn } from "./note-writer.ts";
 import { arrange } from "./reading-order.ts";
 import { changed, isLive, send, state } from "./store.ts";
 import { type AddPlace, type Direction, keyAdd, neighbour, readingGroups } from "./view.ts";
@@ -595,25 +596,12 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     );
   }
 
+  /** What a note written from the board needs of it. */
+  const writing = (b: Board): NoteWriting => ({ editor, board: b.id, saved, shown: hooks.showNotes });
+
   function noteOn(id: string): void {
     const node = nodes.get(id);
-    if (!board || !node) return;
-    const boardId = board.id;
-    const box = node.g.getBoundingClientRect();
-    const below = new DOMRect(box.left, box.bottom + 6, 300, 96);
-    openEditor(
-      below,
-      "",
-      t.noteOnPlaceholder(id),
-      { fill: "var(--surface)", ink: "var(--ink)" },
-      (text) => {
-        const sent = saved(send({ kind: "note", board: boardId, text, target: id }));
-        // Written, the note is shown where it will be answered.
-        void sent.then((ok) => ok && hooks.showNotes(id));
-        return sent;
-      },
-      { name: t.noteOn(id), lines: true, from: id },
-    );
+    if (board && node) writeNoteOn(writing(board), node.g.getBoundingClientRect(), id);
   }
 
   /** Done, or no longer: on a kanban the card changes lane, and the ear is told where it went. */
