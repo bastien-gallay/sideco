@@ -26,6 +26,8 @@ Sans Bun encore, installe-le sur la même ligne :
 curl -fsSL https://bun.sh/install | bash && claude plugin marketplace add bastien-gallay/sideco && claude plugin install sideco@sideco
 ```
 
+Sans Bun, un seul binaire porte la ligne de commande et le compagnon : le [README](../README.md#without-bun-one-binary) dit où le prendre et ce que macOS demande pour un binaire non signé (clic droit, Ouvrir). Le plugin, lui, tourne toujours sur Bun.
+
 ## Vérifier qu'il marche
 
 1. `claude plugin list` montre `sideco`.

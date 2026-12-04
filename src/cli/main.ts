@@ -16,6 +16,7 @@ import { describeFind, describeLabels, describeSessions } from "../domain/projec
 import { latestSession, NO_SESSION } from "../domain/sessions.ts";
 import type { Board, Workspace } from "../domain/workspace.ts";
 import { DEFAULT_PORT, dataDir, IDLE_GRACE_MS, readJournal, readWorkspace, start } from "../server/start.ts";
+import { VERSION } from "../version.ts";
 import { addressOf, warnIfOld } from "./address.ts";
 import { archive } from "./archive.ts";
 import {
@@ -126,6 +127,10 @@ function isSystemError(error: unknown): error is Error {
 }
 
 async function run(verb: string, rest: string[]): Promise<number> {
+  if (verb === "--version" || verb === "version") {
+    console.log(VERSION);
+    return 0;
+  }
   if (verb === "hook") return hookFromStdin(rest.includes("--rewake"));
   if (verb === "mcp") return mcpFromStdin();
   if (verb === "statusline") return statusline(rest.includes("--install"));

@@ -8,6 +8,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- Sideco as one binary a machine without Bun runs, for macOS (Apple chip and
+  Intel), Linux (x64 and arm64) and Windows (x64): the command line and the
+  companion, the page built in. `bun scripts/build-binaries.ts` makes them; a
+  release published gets them attached, with their `SHA256SUMS`. Not signed
+  yet. `sideco --version` says the version (T447).
 - `sideco archive [--board B] --to ARCHIVE [--dry-run]` passes a board's
   done cards to its archive in one gesture; a done card linked to a card
   still open stays, and the command says which and why (T442). In the

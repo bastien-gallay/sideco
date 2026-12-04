@@ -26,6 +26,19 @@ claude plugin marketplace add bastien-gallay/sideco && claude plugin install sid
 
 Run it in your terminal, not inside a session. `claude plugin list` then shows `sideco`. [What it adds to your machine](#on-your-machine) is listed below.
 
+### Without Bun: one binary
+
+Each release carries Sideco as one file a system runs on its own: `sideco-darwin-arm64` (a Mac with an Apple chip), `sideco-darwin-x64`, `sideco-linux-x64`, `sideco-linux-arm64` and `sideco-windows-x64.exe`, with their `SHA256SUMS`. Take yours from the [releases](https://github.com/bastien-gallay/sideco/releases), make it executable, and put it on your `PATH`:
+
+```sh
+curl -fsSL -o sideco https://github.com/bastien-gallay/sideco/releases/latest/download/sideco-darwin-arm64
+chmod +x sideco && mv sideco ~/.local/bin/ && sideco --version
+```
+
+It holds the command line and the companion, the page included: `sideco open` in a project shows its board. The plugin for Claude Code, its skill, hooks and MCP server, still runs on Bun.
+
+The binary is not signed yet. Downloaded by a browser on macOS, Gatekeeper refuses it the first time: in the Finder, Control-click it (or right-click), choose Open, then Open again; or run `xattr -d com.apple.quarantine sideco`. Downloaded with `curl`, as above, it is not held back.
+
 ## Your first board
 
 In any project, start Claude Code and ask:

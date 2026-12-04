@@ -8,6 +8,7 @@ export const HELP = `sideco — a visual companion for Claude Code
   sideco mcp                          the MCP server, on stdio, for Claude Code and agy (the plugin's manifest starts it)
   sideco setup agy                    let agy use the boards: .agents/mcp_config.json and the skill
   sideco serve [--port N] [--lang L]  run it in the foreground
+  sideco --version                    the version of this Sideco
   sideco stop                         stop the companion, whichever projects it serves; the journals stay.
                                       It also stops by itself 5 min after the last page and session leave
                                       ($SIDECO_IDLE_MS, or off)

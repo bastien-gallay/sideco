@@ -16,9 +16,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { isBinary, ownBin } from "../self.ts";
 import { UsageError } from "./args.ts";
 import { findRoot } from "./client.ts";
-import { parseObject, stableBin } from "./statusline-install.ts";
+import { parseObject } from "./statusline-install.ts";
 
 export type ConfigPlan = { kind: "set"; text: string } | { kind: "already" } | { kind: "unreadable" };
 
@@ -91,7 +92,10 @@ export function setupAgy(root: string, bin: string): { code: number; lines: stri
 /** `sideco setup agy`, in the project at or above `cwd`: the one agent it knows so far. */
 export function setup(rest: string[], cwd: string): number {
   if (rest[0] !== "agy") throw new UsageError("usage: sideco setup agy");
-  const said = setupAgy(findRoot(cwd) ?? cwd, stableBin(join(import.meta.dir, "..", "..")));
+  // agy takes the plugin's skill, which a binary does not carry (T447).
+  if (isBinary())
+    throw new UsageError("setup agy links the plugin's skill: run it from the plugin, which runs on Bun");
+  const said = setupAgy(findRoot(cwd) ?? cwd, ownBin());
   for (const line of said.lines) console.log(line);
   return said.code;
 }

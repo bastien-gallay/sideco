@@ -8,8 +8,8 @@
  * what the human changed that this session was not told yet (D7).
  */
 
-import pkg from "../../package.json" with { type: "json" };
 import { frameChanges } from "../domain/framed.ts";
+import { VERSION } from "../version.ts";
 import { heldElsewhere } from "./claims.ts";
 import type { Site } from "./http.ts";
 import { runTool, TOOLS } from "./mcp-tools.ts";
@@ -86,7 +86,7 @@ function alone(method: unknown, params: Params): unknown {
       return {
         protocolVersion: SPOKEN.has(String(params.protocolVersion)) ? params.protocolVersion : PROTOCOL,
         capabilities: { tools: {} },
-        serverInfo: { name: "sideco", version: pkg.version },
+        serverInfo: { name: "sideco", version: VERSION },
       };
     case "ping":
       return {};

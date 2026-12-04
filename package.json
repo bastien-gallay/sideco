@@ -9,6 +9,7 @@
   },
   "scripts": {
     "serve": "bun run src/cli/main.ts serve",
+    "build:binaries": "bun scripts/build-binaries.ts",
     "test": "bun test tests/unit tests/integration",
     "test:e2e": "bun test tests/e2e",
     "typecheck": "tsc --noEmit",

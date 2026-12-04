@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { dirname, join, resolve } from "node:path";
 import type { Links } from "../domain/links.ts";
 import type { Workspace } from "../domain/workspace.ts";
+import { selfCommand } from "../self.ts";
 import {
   checkJournal,
   companionNote,
@@ -239,8 +240,7 @@ export async function ensureServer(
     if (served) return served;
   }
   if (!canListen()) throw new Blocked("start the companion: a sandbox blocks local ports");
-  const main = join(import.meta.dir, "main.ts");
-  const child = Bun.spawn([process.execPath, main, "serve", "--root", root], {
+  const child = Bun.spawn(selfCommand(["serve", "--root", root]), {
     stdio: ["ignore", "ignore", "ignore"],
     cwd: root,
   });

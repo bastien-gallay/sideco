@@ -7,7 +7,10 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, sep } from "node:path";
+import { dirname, join } from "node:path";
+import { ownBin } from "../self.ts";
+
+export { ownBin, stableBin } from "../self.ts";
 
 /** What to do with the settings, given their text (undefined: no file yet). */
 export type Plan =
@@ -57,25 +60,6 @@ function shellWord(path: string): string {
   return /^[\w./~-]+$/.test(path) ? path : `'${path.replaceAll("'", `'\\''`)}'`;
 }
 
-/**
- * The binary the status line should call. An installed plugin runs from a copy named
- * by its version, gone at the next update; the marketplace's clone stays, and is updated with it.
- */
-export function stableBin(root: string, exists: (path: string) => boolean = existsSync): string {
-  const own = join(root, "bin", "sideco");
-  const cached = root.split(sep);
-  const at = cached.lastIndexOf("cache");
-  if (at < 1 || cached[at - 1] !== "plugins" || cached.length !== at + 4) return own;
-  const marketplace = [
-    ...cached.slice(0, at),
-    "marketplaces",
-    cached[at + 1] as string,
-    "bin",
-    "sideco",
-  ].join(sep);
-  return exists(marketplace) ? marketplace : own;
-}
-
 /** Claude Code's user settings: under CLAUDE_CONFIG_DIR when set, as Claude Code does. */
 export function userSettingsPath(env: Record<string, string | undefined> = process.env): string {
   return join(env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "settings.json");
@@ -83,7 +67,7 @@ export function userSettingsPath(env: Record<string, string | undefined> = proce
 
 export function installStatusLine(): number {
   const path = userSettingsPath();
-  const bin = stableBin(join(import.meta.dir, "..", ".."));
+  const bin = ownBin();
   const plan = planStatusLine(existsSync(path) ? readFileSync(path, "utf8") : undefined, bin);
   switch (plan.kind) {
     case "set":

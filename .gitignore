@@ -9,3 +9,5 @@ tests/e2e/artifacts/
 .claude/
 brainstorm/
 REPRISE*.md
+# Left by bun build --compile beside the folder it runs in
+*.bun-build

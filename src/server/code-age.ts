@@ -17,13 +17,13 @@ export interface CodeAge {
   stale(): boolean;
 }
 
-/** The last change of any file under `dir`, in milliseconds; 0 when it cannot be read. */
+/** The last change of any file under `dir`, or of `dir` itself when it is a file (a binary's, T447), in milliseconds; 0 when it cannot be read. */
 export function newestIn(dir: string): number {
   let entries: Dirent[];
   try {
     entries = readdirSync(dir, { recursive: true, withFileTypes: true });
   } catch {
-    return 0;
+    return statSync(dir, { throwIfNoEntry: false })?.mtimeMs ?? 0;
   }
   let newest = 0;
   for (const entry of entries) {

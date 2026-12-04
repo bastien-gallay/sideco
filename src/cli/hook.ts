@@ -7,11 +7,12 @@
  * failure at all, this exits 0 and says nothing.
  */
 import { appendFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { relative } from "node:path";
 import { captureCommands, captureDiagrams } from "../domain/capture.ts";
 import { LIMITS } from "../domain/commands.ts";
 import { frameChanges } from "../domain/framed.ts";
 import { type Links, linkOf } from "../domain/links.ts";
+import { selfDir } from "../self.ts";
 import type { WireCommand } from "./argv.ts";
 import { ensureServer, findRoot, findServer, get, listen, post, type Server } from "./client.ts";
 import { sessionTitle } from "./session-title.ts";
@@ -33,7 +34,7 @@ export const HOOK_EVENTS = [
 ] as const;
 
 /** Where the `sideco` launcher lives, so a session can call it by name. */
-const BIN_DIR = join(import.meta.dir, "..", "..", "bin");
+const BIN_DIR = selfDir();
 
 const HOOK_TIMEOUT_MS = 1500;
 /**

@@ -1,0 +1,47 @@
+name: Binaries
+
+# Sideco as one binary per system, for a machine without Bun (S49, T447).
+# A release published gets them attached; a change to how they are built builds
+# them all on its branch, kept a day as the run's artifact, so a release never
+# finds the build broken; main, fast-forwarded to that same commit, does not again.
+on:
+  release:
+    types: [published]
+  push:
+    branches-ignore: [main]
+    paths:
+      - scripts/build-binaries.ts
+      - .github/workflows/release.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build every binary
+    runs-on: ubuntu-latest
+    permissions:
+      # Only to attach the binaries to the release.
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/build-binaries.ts --out dist
+      # The Linux binary as shipped answers. tests/integration/binary.test.ts, in CI,
+      # runs one further: a companion, a board in an empty folder, the page.
+      - name: Smoke-test the Linux binary
+        run: test "$(dist/sideco-linux-x64 --version)" = "$(jq -r .version package.json)"
+      - run: cd dist && sha256sum sideco-* > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sideco-binaries
+          path: dist/
+          retention-days: ${{ github.event_name == 'release' && 90 || 1 }}
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber

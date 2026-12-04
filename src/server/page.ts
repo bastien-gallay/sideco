@@ -58,8 +58,13 @@ export async function pageSources(): Promise<PageSources> {
   };
 }
 
-export async function buildPage(locale: Locale = DEFAULT_LOCALE): Promise<Page> {
-  const { html, styles, script, worker } = await pageSources();
+/** Set by scripts/build-binaries.ts in a binary, which has no src/web to build from (T447). */
+declare const SIDECO_PAGE_SOURCES: PageSources | undefined;
+const EMBEDDED = typeof SIDECO_PAGE_SOURCES === "undefined" ? undefined : SIDECO_PAGE_SOURCES;
+
+/** The page, from the sources a binary was built with, or else from src/web. */
+export async function buildPage(locale: Locale = DEFAULT_LOCALE, sources?: PageSources): Promise<Page> {
+  const { html, styles, script, worker } = sources ?? EMBEDDED ?? (await pageSources());
   const unsigned = html
     .replace('<html lang="en">', () => `<html lang="${locale}">`)
     .replace("/*__STYLES__*/", () => styles)
