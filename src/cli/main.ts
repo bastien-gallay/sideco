@@ -17,6 +17,7 @@ import { latestSession, NO_SESSION } from "../domain/sessions.ts";
 import type { Board, Workspace } from "../domain/workspace.ts";
 import { DEFAULT_PORT, dataDir, IDLE_GRACE_MS, readJournal, readWorkspace, start } from "../server/start.ts";
 import { addressOf, warnIfOld } from "./address.ts";
+import { archive } from "./archive.ts";
 import {
   type Action,
   type Args,
@@ -77,6 +78,7 @@ export const CLI_VERBS: ReadonlySet<string> = new Set([
   "sessions",
   "labels",
   "relabel",
+  "archive",
   "find",
   "boards",
   "show",
@@ -288,6 +290,12 @@ async function run(verb: string, rest: string[]): Promise<number> {
   if (verb === "renumber" && args.flags.has("all")) {
     const send = (commands: Command[]) => post(server, actor, session, commands);
     console.log(await renumberAll(read(), args.flags.has("dry-run"), send));
+    return 0;
+  }
+  if (verb === "archive") {
+    const send = (commands: Command[]) => post(server, actor, session, commands);
+    const board = defaultBoard(read(), args, true);
+    console.log(await archive(read(), board, args.flags.get("to"), args.flags.has("dry-run"), send));
     return 0;
   }
   if (verb === "relabel") {

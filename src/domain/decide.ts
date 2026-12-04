@@ -19,11 +19,11 @@ import { kindOf } from "./model.ts";
 import { besideIn, move, placeNew, stays } from "./placement.ts";
 import { linked, relink } from "./relink.ts";
 import { renumbering } from "./renumber.ts";
-import { reverse } from "./reverse.ts";
 import { decideOnSession } from "./session-decide.ts";
 import { addressee } from "./sessions.ts";
 import { threadOf } from "./threads.ts";
-import { copy, heldElsewhere, transfer } from "./transfer.ts";
+import { copy, transfer } from "./transfer.ts";
+import { takeBack } from "./undo-across.ts";
 import { type Board, findBoard, findSession, type Workspace } from "./workspace.ts";
 
 export interface Context {
@@ -66,14 +66,7 @@ interface BoardDecision {
 }
 
 function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDecision {
-  if (cmd.kind === "undo" || cmd.kind === "redo") {
-    const live = findBoard(ws, cmd.board);
-    const board = live ?? ws.removed.find((b) => b.id === cmd.board);
-    if (!board) throw noBoard(ws, cmd.board);
-    const reversal = reverse(board, live !== undefined, cmd, ctx.actor);
-    heldElsewhere(ws, board.id, reversal.events);
-    return reversal;
-  }
+  if (cmd.kind === "undo" || cmd.kind === "redo") return takeBack(ws, cmd, ctx.actor);
   if (cmd.kind === "create-board") {
     if (findBoard(ws, cmd.board)) {
       throw new CommandError(`board "${cmd.board}" already exists; write to it, or choose another id`);

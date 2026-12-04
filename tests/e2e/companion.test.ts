@@ -6652,6 +6652,39 @@ describe("the card chosen, through a reload", () => {
   });
 });
 
+describe("cards moved to another board, taken back (T442)", () => {
+  test("Ctrl+Z on the board they left brings them home and empties the other, in one undo", async () => {
+    const [from, to] = ["envoi-t442", "archive-t442"];
+    const [one, two] = await agent(`board new "Archive" --format kanban --id ${to}
+board new "Envoi" --format kanban --id ${from}
+add task "Faite" --lane done
+add task "Faite aussi" --lane done`);
+    try {
+      await page.locator(".board-picker select").selectOption(from);
+      await card(one).waitFor();
+      // The human's own move, as the bar's "Move to…" sends it.
+      const moved = await fetch(`${running.url}/api/commands`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          actor: "human",
+          commands: [{ kind: "transfer", board: from, ids: [one, two], to }],
+        }),
+      });
+      expect(moved.ok).toBe(true);
+      await card(one).waitFor({ state: "detached" });
+      await page.locator(".canvas").click({ position: { x: 5, y: 5 } });
+      await page.keyboard.press("Control+z");
+      await card(one).waitFor();
+      await card(two).waitFor();
+      await page.locator(".board-picker select").selectOption(to);
+      await until("the archive is empty", async () => (await page.locator(".card").count()) === 0);
+    } finally {
+      await agent(`board rm ${from}\nboard rm ${to}`);
+    }
+  });
+});
+
 describe("a link to a card", () => {
   test("the address says the card chosen, and a link to a card opens its board on it, centred and lit up", async () => {
     const made = await agent(

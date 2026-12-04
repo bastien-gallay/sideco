@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco archive [--board B] --to ARCHIVE [--dry-run]` passes a board's
+  done cards to its archive in one gesture; a done card linked to a card
+  still open stays, and the command says which and why (T442).
 - `sideco export BOARD --format excalidraw` writes a board as an Excalidraw
   drawing: each card a shape where the page draws it, each link an arrow
   bound to its two cards, with its name; a plain link has no head. The
@@ -53,6 +56,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- Cards moved to another board come back with one undo, on either board,
+  and go again with one redo: the cards are never on no board between two
+  undos. `undo --dry-run` names both boards (T442).
 - `sideco changes` tells a run of columns moved in one gesture in one line,
   as the history does: "columns 2 to 3 moved to 1 with their cards" (T427).
 - In `sideco apply`, `\n` between double quotes is a line break, so a

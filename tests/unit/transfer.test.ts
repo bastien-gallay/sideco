@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { said } from "../../src/cli/take-back.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
 import { table } from "../support.ts";
 
@@ -57,18 +58,49 @@ describe("move --to-board", () => {
     expect(on(t, "sprint").elements).toHaveLength(3);
   });
 
-  test("undone on the board that took them, then on the one they left, they come back home", () => {
+  // Once two undos, one per board, with the cards on no board between them: one undo now (T442).
+  test("one undo, on either board, takes them back home; one redo sends them again", () => {
+    for (const where of ["sprint", "archive"]) {
+      const t = table(TWO);
+      t.script("move T1 T2 --to-board archive", "agent", "sprint");
+      t.script("undo", "agent", where);
+      expect(on(t, "archive").elements).toEqual([]);
+      expect(on(t, "sprint").elements.map((e) => e.id)).toEqual(["T1", "T2", "T3"]);
+      expect(on(t, "sprint").edges.map((e) => [e.src, e.dst])).toEqual([
+        ["T1", "T2"],
+        ["T3", "T1"],
+      ]);
+      t.script("redo", "agent", where);
+      expect(on(t, "archive").elements.map((e) => e.id)).toEqual(["T1", "T2"]);
+      expect(on(t, "sprint").elements.map((e) => e.id)).toEqual(["T3"]);
+    }
+  });
+
+  test("undo --dry-run says both boards it would touch, and touches none", () => {
     const t = table(TWO);
     t.script("move T1 T2 --to-board archive", "agent", "sprint");
+    expect(said(t.ws, { kind: "undo", board: "sprint" }, "agent", true)).toMatch(
+      /^would undo seq \d+: .*, on (archive and sprint|sprint and archive)$/,
+    );
+    expect(on(t, "archive").elements.map((e) => e.id)).toEqual(["T1", "T2"]);
+  });
+
+  test("taken back across the boards only when the other board's last gesture is that arrival, by the same author", () => {
+    const t = table(TWO);
+    t.script("move T1 T2 --to-board archive", "agent", "sprint");
+    t.script('rename T1 "Écrit"', "agent", "archive");
     expect(() => t.script("undo", "agent", "sprint")).toThrow('is on "archive" now: undo there first');
-    t.script("undo", "agent", "archive");
-    expect(on(t, "archive").elements).toEqual([]);
-    t.script("undo", "agent", "sprint");
-    expect(on(t, "sprint").elements.map((e) => e.id)).toEqual(["T1", "T2", "T3"]);
-    expect(on(t, "sprint").edges.map((e) => [e.src, e.dst])).toEqual([
-      ["T1", "T2"],
-      ["T3", "T1"],
-    ]);
+    // The human's own gesture on the archive does not stand in the way of Claude's.
+    const u = table(TWO);
+    u.script("move T1 T2 --to-board archive", "agent", "sprint");
+    u.script('add task "Autre"', "human", "archive");
+    u.script("undo", "agent", "sprint");
+    expect(on(u, "sprint").elements.map((e) => e.id)).toEqual(["T1", "T2", "T3"]);
+    // The human's move is not Claude's to take back: Claude's own gestures on the cards it moved are refused.
+    const v = table(TWO);
+    v.script("move T1 T2 --to-board archive", "human", "sprint");
+    expect(() => v.script("undo", "agent", "sprint")).toThrow("changed since by the human");
+    expect(on(v, "archive").elements.map((e) => e.id)).toEqual(["T1", "T2"]);
   });
 });
 

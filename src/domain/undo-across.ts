@@ -1,0 +1,75 @@
+/**
+ * Undo and redo across two boards (T442). Cards moved to another board are two
+ * gestures, one per board: their arrival there, their departure here. Taken back
+ * one at a time, the cards would be on no board between the two. So an undo or a
+ * redo on either board takes back the other half too, when the other board's last
+ * gesture by the same author is that very half: the same cards, taken off one
+ * board and laid on the other. Else it is refused as before.
+ */
+import type { Actor, BoardEvent } from "./events.ts";
+import { noBoard } from "./guards.ts";
+import { type Reversal, reverse } from "./reverse.ts";
+import { heldElsewhere } from "./transfer.ts";
+import type { Gesture } from "./undo.ts";
+import { type Board, findBoard, findElement, type Workspace } from "./workspace.ts";
+
+type Way = { kind: "undo" | "redo"; board: string; ifChanged?: "overwrite" | "keep" };
+
+/** The cards a gesture's way back lays on its board, and those it takes off. */
+function cardsOf(gesture: Gesture): { laid: string[]; taken: string[] } {
+  const of = (event: "ElementRestored" | "ElementRemoved") =>
+    gesture.inverse.flatMap((e: BoardEvent) => (e.event === event && "id" in e ? [e.id] : []));
+  return { laid: of("ElementRestored"), taken: of("ElementRemoved") };
+}
+
+const same = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length > 0 && a.length === b.length && a.every((id) => b.includes(id));
+
+/** The other half of a move to another board: its board, and whether this board's half is the one taking cards off. */
+interface Partner {
+  board: Board;
+  takesHere: boolean;
+}
+
+/** The other board whose last gesture by `actor`, this way, is the other half of the one on `board`. */
+function partner(ws: Workspace, board: Board, way: Way, actor: Actor): Partner | undefined {
+  const top = (b: Board) => b.trails[actor]?.[way.kind].at(-1);
+  const mine = top(board);
+  if (!mine || mine.blocked) return undefined;
+  const here = cardsOf(mine);
+  const takesHere = here.taken.length > 0;
+  const other = ws.boards.find((b) => {
+    const theirs = b.id === board.id ? undefined : top(b);
+    if (!theirs || theirs.blocked) return false;
+    const there = cardsOf(theirs);
+    // One half lays the cards the other takes off, and nothing else; the cards are still where they are taken off.
+    const [lays, takes, from] = takesHere ? [there, here, board] : [here, there, b];
+    return (
+      lays.taken.length === 0 &&
+      takes.laid.length === 0 &&
+      same(lays.laid, takes.taken) &&
+      takes.taken.every((id) => findElement(from, id))
+    );
+  });
+  return other && { board: other, takesHere };
+}
+
+/** An undo or a redo on a board, the other half of a move to another board with it. */
+export function takeBack(ws: Workspace, way: Way, actor: Actor): Reversal {
+  const live = findBoard(ws, way.board);
+  const board = live ?? ws.removed.find((b) => b.id === way.board);
+  if (!board) throw noBoard(ws, way.board);
+  const reversal = reverse(board, live !== undefined, way, actor);
+  const other = live && !reversal.refused ? partner(ws, board, way, actor) : undefined;
+  const theirs = other && reverse(other.board, true, way, actor);
+  // Their half refused (never, as partner() leaves a blocked gesture out): this board's alone, as before.
+  if (!other || !theirs || theirs.refused) {
+    heldElsewhere(ws, board.id, reversal.events);
+    return reversal;
+  }
+  // The half that takes the cards off goes first: a card is never on two boards.
+  const [first, then] = other.takesHere ? [reversal, theirs] : [theirs, reversal];
+  const [onto, leaving] = other.takesHere ? [other.board, board] : [board, other.board];
+  heldElsewhere(ws, onto.id, then.events, leaving.id);
+  return { events: [...first.events, ...then.events] };
+}

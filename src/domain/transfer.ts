@@ -77,12 +77,18 @@ export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[
 
 /**
  * An undo or a redo that would bring a card back on `board` while another board
- * holds it: refused, so that an id is never on two boards. The other board's undo goes first.
+ * holds it: refused, so that an id is never on two boards. The other board's undo goes first,
+ * or in the same step (`leaving`, the board the same undo takes the card off, T442).
  */
-export function heldElsewhere(ws: Workspace, board: string, events: readonly BoardEvent[]): void {
+export function heldElsewhere(
+  ws: Workspace,
+  board: string,
+  events: readonly BoardEvent[],
+  leaving?: string,
+): void {
   for (const e of events) {
     if (e.event !== "ElementRestored" && e.event !== "ElementAdded") continue;
-    const other = ws.boards.find((b) => b.id !== board && findElement(b, e.id));
+    const other = ws.boards.find((b) => b.id !== board && b.id !== leaving && findElement(b, e.id));
     if (other) throw new CommandError(`${e.id} is on "${other.id}" now: undo there first`);
   }
 }
