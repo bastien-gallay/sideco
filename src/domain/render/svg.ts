@@ -17,9 +17,10 @@ import {
   KIND_H,
   LINE_H,
   labelsHeight,
-  PERSON_HEAD,
   type Scene,
 } from "../layout/scene.ts";
+import { inset, SHAPES, shapeMarkup } from "./card-shapes.ts";
+import { esc } from "./escape.ts";
 import { type Frame, frameMarkup, frameRoom } from "./frame.ts";
 import { cardChipText, chipText, labelColours } from "./labels.ts";
 
@@ -72,9 +73,7 @@ export const SVG_STYLE = `
 
 const ID_STRIP = 14;
 
-export function esc(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
+export { esc };
 
 /** A frame, when the notation asks for one, goes round the drawing: its heading over it, its key under it. */
 export function sceneToSvg(scene: Scene, title: string, frame?: Frame): string {
@@ -243,7 +242,7 @@ function wordsMarkup(c: Card): string {
   const block = c.lines.length * LINE_H + kindH + blurbHeight(said.length);
   // A row of labels takes the foot of the card: the words are centred in what is left above it.
   const body = c.h - labelsHeight(c.labels);
-  const strip = ID_STRIP + (c.shape === "person" ? PERSON_HEAD : 0);
+  const strip = ID_STRIP + SHAPES[c.shape].head;
   const first = (body + strip - block) / 2 + 12;
   const tspans = (lines: readonly string[], y: number, step: number): string =>
     tspansAt(lines, c.w / 2, y, step);
@@ -335,32 +334,6 @@ function labelsMarkup(c: Card): string {
     const w = width(text);
     return `<rect class="card-label-chip" x="${at}" y="${y}" width="${w}" height="${CHIP_H}" rx="${CHIP_H / 2}" fill="${colours.fill}"/><text class="card-label-text" x="${at + w / 2}" y="${y + 10.5}" fill="${colours.ink}">${esc(text)}</text>`;
   }
-}
-
-/** How far a shape's cut corners push the id and the author mark inward. */
-function inset(c: Card): number {
-  return c.shape === "diamond" || c.shape === "pill" ? 16 : c.shape === "person" ? 4 : 0;
-}
-
-function shapeMarkup(c: Card): string {
-  const fill = `class="card-shape" fill="${esc(c.fill)}"`;
-  if (c.shape === "diamond") {
-    const cut = 14;
-    const points = `${cut},0 ${c.w - cut},0 ${c.w},${c.h / 2} ${c.w - cut},${c.h} ${cut},${c.h} 0,${c.h / 2}`;
-    return `<polygon ${fill} points="${points}"/>`;
-  }
-  if (c.shape === "person") return `<rect ${fill} width="${c.w}" height="${c.h}" rx="16"/>${personMark(c)}`;
-  const radius = { sticky: 2, sharp: 0, box: 8, pill: c.h / 2 }[c.shape];
-  return `<rect ${fill} width="${c.w}" height="${c.h}" rx="${radius}"/>`;
-}
-
-/**
- * C4's person, centred above the name: a head and shoulders, 25 px tall.
- * Inside the card, so links still meet its edge and nothing overlaps the card above.
- */
-function personMark(c: Card): string {
-  const x = c.w / 2;
-  return `<g class="card-person" fill="${esc(c.ink)}"><circle cx="${x}" cy="11" r="6"/><path d="M${x - 11} 30a11 9 0 0 1 22 0z"/></g>`;
 }
 
 /**
