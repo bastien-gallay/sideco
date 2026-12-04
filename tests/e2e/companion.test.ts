@@ -984,6 +984,41 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm travail-t331");
     await agent("board rm rangees-t331");
   });
+
+  test("Archive… on the done column says what goes and what stays, then one Undo brings all back (T443)", async () => {
+    await agent('board new "Archives" --format kanban --id archives-t443');
+    const [story, held, remise] = await agent(
+      'board new "Au travail" --format kanban --id travail-t443\nadd story "Panier" --lane doing --alias panier\nadd task "Prix" --from @panier --lane done\nadd task "Remise" --lane done --alias remise\nadd task "Export" --lane done',
+    );
+    await page.locator(".board-picker select").selectOption("travail-t443");
+    const ids = async (board: string) =>
+      ((await workspace()).boards.find((x) => x.id === board)?.elements ?? []).map((e) => e.id).join();
+    const before = await ids("travail-t443");
+    await card(held).waitFor();
+    await page.locator(".layer-heads .lane-archive").click();
+    const ask = page.locator("dialog.archive-ask");
+    await ask.waitFor();
+    expect(await ask.locator("select.archive-to").inputValue()).toBe("archives-t443");
+    expect(await ask.locator(".archive-staying li").allTextContents()).toEqual([
+      `${held} Prix — held by its story ${story} Panier`,
+    ]);
+    expect(await ask.locator(".archive-leaving li").count()).toBe(2);
+    expect(await ask.locator(".archive-leaving").textContent()).toContain(`${remise} Remise`);
+    await ask.locator("button.archive-go", { hasText: "Archive 2 cards" }).click();
+    await until("gone to the archive", async () => (await ids("archives-t443")).split(",").length === 2);
+    expect(await ids("travail-t443")).toBe(`${story},${held}`);
+    // One Undo, on the board the cards left, takes the whole archive back (T442).
+    await page.locator(".undo button").first().click();
+    await until("all back", async () => (await ids("travail-t443")) === before);
+    expect(await ids("archives-t443")).toBe("");
+    // Back on the board the tests after this one read, where the suite has it.
+    if ((await page.locator(".board-picker select option[value='commande']").count()) > 0) {
+      await page.locator(".board-picker select").selectOption("commande");
+      await card("R1").waitFor();
+    }
+    await agent("board rm travail-t443");
+    await agent("board rm archives-t443");
+  });
 });
 
 describe("the session beside the board", () => {

@@ -8,12 +8,13 @@
  * board-view.ts reads of the board.
  */
 
-import { findFormat } from "../domain/formats.ts";
+import { doneLane, findFormat } from "../domain/formats.ts";
 import { type Band, headingSlide, type Scene } from "../domain/layout/index.ts";
 import type { Board } from "../domain/workspace.ts";
+import { WORDS as ARCHIVE } from "./archive-words.ts";
 import { ownLanes } from "./board-classes.ts";
 import { svg } from "./dom.ts";
-import { t } from "./locale.ts";
+import { locale, t } from "./locale.ts";
 
 const LANE_HEAD = 38;
 const LANE_HEAD_HINTED = 44;
@@ -68,6 +69,33 @@ function laneHead(band: Band, index: number, texts: Iterable<Element>, keyed: bo
   return head;
 }
 
+/** The heading, with Archive… beside its count when its lane is the one archived from, open. */
+function archivedFrom(head: SVGGElement, band: Band, archivable: string | undefined): SVGGElement {
+  if (band.id === archivable && !band.folded)
+    head.append(archiveButton(band, head.querySelector("text.lane-count")));
+  return head;
+}
+
+/** What a count's left keeps clear of the button beside it: room for three digits. */
+const BESIDE_COUNT = 30;
+
+/** The button of a kanban's done column that archives its cards (T443), left of its count, shown as the fold is. */
+function archiveButton(band: Band, count: SVGTextElement | null): SVGTextElement {
+  const button = svg("text", {
+    class: "lane-archive",
+    "data-archive": band.id,
+    role: "button",
+    tabindex: 0,
+    "aria-label": ARCHIVE[locale].button,
+    x: Number(count?.getAttribute("x") ?? band.x + band.w) - BESIDE_COUNT,
+    y: count?.getAttribute("y") ?? band.y,
+  });
+  const title = svg("title");
+  title.textContent = ARCHIVE[locale].button;
+  button.append("⤓", title);
+  return button;
+}
+
 /** The name of a story map's lane is a Tab stop, as a kanban's: its keys rename, move, remove it, or add one (T363). */
 function storyLaneHead(band: Band, texts: NodeListOf<SVGTextElement>): SVGTextElement[] {
   for (const label of texts) {
@@ -82,7 +110,8 @@ function storyLaneHead(band: Band, texts: NodeListOf<SVGTextElement>): SVGTextEl
 
 /**
  * Takes the names out of `bands`, behind the cards, up to `heads`, the layer
- * over them, for `board`: its own lanes are reached by the keyboard.
+ * over them, for `board`: its own lanes are reached by the keyboard, and its done column
+ * offers Archive… (T443).
  */
 export function liftHeadings(
   heads: SVGGElement,
@@ -91,6 +120,7 @@ export function liftHeadings(
   board: Board | undefined,
 ): Frozen {
   const keyed = ownLanes(board ? findFormat(board.format) : undefined);
+  const archivable = board && doneLane(board);
   heads.replaceChildren();
   const steps = svg("g", { class: "heads-steps" });
   const rows = svg("g", { class: "heads-rows" });
@@ -120,7 +150,9 @@ export function liftHeadings(
     else if (band && kind === "slice") rows.append(...storyLaneHead(band, group.querySelectorAll("text")));
     else if (band && kind === "lane") {
       laneTop = Math.max(laneTop, band.hint ? LANE_HEAD_HINTED : LANE_HEAD);
-      heads.append(laneHead(band, index, group.querySelectorAll("text"), keyed));
+      heads.append(
+        archivedFrom(laneHead(band, index, group.querySelectorAll("text"), keyed), band, archivable),
+      );
     }
   });
   if (steps.childElementCount > 1) heads.append(steps);

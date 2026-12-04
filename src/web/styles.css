@@ -1687,7 +1687,8 @@ kbd {
  * pointed at or it holds the keyboard; where no pointer hovers, and on a folded
  * column, it stays in sight. A folded column opens by any point of its band.
  */
-.layer-heads .lane-fold {
+.layer-heads .lane-fold,
+.layer-heads .lane-archive {
   pointer-events: auto;
   cursor: pointer;
   user-select: none;
@@ -1695,21 +1696,35 @@ kbd {
 }
 
 @media (hover: hover) {
-  .layer-heads .lane-fold:not(.is-shut) {
+  .layer-heads .lane-fold:not(.is-shut),
+  .layer-heads .lane-archive {
     opacity: 0;
     transition: opacity 120ms;
   }
 
   .layer-heads .head:hover .lane-fold,
-  .layer-heads .lane-fold:focus-visible {
+  .layer-heads .head:hover .lane-archive,
+  .layer-heads .lane-fold:focus-visible,
+  .layer-heads .lane-archive:focus-visible {
     opacity: 1;
   }
 }
 
-.layer-heads .lane-fold:focus-visible {
+.layer-heads .lane-fold:focus-visible,
+.layer-heads .lane-archive:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 3px;
   border-radius: 3px;
+}
+
+/* Archive… on a kanban's done column (T443): shown as its fold is, never on a board seen in the past. */
+.layer-heads .lane-archive {
+  text-anchor: middle;
+  fill: var(--muted);
+}
+
+.is-past .layer-heads .lane-archive {
+  display: none;
 }
 
 /* An activity of a story map folds by its chevron, after its last column (T416); it stays in sight. */
@@ -3343,4 +3358,10 @@ button.zen-exit {
 .card-link.is-removed {
   text-decoration: line-through;
   color: var(--muted);
+}
+
+/* An archive can take forty cards: its lists scroll inside the dialog (T443). */
+dialog.archive-ask ul {
+  max-height: 12rem;
+  overflow-y: auto;
 }

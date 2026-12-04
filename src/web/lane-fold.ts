@@ -9,7 +9,8 @@
 
 import type { View } from "../domain/layout/index.ts";
 import type { Board } from "../domain/workspace.ts";
-import { foldsWith, isCarry, stillFolded, toggled } from "./fold-rules.ts";
+import { foldsWith, stillFolded, toggled } from "./fold-rules.ts";
+import { mountHeadButton } from "./head-button.ts";
 import { windowed } from "./lane-scroll.ts";
 import { changed, shown, state } from "./store.ts";
 
@@ -91,44 +92,11 @@ export function foldLane(board: Board, lane: string): void {
  * redrawn keeps the keyboard.
  */
 export function mountLaneFold(root: SVGSVGElement, board: () => Board | undefined): void {
-  let pressed: { x: number; y: number } | undefined;
-  const laneOf = (event: Event): string | undefined =>
-    (event.target as Element | null)?.closest?.<SVGElement>("[data-fold]")?.dataset.fold;
-  const toggle = (event: Event, lane: string, refocus: boolean): void => {
+  mountHeadButton(root, "data-fold", (lane, byKey) => {
     const on = board();
-    if (!on) return;
-    // The board's own click would choose nothing, and its keys would rename the lane.
-    event.stopPropagation();
-    event.preventDefault();
-    if (refocus) foldLane(on, lane);
+    if (!on) return false;
+    if (byKey) foldLane(on, lane);
     else toggleLane(on, lane);
-  };
-  root.addEventListener("pointerdown", (event) => {
-    pressed = { x: event.clientX, y: event.clientY };
+    return true;
   });
-  root.addEventListener(
-    "click",
-    (event) => {
-      const lane = laneOf(event);
-      // A click with no press of its own, as a reader's tool makes one, has travelled nowhere.
-      const from = event.detail === 0 ? undefined : pressed;
-      pressed = undefined;
-      const travelled = from ? Math.hypot(event.clientX - from.x, event.clientY - from.y) : 0;
-      // A press that travels is a carry, of a lane by its heading: it folds nothing. Counted as the board counts it.
-      const carried = isCarry(travelled, root.getScreenCTM()?.a ?? 1);
-      if (lane !== undefined && !carried) toggle(event, lane, false);
-    },
-    true,
-  );
-  root.addEventListener(
-    "keydown",
-    (event) => {
-      const button = (event.target as Element | null)?.closest?.<SVGElement>(".lane-fold");
-      const lane = button?.dataset.fold;
-      // ⌘↵ or Ctrl+Enter is the page's: it hands the turn over.
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (lane !== undefined && (event.key === "Enter" || event.key === " ")) toggle(event, lane, true);
-    },
-    true,
-  );
 }

@@ -114,13 +114,18 @@ export function planAxis(
   };
 }
 
+/** The lane whose cards are done, where done is a lane: a kanban's last. None where done is a mark. */
+export function doneLane(board: { format: string; laneOrder?: readonly string[] }): string | undefined {
+  return findFormat(board.format)?.doneLast ? lanesOf(board).at(-1) : undefined;
+}
+
 /** Whether what a card stands for is done: on a kanban, it sits in the last lane; elsewhere, it was marked so. */
 export function isDone(
   board: { format: string; laneOrder?: readonly string[] },
   el: { lane: string; done?: boolean },
 ): boolean {
-  if (findFormat(board.format)?.doneLast) return el.lane === lanesOf(board).at(-1);
-  return el.done === true;
+  const lane = doneLane(board);
+  return lane !== undefined ? el.lane === lane : el.done === true;
 }
 
 /** Whether a card wears the tick and the strike: where done is a mark, not a lane. */

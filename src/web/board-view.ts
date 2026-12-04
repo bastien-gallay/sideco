@@ -19,6 +19,7 @@ import { pairKey } from "../domain/model.ts";
 import { arrowDefs, bandMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
 import { besideBox, linkedAdd } from "./add-linked.ts";
+import { mountArchive } from "./archive-ask.ts";
 import { axisEditorBox, dressAxes } from "./axis-words.ts";
 import type { BoardHooks, BoardView } from "./board-api.ts";
 import { dressHost } from "./board-classes.ts";
@@ -384,6 +385,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   }));
 
   mountLaneFold(root, () => board);
+  mountArchive(root, () => (isLive() ? board : undefined));
 
   /** The handle of the card chosen, that pulls a link to another card (S326). */
   const paintHandle = linkHandle(root, {
