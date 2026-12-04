@@ -3,9 +3,9 @@
  * note is shown in the Notes tab, where it will be answered. Taken out of
  * board-view.ts, which is at its ceiling.
  */
-import type { Pair } from "../domain/link-notes.ts";
+
+import { type Pair, pairKey } from "../domain/model.ts";
 import type { CardEditor } from "./card-editor.ts";
-import { pairKey } from "./link-note-bar.ts";
 import { t } from "./locale.ts";
 import { send } from "./store.ts";
 
@@ -24,6 +24,7 @@ export function writeNoteOn(w: NoteWriting, box: DOMRect, id: string): void {
 
 /** A note on a link, written under its bar (T333): its discussions are told by its pair, `T1>T2`. */
 export function writeNoteOnLink(w: NoteWriting, box: DOMRect, link: Pair): void {
+  // The pair alone: a link picked also carries where it was clicked.
   const pair = { src: link.src, dst: link.dst };
   // Its card at the start keeps the field: gone, the link is gone with it.
   write(w, box, pairKey(pair), pair.src, { link: pair });

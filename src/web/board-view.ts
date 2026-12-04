@@ -15,6 +15,7 @@ import {
   type Target,
   vacancy,
 } from "../domain/layout/index.ts";
+import { pairKey } from "../domain/model.ts";
 import { arrowDefs, bandMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
 import { besideBox, linkedAdd } from "./add-linked.ts";
@@ -36,7 +37,6 @@ import { LANE_NAME, laneNamed, laneNames, offersAt } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
 import { linkHandle } from "./link-handle.ts";
 import { linkChosen, linkFrom } from "./link-hint.ts";
-import { pairKey } from "./link-note-bar.ts";
 import { locale, t } from "./locale.ts";
 import { type NoteWriting, writeNoteOn, writeNoteOnLink } from "./note-writer.ts";
 import { arrange } from "./reading-order.ts";

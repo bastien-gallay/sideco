@@ -5,7 +5,9 @@
  * `sideco` prints. sideco_batch runs the same actions in one all-or-nothing batch
  * (mcp-batch.ts).
  */
+
 import { type Command, CommandError, parseCommand } from "../domain/commands.ts";
+import { readPair } from "../domain/model.ts";
 import { type Build, cardsOf, VERBS, type Verb } from "../domain/verbs.ts";
 import type { Workspace } from "../domain/workspace.ts";
 import { type Args, boardOf, run, text } from "./mcp-args.ts";
@@ -44,13 +46,16 @@ export function commandFor(
   try {
     // A note on a link names it by its pair, `T1>T2` (T333): its first card tells the board.
     const held = writing.heldBy.map((key) =>
-      key === "cards" ? firstCard(args) : text(args, key)?.split(">")[0],
+      key === "cards" ? firstCard(args) : key === "card" ? cardHeld(text(args, key)) : text(args, key),
     );
     return parseCommand(build(args, boardOf(ws, text(args, "board") ?? board, held, otherwise).id));
   } catch (error) {
     throw inWords(error, writing);
   }
 }
+
+/** A card, or a link's pair whose first card tells the board (T333). */
+const cardHeld = (card: string | undefined): string | undefined => readPair(card)?.src ?? card;
 
 /** The first of the cards an action sends, which tells the board as one card does. */
 const firstCard = (args: Args): string | undefined => {

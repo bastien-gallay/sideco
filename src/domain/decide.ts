@@ -225,9 +225,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       const link = cmd.link && noteLink(board, cmd.link);
       const id = mint(ws, NOTE_PREFIX);
       return {
-        events: [
-          { event: "NoteAdded", board: b, id, text: cmd.text, target: cmd.target, ...(link ? { link } : {}) },
-        ],
+        events: [{ event: "NoteAdded", board: b, id, text: cmd.text, target: cmd.target, link }],
         minted: id,
       };
     }
@@ -244,7 +242,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
             text: cmd.text,
             target: note.target,
             thread: threadOf(note),
-            ...(note.link ? { link: note.link } : {}),
+            link: note.link,
           },
         ],
         minted: id,

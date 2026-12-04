@@ -6,7 +6,9 @@
  * A name lives for one batch. `resolveAliases` puts the id back before a
  * command is decided, so events carry ids and the journal never sees a name.
  */
+
 import { type Command, CommandError, referredName } from "./commands.ts";
+import type { Pair } from "./model.ts";
 
 /** The names given so far in a batch, each with what it stands for: an id, on the board that gave it. */
 export type Aliases = ReadonlyMap<string, { board: string; id: string }>;
@@ -30,11 +32,8 @@ function idOf(aliases: Aliases, board: string | undefined): (given: string) => s
 }
 
 /** The pair a note on a link names, each end with its id (T333). */
-const linkOf = (
-  link: { src: string; dst: string } | undefined,
-  id: (given: string) => string,
-): { link?: { src: string; dst: string } } =>
-  link ? { link: { src: id(link.src), dst: id(link.dst) } } : {};
+const resolvedLink = (link: Pair | undefined, id: (given: string) => string): Pair | undefined =>
+  link && { src: id(link.src), dst: id(link.dst) };
 
 /**
  * The command as it is decided: every `@name` replaced by its id. Refuses a
@@ -77,7 +76,7 @@ export function resolveAliases(command: Command, aliases: Aliases): Command {
     case "place":
       return { ...command, cards: command.cards.map((card) => ({ ...card, id: id(card.id) })) };
     case "note":
-      return { ...command, target: optional(command.target), ...linkOf(command.link, id) };
+      return { ...command, target: optional(command.target), link: resolvedLink(command.link, id) };
     case "reply":
       return { ...command, to: id(command.to) };
     default:

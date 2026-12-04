@@ -45,6 +45,23 @@ export const glyph = (link: { undirected?: boolean }): string => (link.undirecte
 export const kindOf = (link: { undirected?: true } | undefined): { undirected?: true } =>
   link?.undirected ? { undirected: true } : {};
 
+/** Two cards, the link from the first to the second: a link has no id but its pair (T333). */
+export interface Pair {
+  src: string;
+  dst: string;
+}
+
+export const samePair = (a: Pair | undefined, b: Pair): boolean => a?.src === b.src && a?.dst === b.dst;
+
+/** A pair as it is written, `T1>T2`: on the command line, and as the page tells a link's discussions. */
+export const pairKey = (link: Pair): string => `${link.src}>${link.dst}`;
+
+/** `T1>T2` read as a pair; anything else is no pair. */
+export function readPair(said: string | undefined): Pair | undefined {
+  const [src, dst, ...more] = said?.split(">") ?? [];
+  return src && dst && more.length === 0 ? { src, dst } : undefined;
+}
+
 export interface Note {
   id: string;
   text: string;
@@ -53,7 +70,7 @@ export interface Note {
   /** The note that opened the discussion this one answers. */
   thread?: string;
   /** The link the discussion is about, by its pair, rather than a card (T333). */
-  link?: { src: string; dst: string };
+  link?: Pair;
   by: Actor;
   seq: number;
   /** When it was written, as the journal recorded it (ISO 8601). */

@@ -5,6 +5,7 @@
  * Schema evolution is additive: a reader ignores event names and fields it does not
  * know, and a renamed event is migrated at the single `upcast` point in `journal.ts`.
  */
+import type { Pair } from "./model.ts";
 
 export type Actor = "human" | "agent" | "system";
 
@@ -162,7 +163,7 @@ type BoardFact =
       text: string;
       target?: string;
       thread?: string;
-      link?: { src: string; dst: string };
+      link?: Pair;
     }
   /** The notes of the link `src` → `dst` follow it, reversed or moved by one end, to `newSrc` → `newDst` (T333). */
   | { event: "LinkNotesMoved"; board: string; src: string; dst: string; newSrc: string; newDst: string }

@@ -4568,12 +4568,12 @@ describe("the spotlight on links (S325)", () => {
     await bar.locator("button", { hasText: "Notes · 1" }).click();
     await thread.waitFor();
     await shot("t333-link-note");
-    // The link removed, its discussion leaves with it; Undo brings both back.
-    await page.keyboard.press("Escape");
-    await agent(`unlink ${stock} ${ship} --board relation-notee`);
+    // The link removed from its bar, its discussion leaves with it; one Undo brings both back.
+    await page.mouse.click(at.x, at.y);
+    await bar.locator("button", { hasText: "Remove the link" }).click();
     await thread.waitFor({ state: "detached" });
-    await agent("undo --board relation-notee");
-    await thread.waitFor();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await thread.waitFor({ state: "attached" });
     await agent("board rm relation-notee");
     await leftBoard("relation-notee");
   });

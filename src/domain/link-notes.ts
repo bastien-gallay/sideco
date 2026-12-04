@@ -6,21 +6,15 @@
  */
 import { CommandError } from "./commands.ts";
 import type { BoardEvent, Recorded } from "./events.ts";
+import { type Pair, samePair } from "./model.ts";
 import type { Board } from "./workspace.ts";
 
-/** Two cards, the link from the first to the second. */
-export interface Pair {
-  src: string;
-  dst: string;
-}
-
-export const samePair = (a: Pair | undefined, b: Pair): boolean => a?.src === b.src && a?.dst === b.dst;
+export { type Pair, samePair };
 
 /** The link a note names, under the pair it keeps; refused where no link joins the two. */
 export function noteLink(board: Board, pair: Pair): Pair {
-  const edge =
-    board.edges.find((e) => samePair(e, pair)) ??
-    board.edges.find((e) => e.undirected && e.src === pair.dst && e.dst === pair.src);
+  const back = { src: pair.dst, dst: pair.src };
+  const edge = board.edges.find((e) => samePair(e, pair) || (e.undirected && samePair(e, back)));
   if (!edge) throw new CommandError(`no link ${pair.src} → ${pair.dst} on "${board.id}"`);
   return { src: edge.src, dst: edge.dst };
 }

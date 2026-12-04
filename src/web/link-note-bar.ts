@@ -5,7 +5,7 @@
  * at its ceiling.
  */
 import type { Locale } from "../domain/i18n.ts";
-import { type Pair, samePair } from "../domain/link-notes.ts";
+import { type Pair, samePair } from "../domain/model.ts";
 import { threads } from "../domain/threads.ts";
 import { h } from "./dom.ts";
 import { locale } from "./locale.ts";
@@ -15,9 +15,6 @@ const WORDS: Record<Locale, { note: string; notes: (open: number) => string }> =
   en: { note: "Note", notes: (open) => `Notes · ${open}` },
   fr: { note: "Note", notes: (open) => `Notes · ${open}` },
 };
-
-/** A link's discussions are told by its pair, as a card's by its id. */
-export const pairKey = (link: Pair): string => `${link.src}>${link.dst}`;
 
 /** How many discussions are open on the link. */
 export function openOnLink(link: Pair): number {

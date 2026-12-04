@@ -72,4 +72,12 @@ describe("a note on a link (T333)", () => {
     undo(t);
     expect(said()).toContain(id);
   });
+
+  test("show --notes says it too, by its pair, while its link is there", () => {
+    const t = table(ORDERING).script('note "Pourquoi ?" --on C1>E1');
+    const id = notes(t).at(-1)?.id ?? "";
+    expect(describeBoard(t.board(), { notes: true })).toContain(`  ${id} by agent on C1>E1: Pourquoi ?`);
+    t.script("unlink C1 E1");
+    expect(describeBoard(t.board(), { notes: true })).not.toContain(id);
+  });
 });

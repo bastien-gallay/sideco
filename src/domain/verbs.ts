@@ -8,7 +8,9 @@
  *
  * Known limit: focus and pass, which the MCP says through sideco_turn, are not here.
  */
+
 import { CommandError } from "./commands.ts";
+import { type Pair, readPair } from "./model.ts";
 
 /** The arguments of a verb, by name. */
 export type Named = Record<string, unknown>;
@@ -17,11 +19,9 @@ export type Named = Record<string, unknown>;
 export type Build = (args: Named, board: string) => Record<string, unknown>;
 
 /** What a note is on: a card by its id, or a link by its pair, `T1>T2` (T333). */
-function onWhat(on: string | undefined): { target?: string; link?: { src: string; dst: string } } {
-  const pair = on?.split(">");
-  if (pair?.length !== 2) return { target: on };
-  const [src = "", dst = ""] = pair;
-  return { link: { src, dst } };
+function onWhat(on: string | undefined): { target?: string; link?: Pair } {
+  const link = readPair(on);
+  return link ? { link } : { target: on };
 }
 
 /** A word given, or undefined: an empty string says nothing, on the command line as to a tool. */

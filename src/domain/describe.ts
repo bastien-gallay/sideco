@@ -7,8 +7,7 @@
  */
 import { CommandError } from "./commands.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
-import { type Pair, samePair } from "./link-notes.ts";
-import { arrowOf } from "./model.ts";
+import { arrowOf, type Pair, pairKey, samePair } from "./model.ts";
 import {
   DEFAULT_LANE,
   laneKind,
@@ -60,15 +59,19 @@ function linkLine(edge: { src: string; dst: string; label?: string; undirected?:
   return `  ${edge.src} ${arrowOf(edge)} ${edge.dst}${edge.label ? ` ${quote(edge.label)}` : ""}`;
 }
 
-/** A link's thread, under the link: one step further in. */
-const underLink = (thread: Thread): string[] => threadLines(thread).map((line) => `  ${line}`);
+/** What a note is on: its card, or its link by its pair (T333). */
+const onWhat = (note: { target?: string; link?: Pair }): string | undefined =>
+  note.link ? pairKey(note.link) : note.target;
 
-function threadLines(thread: Thread, sayClosed = false): string[] {
+/** A link's thread, under the link: one step further in. */
+const underLink = (thread: Thread): string[] => threadLines(thread, false, false).map((line) => `  ${line}`);
+
+function threadLines(thread: Thread, sayClosed = false, sayOn = true): string[] {
   const [first, ...replies] = thread.notes;
   if (!first) return [];
   const closed = sayClosed && thread.resolved ? " (resolved)" : "";
   return [
-    `  ${first.id} by ${first.by}${first.target ? ` on ${first.target}` : ""}: ${first.text}${closed}`,
+    `  ${first.id} by ${first.by}${sayOn && onWhat(first) ? ` on ${onWhat(first)}` : ""}: ${first.text}${closed}`,
     ...replies.map((reply) => `    ${reply.id} by ${reply.by}: ${reply.text}`),
   ];
 }
@@ -123,9 +126,11 @@ export function describeBoard(board: Board, part: Part = {}): string {
   const onLink = (edge: Pair) => open.filter((thread) => samePair(thread.notes[0]?.link, edge));
   if (edges.length > 0)
     lines.push("links", ...edges.flatMap((edge) => [linkLine(edge), ...onLink(edge).flatMap(underLink)]));
+  // The notes alone say a link's too, while the link is there.
   const onCards = open.filter((thread) => {
-    const target = thread.notes[0]?.target;
-    return thread.notes[0]?.link === undefined && (!narrowed || (target !== undefined && shown.has(target)));
+    const { target, link } = thread.notes[0] ?? {};
+    if (link) return part.notes === true && board.edges.some((e) => samePair(e, link));
+    return !narrowed || (target !== undefined && shown.has(target));
   });
   if (onCards.length > 0) lines.push("open notes", ...onCards.flatMap((thread) => threadLines(thread)));
   if (board.focus && !part.notes)

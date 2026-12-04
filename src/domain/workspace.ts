@@ -306,7 +306,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
         text: e.text,
         target: e.target,
         thread: e.thread,
-        ...(e.link ? { link: e.link } : {}),
+        link: e.link,
         by: e.actor,
         seq: e.seq,
         at: e.ts,

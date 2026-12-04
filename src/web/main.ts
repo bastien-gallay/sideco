@@ -3,9 +3,11 @@
  * what Claude is doing on the right, time and the hand-over at the bottom.
  * Everything shown is a function of the journal; every gesture sends a command.
  */
+
 import type { Command } from "../domain/commands.ts";
 import { findFormat } from "../domain/formats.ts";
 import { formerly, WORDS } from "../domain/i18n.ts";
+import { readPair } from "../domain/model.ts";
 import { SVG_STYLE } from "../domain/render/svg.ts";
 import { readerOf, shownSession, TURNS_SHOWN } from "../domain/sessions.ts";
 import { heardStatus } from "../domain/silence.ts";
@@ -824,7 +826,7 @@ function paintNotes(model: NotesModel): void {
 function showNotes(card?: string): void {
   tab = "notes";
   // The card being chosen by the same click keeps the reader here, not in its detail; a link's pair is no card.
-  if (card && !card.includes(">")) detailFor = card;
+  if (card && !readPair(card)) detailFor = card;
   if (isFolded("right")) toggleFold("right");
   render();
   if (!card) return;
@@ -1234,7 +1236,7 @@ function select(id: string | undefined): void {
 /** A card chosen from its discussion: shown on the board, and the reader stays in the Notes tab. */
 function selectFromNotes(on: string | undefined): void {
   // A link's discussion chooses the card it starts from (T333).
-  const id = on?.split(">")[0];
+  const id = readPair(on)?.src ?? on;
   if (!id) return;
   detailFor = id;
   shownFromNotes(id);

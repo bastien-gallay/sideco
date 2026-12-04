@@ -29,6 +29,7 @@ import {
   text,
 } from "./command-fields.ts";
 import { type BoardId, isBoardId } from "./ids.ts";
+import type { Pair } from "./model.ts";
 
 import { LABEL_COLOUR_NAMES, type LabelColourName } from "./render/labels.ts";
 import { parseSessionCommand, type SessionCommand } from "./session-commands.ts";
@@ -110,7 +111,7 @@ export type Command =
       board: string;
       text: string;
       target?: string;
-      link?: { src: string; dst: string };
+      link?: Pair;
       alias?: string;
     }
   /** Answers a note, in its thread. */
@@ -138,7 +139,7 @@ export type CommandKind = Command["kind"];
 
 /** A board id from a title: lowercase ASCII words joined by dashes. */
 /** Two cards named as a link's ends: `{ src, dst }`. */
-function pairOf(f: Fields, key: string): { src: string; dst: string } {
+function pairOf(f: Fields, key: string): Pair {
   const value = f[key];
   if (typeof value !== "object" || value === null)
     throw new CommandError(`\`${key}\` must be { src, dst }`, key);
