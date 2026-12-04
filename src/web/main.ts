@@ -34,7 +34,6 @@ import {
   onLabelsLeft,
   projectLabels,
   refocusLabelField,
-  typingLabel,
 } from "./card-labels.ts";
 import { linkSection } from "./card-links.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
@@ -1252,8 +1251,6 @@ function render(): void {
   else cardPanel.dataset.empty = "true";
   cardPanel.classList.toggle("is-editing", editing);
   if (board && chosen) {
-    const typing = document.activeElement === detailField;
-    const labelling = typingLabel();
     paintCardPanel({
       id: chosen.id,
       former: formerly(chosen.formerIds, locale),
@@ -1271,8 +1268,6 @@ function render(): void {
       inFocus: board.focus?.ids.includes(chosen.id) ?? false,
       links: linkRows(board, chosen.id),
     });
-    if (typing && document.activeElement !== detailField) detailField.focus();
-    if (labelling) refocusLabelField();
   }
 
   paintTabs();

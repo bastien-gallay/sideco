@@ -162,9 +162,7 @@ function labelChips(m: LabelsModel): HTMLElement {
   );
 }
 
-/** The field holds the keyboard: it keeps it through the repaint. */
-export const typingLabel = (): boolean => document.activeElement === labelField;
-
+/** Asked for the labels of a card: the field that adds one takes the keyboard. */
 export function refocusLabelField(): void {
   if (document.activeElement !== labelField && labelField.isConnected) labelField.focus();
 }
