@@ -52,7 +52,7 @@ export interface Card {
  * axis beside a plan, a story map's lane across, or the columns an activity owns (T370).
  */
 export interface Band {
-  kind: "row" | "step" | "lane" | "axis" | "slice" | "activity";
+  kind: "row" | "step" | "lane" | "axis" | "slice" | "activity" | "frame";
   id: string;
   label: string;
   x: number;

@@ -89,6 +89,7 @@ export function layoutGraph(
   card: (e: Element, x: number, y: number) => Card,
   span?: number,
   relations = false,
+  sizes?: ReadonlyMap<string, { w: number; h: number }>,
 ): Scene {
   if (board.elements.length === 0)
     return { width: 2 * MARGIN, height: 2 * MARGIN, bands: [], cards: [], connectors: [] };
@@ -107,17 +108,18 @@ export function layoutGraph(
   const x = new Map<string, number>();
   // As wide as the format draws its cards: a C4 card is wider than a sticky.
   const width = board.elements[0] ? card(board.elements[0], 0, 0).w : CARD_W;
-  placeLayer(layers[0] ?? [], x, () => 0, width);
-  const centre = (id: string): number => (x.get(id) ?? 0) + width / 2;
+  const widthOf = (id: string): number => sizes?.get(id)?.w ?? width;
+  placeLayer(layers[0] ?? [], x, () => 0, widthOf);
+  const centre = (id: string): number => (x.get(id) ?? 0) + widthOf(id) / 2;
   // Each node under the mean of all its parents, those a few layers up included: a link from
   // far above then comes down on the side its parent stands, not across the other links.
   const wanted = (id: string): number => mean((parents.get(id) ?? []).map(centre));
   for (const layer of layers.slice(1)) {
     layer.sort((a, b) => wanted(a) - wanted(b));
-    placeLayer(layer, x, wanted, width);
+    placeLayer(layer, x, wanted, widthOf);
   }
 
-  const graph: Graph = { board, card, rank, back, layers, x, relations };
+  const graph: Graph = { board, card, rank, back, layers, x, relations, sizes };
   const whole = draw(graph, [[0, depth]]);
   if (span === undefined) return whole;
   // As many columns as the flow allows, each at least BAND_LAYERS deep; fewer while they overflow the window.
@@ -140,6 +142,8 @@ interface Graph {
   x: Map<string, number>;
   /** Links are relations: one back along another is its answer. */
   relations: boolean;
+  /** SPIKE T431: the size of a node that holds others. */
+  sizes?: ReadonlyMap<string, { w: number; h: number }>;
 }
 
 /** A run of layers drawn as one column: the first and last ranks it holds. */
@@ -177,12 +181,20 @@ function fold(graph: Graph, columns: number, pairs: readonly Pair[]): Range[] {
 
 /** Puts the columns down left to right, each routed on its own, then the arrows from one to the next. */
 function draw(graph: Graph, bands: readonly Range[]): Scene {
-  const { board, card, rank, back, layers, x, relations } = graph;
+  const { board, card, rank, back, layers, x, relations, sizes } = graph;
   const folded = bands.length > 1;
   // A folded flow leaves room above for the arrow coming in at the top of a column.
   const gap = gapOf(relations);
   const top = MARGIN + (folded ? gap / 2 : 0);
   const nodeH = nodeHeight(board, card);
+  // SPIKE T431: a layer is as tall as its tallest node; the layers under it move down.
+  const heightOf = (id: string): number => sizes?.get(id)?.h ?? nodeH;
+  const layerTop: number[] = [];
+  let acc = 0;
+  for (const layer of layers) {
+    layerTop.push(acc);
+    acc += Math.max(nodeH, ...layer.map(heightOf)) + gap;
+  }
   const cards = new Map<string, Card>();
   const band = new Map<string, number>();
   const drawn = new Map<string, Connector>();
@@ -194,8 +206,13 @@ function draw(graph: Graph, bands: readonly Range[]): Scene {
     const left = Math.min(...ids.map((id) => x.get(id) ?? 0));
     const own = new Map<string, Card>();
     for (const e of board.elements.filter((e) => ids.includes(e.id))) {
-      const y = top + ((rank.get(e.id) ?? 0) - from) * (nodeH + gap);
-      own.set(e.id, { ...card(e, r((x.get(e.id) ?? 0) - left + origin), y), h: nodeH });
+      const y = top + (layerTop[rank.get(e.id) ?? 0] ?? 0) - (layerTop[from] ?? 0);
+      const size = sizes?.get(e.id);
+      own.set(e.id, {
+        ...card(e, r((x.get(e.id) ?? 0) - left + origin), y),
+        h: size?.h ?? nodeH,
+        ...(size ? { w: size.w } : {}),
+      });
       band.set(e.id, k);
     }
     const edges = board.edges.filter((e) => own.has(e.src) && own.has(e.dst));
@@ -264,17 +281,17 @@ function placeLayer(
   layer: readonly string[],
   x: Map<string, number>,
   want: (id: string) => number,
-  width: number,
+  widthOf: (id: string) => number,
 ): void {
   if (layer.length === 0) return;
   const lefts: number[] = [];
   let right = Number.NEGATIVE_INFINITY;
   for (const id of layer) {
-    const at = Math.max(want(id) - width / 2, right + GAP_X);
+    const at = Math.max(want(id) - widthOf(id) / 2, right + GAP_X);
     lefts.push(at);
-    right = at + width;
+    right = at + widthOf(id);
   }
-  const shift = mean(layer.map((id, k) => want(id) - ((lefts[k] ?? 0) + width / 2)));
+  const shift = mean(layer.map((id, k) => want(id) - ((lefts[k] ?? 0) + widthOf(id) / 2)));
   layer.forEach((id, k) => {
     x.set(id, (lefts[k] ?? 0) + shift);
   });

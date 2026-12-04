@@ -108,6 +108,9 @@ export function arrowDefs(): string {
 export function bandMarkup(b: Band): string {
   const mid = b.y + b.h / 2;
   switch (b.kind) {
+    case "frame":
+      // SPIKE T431: a frame under the links, its name at its head.
+      return `<g class="band band-frame"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="#F3F7FB" stroke="#3274B9" stroke-dasharray="6 4"/><text class="band-label" x="${b.x + 12}" y="${b.y + 22}">${esc(b.label)}</text></g>`;
     case "step": {
       // A story map's step also says its activity and step card, shown only once those rows have scrolled away.
       const caption = (b.caption ?? [])

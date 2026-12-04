@@ -19,6 +19,7 @@ import {
 } from "./columns.ts";
 import { placeConnectorLabels } from "./connector-labels.ts";
 import { layoutGraph, NODE_LINES } from "./graph.ts";
+import { layoutGrouped } from "./groups.ts";
 import { layoutByHand } from "./hand.ts";
 import {
   BLURB_LINES,
@@ -63,6 +64,8 @@ export function layoutBoard(board: Board, locale: Locale = DEFAULT_LOCALE, seen?
   if (!format) return EMPTY;
   const card = cardMaker(board, format, locale, typeof seen === "object" ? seen.colours : undefined);
   if (format.layout === "graph" && board.byHand) return placeConnectorLabels(layoutByHand(board, card));
+  if (format.layout === "graph" && board.elements.some((e) => e.labels?.some((l) => l.startsWith("in:"))))
+    return placeConnectorLabels(layoutGrouped(board, card, format.relations === true));
   if (format.layout === "graph")
     return placeConnectorLabels(layoutGraph(board, card, spanOf(seen), format.relations === true));
 
