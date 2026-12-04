@@ -17,10 +17,13 @@ const linkedNote = () => {
 
 let toRestore = linkedCard();
 let noteToRestore = linkedNote();
-window.addEventListener("hashchange", () => {
+const follow = () => {
   toRestore = linkedCard();
   noteToRestore = linkedNote();
-});
+};
+window.addEventListener("hashchange", follow);
+/** The address as the last repaint left it. */
+let seen = location.hash;
 
 /** A note reached by its address, once its board is painted: its discussion is shown, or its absence said. */
 let noteArriving: (NoteArrival & { board: string }) | undefined;
@@ -30,6 +33,15 @@ let arriving: { board: string; id: string } | undefined;
 
 /** Once the journal is replayed (again, after a restart): the card linked is chosen, then the address follows the choice. */
 export function keepChosen(board: string | undefined): void {
+  // An address that changed since the last repaint, the page not having written it, is a link not yet
+  // followed: its hashchange may come after this repaint, whose showChosen would write over it (T434).
+  // Followed here, it is followed again when its hashchange comes, which clears the choice (store.ts).
+  if (location.hash !== seen && caughtUpYet() && board) follow();
+  keepAddress(board);
+  seen = location.hash;
+}
+
+function keepAddress(board: string | undefined): void {
   if (!caughtUpYet()) {
     toRestore ??= linkedCard();
     noteToRestore ??= linkedNote();

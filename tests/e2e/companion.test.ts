@@ -6647,6 +6647,33 @@ describe("a link to a card", () => {
     expect(Math.abs(box.y + box.height / 2 - (frame.y + frame.height / 2))).toBeLessThan(frame.height / 4);
     await page.keyboard.press("Escape");
   });
+
+  test("a link to a card followed while a repaint is pending still chooses it (T434)", async () => {
+    const BOARD = "lien-t434";
+    const [one, two] = await agent(`board new "Deux cartes" --format event-storming --id ${BOARD}
+add event "Une" --col 1
+add event "Deux" --col 2`);
+    try {
+      await page.evaluate((h) => (location.hash = h), `#/b/${BOARD}/${one}`);
+      await until("the first chosen", async () => page.url().endsWith(`#/b/${BOARD}/${one}`));
+      // The address names the other card, and a repaint asked before (Escape) runs before its
+      // hashchange comes, as a frame may on a slow runner: it must not write the address back.
+      await page.evaluate(async (h) => {
+        history.replaceState(null, "", h);
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      }, `#/b/${BOARD}/${two}`);
+      await until("the second chosen", async () =>
+        ((await card(two).getAttribute("class")) ?? "").includes("is-selected"),
+      );
+      expect(page.url()).toEndWith(`#/b/${BOARD}/${two}`);
+    } finally {
+      await page.keyboard.press("Escape");
+      await agent(`board rm ${BOARD}`);
+      await leftBoard(BOARD);
+    }
+  });
 });
 
 describe("the keys sheet at 1440 by 900 (T318)", () => {
@@ -6792,6 +6819,38 @@ note "Qui paie ?" --on @p`,
       await until(
         "the Notes tab open",
         async () => (await page.locator("#tab-notes").getAttribute("aria-selected")) === "true",
+      );
+    } finally {
+      await page.locator("#tab-session").click();
+      await agent(`board rm ${BOARD}`);
+      await leftBoard(BOARD);
+    }
+  });
+
+  test("a link to a note followed while a repaint is pending still opens it (T434)", async () => {
+    const BOARD = "note-t434";
+    const [, closed] = await agent(
+      `board new "Closes" --format event-storming --id ${BOARD}
+add event "Payée" --col 1 --alias p
+note "Et le stock ?"`,
+    );
+    await agent(`resolve ${closed} --board ${BOARD}`);
+    try {
+      await page.evaluate((h) => (location.hash = h), `#/b/${BOARD}`);
+      await page.locator(`[data-resolved="${closed}"]`).waitFor({ state: "attached" });
+      // The address names the note, and a repaint asked before (Escape) runs before its hashchange
+      // comes, as a frame may on a slow runner (T434): the address is set without the event, the
+      // frames pass, then the event comes.
+      await page.evaluate(async (h) => {
+        history.replaceState(null, "", h);
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      }, `#/b/${BOARD}/${closed}`);
+      await until("the closed list open", async () =>
+        page.evaluate(
+          () => (document.querySelector("details.resolved") as HTMLDetailsElement | null)?.open === true,
+        ),
       );
     } finally {
       await page.locator("#tab-session").click();
