@@ -6,6 +6,7 @@
 import { sameLabel } from "../domain/labels.ts";
 import { chipText, labelColours } from "../domain/render/labels.ts";
 import { h } from "./dom.ts";
+import { focusNext } from "./keep-focus.ts";
 import { colourDot, colourRow, settleColours } from "./label-colour.ts";
 import { filteredBy, filterName, toggleLabelFilter } from "./label-filter.ts";
 import { t } from "./locale.ts";
@@ -74,15 +75,13 @@ labelField.addEventListener("keydown", (event) => {
   });
 });
 
-/** A label taken off by its ×: once it is gone, the keyboard goes to the next ×, else the one before, else the field. */
-let unlabelled: { id: string; label: string; at: number } | undefined;
+/** The × of a label, for the keyboard kept through a repaint (T451); the field that adds one is "name:label". */
+const removeFocus = (label: string): string => `unlabel:${label.toLowerCase()}`;
 
-export function refocusLabels(panel: HTMLElement, id: string, labels: readonly string[]): void {
-  const was = unlabelled;
-  if (!was || was.id !== id || labels.some((label) => sameLabel(label, was.label))) return;
-  unlabelled = undefined;
-  const buttons = [...panel.querySelectorAll<HTMLButtonElement>(".label-remove")];
-  (buttons[Math.min(was.at, buttons.length - 1)] ?? labelField).focus();
+/** A label taken off by its ×: once it is gone, the keyboard goes to the next ×, else the one before, else the field. */
+function afterRemoving(labels: readonly string[], at: number): string {
+  const near = labels[at + 1] ?? labels[at - 1];
+  return near === undefined ? "name:label" : removeFocus(near);
 }
 
 /** Every label the project's cards wear, once each whatever its case, in the order first met. */
@@ -146,10 +145,11 @@ function labelChips(m: LabelsModel): HTMLElement {
             {
               type: "button",
               class: "label-remove",
+              "data-focus": removeFocus(label),
               "aria-label": t.removeLabel(chipText(label)),
               title: t.removeLabel(chipText(label)),
               onclick: () => {
-                unlabelled = { id: m.id, label, at };
+                focusNext(afterRemoving(m.labels, at));
                 void send({ kind: "unlabel", board: board.id, id: m.id, labels: [label] }).then((done) => {
                   if (done !== undefined) speak(t.labelRemoved(chipText(label)));
                 });

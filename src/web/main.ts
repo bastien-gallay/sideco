@@ -34,7 +34,6 @@ import {
   onLabelsLeft,
   projectLabels,
   refocusLabelField,
-  refocusLabels,
   typingLabel,
 } from "./card-labels.ts";
 import { linkSection } from "./card-links.ts";
@@ -1274,7 +1273,6 @@ function render(): void {
     });
     if (typing && document.activeElement !== detailField) detailField.focus();
     if (labelling) refocusLabelField();
-    refocusLabels(cardPanel, chosen.id, chosen.labels ?? []);
   }
 
   paintTabs();
