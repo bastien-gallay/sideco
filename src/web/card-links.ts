@@ -6,6 +6,7 @@
  * the name as it was, and the keyboard goes back to Name.
  */
 import { h } from "./dom.ts";
+import { focusNext, keepingFocus } from "./keep-focus.ts";
 import { kindButton } from "./link-kind.ts";
 import { reverseButton } from "./link-reverse.ts";
 import type { LinkRow } from "./link-rows.ts";
@@ -13,14 +14,12 @@ import { t } from "./locale.ts";
 import { currentBoard, send } from "./store.ts";
 
 const keyOf = (r: { src: string; dst: string }): string => `${r.src}\u0000${r.dst}`;
+/** A button of a link's row, for the keyboard kept through a repaint (T451): what it does, and its link. */
+const buttonFocus = (does: string, r: { src: string; dst: string }): string =>
+  `link-${does}:${r.src}>${r.dst}`;
 
-/** The link being named, and the one whose Name takes the keyboard back. */
+/** The link being named. */
 let naming: LinkRow | undefined;
-let back: string | undefined;
-/** The link just turned round: its Reverse keeps the keyboard, on the row redrawn the other way. */
-let turned: string | undefined;
-/** The row whose link just lost or took its direction (T332): the keyboard stays on its button. */
-let kinded: string | undefined;
 /**
  * The list on screen: the panel repaints only when the card changes, so the
  * list redraws itself as a name is begun or left.
@@ -32,7 +31,9 @@ let shown:
 function redraw(): void {
   if (!shown) return;
   const { list, rows, live, choose } = shown;
-  list.replaceChildren(...rows.map((r, i) => linkItem(r, `card-link-${i}`, live, choose)));
+  keepingFocus<Element>(list, () =>
+    list.replaceChildren(...rows.map((r, i) => linkItem(r, `card-link-${i}`, live, choose))),
+  );
 }
 
 /** Made once: the words being typed keep their place through every repaint. */
@@ -58,8 +59,9 @@ field.addEventListener("keydown", (event) => {
   }
 });
 
+/** The name left, its field gives the keyboard back to Name. */
 function stopNaming(): void {
-  back = naming && keyOf(naming);
+  if (naming) focusNext(buttonFocus("name", naming));
   naming = undefined;
   redraw();
 }
@@ -69,6 +71,7 @@ function startNaming(r: LinkRow): void {
   field.value = r.label ?? "";
   field.setAttribute("aria-label", t.linkNameOf(r.src, r.dst));
   redraw();
+  field.focus();
 }
 
 /** The card's links, under a heading; none, nothing. The card at a link's other end is chosen by a click (T328). */
@@ -79,85 +82,53 @@ export function linkSection(
   choose: (id: string) => void,
 ): HTMLElement | false {
   if (naming && !rows.some((r) => keyOf(r) === keyOf(naming as LinkRow))) naming = undefined;
-  // A reverse refused, or another card chosen before it came back: no row is waiting for the keyboard.
-  if (turned && !rows.some((r) => keyOf(r) === turned)) turned = undefined;
   if (rows.length === 0) return false;
-  const held = heldButton();
   shown = { list: h("ul", { class: "link-rows" }), rows, live, choose };
   redraw();
-  if (held) giveBack(held);
   return h("section", { class: "card-panel-links", "aria-label": heading }, h("h3", {}, heading), shown.list);
 }
 
-/** The button of the list that holds the keyboard, by its link and its place in the row. */
-function heldButton(): { key: string; at: number } | undefined {
-  const active = document.activeElement;
-  const row = active instanceof HTMLButtonElement ? active.closest("li") : null;
-  if (!shown || !row || row.parentElement !== shown.list) return undefined;
-  const link = shown.rows[[...shown.list.children].indexOf(row)];
-  return (
-    link && { key: keyOf(link), at: [...row.querySelectorAll("button")].indexOf(active as HTMLButtonElement) }
+/** Reverse, in a row: the row comes back the other way round, and the keyboard goes to its Reverse. */
+function reverseOf(r: LinkRow, id: string): HTMLButtonElement {
+  return reverseButton(
+    r,
+    { class: "quiet", "aria-describedby": id, "data-focus": buttonFocus("reverse", r) },
+    () => focusNext(buttonFocus("reverse", { src: r.dst, dst: r.src })),
   );
 }
 
-/**
- * The panel rebuilt by a change from the companion, as the name just given coming back (T444): the keyboard
- * goes back to the same button of the same link, once the new list is on screen. A link gone takes it nowhere.
- */
-function giveBack(held: { key: string; at: number }): void {
-  const list = shown?.list;
-  const at = shown?.rows.findIndex((r) => keyOf(r) === held.key) ?? -1;
-  const button = list?.children[at]?.querySelectorAll("button")[held.at];
-  if (button) queueMicrotask(() => button.isConnected && button.focus());
-}
-
-/** Reverse, in a row: the row comes back the other way round, and the keyboard stays on its Reverse. */
-function reverseOf(r: LinkRow, id: string): HTMLButtonElement {
-  const button = reverseButton(r, { class: "quiet", "aria-describedby": id }, () => {
-    turned = keyOf({ src: r.dst, dst: r.src });
-  });
-  if (turned === keyOf(r)) {
-    turned = undefined;
-    queueMicrotask(() => button.focus());
-  }
-  return button;
-}
-
-/** No direction, in a row: the row comes back with its link turned, and the keyboard stays on the button. */
+/** No direction, in a row: the row comes back with its link turned, its button the same, keeping the keyboard. */
 function directionOf(r: LinkRow, id: string): HTMLButtonElement {
-  const button = kindButton(r, { class: "quiet", "aria-describedby": id }, () => {
-    kinded = keyOf(r);
-  });
-  if (kinded === keyOf(r)) {
-    kinded = undefined;
-    queueMicrotask(() => button.focus());
-  }
-  return button;
+  return kindButton(
+    r,
+    { class: "quiet", "aria-describedby": id, "data-focus": buttonFocus("kind", r) },
+    () => {},
+  );
+}
+
+/** A button of a link's row, described by the row's words, keyed for the keyboard kept through a repaint. */
+function rowButton(r: LinkRow, id: string, does: string, words: string, onclick: () => void, danger = false) {
+  const props = { type: "button", "aria-describedby": id, "data-focus": buttonFocus(does, r), onclick };
+  return h("button", { ...props, class: danger ? "quiet danger" : "quiet" }, words);
 }
 
 /** One link: an arrow that says which way it goes, the card at its other end, its name, then what can be done. */
 function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) => void): HTMLElement {
   const end = r.out ? r.dst : r.src;
+  const card = {
+    type: "button",
+    class: "link-card",
+    "data-focus": buttonFocus("card", r),
+    onclick: () => choose(end),
+  };
   const words = h(
     "span",
     { id, class: "link-end" },
     `${r.undirected ? "—" : r.out ? "→" : "←"} `,
-    h("button", { type: "button", class: "link-card", onclick: () => choose(end) }, r.other),
+    h("button", card, r.other),
     r.label !== undefined && h("span", { class: "hint" }, ` (${r.label})`),
   );
-  if (live && naming && keyOf(naming) === keyOf(r)) {
-    queueMicrotask(() => field.focus());
-    return h("li", {}, words, field);
-  }
-  const name = h(
-    "button",
-    { type: "button", class: "quiet", "aria-describedby": id, onclick: () => startNaming(r) },
-    t.nameLink,
-  );
-  if (back === keyOf(r)) {
-    back = undefined;
-    queueMicrotask(() => name.focus());
-  }
+  if (live && naming && keyOf(naming) === keyOf(r)) return h("li", {}, words, field);
   const remove = (): void => {
     const board = currentBoard();
     if (board) void send({ kind: "unlink", board: board.id, src: r.src, dst: r.dst });
@@ -166,14 +137,9 @@ function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) =>
     "li",
     {},
     words,
-    live && name,
+    live && rowButton(r, id, "name", t.nameLink, () => startNaming(r)),
     live && reverseOf(r, id),
     live && directionOf(r, id),
-    live &&
-      h(
-        "button",
-        { type: "button", class: "quiet danger", "aria-describedby": id, onclick: remove },
-        t.removeLink,
-      ),
+    live && rowButton(r, id, "remove", t.removeLink, remove, true),
   );
 }
