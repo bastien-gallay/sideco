@@ -110,6 +110,7 @@ import {
   type Waiting,
   waitsNotice,
 } from "./view.ts";
+import { watchWriting } from "./writing.ts";
 import { mountZen } from "./zen.ts";
 
 const TOOLS_SHOWN = 8;
@@ -1381,4 +1382,6 @@ onSessionChosen(render);
 mountLabelFilter(canvas, { changed: render, speak });
 mountLinkHint(canvas, speak);
 start(render);
+// Where the human is writing, told to the companion (T449).
+watchWriting();
 render();

@@ -24,6 +24,7 @@ import { atCommand, BatchError, type Hub } from "./hub.ts";
 import { mcp } from "./mcp.ts";
 import type { Page } from "./page.ts";
 import { repoFile } from "./repo-file.ts";
+import { LONGEST, writingOf } from "./typing.ts";
 
 export interface Site {
   hub: Hub;
@@ -150,6 +151,13 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
       return opening(root, request, openFile);
     case "/api/files":
       return keptImage(site.hub.dataDir, request);
+    // Where the human is writing, or that they stopped: held, never journaled (T449).
+    case "/api/writing": {
+      const body = (await request.json().catch(() => ({}))) as { tab?: unknown };
+      if (typeof body.tab !== "string" || body.tab === "") return json({ error: "`tab` is required" }, 400);
+      site.hub.typing.set(body.tab.slice(0, LONGEST), writingOf(body));
+      return json({ ok: true });
+    }
     case "/api/go-ack": {
       const { nonce } = (await request.json().catch(() => ({}))) as { nonce?: unknown };
       return typeof nonce === "string" && site.hub.guide.went(nonce)
@@ -230,7 +238,13 @@ async function commands(site: Site, request: Request): Promise<Response> {
     parsed = batch.commands.map((raw, index) => atCommand(index, () => parseCommand(raw)));
     const together = batch.together === true;
     const done = hub.dispatch(parsed, { actor: actor as Actor, session, together });
-    return json({ seq: hub.workspace.seq, minted: done.minted, events: done.events.length });
+    const { warnings } = done;
+    return json({
+      seq: hub.workspace.seq,
+      minted: done.minted,
+      events: done.events.length,
+      ...(warnings.length > 0 ? { warnings } : {}),
+    });
   } catch (error) {
     if (error instanceof BatchError) return json({ error: error.message, index: error.index }, 400);
     throw error;

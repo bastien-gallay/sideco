@@ -170,12 +170,13 @@ async function rewakeOnTurn(server: Server, session: string): Promise<HookResult
 
 async function changes(server: Server, session: string, onlyWhenPassed: boolean): Promise<string> {
   const when = onlyWhenPassed ? "&when=passed" : "";
-  const found = await get<{ text: string }>(
+  const found = await get<{ text: string; writing?: string }>(
     server,
     `/api/changes?session=${encodeURIComponent(session)}&ack=1${when}`,
     HOOK_TIMEOUT_MS,
   );
-  return found.text;
+  // A prompt tells where the human writes; a tool's answer does not repeat it at every step (T449).
+  return onlyWhenPassed ? found.text : [found.text, found.writing].filter(Boolean).join("\n");
 }
 
 /** The human's changes, framed, after a lead line when there is one; nothing at all when both are empty. */

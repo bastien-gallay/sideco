@@ -13,6 +13,7 @@ import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/open
 import { concerns, forThePage } from "../domain/sessions.ts";
 import { apply, findSession, replay, type Turn, type Workspace } from "../domain/workspace.ts";
 import { Guide } from "./go.ts";
+import { Typing } from "./typing.ts";
 
 /**
  * The port the hub keeps its events through: everything recorded so far, in
@@ -30,6 +31,8 @@ export interface Dispatched {
   events: Recorded[];
   /** One entry per command: the id it minted, if it minted one. */
   minted: (string | undefined)[];
+  /** What the agent is warned of: a card changed while the human writes on it (T449). */
+  warnings: string[];
 }
 
 export type WaitOutcome = "passed" | "timeout" | "released";
@@ -74,6 +77,8 @@ export class Hub {
   readonly run: string = crypto.randomUUID();
   /** The open pages a link sends to a card (T378). */
   readonly guide = new Guide();
+  /** Where the human is writing in the page: told to the agent, never journaled (T449). */
+  readonly typing = new Typing();
   readonly events: Recorded[];
   workspace: Workspace;
   private readonly listeners = new Set<Listener>();
@@ -94,6 +99,7 @@ export class Hub {
     const draft = single ? this.workspace : structuredClone(this.workspace);
     const staged: Recorded[] = [];
     const minted: (string | undefined)[] = [];
+    const warnings: string[] = [];
     const ts = this.now().toISOString();
     let aliases: Aliases = new Map();
 
@@ -104,6 +110,9 @@ export class Hub {
       const decision = atCommand(index, () =>
         decide(draft, citedIn(resolveAliases(command, aliases), this.dataDir), ctx),
       );
+      // A thread the human is replying in stays open under their words; a card they write on, the agent is warned.
+      const warning = atCommand(index, () => this.typing.guard(ctx.actor, command, decision.events));
+      if (warning) warnings.push(warning);
       // A refused undo is recorded alone: in a batch, the batch is refused and leaves no trace.
       if (decision.refused) {
         refusal = new BatchError(decision.refused, index);
@@ -125,7 +134,7 @@ export class Hub {
     this.events.push(...staged);
     this.announce(staged);
     if (refusal) throw refusal;
-    return { events: staged, minted };
+    return { events: staged, minted, warnings };
   }
 
   private stamp(event: SidecoEvent, ctx: Context, ts: string, seq: number): Recorded {
@@ -188,7 +197,7 @@ export class Hub {
    * What the human changed that `session` has not been told yet, and a hand-over to it from another session,
    * which the human's digest leaves out (T387); `ack` records that it now has been told.
    */
-  changesFor(session: string, ack: boolean): Changes {
+  changesFor(session: string, ack: boolean): Changes & { writing?: string } {
     const after = findSession(this.workspace, session)?.deliveredUpTo ?? 0;
     const human = describeChanges(this.events, after, "human", (board) =>
       concerns(this.workspace, session, board),
@@ -199,7 +208,9 @@ export class Hub {
     const changes = { ...told, text: filesAt(told.text, this.dataDir) };
     if (ack && changes.text !== "")
       this.dispatch([{ kind: "delivered", upTo: changes.upTo }], { actor: "system", session });
-    return changes;
+    // Where the human is writing now: apart from the news, which it is not; a reader says it when asked (T449).
+    const writing = this.typing.line();
+    return writing ? { ...changes, writing } : changes;
   }
 
   /** Starts `session` the first time it is met, caught up: what happened before is no news to it. */

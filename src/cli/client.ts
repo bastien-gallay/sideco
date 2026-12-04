@@ -263,6 +263,8 @@ export async function ensureServer(
 export interface Posted {
   seq: number;
   minted: (string | null)[];
+  /** A card changed while the human writes on it in the page (T449). */
+  warnings?: string[];
 }
 
 export async function post(
@@ -285,6 +287,7 @@ export async function post(
     const where = commands.length > 1 && body.index !== undefined ? `command ${body.index + 1}: ` : "";
     throw new ClientError(`${where}${body.error ?? `HTTP ${response.status}`}`);
   }
+  for (const warning of body.warnings ?? []) console.error(`warning: ${warning}`);
   return body;
 }
 

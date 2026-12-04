@@ -252,11 +252,13 @@ async function run(verb: string, rest: string[]): Promise<number> {
 
   switch (verb) {
     case "changes": {
-      const found = await get<{ text: string }>(
+      const found = await get<{ text: string; writing?: string }>(
         server,
         `/api/changes?session=${encodeURIComponent(session ?? NO_SESSION)}&ack=1`,
       );
-      console.log(found.text || "no change from the human since you last asked");
+      // Where the human writes, after the news: it is said each time it is asked (T449).
+      const said = [found.text, found.writing].filter(Boolean).join("\n");
+      console.log(said || "no change from the human since you last asked");
       return 0;
     }
     case "wait": {

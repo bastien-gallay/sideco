@@ -203,7 +203,9 @@ beforeAll(async () => {
   await slowDown(page);
   page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
   page.on("console", (message) => {
-    if (message.type() === "error") problems.push(`console: ${message.text()}`);
+    // Where the human writes, a word the page sends on its own (T449): named, so a restart can forgive its cut.
+    const writing = message.location().url.endsWith("/api/writing") ? " (api/writing)" : "";
+    if (message.type() === "error") problems.push(`console: ${message.text()}${writing}`);
   });
   await page.goto(running.url);
 }, 30_000);
@@ -2435,6 +2437,8 @@ describe("talking it through, note by note", () => {
     const [late] = await agent(`note "Un dernier mot ?"`, BOARD);
     const held = page.locator(`.notes .thread.is-held[data-resolved="${late}"]`);
     const field = page.locator(`.notes [name="reply-${late}"]`);
+    // The companion not yet told the human writes there (T449), Claude's resolve goes through.
+    await page.route("**/api/writing", (route) => route.fulfill({ json: { ok: true } }));
     await field.click();
     await page.keyboard.type("Non, attends : le stock");
     // The caret mid-answer, as when a word is being fixed.
@@ -2466,6 +2470,7 @@ describe("talking it through, note by note", () => {
     const told = await pending();
     expect(told).toContain(`↺ note ${late} reopened`);
     expect(told).toContain(`to ${late}: Non, attends : le stock`);
+    await page.unroute("**/api/writing");
     await agent(`resolve ${late}`, BOARD);
   });
 
@@ -3644,6 +3649,31 @@ describe("the card of a discussion, pointed while the reader is on it", () => {
     await page.mouse.move(0, 0);
     await agent("board rm anneau");
     await leftBoard("anneau");
+  });
+});
+
+describe("the human's words being written, as Claude sees them (T449)", () => {
+  test("a thread the human is replying in is told to Claude, who cannot close it until they are done", async () => {
+    const [, who] = await agent(
+      `board new "Plume" --id plume\nadd event "Livré" --col 1 --alias l\nnote "Qui livre ?" --on @l`,
+    );
+    await page.locator(".board-picker select").selectOption("plume");
+    await page.locator("#tab-notes").click();
+    const reply = page.locator(`.notes .thread[data-thread="${who}"] .thread-reply [name^=reply-]`);
+    await reply.fill("Le transp");
+    // Said when Claude asks, apart from the news: what wakes Claude stays quiet while the human types.
+    const writing = async (): Promise<string> =>
+      ((await (await fetch(`${running.url}/api/changes?session=${SESSION}`)).json()) as { writing?: string })
+        .writing ?? "";
+    await until("Claude is told where the human writes", async () =>
+      (await writing()).includes(`the human is writing: a reply on ${who} (board plume)`),
+    );
+    await expect(agent(`resolve ${who}`, "plume")).rejects.toThrow(`the human is writing a reply on ${who}`);
+    // Left for the board, the words stay in the field: they are no longer being written.
+    await reply.press("Escape");
+    await until("no longer written", async () => (await writing()) === "");
+    await agent(`resolve ${who}`, "plume");
+    await agent("board rm plume");
   });
 });
 
@@ -5251,9 +5281,12 @@ describe("tidying up", () => {
     running.stop();
     running = await start(root, port, { locale });
   };
-  /** Chrome logs the stream a restart cut; anything else it logged since `before` stays a problem. */
+  /**
+   * Chrome logs the stream a restart cut, and where the human writes if the page was saying it then,
+   * however it was cut (T449); anything else it logged since `before` stays a problem.
+   */
   const forgiveTheCut = (before: number): void => {
-    const cut = /net::ERR_(INCOMPLETE_CHUNKED_ENCODING|CONNECTION_REFUSED)/;
+    const cut = /net::ERR_(INCOMPLETE_CHUNKED_ENCODING|CONNECTION_REFUSED)|net::ERR_\w+ \(api\/writing\)$/;
     problems.splice(before, problems.length - before, ...problems.slice(before).filter((p) => !cut.test(p)));
   };
   /** A mark only a reload takes away: it lives on the document's `window`. */

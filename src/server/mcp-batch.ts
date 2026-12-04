@@ -5,7 +5,7 @@
  * `sideco apply` prints: how many commands, and the ids they minted, in order.
  */
 import { type Command, CommandError } from "../domain/commands.ts";
-import { describeApplied } from "../domain/describe.ts";
+import { describeApplied, withWarnings } from "../domain/describe.ts";
 import { atCommand, BatchError } from "./hub.ts";
 import { type Args, text } from "./mcp-args.ts";
 import type { Tool, ToolContext } from "./mcp-tools.ts";
@@ -39,7 +39,8 @@ function apply(context: ToolContext, args: Args): string {
     for (const [index, item] of items.entries())
       commands.push(atCommand(index, () => commandOf(context, item, board, commands.at(-1))));
     const done = context.hub.dispatch(commands, { actor: "agent", session: context.session });
-    return describeApplied(commands.length, context.hub.workspace.seq, done.minted);
+    const said = describeApplied(commands.length, context.hub.workspace.seq, done.minted);
+    return withWarnings(said, done.warnings);
   } catch (error) {
     // A refusal says which action it was, counted from 1.
     if (error instanceof BatchError) throw new Refused(`action ${error.index + 1}: ${error.message}`);

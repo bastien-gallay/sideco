@@ -11,6 +11,11 @@ All notable changes to Sideco are listed here. The format follows
 - `sideco unresolve N1` opens a closed thread again; in the page, a reply
   sent to a thread closed while it was typed reopens it, the reply in it.
   Told to Claude as `↺ note N1 reopened` (T448).
+- Claude knows where the human is writing in the page: a reply, a new note,
+  a card's detail or title. `sideco changes`, and what Claude is told, say
+  it; `sideco resolve` refuses a thread the human is replying in, and a
+  rename, removal or detail on a card they are writing on comes with a
+  warning. It passes, and nothing of it enters the journal (T449).
 - Sideco as one binary a machine without Bun runs, for macOS (Apple chip and
   Intel), Linux (x64 and arm64) and Windows (x64): the command line and the
   companion, the page built in. `bun scripts/build-binaries.ts` makes them; a

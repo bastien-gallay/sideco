@@ -4,7 +4,7 @@
  */
 import { boardChoice, holderOf, noteHolderOf } from "../domain/choose-board.ts";
 import { parseCommand } from "../domain/commands.ts";
-import { describeCopy, describeDone } from "../domain/describe.ts";
+import { describeCopy, describeDone, withWarnings } from "../domain/describe.ts";
 import type { Board, Workspace } from "../domain/workspace.ts";
 import type { ToolContext } from "./mcp-tools.ts";
 import { Refused } from "./refused.ts";
@@ -43,6 +43,10 @@ export function run({ hub, session }: ToolContext, raw: Record<string, unknown>)
   const command = parseCommand(raw);
   const done = hub.dispatch([command], { actor: "agent", session });
   // A copy says each card and its copy, as `sideco copy` does (T399).
-  if (command.kind === "copy") return describeCopy(hub.workspace, command, done.minted[0]);
-  return describeDone(done.minted[0], hub.workspace.seq);
+  const said =
+    command.kind === "copy"
+      ? describeCopy(hub.workspace, command, done.minted[0])
+      : describeDone(done.minted[0], hub.workspace.seq);
+  // A card the human writes on in the page: the agent is warned, as the command line warns (T449).
+  return withWarnings(said, done.warnings);
 }

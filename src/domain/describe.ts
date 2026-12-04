@@ -255,6 +255,10 @@ export function describeBoards(ws: Workspace): string {
 }
 
 /** What a command says once done, at the command line and to an MCP client: the id it minted, if any. */
+/** What a command said, then each warning it came with (T449). */
+export const withWarnings = (said: string, warnings: readonly string[]): string =>
+  [said, ...warnings.map((w) => `warning: ${w}`)].join("\n");
+
 export function describeDone(minted: string | null | undefined, seq: number): string {
   return minted ?? `ok (seq ${seq})`;
 }

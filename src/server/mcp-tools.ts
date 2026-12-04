@@ -81,7 +81,11 @@ const TURN: Tool = {
     required: ["action"],
   },
   actions: {
-    changes: ({ hub, session }) => hub.changesFor(session, true).text || NO_CHANGE,
+    changes: ({ hub, session }) => {
+      // Where the human writes is said when the agent asks, never as news (T449).
+      const { text, writing } = hub.changesFor(session, true);
+      return [text, writing].filter(Boolean).join("\n") || NO_CHANGE;
+    },
     ...TURN_ACTIONS,
   },
 };
