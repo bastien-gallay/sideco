@@ -1030,7 +1030,7 @@ input[type="text"] {
 
 /*
  * A window wide enough shows the sheet in two columns, so that it is read at a glance and not scrolled; a
- * section is never cut in two (T303). At 1440 px, what a key does holds in one line of its column (T319).
+ * section is not cut in two there (T303). Wider, three columns, below.
  */
 @media (min-width: 1100px) {
   dialog.sheet.keys {
@@ -1053,6 +1053,41 @@ input[type="text"] {
 
   .key-sections {
     padding-top: 10px;
+  }
+}
+
+/*
+ * Wider still, three columns, so that a kanban's sheet and a story map's hold on a 1440 by 900 screen without
+ * a scroll (T318): a long section runs on into the next column, its heading kept with its first key; a long
+ * key wraps in its own column rather than squeeze what it does.
+ */
+@media (min-width: 1300px) {
+  .key-sections {
+    columns: 3;
+    column-gap: 32px;
+  }
+
+  .key-section {
+    break-inside: auto;
+  }
+
+  .keys h3 {
+    break-after: avoid;
+  }
+
+  .keys .key-list {
+    grid-template-columns: 10rem 1fr;
+    gap: 4px 12px;
+  }
+
+  .keys .key-list dt,
+  .keys .key-list dd {
+    break-inside: avoid;
+  }
+
+  /* A mark is one glyph: what it says takes the rest. */
+  .keys .mark-list {
+    grid-template-columns: max-content 1fr;
   }
 }
 

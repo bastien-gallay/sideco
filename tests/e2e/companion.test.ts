@@ -3980,7 +3980,7 @@ describe("a kanban's own lanes, from the page", () => {
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe("Close");
     expect(await scrolled()).toBe(0);
-    // Wide, the sheet is in two columns and no section is cut; narrow, each key stands over what it does (T303).
+    // Wide, the sheet is in three columns (T318); narrow, each key stands over what it does (T303).
     const size = page.viewportSize() ?? { width: 1280, height: 800 };
     const columns = () => sheet.locator(".key-sections").evaluate((el) => getComputedStyle(el).columnCount);
     const beside = () =>
@@ -3996,33 +3996,26 @@ describe("a kanban's own lanes, from the page", () => {
       expect(await columns()).toBe("auto");
       const tall = await sheet.evaluate((el) => el.scrollHeight);
       await page.setViewportSize({ width: 1440, height: 900 });
-      expect(await columns()).toBe("2");
-      // Two columns of the width one had: the sheet is about twice as wide, and far less tall.
+      expect(await columns()).toBe("3");
+      // Three columns over the width one had: the sheet is wide, and far less tall (T318).
       expect(await sheet.evaluate((el) => el.clientWidth)).toBeGreaterThan(1000);
       expect(await sheet.evaluate((el) => el.scrollHeight)).toBeLessThan(tall * 0.7);
-      // No section is cut between the columns: each is one box.
-      const boxes = await sheet
-        .locator(".key-section")
-        .evaluateAll((all) => all.map((section) => section.getClientRects().length));
-      expect(boxes.every((count) => count === 1)).toBe(true);
-      // The two columns start level.
+      // A long section runs on into the next column, but a heading never stands alone at a column's foot:
+      // its first key is beside it, in its column.
+      const alone = await sheet.locator(".key-section h3").evaluateAll((all) =>
+        all.flatMap((heading) => {
+          const first = heading.nextElementSibling?.querySelector("dt");
+          const [h, k] = [heading.getBoundingClientRect(), first?.getBoundingClientRect()];
+          return k && Math.abs(h.left - k.left) < 2 && k.top > h.top ? [] : [heading.textContent];
+        }),
+      );
+      expect(alone).toEqual([]);
+      // Their headings stand whole under the title, not half hidden by it (T355).
       const tops = await sheet
         .locator(".key-section h3")
         .evaluateAll((all) => all.map((heading) => Math.round(heading.getBoundingClientRect().top)));
-      expect(tops.filter((top) => top === Math.min(...tops)).length).toBe(2);
-      // Their headings stand whole under the title, not half hidden by it (T355).
       const under = await sheet.locator(".keys-head").evaluate((el) => el.getBoundingClientRect().bottom);
       expect(Math.min(...tops)).toBeGreaterThanOrEqual(Math.floor(under));
-      // What each key does is said in one line (T319).
-      const wrapped = await sheet.locator(".key-list:not(.mark-list) dd").evaluateAll((all) =>
-        all.flatMap((dd) => {
-          const range = document.createRange();
-          range.selectNodeContents(dd);
-          const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-          return lines > 1 ? [dd.textContent] : [];
-        }),
-      );
-      expect(wrapped).toEqual([]);
       await page.setViewportSize({ width: 560, height: 800 });
       expect(await columns()).toBe("auto");
       expect(await beside()).toBe(false);
@@ -6588,6 +6581,47 @@ describe("a link to a card", () => {
     if (!frame || !box) throw new Error("drawn");
     expect(Math.abs(box.y + box.height / 2 - (frame.y + frame.height / 2))).toBeLessThan(frame.height / 4);
     await page.keyboard.press("Escape");
+  });
+});
+
+describe("the keys sheet at 1440 by 900 (T318)", () => {
+  test("a kanban's and a story map's hold without a scroll, in English and in French", async () => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const sheet = page.locator("dialog.keys");
+    const holds = async (what: string) => {
+      await page.locator("body").press("?");
+      await sheet.waitFor();
+      const over = await sheet.evaluate((d) => d.scrollHeight - d.clientHeight);
+      await shot(`t318-${what}`);
+      await page.keyboard.press("Escape");
+      await sheet.waitFor({ state: "hidden" });
+      expect({ what, over }).toEqual({ what, over: 0 });
+    };
+    const show = async (board: string) => {
+      await page.locator(".board-picker select").selectOption(board);
+      await page.locator("g.card").first().waitFor();
+    };
+    await agent('board new "Kb" --format kanban --id keys-kb\nadd story "Un" --lane todo');
+    await agent(
+      'board new "Sm" --format story-map --id keys-sm\nslice add "Lot 1"\nadd activity "A" --col 1\nadd story "S" --col 1 --lane lane-1',
+    );
+    try {
+      await show("keys-kb");
+      await holds("kanban-en");
+      await show("keys-sm");
+      await holds("storymap-en");
+      await page.locator("select.language").selectOption("fr");
+      await page.waitForFunction(() => document.documentElement.lang === "fr");
+      await show("keys-sm");
+      await holds("storymap-fr");
+      await show("keys-kb");
+      await holds("kanban-fr");
+    } finally {
+      await page.locator("select.language").selectOption("en");
+      await page.waitForFunction(() => document.documentElement.lang === "en");
+      await agent("board rm keys-kb\nboard rm keys-sm");
+      await leftBoard("keys-sm");
+    }
   });
 });
 
