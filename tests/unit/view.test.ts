@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { LOCALES } from "../../src/domain/i18n.ts";
 import { layoutBoard, vacancy } from "../../src/domain/layout/index.ts";
 import { shownStatus } from "../../src/web/agent-status.ts";
+import { discussions } from "../../src/web/discussions.ts";
 import { describeEvent } from "../../src/web/event-words.ts";
 import { MESSAGES, pickLocale } from "../../src/web/messages.ts";
 import {
   addOffers,
   agentStatus,
   claudeWaits,
-  discussions,
   handOverHint,
   handOverNotice,
   historyBoard,

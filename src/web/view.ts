@@ -15,7 +15,6 @@ import { findFormat, findType, laneName, lanesOf } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
 import { type Band, headingOf, type Seen, stepOf, type Target, vacancy } from "../domain/layout/index.ts";
 import type { Session, SessionTurn } from "../domain/sessions.ts";
-import { threads } from "../domain/threads.ts";
 import { type Board, findBoard, findElement, type Workspace } from "../domain/workspace.ts";
 import { MESSAGES } from "./messages.ts";
 
@@ -184,41 +183,6 @@ export function redoTarget(
   const board = shown ? findBoard(ws, shown) : undefined;
   return board?.trails[by]?.redo.length ? board.id : undefined;
 }
-
-/** An open discussion, as the page shows it. */
-export interface Discussion {
-  /** The id of the note that opened it. */
-  id: string;
-  /** The card it is about; without a label, the card is gone. Undefined: the whole board. */
-  on: { id: string; label: string | undefined } | undefined;
-  /** Who is waited for: whoever did not speak last. */
-  waits: "you" | "claude";
-  notes: { id: string; by: Actor; text: string; at: string }[];
-}
-
-/** The board's open discussions, in the order they were opened. */
-export function discussions(board: Board): Discussion[] {
-  return threads(board)
-    .filter((thread) => !thread.resolved)
-    .map(asDiscussion(board));
-}
-
-/** The board's resolved discussions, the latest opened first: closed, never out of reach. */
-export function resolvedDiscussions(board: Board): Discussion[] {
-  return threads(board)
-    .filter((thread) => thread.resolved)
-    .reverse()
-    .map(asDiscussion(board));
-}
-
-const asDiscussion =
-  (board: Board) =>
-  (thread: ReturnType<typeof threads>[number]): Discussion => ({
-    id: thread.id,
-    on: thread.target ? { id: thread.target, label: findElement(board, thread.target)?.label } : undefined,
-    waits: thread.notes.at(-1)?.by === "human" ? "claude" : "you",
-    notes: thread.notes.map(({ id, by, text, at }) => ({ id, by, text, at })),
-  });
 
 /** A card found by the page's search, with the board it is on. */
 export interface FindHit extends Found {

@@ -14,8 +14,8 @@ import { h, region } from "./dom.ts";
 import { locale, t } from "./locale.ts";
 import "./file-links.ts";
 import "./space-picker.ts";
+import { discussions } from "./discussions.ts";
 import { isLive, openBoard, send, state } from "./store.ts";
-import { discussions } from "./view.ts";
 
 interface Words {
   all: string;

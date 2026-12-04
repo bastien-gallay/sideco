@@ -5,8 +5,8 @@
  * `#tab-notes`, a thread's `#thread-<id>` and its answer `reply-<id>`.
  */
 import { onCardKey } from "./card-key.ts";
+import { discussions } from "./discussions.ts";
 import { currentBoard, isLive } from "./store.ts";
-import { discussions } from "./view.ts";
 
 /** The open note of the card the keys are for: the one waiting for the reader first. */
 function noteOn(id: string): string | undefined {
