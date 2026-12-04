@@ -269,6 +269,8 @@ export const BOARD_VERBS: ReadonlySet<string> = new Set([
   "unresolve",
   "attach",
   "detach",
+  "gather",
+  "ungather",
   "pass",
 ]);
 

@@ -9,6 +9,7 @@ import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Actor, BoardEvent, SidecoEvent } from "./events.ts";
 import { type Format, findType, lanesOf, NOTE_PREFIX } from "./formats.ts";
+import { gathering } from "./groups-decide.ts";
 import { noBoard, requireElement, requireFormat, requireNote } from "./guards.ts";
 import { colourLabel } from "./label-colour.ts";
 import { hasLabel, normalLabel, sameLabel } from "./labels.ts";
@@ -191,6 +192,10 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
     case "attach":
     case "detach":
       return { events: attaching(board, cmd) };
+    // A group new to the board takes an id the journal never gave one (T456).
+    case "gather":
+    case "ungather":
+      return { events: gathering(board, cmd, `g${ws.seq + 1}`) };
     case "unlink":
       if (!board.edges.some((e) => e.src === cmd.src && e.dst === cmd.dst)) {
         throw new CommandError(`no link ${cmd.src} → ${cmd.dst} on "${b}"`);

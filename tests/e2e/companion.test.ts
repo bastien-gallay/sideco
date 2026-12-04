@@ -6475,7 +6475,7 @@ describe("a story and the tasks that split it (S323)", () => {
     await page.keyboard.press("Escape");
   });
 
-  test("observations chosen together are gathered as one idea, and tasks attached to a story; one Undo (S327)", async () => {
+  test("observations chosen together are gathered as one group, and tasks attached to a story; one Z (S327, T456)", async () => {
     const [head, long, agenda] = await agent(
       [
         'board new "Idées" --format retro --id idees-s327',
@@ -6494,7 +6494,13 @@ describe("a story and the tasks that split it (S323)", () => {
     await card(long).click({ modifiers: ["Shift"] });
     await card(agenda).click({ modifiers: ["Shift"] });
     await bar.getByRole("button", { name: `Gather on ${head}` }).click();
-    await until("gathered", async () => (await edges("idees-s327")) === `${head}>${long},${head}>${agenda}`);
+    // One group, with no direction (T456): no link is laid, each card carries the group.
+    const groups = async () =>
+      ((await workspace()).boards.find((b) => b.id === "idees-s327")?.elements ?? [])
+        .map((e) => (e as { group?: string }).group ?? "-")
+        .join();
+    await until("gathered", async () => /^(g\d+),\1,\1$/.test(await groups()));
+    expect(await edges("idees-s327")).toBe("");
     await until(
       "the first counts the others",
       async () => (await card(head).locator(".card-kin").textContent()) === "+2",
@@ -6509,8 +6515,11 @@ describe("a story and the tasks that split it (S323)", () => {
     await until("the keyboard stays in the bar", () =>
       page.evaluate(() => document.activeElement?.closest(".chosen-bar") !== null),
     );
-    await page.locator("button", { hasText: "Undo" }).first().click();
-    await until("let go by one undo", async () => (await edges("idees-s327")) === "");
+    // Z lets them all go at once, as any gesture (T456).
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+z");
+    await until("let go by one Z", async () => (await groups()) === "-,-,-");
+    await card(long).locator(".card-kin").waitFor({ state: "detached" });
 
     // On a kanban, tasks chosen with a story are attached to it, wherever the story is among them.
     const [task, story] = await agent(

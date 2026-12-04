@@ -102,6 +102,10 @@ type BoardFact =
   | { event: "ElementAttached"; board: string; id: string; parent: string }
   /** The card is no longer a part of `parent`. */
   | { event: "ElementDetached"; board: string; id: string; parent: string }
+  /** The card says the same as the others of `group` (T456): a group has no direction. */
+  | { event: "ElementGathered"; board: string; id: string; group: string }
+  /** The card leaves `group`. */
+  | { event: "ElementScattered"; board: string; id: string; group: string }
   /**
    * On a diagram, the card is put at this point of the scene; without one, it has no place of its own.
    * `drawn`: the place the links gave it, kept as the diagram went by hand; nobody moved it.
@@ -132,6 +136,8 @@ type BoardFact =
       at?: Point;
       /** The card it was a part of, when it comes back with it (T455). */
       parent?: string;
+      /** The group it was in (T456). */
+      group?: string;
       by: Actor;
       addedSeq: number;
       before?: string;
@@ -258,6 +264,8 @@ const BOARD_EVENTS: ReadonlySet<string> = new Set<BoardEvent["event"]>([
   "ElementRemoved",
   "ElementAttached",
   "ElementDetached",
+  "ElementGathered",
+  "ElementScattered",
   "ElementPlaced",
   "BoardPlacing",
   "ElementRenumbered",

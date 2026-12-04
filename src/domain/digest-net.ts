@@ -9,6 +9,7 @@ import { cancelledOut } from "./cancelled.ts";
 import { columnRunAt, passedInRun } from "./column-run.ts";
 import { NOTES } from "./digest-notes.ts";
 import type { Actor, Point, Recorded } from "./events.ts";
+import { membersOf } from "./groups.ts";
 import { kindOf } from "./model.ts";
 import { asLaneRecord } from "./story-lanes.ts";
 import {
@@ -53,6 +54,8 @@ export type Change =
   | { kind: "unlinked"; src: string; dst: string }
   /** The card's parent now, and the one it had when the reader last looked (T455). */
   | { kind: "parented"; id: string; parent?: string; was?: string }
+  /** The card's group now, by the cards already in it, and the group it was in when the reader last looked (T456). */
+  | { kind: "grouped"; id: string; group?: string; with: string[]; was?: string }
   | { kind: "focused"; ids: string[]; reason?: string }
   | { kind: "noted"; id: string; text: string; target?: string; thread?: string }
   | { kind: "resolved"; id: string }
@@ -293,6 +296,8 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
   },
   ElementAttached: (c, e) => parented(c, e.id, e.parent),
   ElementDetached: (c, e) => parented(c, e.id, undefined, e.parent),
+  ElementGathered: (c, e) => grouped(c, e.id, e.group),
+  ElementScattered: (c, e) => grouped(c, e.id, undefined),
   FocusSet: (c, e) => c.put("focus", "", { kind: "focused", ids: e.ids, reason: e.reason }),
   // A focus set and lifted within what is told leaves nothing to tell; one set before is told as lifted.
   FocusCleared: (c) => {
@@ -310,6 +315,17 @@ function parented(c: Telling, id: string, parent: string | undefined, from?: str
   const was = told?.kind === "parented" ? told.was : (c.el?.parent ?? from);
   if (parent === was) c.entries.delete(c.k("parent", id));
   else c.put("parent", id, { kind: "parented", id, parent, was });
+}
+
+/** A card gathered or taken out of its group: told as it now stands, nothing where it is back to where it was. */
+function grouped(c: Telling, id: string, group: string | undefined): void {
+  const told = c.entries.get(c.k("group", id))?.change;
+  const was = told?.kind === "grouped" ? told.was : c.el?.group;
+  if (group === was) c.entries.delete(c.k("group", id));
+  else {
+    const others = (c.board ? membersOf(c.board, group) : []).filter((el) => el.id !== id);
+    c.put("group", id, { kind: "grouped", id, group, with: others.map((el) => el.id), was });
+  }
 }
 
 /** A label put or taken. Put and taken since the reader looked, or the reverse: no news. */

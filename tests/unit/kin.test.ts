@@ -102,11 +102,10 @@ add point "Réunions trop longues" --lane went-badly --alias long
 add point "Réunions sans ordre du jour" --lane went-badly --alias agenda
 add point "Bonne entraide" --lane went-well
 add action "Un ordre du jour partout" --from @agenda
-link @head @long
-link @head @agenda
+gather @head @long @agenda
 `;
 
-test("in a retro, a point linked to a point says the same: one counts them, the others name it (S327)", () => {
+test("in a retro, points gathered say the same: one counts them, the others name it (S327)", () => {
   const board = table(SAME).board();
   const [head, long, agenda, alone, action] = idsOf(board);
   expect(kinOf(board, head)).toMatchObject({ parent: undefined, children: [long, agenda], gathered: true });
@@ -120,16 +119,18 @@ test("in a retro, a point linked to a point says the same: one counts them, the 
   expect(kinOf(board, agenda).children).toEqual([]);
 });
 
-test("the cards chosen have a head when one of them takes all the others; only those not linked yet are joined (S327)", () => {
+test("the cards chosen have a head when one of them takes all the others; only those not joined yet are joined (S327)", () => {
   const board = table(SAME).board();
   const [head, long, agenda, alone, action] = idsOf(board);
   // A card that says the same as another already is not a head: the one it names takes the newcomer.
   expect(headOf(board, [long, alone])).toBe(head);
   expect(toJoin(board, [long, alone])).toEqual([alone]);
-  expect(toJoin(board, [alone, long])).toEqual([long]);
+  // Whichever is named first, the newcomer joins the group, seen as its oldest (T456).
+  expect(headOf(board, [alone, long])).toBe(head);
+  expect(toJoin(board, [alone, long])).toEqual([alone]);
   // An action is not gathered with observations: no head, nothing offered.
   expect(headOf(board, [long, action])).toBeUndefined();
-  // Linked already, either way: nothing left to join.
+  // Gathered already, whichever is named: nothing left to join.
   expect(toJoin(board, [head, long, agenda])).toEqual([]);
   expect(toJoin(board, [long, head])).toEqual([]);
   const sprint = table(SPLIT).board();
@@ -138,12 +139,16 @@ test("the cards chosen have a head when one of them takes all the others; only t
   expect(toJoin(sprint, [lone, pay])).toEqual([lone]);
 });
 
-test("gathering on a card of a group keeps one head, and never closes a ring (S327)", () => {
+test("gathering on a card of a group joins the group, seen as its oldest (S327, T456)", () => {
   const t = table(SAME);
   const [head, long, , alone] = idsOf(t.board());
-  // Joined under a member by hand, as the terminal may: the line is followed up to its head.
-  t.do({ kind: "link", board: "retro", src: long, dst: alone });
+  // Gathered with a member, as the terminal may: it joins the group, whose oldest counts it.
+  t.do({ kind: "gather", board: "retro", ids: [long, alone] });
   expect(headOf(t.board(), [alone, head])).toBe(head);
   expect(toJoin(t.board(), [alone, head])).toEqual([]);
-  expect(kinSaid(t.board(), alone ?? "", "en")).toBe(`says the same as ${long} Réunions trop longues`);
+  expect(kinSaid(t.board(), alone ?? "", "en")).toBe(`says the same as ${head} Trop de réunions`);
+  // A link between two points is a link: it gathers nothing (T456).
+  t.do({ kind: "ungather", board: "retro", id: alone });
+  t.do({ kind: "link", board: "retro", src: long, dst: alone });
+  expect(kinMark(kinOf(t.board(), alone ?? ""))).toBeUndefined();
 });

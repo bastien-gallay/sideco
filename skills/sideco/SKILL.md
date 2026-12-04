@@ -116,7 +116,7 @@ sideco wait
 | which path, where it branches | `flow` | `--from ID`, `--edge "oui"` |
 | where the work stands, what blocks it | `kanban` | `--lane todo`, `doing` or `done`; a `task` is attached to its `story`: `add task "…" --from S1`, or `attach T1 S1`, `detach T1`; a link is a relation only |
 | which journey, what ships first | `story-map` | `--col N` |
-| what went well or not, what to keep, stop, try | `retro` | `--lane went-well`, `went-badly`, `keep`, `drop` or `try`; an action from a point: `add action "…" --from Q1`; points that say the same: `link Q1 Q2` (Q1 counts them) |
+| what went well or not, what to keep, stop, try | `retro` | `--lane went-well`, `went-badly`, `keep`, `drop` or `try`; an action from a point: `add action "…" --from Q1`; points that say the same: `gather Q1 Q2` (one group, the oldest counts them; `ungather Q2`) |
 | what to do first, for what it brings and costs | `impact-effort` | `--lane quick`, `bet`, `fill` or `avoid` |
 | who uses the system, what it depends on (C4 level 1) | `c4-context` | `--from ID --edge "uses"`; the detail is the description |
 | what the system is made of, who talks to what (C4 level 2) | `c4-container` | as `c4-context`; `container` CT, `database` DB; its technology: `label CT1 tech:Bun`, shown `[Container: Bun]`; from level 1: `copy` its cards, then `retype Y1 container` |

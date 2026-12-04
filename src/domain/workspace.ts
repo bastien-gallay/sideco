@@ -9,6 +9,7 @@
 import { columnAfterMove } from "./columns.ts";
 import type { Recorded } from "./events.ts";
 import { kindNow, LANE_PREFIX, lanesOf } from "./formats.ts";
+import { gatheredByLink, scatteredByUnlink } from "./groups.ts";
 import { handledAll } from "./handled-all.ts";
 import { applyToProject } from "./label-colour.ts";
 import { hasLabel, sameLabel } from "./labels.ts";
@@ -259,6 +260,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
         lane: e.lane,
         ...(e.at ? { at: { ...e.at } } : {}),
         ...(e.parent ? { parent: e.parent } : {}),
+        ...(e.group ? { group: e.group } : {}),
         by: e.by,
         addedSeq: e.addedSeq,
         changedSeq: e.seq,
@@ -291,7 +293,10 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
     case "EdgeAdded": {
       // An older journal's link from a story to its task is its parent (T455).
       const part = attachedByLink(board, e);
+      // An older journal's link from one point to another gathers them (T456).
+      const gathered = part ? undefined : gatheredByLink(board, e);
       if (part) part.parent = e.src;
+      else if (gathered) for (const card of gathered.cards) card.group = gathered.group;
       else {
         board.edges = board.edges.filter((edge) => !(edge.src === e.src && edge.dst === e.dst));
         board.edges.push({ src: e.src, dst: e.dst, label: e.label, by: e.by ?? e.actor, ...kindOf(e) });
@@ -301,9 +306,18 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
     case "EdgeRemoved": {
       const part = detachedByUnlink(board, e);
       if (part) delete part.parent;
+      const point = scatteredByUnlink(board, e);
+      if (point) delete point.group;
       board.edges = board.edges.filter((edge) => !(edge.src === e.src && edge.dst === e.dst));
       break;
     }
+    case "ElementGathered":
+    case "ElementScattered":
+      touch(board, e.id, e.seq, (el) => {
+        if (e.event === "ElementGathered") el.group = e.group;
+        else delete el.group;
+      });
+      break;
     case "ElementAttached":
       touch(board, e.id, e.seq, (el) => {
         el.parent = e.parent;

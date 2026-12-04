@@ -104,6 +104,10 @@ export type Command =
   | { kind: "attach"; board: string; id: string; parent: string }
   /** The card is no longer a part of the one it was attached to. */
   | { kind: "detach"; board: string; id: string }
+  /** The cards say the same: one group, with no direction (T456). */
+  | { kind: "gather"; board: string; ids: string[] }
+  /** The card leaves its group. */
+  | { kind: "ungather"; board: string; id: string }
   /** Turns the link round: its source becomes its target, its name kept (S349). */
   | { kind: "reverse"; board: string; src: string; dst: string }
   /** One end of the link src → dst goes to another card: its start (`end: "src"`) or its arrow. */
@@ -357,7 +361,14 @@ export function parseCommand(input: unknown): Command {
     case "resolve":
     case "unresolve":
     case "detach":
+    case "ungather":
       return { kind, board: boardId(f), id: idOrName(f, "id") };
+    case "gather":
+      return {
+        kind,
+        board: boardId(f),
+        ids: list(f, "ids").map((id, i) => idOrName({ id }, "id", `ids[${i}]`)),
+      };
     case "attach":
       return { kind, board: boardId(f), id: idOrName(f, "id"), parent: idOrName(f, "parent") };
     case "pass":

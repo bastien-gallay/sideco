@@ -65,6 +65,7 @@ function withIds(command: Command, id: (given: string) => string): Command {
     case "resolve":
     case "unresolve":
     case "detach":
+    case "ungather":
       return { ...command, id: id(command.id) };
     case "attach":
       return { ...command, id: id(command.id), parent: id(command.parent) };
@@ -79,6 +80,7 @@ function withIds(command: Command, id: (given: string) => string): Command {
     case "focus":
     case "transfer":
     case "copy":
+    case "gather":
       return { ...command, ids: command.ids.map(id) };
     case "place":
       return { ...command, cards: command.cards.map((card) => ({ ...card, id: id(card.id) })) };

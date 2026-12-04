@@ -2,11 +2,12 @@
  * The kin of a card: where a kind is split into another (`leadsTo.splits`, as a
  * kanban's story into its tasks), the part names the card it is attached to, its
  * parent (T455): the story then has tasks, and so many of them done; the task has its
- * story. Where a kind gathers (`gathers`, as a retro's observation), a link from one
- * card of it to another says they are one idea: the first counts the others, which
- * name it. Any other link is a link, and says nothing here.
+ * story. Where a kind gathers (`gathers`, as a retro's point), the cards that say the
+ * same are one group, with no direction (T456): its oldest counts the others, which
+ * name it. Any link is a link, and says nothing here.
  */
-import { findFormat, findType, isDone } from "./formats.ts";
+import { isDone } from "./formats.ts";
+import { gatherable, membersOf, withTheirGroups } from "./groups.ts";
 import { DEFAULT_LOCALE, type Locale, WORDS } from "./i18n.ts";
 import { holds, parentOf } from "./parent.ts";
 import { type Board, type Element, findElement } from "./workspace.ts";
@@ -23,25 +24,12 @@ export interface Kin {
   gathered: boolean;
 }
 
-/** Whether a link from `src` to `dst` gathers them: two cards of a kind that gathers. */
-function gathersWith(board: Board, src: Element | undefined, dst: Element | undefined): boolean {
-  const format = findFormat(board.format);
-  if (!format || !src || !dst) return false;
-  return findType(format, src.type)?.gathers === true && src.type === dst.type;
-}
-
 /** Whether `dst` would join `src`: gathered with it, or a part of it, as a task of its story. */
 const joins = (board: Board, src: Element | undefined, dst: Element | undefined): boolean =>
-  gathersWith(board, src, dst) || holds(board, src, dst);
+  gatherable(board, src, dst) || holds(board, src, dst);
 
-/** Whether the cards of this kind are gathered by a link, where another kind is split. */
-function gathers(board: Board, el: Element | undefined): boolean {
-  const format = findFormat(board.format);
-  return format !== undefined && el !== undefined && findType(format, el.type)?.gathers === true;
-}
-
-/** A link without a direction is a relation between the two cards, never a split nor a gathering (T332). */
-const directed = (e: { undirected?: true }): boolean => !e.undirected;
+/** Whether the cards of this kind are gathered, where another kind is split. */
+const gathers = (board: Board, el: Element | undefined): boolean => gatherable(board, el, el);
 
 export function kinOf(board: Board, id: string): Kin {
   const el = findElement(board, id);
@@ -57,23 +45,16 @@ export function kinOf(board: Board, id: string): Kin {
   };
 }
 
-/** The kin of a card of a kind that gathers: read from its links, as one idea. */
+/** The kin of a card of a kind that gathers: read from its group (T456), whose oldest counts the others. */
 function gatheredOf(board: Board, id: string, el: Element | undefined): Kin {
-  const ends = (edges: typeof board.edges, pick: (e: (typeof board.edges)[number]) => string): Element[] =>
-    edges.map((e) => findElement(board, pick(e))).filter((other): other is Element => other !== undefined);
-  const from = ends(
-    board.edges.filter((e) => e.dst === id && directed(e)),
-    (e) => e.src,
-  ).filter((other) => gathersWith(board, other, el));
-  const to = ends(
-    board.edges.filter((e) => e.src === id && directed(e)),
-    (e) => e.dst,
-  ).filter((other) => gathersWith(board, el, other));
+  const members = membersOf(board, el?.group);
+  const head = members.length > 1 ? members[0] : undefined;
+  const others = head?.id === id ? members.slice(1) : [];
   return {
-    parent: from[0]?.id,
-    others: Math.max(0, from.length - 1),
-    children: to.map((child) => child.id),
-    done: to.filter((child) => isDone(board, child)).length,
+    parent: head && head.id !== id ? head.id : undefined,
+    others: 0,
+    children: others.map((other) => other.id),
+    done: 0,
     gathered: true,
   };
 }
@@ -96,20 +77,15 @@ export function kinSaid(board: Board, id: string, locale: Locale = DEFAULT_LOCAL
   return kin.gathered ? w.sameCount(kin.children.length) : w.splitDone(kin.done, kin.children.length);
 }
 
-/** The card a gathered card says the same as, at the end of the line: itself when it names none. */
+/** The card a gathered card is seen as: the oldest of its group, or itself out of any. */
 function rootOf(board: Board, id: string): string {
-  const seen = new Set<string>();
-  let at = id;
-  for (let kin = kinOf(board, at); kin.gathered && kin.parent && !seen.has(at); kin = kinOf(board, at)) {
-    seen.add(at);
-    at = kin.parent;
-  }
-  return at;
+  const members = membersOf(board, findElement(board, id)?.group);
+  return members.length > 1 && members[0] ? members[0].id : id;
 }
 
 /**
  * Among cards chosen together, the one the others can be joined to: the first that takes them all. Where cards are
- * gathered, it is the card that one already says the same as: a group keeps one head, which counts them all.
+ * gathered, it is the oldest of them and of their groups: the card the group is seen as once gathered (T456).
  */
 export function headOf(board: Board, ids: readonly string[]): string | undefined {
   const of = (id: string): Element | undefined => findElement(board, id);
@@ -117,17 +93,15 @@ export function headOf(board: Board, ids: readonly string[]): string | undefined
   const head = ids.find((first) =>
     ids.every((other) => other === first || joins(board, of(first), of(other))),
   );
-  return head === undefined ? undefined : rootOf(board, head);
+  if (head === undefined || !gathers(board, of(head))) return head;
+  const chosen = ids.map(of).filter((el): el is Element => el !== undefined);
+  return withTheirGroups(board, chosen)[0]?.id;
 }
 
 /** The cards chosen that are not joined to their head yet, nor it to them: those a link from it would join. */
 export function toJoin(board: Board, ids: readonly string[]): string[] {
   const head = headOf(board, ids);
   if (head === undefined) return [];
-  const linked = (a: string, b: string): boolean => board.edges.some((e) => e.src === a && e.dst === b);
   const attached = (id: string): boolean => findElement(board, id)?.parent === head;
-  return ids.filter(
-    (id) =>
-      id !== head && rootOf(board, id) !== head && !attached(id) && !linked(head, id) && !linked(id, head),
-  );
+  return ids.filter((id) => id !== head && rootOf(board, id) !== head && !attached(id));
 }

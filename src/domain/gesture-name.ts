@@ -56,6 +56,10 @@ export function nameOf(board: Board, e: BoardEvent): string {
       return `attach ${e.id} ${e.parent}`;
     case "ElementDetached":
       return `detach ${e.id}`;
+    case "ElementGathered":
+      return `gather ${e.id}`;
+    case "ElementScattered":
+      return `ungather ${e.id}`;
     case "ElementPlaced":
     case "BoardPlacing":
       return placingName(e);

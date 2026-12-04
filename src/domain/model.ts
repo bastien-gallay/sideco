@@ -19,6 +19,8 @@ export interface Element {
   formerIds?: string[];
   /** The card it is a part of, by its id: a task's story (T455). Absent while it is no part of one. */
   parent?: string;
+  /** The group of cards that say the same, by its id (T456): no direction, each card of it alike. */
+  group?: string;
   col: number;
   lane: string;
   /** On a diagram placed by hand, where the card was put; absent while it has no place of its own. */

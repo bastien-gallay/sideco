@@ -113,6 +113,9 @@ export const VERBS = {
   unlink: (args, board) => ({ kind: "unlink", board, ...ends(args) }),
   attach: (args, board) => ({ kind: "attach", board, id: card(args), parent: text(args, "parent") }),
   detach: (args, board) => ({ kind: "detach", board, id: card(args) }),
+  // Points that say the same, one group (T456).
+  gather: (args, board) => ({ kind: "gather", board, ids: cardsOf(args) }),
+  ungather: (args, board) => ({ kind: "ungather", board, id: card(args) }),
   reverse: (args, board) => ({ kind: "reverse", board, ...ends(args) }),
   relink,
   note: (args, board) => ({

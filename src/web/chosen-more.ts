@@ -339,8 +339,8 @@ labelField.addEventListener("keydown", (event) => {
 });
 
 /**
- * The cards chosen are joined to the one of them that takes the others (S327): observations of a retro gathered as
- * one idea, by a link from it to each; tasks attached to their story, by attach (T455). One gesture, one undo.
+ * The cards chosen are joined to the one of them that takes the others (S327): points of a retro gathered as one
+ * idea, in one group (T456); tasks attached to their story, by attach (T455). One gesture, one undo.
  */
 function join(): void {
   const board = currentBoard();
@@ -352,12 +352,9 @@ function join(): void {
   // The button pressed goes once they are joined: the keyboard stays in the bar.
   moved = true;
   const gathered = kinOf(board, head).gathered;
-  const commands = others.map(
-    (id): Command =>
-      gathered
-        ? { kind: "link", board: board.id, src: head, dst: id }
-        : { kind: "attach", board: board.id, id, parent: head },
-  );
+  const commands: Command[] = gathered
+    ? [{ kind: "gather", board: board.id, ids: [head, ...others] }]
+    : others.map((id): Command => ({ kind: "attach", board: board.id, id, parent: head }));
   void sendTogether(commands).then((answer) => {
     if (answer === undefined) moved = false;
     if (answer === undefined) return;

@@ -201,6 +201,9 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
       return `${does("attach")} ${e.id} to ${e.parent}`;
     case "ElementDetached":
       return `${does("detach")} ${e.id} from ${e.parent}`;
+    case "ElementGathered":
+    case "ElementScattered":
+      return `${does(e.event === "ElementGathered" ? "gather" : "ungather")} ${e.id}`;
     case "FocusSet":
       return `${does("put")} the focus on ${e.ids.join(", ")}${e.reason ? `: ${e.reason}` : ""}`;
     case "FocusCleared":
@@ -358,6 +361,11 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
       return `${verb("rattaches", "rattache")} ${e.id} à ${e.parent}`;
     case "ElementDetached":
       return `${verb("détaches", "détache")} ${e.id} de ${e.parent}`;
+    case "ElementGathered":
+    case "ElementScattered":
+      return e.event === "ElementGathered"
+        ? `${verb("regroupes", "regroupe")} ${e.id}`
+        : `${verb("sors", "sort")} ${e.id} de son groupe`;
     case "FocusSet":
       return `${verb("mets", "met")} le focus sur ${e.ids.join(", ")}${e.reason ? ` : ${e.reason}` : ""}`;
     case "FocusCleared":

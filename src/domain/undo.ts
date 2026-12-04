@@ -9,6 +9,7 @@
 import type { Actor, BoardEvent, Recorded } from "./events.ts";
 import { lanesOf } from "./formats.ts";
 import { nameOf } from "./gesture-name.ts";
+import { scatteredByUnlink } from "./groups.ts";
 import { kindOf } from "./model.ts";
 import { detachedByUnlink } from "./parent.ts";
 import { relaid } from "./relink.ts";
@@ -59,6 +60,12 @@ const parentAgain = (b: string, id: string, had: string | undefined, now: string
   had === undefined
     ? { event: "ElementDetached", board: b, id, parent: now }
     : { event: "ElementAttached", board: b, id, parent: had };
+
+/** The card given back the group it had (T456): gathered in it again, or taken out of `now` where it had none. */
+const groupAgain = (b: string, id: string, had: string | undefined, now: string): BoardEvent =>
+  had === undefined
+    ? { event: "ElementScattered", board: b, id, group: now }
+    : { event: "ElementGathered", board: b, id, group: had };
 
 /** The ways back that write to a note, not to a card: a card gone does not stand in their way. */
 const ON_NOTES: ReadonlySet<BoardEvent["event"]> = new Set([
@@ -163,6 +170,7 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
             ...(el.formerIds?.length ? { formerIds: [...el.formerIds] } : {}),
             ...(el.at ? { at: { ...el.at } } : {}),
             ...(el.parent ? { parent: el.parent } : {}),
+            ...(el.group ? { group: el.group } : {}),
             by: el.by,
             addedSeq: el.addedSeq,
             before: after(board, el),
@@ -197,11 +205,19 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
       if (was) return [laidAgain(b, was)];
       // An older journal's link that was the task's parent comes back as its parent (T455).
       const part = detachedByUnlink(board, e);
-      return part && [{ event: "ElementAttached", board: b, id: part.id, parent: e.src }];
+      if (part) return [{ event: "ElementAttached", board: b, id: part.id, parent: e.src }];
+      // Or that gathered two points: the one it takes out goes back in (T456).
+      const point = scatteredByUnlink(board, e);
+      return point?.group
+        ? [{ event: "ElementGathered", board: b, id: point.id, group: point.group }]
+        : undefined;
     }
     case "ElementAttached":
     case "ElementDetached":
       return el && [parentAgain(b, el.id, el.parent, e.parent)];
+    case "ElementGathered":
+    case "ElementScattered":
+      return el && [groupAgain(b, el.id, el.group, e.group)];
     case "LinkNotesMoved":
       return [
         { event: "LinkNotesMoved", board: b, src: e.newSrc, dst: e.newDst, newSrc: e.src, newDst: e.dst },
@@ -256,6 +272,8 @@ export function remember(board: Board, e: Happened, inverse: BoardEvent[]): void
  */
 function joinedName(board: Board, name: string, e: Happened): string {
   if (e.event === "EdgeAdded") return relaid(name, e) ?? name;
+  // Points gathered in one gesture are named together: `gather Q1 Q2 Q3` (T456).
+  if (e.event === "ElementGathered") return name.startsWith("gather ") ? `${name} ${e.id}` : name;
   return e.event === "NoteAdded" ? nameOf(board, e) : name;
 }
 
@@ -364,6 +382,9 @@ function writes(e: BoardEvent): string[] {
     case "ElementAttached":
     case "ElementDetached":
       return [`${e.id}.parent`];
+    case "ElementGathered":
+    case "ElementScattered":
+      return [`${e.id}.group`];
     case "BoardPlacing":
       return ["placing"];
     case "EdgeAdded":

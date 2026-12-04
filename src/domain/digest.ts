@@ -120,6 +120,10 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
   linked: (c) => `+ link ${c.src} ${arrowOf(c)} ${c.dst}${c.label ? ` ${quote(c.label)}` : ""}`,
   unlinked: (c) => `− link ${c.src} -> ${c.dst}`,
   parented: (c) => (c.parent ? `~ ${c.id} attached to ${c.parent}` : `~ ${c.id} detached from ${c.was}`),
+  grouped: (c) =>
+    c.group === undefined
+      ? `~ ${c.id} out of its group`
+      : `~ ${c.id} gathered${c.with.length > 0 ? ` with ${c.with.join(", ")}` : ""}`,
   // No card: the focus that was there is lifted.
   focused: (c) =>
     c.ids.length === 0 ? "focus lifted" : `focus on ${c.ids.join(", ")}${c.reason ? `: ${c.reason}` : ""}`,
@@ -156,6 +160,8 @@ function named(change: Change): { elements: string[]; thread?: string } {
       return { elements: [change.src, change.dst] };
     case "parented":
       return { elements: [change.id, ...(change.parent ? [change.parent] : [])] };
+    case "grouped":
+      return { elements: [change.id, ...change.with] };
     case "focused":
       return { elements: change.ids };
     case "noted":

@@ -111,6 +111,12 @@ const NAMING: Readonly<Record<Verb, Naming>> = {
     parent: l.need(1, "the id of its parent"),
   }),
   detach: one,
+  gather: (l) => {
+    if (l.positional.length < 2) throw new UsageError("usage: gather ID ID... (the cards that say the same)");
+    l.useAll();
+    return { cards: [...l.positional] };
+  },
+  ungather: one,
   reverse: ends,
   relink,
   note: (l) => ({ text: l.need(0, "a text"), card: flag(l, "on"), alias: flag(l, "alias") }),

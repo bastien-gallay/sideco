@@ -40,6 +40,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco placing hand|auto            a diagram placed by hand, or by its links again; the places are kept
   sideco done ID                      sideco undone ID
   sideco attach T1 S1                 a task becomes a part of its story (not a link); sideco detach T1 lets it go
+  sideco gather Q1 Q2                 points of a retro that say the same, one group; sideco ungather Q2 takes one out
   sideco undo [--dry-run]             take back your own last gesture, named; sideco redo puts it back.
                                     Never the human's: one they changed since is refused, and says why
   sideco rm ID                        sideco insert-col N         sideco rm-col N (an empty column)
