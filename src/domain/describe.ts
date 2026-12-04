@@ -62,15 +62,7 @@ function threadLines(thread: Thread, sayClosed = false): string[] {
 
 export function describeBoard(board: Board, part: Part = {}): string {
   const format = findFormat(board.format);
-  const name = format?.name.en ?? board.format;
-  if (part.lane !== undefined) {
-    if (format?.layout !== "columns") throw new CommandError(`${name} boards have no columns`);
-    const lanes = lanesOf(board);
-    if (!lanes.includes(part.lane))
-      throw new CommandError(`${name} has no column "${part.lane}" (columns: ${lanes.join(", ")})`);
-  }
-  if (part.col !== undefined && format?.layout !== "timeline")
-    throw new CommandError(`${name} boards have no columns`);
+  checkPart(board, format, part);
 
   const said = [
     part.lane !== undefined && `lane ${part.lane}`,
@@ -81,10 +73,7 @@ export function describeBoard(board: Board, part: Part = {}): string {
   const lines = [heading(board, said)];
   if (board.purpose) lines.push(`question: ${quote(board.purpose)}`);
   const narrowed = part.lane !== undefined || part.col !== undefined;
-  const elements = board.elements.filter(
-    (e) =>
-      (part.lane === undefined || e.lane === part.lane) && (part.col === undefined || e.col === part.col),
-  );
+  const elements = partOf(board, part);
   const shown = new Set(elements.map((e) => e.id));
   const show = (e: Element): string => cardLine(board, e, part.brief);
 
@@ -125,6 +114,27 @@ export function describeBoard(board: Board, part: Part = {}): string {
   if (board.focus && !part.notes)
     lines.push(`focus: ${board.focus.ids.join(", ")}${board.focus.reason ? ` — ${board.focus.reason}` : ""}`);
   return lines.join("\n");
+}
+
+/** Refuses a part the board does not have: a lane of a board in columns, a column of a timeline. */
+function checkPart(board: Board, format: Format | undefined, part: Part): void {
+  const name = format?.name.en ?? board.format;
+  if (part.lane !== undefined) {
+    if (format?.layout !== "columns") throw new CommandError(`${name} boards have no columns`);
+    const lanes = lanesOf(board);
+    if (!lanes.includes(part.lane))
+      throw new CommandError(`${name} has no column "${part.lane}" (columns: ${lanes.join(", ")})`);
+  }
+  if (part.col !== undefined && format?.layout !== "timeline")
+    throw new CommandError(`${name} boards have no columns`);
+}
+
+/** The cards of the part asked for: of one lane, of one column, or all of them. */
+function partOf(board: Board, part: Part): Element[] {
+  return board.elements.filter(
+    (e) =>
+      (part.lane === undefined || e.lane === part.lane) && (part.col === undefined || e.col === part.col),
+  );
 }
 
 /** A story map's lane as the agent reads it: its id and its name; To sort says it is the default one. */
