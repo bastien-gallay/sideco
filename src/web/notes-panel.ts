@@ -71,17 +71,12 @@ class Panel implements NotesPanel {
     this.paintThreads = region(host, (m: NotesModel) => (m.board ? this.content(m.board, m) : []));
   }
 
-  /** Repaints the discussions without taking the keyboard from a reply being typed. */
+  /**
+   * Repaints the discussions. A reply being typed keeps the keyboard and its caret by the region's rule (T451):
+   * drawn again from its draft, its field holds the same words under the same name.
+   */
   paint(model: NotesModel): void {
-    const active = document.activeElement;
-    const typing = active instanceof HTMLTextAreaElement && this.host.contains(active) ? active : undefined;
     this.paintThreads(model);
-    if (!typing || typing.isConnected) return;
-    const again = this.host.querySelector<HTMLTextAreaElement>(`textarea[name="${typing.name}"]`);
-    if (!again) return;
-    again.value = typing.value;
-    again.focus();
-    again.setSelectionRange(typing.selectionStart, typing.selectionEnd);
   }
 
   openResolved(): void {
