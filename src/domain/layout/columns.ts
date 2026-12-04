@@ -12,6 +12,7 @@ import { type Locale, WORDS } from "../i18n.ts";
 import type { Board, Element } from "../workspace.ts";
 import { laneStack, type Stacked } from "./folded.ts";
 import { cutOf, reveal, windowOf } from "./lane-window.ts";
+import { shownAs } from "./piles.ts";
 import {
   type Band,
   CARD_H,
@@ -380,11 +381,13 @@ export function skipToSee(
   seen: View,
 ): { lane: string; skip: number } | undefined {
   const lane = board.elements.find((e) => e.id === id)?.lane;
+  // A card under a pile (T458) is seen at its top.
+  const shown = shownAs(board, id);
   if (lane === undefined || seen.tall === undefined || format.grid) return undefined;
   const planned = plan(board, format, undefined, seen);
   const stack = laneStack(board, lane);
   const { lines, gaps } = stackLines(stack, 0, 0, planned.abreast, planned.cardW);
-  const at = Math.floor(stack.findIndex(({ e }) => e.id === id) / planned.abreast);
+  const at = Math.floor(stack.findIndex(({ e }) => e.id === shown) / planned.abreast);
   const room = seen.tall - HEADER_H - LANE_PAD - SLOT_H;
   const heights = lines.map((line) => line.h);
   return { lane, skip: reveal(heights, seen.skip?.get(lane) ?? 0, room, gaps, at) };

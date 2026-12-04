@@ -18,7 +18,7 @@ import {
   labelsHeight,
   type Scene,
   SHEET_STEP,
-  SHEETS_MOST,
+  sheetCount,
 } from "../layout/scene.ts";
 import { HEADER_W } from "../layout/step-columns.ts";
 import { inset, shapeMarkup } from "./card-shapes.ts";
@@ -197,7 +197,7 @@ export function cardMarkup(c: Card): string {
 
 /** Behind the top of a pile (T458), a sheet for each card under it, a few at most, each a step further down and right. */
 function sheetsMarkup(c: Card): string {
-  const sheets = Math.min(c.pile ?? 0, SHEETS_MOST);
+  const sheets = sheetCount(c.pile);
   return Array.from({ length: sheets }, (_, i) => {
     const at = (sheets - i) * SHEET_STEP;
     return `<rect class="card-sheet" x="${at}" y="${at}" width="${c.w}" height="${c.h}" rx="4" fill="${esc(c.fill)}" stroke="rgba(0,0,0,0.25)"/>`;

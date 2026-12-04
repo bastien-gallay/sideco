@@ -318,7 +318,10 @@ export function r(n: number): number {
 
 /** How far each sheet of a pile stands out from the one above, and how many are drawn at most (T458). */
 export const SHEET_STEP = 4;
-export const SHEETS_MOST = 3;
+const SHEETS_MOST = 3;
+
+/** How many sheets a pile draws behind its top. */
+export const sheetCount = (pile: number | undefined): number => Math.min(pile ?? 0, SHEETS_MOST);
 
 /** The room the sheets of a pile take under and beside its top card. */
-export const sheetsOf = (pile: number | undefined): number => Math.min(pile ?? 0, SHEETS_MOST) * SHEET_STEP;
+export const sheetsOf = (pile: number | undefined): number => sheetCount(pile) * SHEET_STEP;

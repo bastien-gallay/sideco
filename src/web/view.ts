@@ -375,6 +375,8 @@ export function keyMove(board: Board, id: string, direction: Direction): Command
     : laneStack(board, el.lane).map(({ e }) => e);
   const place = timeline ? { col: el.col } : { lane: el.lane };
   const at = siblings.indexOf(el);
+  // A card under a pile (T458) stands in no line of its own.
+  if (at < 0) return undefined;
   if (direction === "up") {
     const before = siblings[at - 1];
     return before ? { kind: "move", board: board.id, id, ...place, before: before.id } : undefined;

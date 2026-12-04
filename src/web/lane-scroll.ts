@@ -13,6 +13,7 @@
 import { findFormat } from "../domain/formats.ts";
 import { type LaneSeen, laneWindows, skipToSee } from "../domain/layout/columns.ts";
 import { laneStack } from "../domain/layout/folded.ts";
+import { shownAs } from "../domain/layout/piles.ts";
 import { MARGIN, type View } from "../domain/layout/scene.ts";
 import type { Board } from "../domain/workspace.ts";
 import { changed, currentBoard, state } from "./store.ts";
@@ -206,7 +207,10 @@ export const cardNode = (id: string): SVGGElement | null =>
  * Gives the keyboard to the card, in sight: at once when it is drawn whole; else its column is brought to it
  * first, and it takes the keyboard once drawn, two paintings later (T339).
  */
-export function focusCardInView(id: string): void {
+export function focusCardInView(given: string): void {
+  // A card under a pile (T458) is reached at its top.
+  const board = currentBoard();
+  const id = board ? shownAs(board, given) : given;
   const to = (): void => {
     const g = cardNode(id);
     g?.focus({ preventScroll: true });
@@ -248,6 +252,7 @@ function along(event: KeyboardEvent, board: Board, from: string): string | undef
   // A page is the cards that show whole, less one: the last one read stays in view.
   const page = Math.max(1, stack.filter((e) => isWhole(e.id)).length - 1);
   const at = stack.findIndex((e) => e.id === from);
+  if (at < 0) return undefined;
   return stack[go(at, page, stack.length - 1)]?.id;
 }
 

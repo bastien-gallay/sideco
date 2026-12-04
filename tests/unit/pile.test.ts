@@ -4,6 +4,7 @@
  */
 import { expect, test } from "bun:test";
 import { layoutBoard } from "../../src/domain/layout/index.ts";
+import { shownAs } from "../../src/domain/layout/piles.ts";
 import { cardMarkup } from "../../src/domain/render/svg.ts";
 import { table } from "../support.ts";
 
@@ -42,4 +43,11 @@ test("three sheets at most; a card of the group in another lane keeps its place 
 test("a card alone wears no sheet", () => {
   const cards = layoutBoard(table(RETRO).board()).cards;
   expect(cards.every((c) => c.pile === undefined)).toBe(true);
+});
+
+test("a card under a pile is reached at its top; one in another lane, or alone, at itself", () => {
+  const t = table(`${RETRO}\ngather Q1 Q2 Q5`);
+  expect(shownAs(t.board(), "Q2")).toBe("Q1");
+  expect(shownAs(t.board(), "Q5")).toBe("Q5");
+  expect(shownAs(t.board(), "Q3")).toBe("Q3");
 });
