@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { said } from "../../src/cli/take-back.ts";
+import { said } from "../../src/domain/take-back.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
 import { table } from "../support.ts";
 
