@@ -41,6 +41,7 @@ export type Change =
   | { kind: "moved"; id: string; from: Origin }
   | { kind: "placed"; id: string; at: Point }
   | { kind: "placing"; byHand: boolean }
+  | { kind: "viewed"; view?: "folded" }
   | { kind: "annotated"; id: string; detail: string }
   | { kind: "labeled"; id: string; label: string; on: boolean }
   | { kind: "marked"; id: string; done: boolean }
@@ -247,6 +248,7 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
     if (e.at && !e.drawn) c.put("place", e.id, { kind: "placed", id: e.id, at: e.at });
   },
   BoardPlacing: (c, e) => c.put("placing", "", { kind: "placing", byHand: e.byHand }),
+  BoardViewed: (c, e) => c.put("view", "", { kind: "viewed", view: e.view }),
   ElementAnnotated: (c, e) => c.put("detail", e.id, { kind: "annotated", id: e.id, detail: e.detail }),
   ElementLabeled: (c, e) => labeled(c, e.id, e.label, true),
   ElementUnlabeled: (c, e) => labeled(c, e.id, e.label, false),

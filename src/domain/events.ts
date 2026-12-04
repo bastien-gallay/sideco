@@ -113,6 +113,8 @@ type BoardFact =
   | { event: "ElementPlaced"; board: string; id: string; at?: Point; drawn?: true }
   /** A diagram is placed by hand, or by its links again; the places made by hand are kept. */
   | { event: "BoardPlacing"; board: string; byHand: boolean }
+  /** A kanban viewed folded, or as it was; no view, the plain one (T457). */
+  | { event: "BoardViewed"; board: string; view?: "folded" }
   /** The element takes the id `to`; what points at it follows, and `id` is never given again. */
   /** With `type`, the element changed kind with its id. */
   | { event: "ElementRenumbered"; board: string; id: string; to: string; type?: string }
@@ -268,6 +270,7 @@ const BOARD_EVENTS: ReadonlySet<string> = new Set<BoardEvent["event"]>([
   "ElementScattered",
   "ElementPlaced",
   "BoardPlacing",
+  "BoardViewed",
   "ElementRenumbered",
   "ElementRestored",
   "ColumnInserted",

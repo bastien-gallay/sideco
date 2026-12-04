@@ -136,6 +136,8 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
       return el && [{ event: "ElementPlaced", board: b, id: el.id, ...(el.at ? { at: { ...el.at } } : {}) }];
     case "BoardPlacing":
       return [{ event: "BoardPlacing", board: b, byHand: board.byHand === true }];
+    case "BoardViewed":
+      return [{ event: "BoardViewed", board: b, ...(board.view ? { view: board.view } : {}) }];
     case "ElementLabeled":
       return el && [{ event: "ElementUnlabeled", board: b, id: el.id, label: e.label }];
     case "ElementUnlabeled":
@@ -387,6 +389,8 @@ function writes(e: BoardEvent): string[] {
       return [`${e.id}.group`];
     case "BoardPlacing":
       return ["placing"];
+    case "BoardViewed":
+      return ["view"];
     case "EdgeAdded":
     case "EdgeRemoved":
       return [`${e.src}>${e.dst}`];

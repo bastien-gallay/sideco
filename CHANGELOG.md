@@ -8,6 +8,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A kanban viewed folded: each story with its tasks right under it, a
+  little in from the left. The Folded switch in the palette, or
+  `sideco view folded|plain`; the plain view stays the default, undo takes
+  it back, and a task whose story is in another lane keeps its place and
+  its ↳ S1 (T457).
 - A task's story is its parent, distinct from its links: `sideco attach T1 S1`
   and `sideco detach T1`, the MCP cards tool, Attach to S1 in the page and
   Detach in a card's Detail tab, each taken back by undo. A link from a story

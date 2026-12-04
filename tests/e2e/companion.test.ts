@@ -6441,6 +6441,39 @@ describe("a plan's axes, from the keyboard", () => {
 });
 
 describe("a story and the tasks that split it (S323)", () => {
+  test("folded, a story's tasks come under it, a little in; Z gives the plain view back (T457)", async () => {
+    const [story, first, second] = await agent(
+      'board new "Replié" --format kanban --id replie-t457\nadd story "Payer en ligne" --alias s\nadd task "Brancher la banque" --from @s\nadd task "Écran de paiement" --from @s',
+    );
+    await page.locator(".board-picker select").selectOption("replie-t457");
+    await card(second).waitFor();
+    const box = async (id: string) => {
+      const b = await card(id).boundingBox();
+      if (!b) throw new Error(`no box for ${id}`);
+      return b;
+    };
+    const fold = page.locator(".palette button.fold");
+    expect(await fold.getAttribute("aria-pressed")).toBe("false");
+    expect((await box(first)).x).toBe((await box(story)).x);
+    await fold.click();
+    await until("folded", async () => (await fold.getAttribute("aria-pressed")) === "true");
+    // The cards slide to their place: read once they stand still there.
+    await until("the tasks a little in, right under the story", async () => {
+      const [s, t1, t2] = [await box(story), await box(first), await box(second)];
+      // The boxes take in what a card wears around it: read by their left side and their top; the unit test holds the sizes.
+      const under = t1.y > s.y && t1.y - s.y < s.height + 6 && t2.y > t1.y;
+      return t1.x - s.x > 8 && t1.x - s.x < 30 && Math.abs(t2.x - t1.x) < 1 && under;
+    });
+    await page.keyboard.press("Control+z");
+    await until("plain again", async () => (await fold.getAttribute("aria-pressed")) === "false");
+    // The cards slide back to their place.
+    await until(
+      "the tasks back in line",
+      async () => Math.abs((await box(first)).x - (await box(story)).x) < 1,
+    );
+    await agent("board rm replie-t457");
+  });
+
   test("the story counts its tasks done, the task names its story, on the card and in the Detail tab", async () => {
     const [pay, bank, screen] = await agent(
       [

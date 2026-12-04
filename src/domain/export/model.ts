@@ -54,6 +54,8 @@ export interface Model {
   slices?: { id: string; label: string }[];
   /** A diagram whose cards stay where they were put. */
   byHand?: true;
+  /** A kanban viewed folded, each story's tasks under it (T457). */
+  view?: "folded";
   elements: ModelElement[];
   edges: { src: string; dst: string; label?: string }[];
 }
@@ -73,6 +75,7 @@ export function toModel(board: Board): Model {
     ...(board.hints && Object.keys(board.hints).length > 0 ? { hints: { ...board.hints } } : {}),
     ...(board.axes && Object.keys(board.axes).length > 0 ? { axes: structuredClone(board.axes) } : {}),
     ...(board.byHand ? { byHand: true as const } : {}),
+    ...(board.view ? { view: board.view } : {}),
     elements: board.elements.map((e) => ({
       id: e.id,
       type: e.type,
@@ -201,6 +204,7 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
   // Placed after the links, so that the cards with no place of their own take the one the links give them.
   if (spots.length > 0) commands.push({ kind: "place", board, cards: spots });
   if (spots.length > 0 && model.byHand !== true) commands.push({ kind: "placing", board, byHand: false });
+  if (model.view === "folded") commands.push({ kind: "view", board, view: "folded" });
   return commands;
 }
 

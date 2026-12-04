@@ -10,6 +10,7 @@
 import { type Format, laneHint, laneName, lanesOf, planAxis } from "../formats.ts";
 import { type Locale, WORDS } from "../i18n.ts";
 import type { Board, Element } from "../workspace.ts";
+import { laneStack, type Stacked, UNDER_GAP, UNDER_IN } from "./folded.ts";
 import { cutOf, reveal, windowOf } from "./lane-window.ts";
 import {
   type Band,
@@ -48,11 +49,11 @@ const MIN_CARD_W = 120;
 /** Nor wider than this: past it, a line is too long to read at a glance. */
 const MAX_CARD_W = 320;
 
-/** A row of cards abreast in a lane. */
+/** A row of cards abreast in a lane; a task under its story is narrower by what it stands in (T457). */
 interface Line {
   y: number;
   h: number;
-  cards: { e: Element; x: number }[];
+  cards: { e: Element; x: number; w: number }[];
   /** How much of it the edges of its column's window hide (S354). */
   cut?: { top: number; bottom: number };
 }
@@ -102,15 +103,17 @@ function cardWidth(format: Format, lanes: number, span: number | undefined, fold
 }
 
 /** The cards of a lane in rows, so many abreast, from `top` down; and how tall they stand. */
-function stackLines(stack: Element[], x: number, top: number, abreast: number, cardW: number) {
-  const chars = charsFor(cardW);
+function stackLines(stack: Stacked[], x: number, top: number, abreast: number, cardW: number) {
   const lines: Line[] = [];
   let y = top;
   for (let at = 0; at < stack.length; at += abreast) {
-    const cards = stack
-      .slice(at, at + abreast)
-      .map((e, k) => ({ e, x: x + LANE_SIDE + k * (cardW + ABREAST_GAP) }));
-    const h = Math.max(...cards.map((c) => elementHeight(c.e, chars)));
+    const cards = stack.slice(at, at + abreast).map(({ e, under }, k) => {
+      const w = under ? cardW - UNDER_IN : cardW;
+      return { e, w, x: x + LANE_SIDE + k * (cardW + ABREAST_GAP) + cardW - w };
+    });
+    // A task under its story comes up close to the card above.
+    if (stack[at]?.under && lines.length > 0) y -= STACK_GAP - UNDER_GAP;
+    const h = Math.max(...cards.map((c) => elementHeight(c.e, charsFor(c.w))));
     lines.push({ y, h, cards });
     y += h + STACK_GAP;
   }
@@ -122,7 +125,7 @@ function stackLines(stack: Element[], x: number, top: number, abreast: number, c
  * window, and in a plan, whose cells do not scroll.
  */
 function stackSeen(
-  stack: Element[],
+  stack: Stacked[],
   x: number,
   top: number,
   abreast: number,
@@ -156,7 +159,7 @@ function stackSeen(
     skip: cut.at,
     most: cut.most,
     room: cut.room,
-    next: stack[cut.to * abreast]?.id,
+    next: stack[cut.to * abreast]?.e.id,
   };
 }
 
@@ -183,7 +186,7 @@ function plan(board: Board, format: Format, without?: string, seen?: Seen): Plan
     let x = left;
     const row = ids.slice(start, start + perRow).map((id) => {
       const folded = shut?.has(id) === true;
-      const stack = board.elements.filter((e) => e.lane === id && e.id !== without);
+      const stack = laneStack(board, id, without);
       const laid = stackSeen(
         folded ? [] : stack,
         x,
@@ -254,8 +257,8 @@ export function layoutColumns(
       ...foldOf(planned, lane, laneName(format, board, lane.id, locale), locale),
     });
     for (const line of lane.lines)
-      for (const { e, x } of line.cards)
-        cards.push({ ...card(e, x, line.y, planned.cardW), ...(line.cut ? { cut: line.cut } : {}) });
+      for (const { e, x, w } of line.cards)
+        cards.push({ ...card(e, x, line.y, w), ...(line.cut ? { cut: line.cut } : {}) });
   }
   let height = planned.bottom + MARGIN;
   const x = planAxis(format, board, "x", locale);
@@ -344,7 +347,7 @@ export function locateInColumns(
   const before =
     planned.abreast === 1
       ? // The drop lands before the first card whose upper half is at or below the pointer.
-        stack.find((c) => y < c.y + elementHeight(c.e, charsFor(planned.cardW)) / 2)
+        stack.find((c) => y < c.y + elementHeight(c.e, charsFor(c.w)) / 2)
       : // In a plan: on the row the pointer is in, before the first card whose left half is at or right of it.
         stack.find(
           (c) =>
@@ -365,9 +368,9 @@ export function skipToSee(
   const lane = board.elements.find((e) => e.id === id)?.lane;
   if (lane === undefined || seen.tall === undefined || format.grid) return undefined;
   const planned = plan(board, format, undefined, seen);
-  const stack = board.elements.filter((e) => e.lane === lane);
+  const stack = laneStack(board, lane);
   const heights = stackLines(stack, 0, 0, planned.abreast, planned.cardW).lines.map((line) => line.h);
-  const at = Math.floor(stack.findIndex((e) => e.id === id) / planned.abreast);
+  const at = Math.floor(stack.findIndex(({ e }) => e.id === id) / planned.abreast);
   const room = seen.tall - HEADER_H - LANE_PAD - SLOT_H;
   return { lane, skip: reveal(heights, seen.skip?.get(lane) ?? 0, room, STACK_GAP, at) };
 }

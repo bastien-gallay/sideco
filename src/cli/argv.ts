@@ -188,6 +188,11 @@ export function boardAction(tokens: readonly string[], board: string | undefined
       case "placing":
         if (at(0) !== "hand" && at(0) !== "auto") throw new UsageError("usage: placing hand|auto");
         return { command: { kind: "placing", board: target(), byHand: at(0) === "hand" } };
+      case "view":
+        if (at(0) !== "folded" && at(0) !== "plain") throw new UsageError("usage: view folded|plain");
+        return {
+          command: { kind: "view", board: target(), ...(at(0) === "folded" ? { view: "folded" } : {}) },
+        };
       case "renumber":
         return { command: { kind: "renumber", board: target(), id: need(0, "an id"), to: at(1) } };
       case "retype": {
@@ -252,6 +257,7 @@ export const BOARD_VERBS: ReadonlySet<string> = new Set([
   "copy",
   "place",
   "placing",
+  "view",
   "rm",
   "renumber",
   "retype",

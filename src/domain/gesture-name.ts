@@ -62,6 +62,7 @@ export function nameOf(board: Board, e: BoardEvent): string {
       return `ungather ${e.id}`;
     case "ElementPlaced":
     case "BoardPlacing":
+    case "BoardViewed":
       return placingName(e);
     case "ElementRenumbered":
       return e.type ? `retype ${e.id} ${e.type} ${e.to}` : `renumber ${e.id} ${e.to}`;
@@ -108,7 +109,11 @@ function noteOn(e: Extract<BoardEvent, { event: "NoteAdded" }>): string {
 }
 
 /** What placing by hand did, in the words of the CLI. */
-function placingName(e: Extract<BoardEvent, { event: "ElementPlaced" | "BoardPlacing" }>): string {
+/** Where the cards stand, by hand, by their links, or under their story (T457). */
+function placingName(
+  e: Extract<BoardEvent, { event: "ElementPlaced" | "BoardPlacing" | "BoardViewed" }>,
+): string {
+  if (e.event === "BoardViewed") return `view ${e.view ?? "plain"}`;
   if (e.event === "BoardPlacing") return `placing ${e.byHand ? "hand" : "auto"}`;
   return e.at ? `place ${e.id} ${e.at.x} ${e.at.y}` : `place ${e.id}`;
 }

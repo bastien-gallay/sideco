@@ -121,6 +121,8 @@ export interface Board {
   laneOrder?: string[];
   /** A diagram whose cards stay where they are put, instead of following their links (S344). */
   byHand?: true;
+  /** A kanban viewed folded (T457): each story with its tasks under it, in its lane. */
+  view?: "folded";
   /** In stacking order: within a cell, earlier elements sit first. */
   elements: Element[];
   edges: Edge[];

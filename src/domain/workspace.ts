@@ -229,6 +229,10 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       if (e.byHand) board.byHand = true;
       else delete board.byHand;
       break;
+    case "BoardViewed":
+      if (e.view) board.view = e.view;
+      else delete board.view;
+      break;
     case "ElementRemoved": {
       const gone = findElement(board, e.id);
       if (!gone) break;

@@ -89,6 +89,8 @@ export type Command =
   | { kind: "place"; board: string; cards: Spot[]; span?: number }
   /** A diagram placed by hand (Snap), or by its links again; `span` as for `place`. */
   | { kind: "placing"; board: string; byHand: boolean; span?: number }
+  /** A kanban viewed folded, its tasks under their story, or plain again (T457). */
+  | { kind: "view"; board: string; view?: "folded" }
   /** The element takes the id `to`, else the next of its letter in the project. */
   /** With `type`, the card takes that kind too, and the letter that goes with it. */
   | { kind: "renumber"; board: string; id: string; to?: string; type?: string }
@@ -280,6 +282,8 @@ export function parseCommand(input: unknown): Command {
       return { kind, board: boardId(f), cards: list(f, "cards").map(spot), span: optional(f, "span", scene) };
     case "placing":
       return { kind, board: boardId(f), byHand: flag(f, "byHand"), span: optional(f, "span", scene) };
+    case "view":
+      return { kind, board: boardId(f), ...(f.view === "folded" ? { view: "folded" as const } : {}) };
     case "move":
       return {
         kind,

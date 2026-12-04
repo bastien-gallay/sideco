@@ -54,7 +54,7 @@ import { messageField } from "./message-field.ts";
 import { mountNotes } from "./notes-panel.ts";
 import { mountNotices, type Offer } from "./notices.ts";
 import { mountPageKeys } from "./page-keys.ts";
-import { type PaletteModel, paletteContent } from "./palette.ts";
+import { foldable, type PaletteModel, paletteContent } from "./palette.ts";
 import { editFromPanel } from "./panel-keys.ts";
 import { pasteImages } from "./paste-image.ts";
 import { meetUpdates } from "./reload.ts";
@@ -1186,6 +1186,7 @@ function render(): void {
     live,
     from: board && findFormat(board.format)?.layout === "graph" ? state.selected : null,
     snap: board && findFormat(board.format)?.layout === "graph" ? board.byHand === true : undefined,
+    folded: board && foldable(board) ? board.view === "folded" : undefined,
   });
   notesPanel.paint({
     board: board?.id,

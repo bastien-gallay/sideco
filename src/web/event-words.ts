@@ -178,6 +178,8 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
       return e.drawn ? `${e.id} stays in place` : `${does("move")} ${e.id}`;
     case "BoardPlacing":
       return `${does("place")} the cards ${e.byHand ? "by hand" : "by their links"}`;
+    case "BoardViewed":
+      return `${does("show")} the tasks ${e.view ? "under their story" : "where they are"}`;
     case "ElementRemoved":
       return `${does("remove")} ${e.id}`;
     case "ElementRenumbered":
@@ -339,6 +341,8 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
       return e.drawn ? `${e.id} reste en place` : `${verb("déplaces", "déplace")} ${e.id}`;
     case "BoardPlacing":
       return `${verb("places", "place")} les cartes ${e.byHand ? "à la main" : "par leurs liens"}`;
+    case "BoardViewed":
+      return `${verb("montres", "montre")} les tâches ${e.view ? "sous leur story" : "à leur place"}`;
     case "ElementRemoved":
       return `${verb("supprimes", "supprime")} ${e.id}`;
     case "ElementRenumbered":

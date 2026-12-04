@@ -38,6 +38,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco place ID X Y                 on a flow or a C4: the card goes to that point, and the whole diagram is
                                     placed by hand, its other cards where they stand; links then move nothing
   sideco placing hand|auto            a diagram placed by hand, or by its links again; the places are kept
+  sideco view folded|plain            a kanban's tasks shown under their story, or where they are
   sideco done ID                      sideco undone ID
   sideco attach T1 S1                 a task becomes a part of its story (not a link); sideco detach T1 lets it go
   sideco gather Q1 Q2                 points of a retro that say the same, one group; sideco ungather Q2 takes one out

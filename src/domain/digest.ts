@@ -109,6 +109,7 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
   moved: (c, ws, boardId) => movedLine(ws, boardId, c.id, c.from),
   placed: (c) => `→ ${c.id} placed at ${c.at.x},${c.at.y}`,
   placing: (c) => `~ cards placed ${c.byHand ? "by hand" : "by their links"}`,
+  viewed: (c) => `~ board viewed ${c.view ? "folded: each story's tasks under it" : "plain"}`,
   labeled: (c) => `~ ${c.id} ${c.on ? "labeled" : "unlabeled"} ${c.label}`,
   annotated: (c) => `~ ${c.id} detail: ${under(c.detail) || "(cleared)"}`,
   marked: (c) => `~ ${c.id} ${c.done ? "marked done" : "no longer done"}`,

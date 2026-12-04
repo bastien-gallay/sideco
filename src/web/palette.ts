@@ -4,10 +4,12 @@
  * main.ts (tidy-first for S344) to make room.
  */
 import { boardPurpose, type Format, findFormat } from "../domain/formats.ts";
+import type { Board } from "../domain/workspace.ts";
 import { boardSheetWords, openBoardSheet } from "./board-sheet.ts";
 import { kindSwatch } from "./boards.ts";
 import { type Child, h } from "./dom.ts";
 import { locale, t } from "./locale.ts";
+import { currentBoard, send } from "./store.ts";
 
 export interface PaletteModel {
   format: string | undefined;
@@ -19,6 +21,8 @@ export interface PaletteModel {
   from: string | null;
   /** On a diagram, whether it is Snap: its cards stay where they are put (S344). Undefined off a diagram. */
   snap?: boolean;
+  /** On a kanban with stories, whether it is folded: each story's tasks under it (T457). Undefined elsewhere. */
+  folded?: boolean;
 }
 
 /** What the palette does when used: add a card of a kind, open the keys; its question, double-clicked, opens the sheet that changes it. */
@@ -48,6 +52,7 @@ export function paletteContent(m: PaletteModel, acts: PaletteActs): Child[] {
     typeList(format, m.live, acts),
     how && h("p", { class: "how" }, how),
     m.snap !== undefined && snapSwitch(m.snap, m.live, acts),
+    m.folded !== undefined && foldSwitch(m.folded, m.live),
     h(
       "button",
       {
@@ -99,5 +104,41 @@ function snapSwitch(on: boolean, live: boolean, acts: PaletteActs): Child {
       onclick: () => acts.snap(!on),
     },
     t.snap.name,
+  );
+}
+
+/** The fold switch's words: messages.ts is at its ceiling. */
+const FOLD = {
+  en: { name: "Folded", tip: "Folded: each story with its tasks under it; off, the cards in their order" },
+  fr: {
+    name: "Replié",
+    tip: "Replié : chaque story avec ses tâches dessous ; sinon, les cartes dans leur ordre",
+  },
+};
+
+/** A board that has stories to fold their tasks under: a kanban whose kinds split (T457). */
+export function foldable(board: Board): boolean {
+  const format = findFormat(board.format);
+  return format?.layout === "columns" && format.types.some((type) => type.leadsTo?.splits === true);
+}
+
+/** The switch of a kanban between folded, each story's tasks under it, and its plain order (T457). */
+function foldSwitch(on: boolean, live: boolean): Child {
+  const words = FOLD[locale];
+  const toggle = (): void => {
+    const board = currentBoard();
+    if (board) void send({ kind: "view", board: board.id, ...(on ? {} : { view: "folded" as const }) });
+  };
+  return h(
+    "button",
+    {
+      type: "button",
+      class: "snap fold",
+      "aria-pressed": String(on),
+      disabled: !live,
+      title: words.tip,
+      onclick: toggle,
+    },
+    words.name,
   );
 }

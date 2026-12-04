@@ -27,6 +27,7 @@ import { addressee } from "./sessions.ts";
 import { threadOf } from "./threads.ts";
 import { copy, transfer } from "./transfer.ts";
 import { takeBack } from "./undo-across.ts";
+import { viewing } from "./viewing.ts";
 import { type Board, findBoard, findSession, type Workspace } from "./workspace.ts";
 
 export interface Context {
@@ -147,6 +148,8 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       return { events: place(board, format, cmd) };
     case "placing":
       return { events: placing(board, format, cmd) };
+    case "view":
+      return { events: viewing(board, format, cmd) };
     case "move": {
       const moved = move(board, format, cmd);
       return stays(board, format, moved) ? unchanged() : { events: [moved] };
