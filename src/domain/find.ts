@@ -3,13 +3,16 @@
  * the page lists as the reader types. Case and accents aside; a word that looks
  * like an id (`T2`) matches that id only, never `T22`.
  */
-import type { Workspace } from "./workspace.ts";
+import { kindOf } from "./model.ts";
+import { type Board, findElement, type Workspace } from "./workspace.ts";
 
 /** Where the words were, when not in the card's id or name. */
 export type FoundWhere =
   | { in: "labels"; text: string }
   | { in: "detail"; text: string }
-  | { in: "note"; note: string; text: string };
+  | { in: "note"; note: string; text: string }
+  /** Linked to the card found by its id, either way: the link, its name and its kind (S138). */
+  | { in: "link"; src: string; dst: string; label?: string; undirected?: true };
 
 /** A card, or a note on the board itself, holding every word asked. */
 export interface Found {
@@ -84,8 +87,40 @@ export function findInWorkspace(ws: Workspace, query: string, only?: string): Fo
               : undefined;
       found.push(where ? { ...hit, where } : hit);
     }
+    found.push(...linkedTo(board, words, found));
   }
   return found;
+}
+
+/**
+ * The cards linked to one found by its id, either way, after those that cite it (S138): each once, with its
+ * link; a card already found is said where its words are.
+ */
+function linkedTo(board: Board, words: readonly string[], found: readonly Found[]): Found[] {
+  const byId = (id: string): boolean => {
+    const e = findElement(board, id);
+    return e !== undefined && [e.id, ...(e.formerIds ?? [])].some((known) => words.includes(fold(known)));
+  };
+  const named = new Set(
+    found.filter((hit) => hit.board === board.id && hit.kind === "card" && byId(hit.id)).map((hit) => hit.id),
+  );
+  const seen = new Set(found.filter((hit) => hit.board === board.id).map((hit) => hit.id));
+  const linked: Found[] = [];
+  for (const edge of board.edges) {
+    const other = named.has(edge.src) ? edge.dst : named.has(edge.dst) ? edge.src : undefined;
+    const e = other === undefined || seen.has(other) ? undefined : findElement(board, other);
+    if (!e) continue;
+    seen.add(e.id);
+    const where: FoundWhere = {
+      in: "link",
+      src: edge.src,
+      dst: edge.dst,
+      label: edge.label,
+      ...kindOf(edge),
+    };
+    linked.push({ board: board.id, id: e.id, kind: "card", type: e.type, label: e.label, where });
+  }
+  return linked;
 }
 
 /** A piece of shown text: `found` when it is one of the words asked. */

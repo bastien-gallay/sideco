@@ -199,7 +199,9 @@ export interface FindHit extends Found {
  */
 export function findHits(ws: Workspace, query: string, current?: string): FindHit[] {
   const asked = queryWords(query).join(" ");
-  const rank = (hit: Found): number => (hit.id.toLowerCase() === asked ? 0 : hit.where ? 2 : 1);
+  // Named by its id, by the words, where they are, then linked to the one named (S138).
+  const rank = (hit: Found): number =>
+    hit.id.toLowerCase() === asked ? 0 : hit.where?.in === "link" ? 3 : hit.where ? 2 : 1;
   const hits = findInWorkspace(ws, query).filter((hit) => hit.kind === "card");
   const boards = [...ws.boards].sort((a, b) => Number(b.id === current) - Number(a.id === current));
   return boards.flatMap((board) =>

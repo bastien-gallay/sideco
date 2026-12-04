@@ -6,6 +6,7 @@
  */
 
 import { markWords, queryWords } from "../domain/find.ts";
+import { glyph } from "../domain/model.ts";
 import type { BoardView } from "./board-api.ts";
 import { h } from "./dom.ts";
 import { bringCard, isScrolledOut } from "./lane-scroll.ts";
@@ -22,6 +23,9 @@ function foundWhere(hit: FindHit): string {
   if (!where) return "";
   if (where.in === "labels") return `${t.findInLabels}${t.colon} ${where.text}`;
   if (where.in === "detail") return `${t.findInDetail}${t.colon} ${where.text}`;
+  // A card linked to the one named by its id: the link itself, as the board draws it (S138).
+  if (where.in === "link")
+    return `${where.src} ${glyph(where)} ${where.dst}${where.label ? ` · ${where.label}` : ""}`;
   return `${t.findInNote(where.note)}${t.colon} ${where.text}`;
 }
 

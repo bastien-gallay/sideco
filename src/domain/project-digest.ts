@@ -2,8 +2,11 @@
  * The project as text, for the agent, across its boards: the labels and the
  * cards that wear them, the cards that hold some words, the sessions open.
  */
+
+import { quote } from "./describe.ts";
 import { type Found, findInWorkspace } from "./find.ts";
 import { normalLabel } from "./labels.ts";
+import { arrowOf } from "./model.ts";
 import { isOpen } from "./sessions.ts";
 import { heardStatus } from "./silence.ts";
 import { findBoard, type Workspace } from "./workspace.ts";
@@ -52,6 +55,8 @@ function foundLine(hit: Found): string {
   if (!where) return head;
   if (where.in === "labels") return `${head} [${where.text}]`;
   if (where.in === "detail") return `${head} — detail: ${where.text}`;
+  if (where.in === "link")
+    return `${head} — link ${where.src} ${arrowOf(where)} ${where.dst}${where.label ? ` ${quote(where.label)}` : ""}`;
   return `${head} — note ${where.note}: ${where.text}`;
 }
 

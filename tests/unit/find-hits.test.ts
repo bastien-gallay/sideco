@@ -39,3 +39,12 @@ describe("the page's search", () => {
     expect(findHits(t.ws, "  ", "sprint")).toEqual([]);
   });
 });
+
+describe("the page's search by an id (S138)", () => {
+  test("the cards linked to the one named come after those that cite it, each saying its link", () => {
+    const t = table(FLOW).script('detail F3 "Voir D1."');
+    const hits = findHits(t.ws, "d1", "livraison");
+    expect(ids(hits)).toEqual(["livraison D1", "livraison F3", "livraison F1", "livraison F2"]);
+    expect(hits[3]?.where).toEqual({ in: "link", src: "D1", dst: "F2", label: "oui" });
+  });
+});

@@ -57,3 +57,30 @@ describe("`sideco find`", () => {
     expect(describeFind(t.ws, "commande").split("\n")).toHaveLength(3);
   });
 });
+
+describe("`sideco find` by an id: the cards linked to the one found (S138)", () => {
+  test("after the card and those that cite it, the cards linked to it either way, with the link's name", () => {
+    const t = table(FLOW).script(['detail F3 "Voir D1."', "link O1 F1 --undirected"].join("\n"));
+    expect(describeFind(t.ws, "f1")).toBe(
+      [
+        'livraison F1 action "Recevoir la commande"',
+        'livraison D1 decision "En stock ?" — link F1 -> D1',
+        'livraison O1 outcome "Livrée" — link O1 -- F1',
+      ].join("\n"),
+    );
+    // A card that cites it and is linked to it is said once, where the words are.
+    expect(describeFind(t.ws, "d1")).toBe(
+      [
+        'livraison D1 decision "En stock ?"',
+        'livraison F3 action "Commander au fournisseur" — detail: Voir D1.',
+        'livraison F1 action "Recevoir la commande" — link F1 -> D1',
+        'livraison F2 action "Expédier" — link D1 -> F2 "oui"',
+      ].join("\n"),
+    );
+  });
+
+  test("words that are no id find no linked card", () => {
+    const t = table(FLOW);
+    expect(describeFind(t.ws, "recevoir")).toBe('livraison F1 action "Recevoir la commande"');
+  });
+});

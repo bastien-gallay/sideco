@@ -61,7 +61,10 @@ describe("renumber", () => {
     const t = table(SPRINT);
     t.do({ kind: "renumber", board: "sprint", id: "T1", to: "T9" });
     expect(describeCard(t.board(), "T9").split("\n")[1]).toBe('  T9 (formerly T1) task "Écrire"');
-    expect(findInWorkspace(t.ws, "T1").map((hit) => hit.id)).toEqual(["T9"]);
+    // The cards linked to it follow it, each said by its link (S138).
+    const hits = findInWorkspace(t.ws, "T1");
+    expect(hits.filter((hit) => hit.where?.in !== "link").map((hit) => hit.id)).toEqual(["T9"]);
+    expect(hits.slice(1).every((hit) => hit.where?.in === "link")).toBe(true);
   });
 
   test("an id an older journal gave on two boards is settled by renumbering one", () => {
