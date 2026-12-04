@@ -21,6 +21,28 @@ export const IMAGE_NAME = String.raw`[0-9a-f]{64}\.(?:${Object.keys(IMAGE_TYPES)
 
 const CITED = new RegExp(String.raw`\]\((files\/${IMAGE_NAME})\)`, "g");
 
+/** The images some texts cite, by the path the page cites them by, `files/<name>`: each once (T395). */
+export function citedFiles(texts: readonly string[]): string[] {
+  return [...new Set(texts.flatMap((text) => [...text.matchAll(CITED)].map((m) => m[1] ?? "")))];
+}
+
+/** An image cited as markdown, `![alt](files/<name>)`, in a text already escaped for HTML. */
+const SHOWN = new RegExp(String.raw`!\[([^\]]*)\]\((files\/${IMAGE_NAME})\)`, "g");
+
+/**
+ * The escaped text with each image it cites shown as one (T395), its source as `src` gives it: the path itself
+ * by default. Where `src` has none, the file is not kept: the citation is left as it is written.
+ */
+export function shownImages(
+  escaped: string,
+  src: (path: string) => string | undefined = (path) => path,
+): string {
+  return escaped.replaceAll(SHOWN, (cited, alt: string, path: string) => {
+    const at = src(path);
+    return at === undefined ? cited : `<img alt="${alt}" src="${at}">`;
+  });
+}
+
 /** The text with each image it cites at its path under `dataDir`; as it is without one (in memory). */
 export function filesAt(text: string, dataDir: string | undefined): string {
   if (!dataDir) return text;

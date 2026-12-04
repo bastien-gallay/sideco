@@ -146,8 +146,8 @@ Claude runs `sideco` for you: in a session, the plugin puts it on the path of th
 | `sideco status` | Lists the boards, the sessions and the server: the output to join to an issue |
 | `sideco stop` | Stops the companion, whichever projects it serves; the logs stay, and the next command starts it again |
 | `sideco close` | Closes this project alone; the companion goes on serving the others, and stops with the last |
-| `sideco export BOARD --format md` | Writes one board as Markdown; also `html`, `svg`, `mermaid`, `json`, `excalidraw` (to open and retouch in Excalidraw), and `-o FILE` |
-| `sideco publish` | Writes every board as a static site under the `site/` folder of the workspace |
+| `sideco export BOARD --format md` | Writes one board as Markdown; also `html`, `svg`, `mermaid`, `json`, `excalidraw` (to open and retouch in Excalidraw), and `-o FILE`. The images of the details go along: beside a Markdown file under `files/`, inside an HTML page |
+| `sideco publish` | Writes every board as a static site under the `site/` folder of the workspace, with the images its cards cite |
 | `sideco retitle "Title"`, `sideco purpose "Question?"` | Give the board another title, or its own question; the page does both from the `⋯` menu |
 | `sideco move ID... --to-board B [--lane L]`, or the bar's "Move to…" menu with several cards chosen | Pass the cards to another board of the project under their ids, with their detail, labels and the links between them; done cards to an archive, say. One undo on each board takes it back, the receiving board's first |
 | `sideco copy ID... --to-board B [--lane L]`, or the bar's "Move to…" menu under "A copy on another board, new ids" | Copy the cards to another board of the project: each copy is a new card under a new id, with the detail, labels and the links between the cards copied. The terminal pairs each card with its copy and says how many links to cards not copied were left. The cards stay, with their notes. One undo on the receiving board takes the copies back |

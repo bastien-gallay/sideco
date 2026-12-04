@@ -2,12 +2,13 @@
  * What takes the boards out of the workspace from the terminal: one board in a
  * format, or all of them as a static site.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { toIndexHtml } from "../domain/export/html.ts";
 import { EXPORT_FORMATS, EXTENSION, exportBoard } from "../domain/export/index.ts";
+import { citedFiles, IMAGE_TYPES, type ImageKind } from "../domain/files-at.ts";
 import { type Locale, WORDS } from "../domain/i18n.ts";
-import type { Workspace } from "../domain/workspace.ts";
+import type { Board, Workspace } from "../domain/workspace.ts";
 import { dataDir } from "../server/start.ts";
 import { type Args, UsageError } from "./args.ts";
 import { chooseBoard } from "./choose.ts";
@@ -17,16 +18,22 @@ import { findServer } from "./client.ts";
  * Writes one board in the format asked for, to a file or to the terminal. To the terminal it waits until all is
  * written: a pipe holds 64 KB, and a reader slow to empty it lost the rest when the command left at once (T302).
  */
-export async function exportOne(ws: Workspace, args: Args, locale: Locale): Promise<number> {
+export async function exportOne(root: string, ws: Workspace, args: Args, locale: Locale): Promise<number> {
   const board = chooseBoard(ws, args.positional[0] ?? args.flags.get("board"));
   const format = EXPORT_FORMATS.find((f) => f === (args.flags.get("format") ?? "md"));
   if (!format) throw new UsageError(`--format is one of: ${EXPORT_FORMATS.join(", ")}`);
+  const kept = dataDir(root);
+  const images = format === "md" || format === "html" ? keptImages(kept, imagesOf(board)) : [];
   const text = exportBoard(board, format, {
     exportedAt: new Date().toISOString(),
     locale,
     colours: ws.colours,
+    // One file: the images are in the page (T395).
+    imageSrc: (path) => (images.includes(path) ? dataUri(kept, path) : undefined),
   });
   const out = args.flags.get("out");
+  // Beside the note, where it cites them (T395).
+  if (format === "md" && out) copyImages(kept, images, dirname(out));
   if (out) {
     writeFileSync(out, text);
     console.log(`wrote ${out}`);
@@ -41,6 +48,9 @@ export async function publish(root: string, ws: Workspace, args: Args, locale: L
   const out = resolve(args.flags.get("out") ?? join(dataDir(root), "site"));
   const meta = { exportedAt: new Date().toISOString(), locale, colours: ws.colours };
   mkdirSync(out, { recursive: true });
+  // The images its pages cite, where they cite them (T395).
+  const kept = dataDir(root);
+  copyImages(kept, keptImages(kept, ws.boards.flatMap(imagesOf)), out);
   for (const board of ws.boards) {
     for (const format of EXPORT_FORMATS) {
       if (format !== "mermaid")
@@ -61,4 +71,27 @@ export async function publish(root: string, ws: Workspace, args: Args, locale: L
     `published ${ws.boards.length} board${ws.boards.length === 1 ? "" : "s"} to ${out}${server ? `\nserved at ${server.url}/pub/` : ""}`,
   );
   return 0;
+}
+
+/** The images a board's details and notes cite, by their path `files/<name>` (T395). */
+const imagesOf = (board: Board): string[] =>
+  citedFiles([...board.elements.map((e) => e.detail ?? ""), ...board.notes.map((n) => n.text)]);
+
+/** The images cited that are kept; each one that is not is said on stderr, and its link is left as it is. */
+function keptImages(kept: string, paths: readonly string[]): string[] {
+  const missing = paths.filter((path) => !existsSync(join(kept, path)));
+  for (const path of new Set(missing))
+    console.error(`sideco: ${path} is cited but not kept here; its link is left as it is`);
+  return paths.filter((path) => !missing.includes(path));
+}
+
+function copyImages(kept: string, paths: readonly string[], to: string): void {
+  if (paths.length > 0) mkdirSync(join(to, "files"), { recursive: true });
+  for (const path of paths) copyFileSync(join(kept, path), join(to, path));
+}
+
+/** An image as the page itself carries it. */
+function dataUri(kept: string, path: string): string {
+  const type = IMAGE_TYPES[path.split(".").at(-1) as ImageKind];
+  return `data:${type};base64,${readFileSync(join(kept, path)).toString("base64")}`;
 }

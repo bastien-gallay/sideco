@@ -234,7 +234,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
       return 0;
     }
     case "export":
-      return exportOne(read(), args, language(args));
+      return exportOne(root, read(), args, language(args));
     case "publish":
       return publish(root, read(), args, language(args));
   }

@@ -18,6 +18,8 @@ export interface ExportMeta {
   locale?: Locale;
   /** Per key of label, the colour chosen for it in the project: the drawing wears it. */
   colours?: Readonly<Record<string, string>>;
+  /** Where an html page finds an image cited, `files/<name>` (T395): none when it is not kept. The path by default. */
+  imageSrc?: (path: string) => string | undefined;
 }
 
 export function toMarkdown(board: Board, meta: ExportMeta): string {

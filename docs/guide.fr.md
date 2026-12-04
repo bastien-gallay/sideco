@@ -246,7 +246,7 @@ Un tableau peut dire ses propres mots à la place de ceux de l'atelier : `sideco
 sideco open                       # démarre le compagnon et ouvre la page, si elle ne l'est pas déjà
 sideco status                     # tableaux, session, serveur
 sideco show                       # le tableau en texte, comme l'agent le lit
-sideco export --format md -o docs/design/commande.md
+sideco export --format md -o docs/design/commande.md   # les images des détails à côté, sous docs/design/files/ ; en html, dans la page
 sideco export --format md --lang fr   # le même, en français
 sideco export --format json -o commande.json   # le modèle, version 2 ; sideco import commande.json le refait (un fichier sans version se lit en version 1)
 sideco export --format excalidraw -o commande.excalidraw   # à ouvrir et retoucher dans Excalidraw

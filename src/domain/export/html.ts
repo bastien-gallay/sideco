@@ -2,6 +2,7 @@
  * Board to one self-contained HTML file: the drawing as inline SVG, the facts as
  * tables, no script and no network. This is what `sideco publish` serves.
  */
+import { shownImages } from "../files-at.ts";
 import { boardPurpose, findFormat, laneName } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale, WORDS } from "../i18n.ts";
 import { layoutBoard } from "../layout/index.ts";
@@ -44,7 +45,7 @@ export function toHtml(board: Board, meta: ExportMeta): string {
   const where = layout === "timeline" || layout === "columns" ? w.column : undefined;
   const inLane = laneCell(board, locale);
 
-  const rows = cardRows(board, locale, inLane);
+  const rows = cardRows(board, locale, inLane, meta.imageSrc);
 
   const links = board.edges
     .map(
@@ -58,7 +59,7 @@ export function toHtml(board: Board, meta: ExportMeta): string {
     .map((thread) => {
       const [first, ...replies] = thread.notes.map((n, index) => {
         const on = index === 0 && n.target ? ` (${esc(w.on(n.target))})` : "";
-        return `<strong>${esc(n.id)}</strong>${on}, ${w.who[n.by]}${w.colon} ${esc(n.text)}`;
+        return `<strong>${esc(n.id)}</strong>${on}, ${w.who[n.by]}${w.colon} ${shownImages(esc(n.text), meta.imageSrc)}`;
       });
       const answers = replies.map((reply) => `<li>${reply}</li>`).join("");
       return `<li>❓ ${first}${answers ? `<ul>${answers}</ul>` : ""}</li>`;
@@ -96,7 +97,12 @@ ${notes ? `<h2>${w.openQuestions}</h2>\n<ul>\n${notes}\n</ul>` : ""}
 }
 
 /** The table of cards, a row per card in the order of the columns. */
-function cardRows(board: Board, locale: Locale, inLane: ((e: Element) => string) | undefined): string {
+function cardRows(
+  board: Board,
+  locale: Locale,
+  inLane: ((e: Element) => string) | undefined,
+  imageSrc: ExportMeta["imageSrc"],
+): string {
   const format = findFormat(board.format);
   const layout = format?.layout;
   const type = (id: string) => format?.types.find((t) => t.id === id);
@@ -112,7 +118,7 @@ function cardRows(board: Board, locale: Locale, inLane: ((e: Element) => string)
           : layout === "columns"
             ? `<td>${esc(lane(e.lane))}</td>`
             : "";
-      return `<tr><td class="id">${esc(e.id)}</td><td><span class="swatch" style="background:${esc(t?.fill ?? "#E8EEF4")}"></span>${esc(t?.label[locale] ?? e.type)}</td><td>${esc(labelSaid(board, e))}</td>${place}${inLane ? `<td>${esc(inLane(e))}</td>` : ""}<td>${esc(e.detail ?? "")}</td><td>${w.who[e.by]}</td></tr>`;
+      return `<tr><td class="id">${esc(e.id)}</td><td><span class="swatch" style="background:${esc(t?.fill ?? "#E8EEF4")}"></span>${esc(t?.label[locale] ?? e.type)}</td><td>${esc(labelSaid(board, e))}</td>${place}${inLane ? `<td>${esc(inLane(e))}</td>` : ""}<td>${shownImages(esc(e.detail ?? ""), imageSrc)}</td><td>${w.who[e.by]}</td></tr>`;
     })
     .join("\n");
 }
