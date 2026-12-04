@@ -111,6 +111,7 @@ const NAMING: Readonly<Record<Verb, Naming>> = {
     parent: l.need(1, "the id of its parent"),
   }),
   detach: one,
+  retype: (l) => ({ card: l.need(0, "an id"), type: l.need(1, "a type"), new_id: l.at(2) }),
   gather: (l) => {
     if (l.positional.length < 2) throw new UsageError("usage: gather ID ID... (the cards that say the same)");
     l.useAll();

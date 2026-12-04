@@ -11,8 +11,8 @@
 import { frameChanges } from "../domain/framed.ts";
 import { VERSION } from "../version.ts";
 import { heldElsewhere } from "./claims.ts";
-import type { Site } from "./http.ts";
-import { runTool, TOOLS } from "./mcp-tools.ts";
+import { pageOf, type Site } from "./http.ts";
+import { type PageAt, runTool, TOOLS } from "./mcp-tools.ts";
 
 /** How an MCP client reads a board in full, said at the foot of the human's changes. */
 const READ_HINT = "`sideco_boards` with action show";
@@ -54,7 +54,9 @@ export async function mcp(site: Site, request: Request): Promise<Response> {
       answer(null, { error: { code: -32700, message: "parse error: send one JSON-RPC message" } }),
     );
   }
-  const said = await answerTo(message, (params) => called(site, sessionOf(request, params), params));
+  // The page this workspace is served at, as the shell's `sideco url` says it (T463).
+  const page = pageOf(site, new URL(request.url));
+  const said = await answerTo(message, (params) => called(site, sessionOf(request, params), params, page));
   return said === "" ? new Response(null, { status: 202 }) : reply(said);
 }
 
@@ -92,18 +94,13 @@ function alone(method: unknown, params: Params): unknown {
       return {};
     case "tools/list":
       return {
-        tools: TOOLS.map(({ name, description, inputSchema, annotations }) => ({
-          name,
-          description,
-          inputSchema,
-          ...(annotations ? { annotations } : {}),
-        })),
+        tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
       };
   }
   throw new RpcError(-32601, `method not found: ${String(method)}`);
 }
 
-async function called(site: Site, session: string, params: Params): Promise<unknown> {
+async function called(site: Site, session: string, params: Params, page: PageAt): Promise<unknown> {
   const tool = TOOLS.find((t) => t.name === params.name);
   if (!tool)
     throw new RpcError(-32602, `no tool "${String(params.name)}": ${TOOLS.map((t) => t.name).join(", ")}`);
@@ -113,7 +110,7 @@ async function called(site: Site, session: string, params: Params): Promise<unkn
   const { hub } = site;
   hub.meet(session, site.root);
   const args = typeof params.arguments === "object" && params.arguments !== null ? params.arguments : {};
-  const { text, isError } = await runTool(tool, { hub, session }, args as Params);
+  const { text, isError } = await runTool(tool, { hub, session, page }, args as Params);
   const told = hub.changesFor(session, true).text;
   return {
     content: [{ type: "text", text: told ? `${text}\n\n${frameChanges(told, 0, READ_HINT)}` : text }],

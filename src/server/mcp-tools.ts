@@ -14,22 +14,24 @@ import { describeFind } from "../domain/project-digest.ts";
 import type { Hub } from "./hub.ts";
 import { type Args, boardOf, chosen, text } from "./mcp-args.ts";
 import { BATCH } from "./mcp-batch.ts";
+import { BOARD_ACTIONS, type PageAt, TAKE_BACK } from "./mcp-boards.ts";
 import { TURN_ACTIONS, TURN_PROPERTIES } from "./mcp-turn.ts";
 import { CARDS, LINKS, NOTES, tool } from "./mcp-write.ts";
 import { Refused } from "./refused.ts";
 
-/** What a tool runs with: the companion's hub, and the session the call is for (D6). */
+export type { PageAt };
+
+/** What a tool runs with: the companion's hub, the session the call is for (D6), and its page (T463). */
 export interface ToolContext {
   hub: Hub;
   session: string;
+  page?: PageAt;
 }
 
 export interface Tool {
   name: string;
   description: string;
   inputSchema: { type: "object"; properties: Record<string, unknown>; required: string[] };
-  /** MCP's hints: a tool that only reads may be called again, by the relay as by any client. */
-  annotations?: { readOnlyHint?: boolean };
   /** Each action's text; one that waits, as sideco_turn's wait will (T351), gives it later. */
   actions: Record<string, (context: ToolContext, args: Args) => string | Promise<string>>;
 }
@@ -38,15 +40,19 @@ const NO_CHANGE = "no change from the human since you last asked";
 
 const BOARDS: Tool = {
   name: "sideco_boards",
-  // Reading a board follows it: done twice, it is still followed.
-  annotations: { readOnlyHint: true },
   description:
-    "Read the Sideco boards the user and you edit together. list: every board, one line each. show: one board, or a part of it (lane, col, brief, notes), or one card with its links and threads; reading a board follows it, so you are told the user's changes there. find: the cards that hold every word, on all boards or one.",
+    "The Sideco boards the user and you edit together. list: every board, one line each. show: one board, or a part of it (lane, col, brief, notes), or one card with its links and threads; reading a board follows it, so you are told the user's changes there. find: the cards that hold every word, on all boards or one. new: a board, with a title, a format and an id; rm removes one, its history kept; retitle: its id stays. url: the address of a board or a card, to cite it as a link; none, the page's. open: shows the page to the user, once, before your first write; a page already open is left alone.",
   inputSchema: {
     type: "object",
     properties: {
       board: { type: "string", description: "A board id, as list gives it." },
-      card: { type: "string", description: "show: one card, by its id (E1, C2…)." },
+      card: { type: "string", description: "show, url: one card, by its id (E1, C2…)." },
+      title: { type: "string", description: "new, retitle: the board's title." },
+      format: {
+        type: "string",
+        description: "new: its workshop, as `sideco formats` lists them; event-storming by default.",
+      },
+      id: { type: "string", description: "new: the board's id; by default made from its title." },
       lane: { type: "string", description: "show: one lane of a kanban or a retro." },
       col: { type: "integer", minimum: 1, description: "show: one column of a timeline." },
       brief: { type: "boolean", description: "show: the cards without their details." },
@@ -68,6 +74,7 @@ const BOARDS: Tool = {
         only === undefined ? undefined : chosen(hub.workspace, only).id,
       );
     },
+    ...BOARD_ACTIONS,
   },
 };
 
@@ -99,14 +106,25 @@ function described(tool: Tool): Tool {
   };
 }
 
-export const TOOLS: readonly Tool[] = [BOARDS, tool(CARDS), tool(LINKS), tool(NOTES), BATCH, TURN].map(
-  described,
-);
+/** sideco_cards: its verbs, and the agent's own last gesture taken back or put back (T463). */
+const cards = tool(CARDS);
 
-/** The tools a call to can be sent again when its answer was lost: they only read. */
-export const READ_ONLY: ReadonlySet<unknown> = new Set(
-  TOOLS.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name),
-);
+export const TOOLS: readonly Tool[] = [
+  BOARDS,
+  { ...cards, actions: { ...cards.actions, ...TAKE_BACK } },
+  tool(LINKS),
+  tool(NOTES),
+  BATCH,
+  TURN,
+].map(described);
+
+/** The actions that only read (T463): a call to one can be sent again when its answer was lost. */
+const READING: Readonly<Record<string, readonly string[]>> = {
+  sideco_boards: ["list", "show", "find", "url"],
+};
+
+export const readsOnly = (tool: unknown, action: unknown): boolean =>
+  typeof tool === "string" && typeof action === "string" && (READING[tool]?.includes(action) ?? false);
 
 /** One tool call's text, or why the tool could not answer: the agent reads both. */
 export async function runTool(

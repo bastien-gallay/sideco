@@ -1,0 +1,143 @@
+/**
+ * The actions of an agent's main path, through the MCP tools rather than the shell (T463):
+ * sideco_boards makes, removes and retitles a board, says its address and shows the page;
+ * sideco_cards retypes a card and takes back or puts back the agent's own last gesture.
+ */
+import { beforeEach, describe, expect, test } from "bun:test";
+import { parseBatch } from "../../src/cli/argv.ts";
+import { parseCommand } from "../../src/domain/commands.ts";
+import { type Board, findBoard, findElement } from "../../src/domain/workspace.ts";
+import { Hub } from "../../src/server/hub.ts";
+import { memoryJournal } from "../../src/server/journal.ts";
+import { type PageAt, readsOnly, runTool, TOOLS } from "../../src/server/mcp-tools.ts";
+import { T0 } from "../support.ts";
+
+const SESSION = "agent-1";
+const ORIGIN = "http://127.0.0.1:4747/w/shop-1";
+let hub: Hub;
+let shown: string[];
+let page: PageAt;
+
+beforeEach(() => {
+  hub = new Hub(memoryJournal(), () => new Date(T0));
+  hub.dispatch(
+    parseBatch('board new "Sprint" --format kanban --id sprint\nadd task "Brancher la banque"', "sprint").map(
+      parseCommand,
+    ),
+    { actor: "human" },
+  );
+  shown = [];
+  page = {
+    origin: ORIGIN,
+    show: async (address) => {
+      shown.push(address);
+      return true;
+    },
+  };
+});
+
+/** The sprint board as it stands. */
+function sprint(): Board {
+  const board = findBoard(hub.workspace, "sprint");
+  if (!board) throw new Error("no sprint");
+  return board;
+}
+
+function call(name: string, args: Record<string, unknown>) {
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool) throw new Error(`no tool ${name}`);
+  return runTool(tool, { hub, session: SESSION, page }, args);
+}
+
+describe("sideco_boards writes the boards as the command line does (T463)", () => {
+  test("new makes a board and answers its id and address; rm removes it", async () => {
+    const made = await call("sideco_boards", {
+      action: "new",
+      title: "Rétro du lot",
+      format: "retro",
+      id: "retro",
+    });
+    expect(made).toEqual({ text: `retro (${ORIGIN}/go/retro)`, isError: false });
+    expect(findBoard(hub.workspace, "retro")?.format).toBe("retro");
+    expect(await call("sideco_boards", { action: "rm", board: "retro" })).toEqual({
+      text: "removed board retro",
+      isError: false,
+    });
+    expect(findBoard(hub.workspace, "retro")).toBeUndefined();
+  });
+
+  test("new without a title is refused in words", async () => {
+    const refused = await call("sideco_boards", { action: "new" });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toContain("title");
+  });
+
+  test("retitle gives a board another title, its id kept", async () => {
+    expect(
+      (await call("sideco_boards", { action: "retitle", board: "sprint", title: "Lot 2" })).isError,
+    ).toBe(false);
+    expect(findBoard(hub.workspace, "sprint")?.title).toBe("Lot 2");
+  });
+
+  test("url says the address of a board, of a card, or of the page", async () => {
+    expect((await call("sideco_boards", { action: "url", board: "sprint" })).text).toBe(
+      `${ORIGIN}/go/sprint`,
+    );
+    expect((await call("sideco_boards", { action: "url", card: "T1" })).text).toBe(`${ORIGIN}/go/sprint/T1`);
+    expect((await call("sideco_boards", { action: "url" })).text).toBe(ORIGIN);
+    expect(await call("sideco_boards", { action: "url", card: "T9", board: "sprint" })).toEqual({
+      text: "no T9 on sprint",
+      isError: true,
+    });
+  });
+
+  test("open shows the page, not only the companion; a page already open is left alone", async () => {
+    expect((await call("sideco_boards", { action: "open" })).text).toBe("opened in the browser");
+    expect(shown).toEqual([ORIGIN]);
+    hub.subscribe(() => {});
+    expect((await call("sideco_boards", { action: "open" })).text).toBe("already open in the browser");
+    expect(shown).toEqual([ORIGIN]);
+  });
+
+  test("open that cannot show the page gives the address to pass on", async () => {
+    page = { origin: ORIGIN, show: async () => false };
+    const refused = await call("sideco_boards", { action: "open" });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toContain(ORIGIN);
+  });
+
+  test("only the actions that read are sent again when an answer is lost", () => {
+    expect(["list", "show", "find", "url"].every((a) => readsOnly("sideco_boards", a))).toBe(true);
+    expect(["new", "rm", "retitle", "open"].some((a) => readsOnly("sideco_boards", a))).toBe(false);
+    expect(readsOnly("sideco_cards", "add")).toBe(false);
+  });
+});
+
+describe("sideco_cards retypes a card, and takes back the agent's own gesture (T463)", () => {
+  test("retype: the card takes another kind and the next id of its letter", async () => {
+    expect((await call("sideco_cards", { action: "retype", card: "T1", type: "story" })).isError).toBe(false);
+    expect(findElement(sprint(), "S1")).toMatchObject({
+      type: "story",
+    });
+  });
+
+  test("undo, with dry_run first: named as the command line names it; redo puts it back", async () => {
+    await call("sideco_cards", { action: "add", type: "task", title: "Payer", lane: "todo" });
+    expect((await call("sideco_cards", { action: "undo", board: "sprint", dry_run: true })).text).toMatch(
+      /^would undo seq \d+: add task "Payer"/,
+    );
+    expect(findElement(sprint(), "T2")).toBeDefined();
+    expect((await call("sideco_cards", { action: "undo", board: "sprint" })).text).toMatch(
+      /^undid seq \d+: add task/,
+    );
+    expect(findElement(sprint(), "T2")).toBeUndefined();
+    expect((await call("sideco_cards", { action: "redo" })).text).toMatch(/^redid seq \d+: add task/);
+    expect(findElement(sprint(), "T2")).toBeDefined();
+  });
+
+  test("undo with nothing of the agent's to take back is refused in words, never the human's gesture", async () => {
+    const refused = await call("sideco_cards", { action: "undo", board: "sprint" });
+    expect(refused.isError).toBe(true);
+    expect(findElement(sprint(), "T1")).toBeDefined();
+  });
+});

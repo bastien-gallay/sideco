@@ -93,3 +93,39 @@ test("a stdio client talks to the project's companion through `sideco mcp` (T349
   ]);
   expect(wrote.answers[1].result.content[0].text).toStartWith("T1");
 });
+
+test("an agent's main path stays in the tools: a board made, a card added and taken back, its address (T463)", async () => {
+  const shop = initRoot(join(realpathSync(mkdtempSync(join(tmpdir(), "sideco-mcp-"))), "shop"));
+  running = await start(shop, 0);
+  const call = (id: number, name: string, args: Record<string, unknown>) => ({
+    jsonrpc: "2.0",
+    id,
+    method: "tools/call",
+    params: { name, arguments: args },
+  });
+  const { answers } = await converse(
+    shop,
+    [
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: { protocolVersion: "2025-11-25", capabilities: {} },
+      },
+      call(2, "sideco_boards", { action: "new", title: "Sprint", format: "kanban", id: "sprint" }),
+      call(3, "sideco_cards", { action: "add", type: "task", title: "Livrer", lane: "todo" }),
+      call(4, "sideco_cards", { action: "undo", board: "sprint" }),
+      call(5, "sideco_boards", { action: "url", board: "sprint" }),
+    ],
+    { CLAUDE_CODE_SESSION_ID: "claude-1" },
+  );
+  const text = (id: number): string => answers.find((a) => a.id === id).result.content[0].text;
+  expect(text(2)).toMatch(/^sprint \(http:\/\/.+\/go\/sprint\)$/);
+  expect(text(3)).toStartWith("T1");
+  expect(text(4)).toMatch(/^undid seq \d+: add task "Livrer"/);
+  expect(text(5)).toMatch(/^http:\/\/127\.0\.0\.1:\d+.*\/go\/sprint$/);
+  const ws = (await (await fetch(`${running.url}/api/workspace`)).json()) as {
+    boards: { id: string; elements: unknown[] }[];
+  };
+  expect(ws.boards.find((b) => b.id === "sprint")?.elements).toEqual([]);
+});

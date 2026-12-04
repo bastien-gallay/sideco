@@ -22,7 +22,7 @@ export { homeDir, idOf, register, rekey, rootOf, workspaces } from "./home.ts";
 export { IDLE_GRACE_MS } from "./idle.ts";
 export { journalBytes } from "./journal.ts";
 export { answerTo, SESSION_HEADER } from "./mcp.ts";
-export { READ_ONLY } from "./mcp-tools.ts";
+export { readsOnly } from "./mcp-tools.ts";
 export { Refused } from "./refused.ts";
 export { PROTOCOL } from "./spaces.ts";
 

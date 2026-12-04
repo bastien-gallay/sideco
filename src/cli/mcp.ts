@@ -13,7 +13,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { answerTo, READ_ONLY, SESSION_HEADER } from "../server/start.ts";
+import { answerTo, readsOnly, SESSION_HEADER } from "../server/start.ts";
 import { ensureServer, findRoot, initRoot, type Server } from "./client.ts";
 
 /** Finds, or starts, the companion of the project in `dir`. */
@@ -85,7 +85,7 @@ class Relaying {
     // nothing is opened or created before the client's roots have named the project.
     const answer =
       message.method === "tools/call"
-        ? await this.called(message.id, line, READ_ONLY.has(message.params?.name))
+        ? await this.called(message.id, line, readsOnly(message.params?.name, actionOf(message)))
         : await answerTo(message);
     if (answer !== "") this.io.write(answer);
   }
@@ -148,6 +148,12 @@ class Relaying {
       return `the companion could not be reached: ${error instanceof Error ? error.message : String(error)}`;
     }
   }
+}
+
+/** The action a tools/call names, if it names one. */
+function actionOf(message: Message): unknown {
+  const args = message.params?.arguments;
+  return typeof args === "object" && args !== null ? (args as Record<string, unknown>).action : undefined;
 }
 
 /** A connection refused: nothing was sent, so nothing ran. */

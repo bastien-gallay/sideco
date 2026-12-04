@@ -40,6 +40,7 @@ const SAME: [string, string, string, Record<string, unknown>][] = [
   ["unlabel E1 type:bug", "cards", "unlabel", { card: "E1", labels: ["type:bug"] }],
   ["attach T1 S1", "cards", "attach", { card: "T1", parent: "S1" }],
   ["detach T1", "cards", "detach", { card: "T1" }],
+  ["retype T1 story S9", "cards", "retype", { card: "T1", type: "story", new_id: "S9" }],
   ["gather Q1 Q2", "cards", "gather", { cards: ["Q1", "Q2"] }],
   ["ungather Q2", "cards", "ungather", { card: "Q2" }],
   ['link E1 C1 "puis"', "links", "link", { src: "E1", dst: "C1", label: "puis" }],

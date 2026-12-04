@@ -4,7 +4,7 @@ import { parseCommand } from "../../src/domain/commands.ts";
 import { findBoard, findElement } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
-import { READ_ONLY, runTool, TOOLS } from "../../src/server/mcp-tools.ts";
+import { readsOnly, runTool, TOOLS } from "../../src/server/mcp-tools.ts";
 import { T0 } from "../support.ts";
 
 const SESSION = "agent-1";
@@ -41,7 +41,7 @@ describe("the writing tools say what the command line says (T350)", () => {
       TOOLS.map((t) => [t.name, (t.inputSchema.properties.action as { enum: string[] }).enum]),
     );
     expect(actions).toEqual({
-      sideco_boards: ["list", "show", "find"],
+      sideco_boards: ["list", "show", "find", "new", "rm", "retitle", "url", "open"],
       sideco_cards: [
         "add",
         "rename",
@@ -56,8 +56,11 @@ describe("the writing tools say what the command line says (T350)", () => {
         "move-col",
         "attach",
         "detach",
+        "retype",
         "gather",
         "ungather",
+        "undo",
+        "redo",
       ],
       sideco_links: ["link", "unlink", "reverse", "relink"],
       sideco_notes: ["note", "reply", "resolve", "unresolve"],
@@ -66,8 +69,9 @@ describe("the writing tools say what the command line says (T350)", () => {
     });
   });
 
-  test("only the reading tool says it only reads: the relay replays no other (T350)", () => {
-    expect([...READ_ONLY]).toEqual(["sideco_boards"]);
+  test("only the reading actions are replayed by the relay; (T350, T463)", () => {
+    expect(readsOnly("sideco_boards", "show")).toBe(true);
+    expect(readsOnly("sideco_boards", "new")).toBe(false);
   });
 
   test("no enum but on strings: Gemini refuses the others", () => {
@@ -230,7 +234,7 @@ describe("sideco_batch: typed actions, all or nothing (T350)", () => {
     expect(
       (await call("sideco_batch", { action: "apply", actions: [{ tool: "cards", action: "fly" }] })).text,
     ).toBe(
-      'action 1: cards has no action "fly": add, rename, detail, move, copy, rm, done, undone, label, unlabel, move-col, attach, detach, gather, ungather',
+      'action 1: cards has no action "fly": add, rename, detail, move, copy, rm, done, undone, label, unlabel, move-col, attach, detach, retype, gather, ungather',
     );
   });
 });

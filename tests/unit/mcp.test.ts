@@ -155,7 +155,16 @@ describe("the MCP dialogue (T349)", () => {
       expect(tool.inputSchema.required).toContain("action");
       expect(tool.description.length).toBeGreaterThan(20);
     }
-    expect(tools[0]?.inputSchema.properties.action.enum).toEqual(["list", "show", "find"]);
+    expect(tools[0]?.inputSchema.properties.action.enum).toEqual([
+      "list",
+      "show",
+      "find",
+      "new",
+      "rm",
+      "retitle",
+      "url",
+      "open",
+    ]);
     expect(tools[5]?.inputSchema.properties.action.enum).toEqual(["changes", "focus", "pass", "wait"]);
   });
 

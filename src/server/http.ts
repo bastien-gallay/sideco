@@ -22,9 +22,15 @@ import { keptImage, servedImage } from "./files.ts";
 import { going } from "./go.ts";
 import { atCommand, BatchError, type Hub } from "./hub.ts";
 import { mcp } from "./mcp.ts";
+import type { PageAt } from "./mcp-boards.ts";
 import type { Page } from "./page.ts";
 import { repoFile } from "./repo-file.ts";
 import { LONGEST, writingOf } from "./typing.ts";
+
+/** Where this workspace's page is, and how to show it: `/api/open` and the MCP tools say it alike (T463). */
+export function pageOf(site: Site, url: URL): PageAt {
+  return { origin: `${url.origin}${site.prefix ?? ""}`, show: site.show };
+}
 
 export interface Site {
   hub: Hub;
@@ -136,7 +142,7 @@ function goFrom(site: Site, url: URL): Promise<Response> {
 
 /** The writes: a batch of commands, the page shown, a file opened. */
 async function posted(site: Site, request: Request, url: URL, keepOpen: () => void): Promise<Response> {
-  const { root, show, openFile, prefix = "" } = site;
+  const { root, show, openFile } = site;
   switch (url.pathname) {
     case "/api/commands":
       return commands(site, request);
@@ -146,7 +152,7 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
       return mcp(site, request);
     // A sandboxed shell cannot open a browser; this server, started outside it, can. Its own page only.
     case "/api/open":
-      return json({ opened: show ? await show(`${url.origin}${prefix}`) : false });
+      return json({ opened: show ? await show(pageOf(site, url).origin) : false });
     case "/api/open-file":
       return opening(root, request, openFile);
     case "/api/files":

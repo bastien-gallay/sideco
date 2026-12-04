@@ -113,6 +113,14 @@ export const VERBS = {
   unlink: (args, board) => ({ kind: "unlink", board, ...ends(args) }),
   attach: (args, board) => ({ kind: "attach", board, id: card(args), parent: text(args, "parent") }),
   detach: (args, board) => ({ kind: "detach", board, id: card(args) }),
+  // The card takes another kind, and the next id of its letter or the one given (T463).
+  retype: (args, board) => ({
+    kind: "renumber",
+    board,
+    id: card(args),
+    type: text(args, "type"),
+    to: text(args, "new_id"),
+  }),
   // Points that say the same, one group (T456).
   gather: (args, board) => ({ kind: "gather", board, ids: cardsOf(args) }),
   ungather: (args, board) => ({ kind: "ungather", board, id: card(args) }),

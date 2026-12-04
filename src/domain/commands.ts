@@ -158,6 +158,11 @@ function pairOf(f: Fields, key: string): Pair {
   return { src: idOrName(ends, "src"), dst: idOrName(ends, "dst") };
 }
 
+/** A board made with its title: its id made from the title, an event storming, unless they are given (T463). */
+export function boardMade(title: string, id?: string, format?: string): Command {
+  return { kind: "create-board", board: id ?? slugify(title), title, format: format ?? "event-storming" };
+}
+
 export function slugify(title: string): BoardId {
   const slug = title
     .normalize("NFD")

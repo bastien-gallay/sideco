@@ -3,7 +3,7 @@
  * and batch files (`sideco apply`, one command per line), so what the agent learns
  * once works in both.
  */
-import { slugify } from "../domain/commands.ts";
+import { boardMade } from "../domain/commands.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { parseArgs, tokenize, UsageError } from "./args.ts";
 import { CARD_VERBS, type Line, type WireCommand } from "./card-verbs.ts";
@@ -76,17 +76,8 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         }
         if (at(0) !== "new")
           throw new UsageError('usage: board new "Title" [--format F] [--id ID] | board rm ID');
-        const title = need(1, "a title");
-        const id = flags.get("id") ?? slugify(title);
-        return {
-          command: {
-            kind: "create-board",
-            board: id,
-            title,
-            format: flags.get("format") ?? "event-storming",
-          },
-          board: id,
-        };
+        const command = boardMade(need(1, "a title"), flags.get("id"), flags.get("format"));
+        return { command, board: "board" in command ? command.board : undefined };
       }
       case "colour": {
         // `@` alone is the short way to say the key of every `@name`.
@@ -195,10 +186,6 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         };
       case "renumber":
         return { command: { kind: "renumber", board: target(), id: need(0, "an id"), to: at(1) } };
-      case "retype": {
-        const [id, type] = [need(0, "an id"), need(1, "a type")];
-        return { command: { kind: "renumber", board: target(), id, type, to: at(2) } };
-      }
       case "insert-col": {
         const at = need(0, "a column number");
         if (!/^\d+$/.test(at)) throw new UsageError(`insert-col takes a whole number, got "${at}"`);
