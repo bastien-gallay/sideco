@@ -21,23 +21,26 @@ export interface LinkRow {
 }
 
 export function linkRows(board: Board, id: string): LinkRow[] {
-  const row = (
-    e: Pick<Board["edges"][number], "src" | "dst" | "label" | "undirected">,
-    out: boolean,
-  ): LinkRow => {
-    const end = out ? e.dst : e.src;
+  const said = (end: string): string => {
     const el = findElement(board, end);
-    const other = el ? `${end} ${el.label.replace(/\s+/g, " ").trim()}` : end;
+    return el ? `${end} ${el.label.replace(/\s+/g, " ").trim()}` : end;
+  };
+  const row = (e: Board["edges"][number], out: boolean): LinkRow => {
+    const other = said(out ? e.dst : e.src);
     return { src: e.src, dst: e.dst, out, other, label: e.label, undirected: e.undirected === true };
+  };
+  const part = (src: string, dst: string, out: boolean): LinkRow => {
+    const other = said(out ? dst : src);
+    return { src, dst, out, other, label: undefined, undirected: false, part: true };
   };
   // Its parent first, then its parts: the split of a retro's gathering stays on its links.
   const kin = kinOf(board, id);
   const parts: LinkRow[] = kin.gathered
     ? []
     : [
-        ...(kin.parent ? [{ src: kin.parent, dst: id }] : []),
-        ...kin.children.map((child) => ({ src: id, dst: child })),
-      ].map((pair) => ({ ...row(pair, pair.src === id), part: true }));
+        ...(kin.parent ? [part(kin.parent, id, false)] : []),
+        ...kin.children.map((child) => part(id, child, true)),
+      ];
   return [
     ...parts,
     ...board.edges.filter((e) => e.src === id).map((e) => row(e, true)),

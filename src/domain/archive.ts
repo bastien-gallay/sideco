@@ -5,6 +5,7 @@
  * The CLI says which stay and why; the page's gesture asks the same (T443).
  */
 import { isDone } from "./formats.ts";
+import { parentOf } from "./parent.ts";
 import { type Board, findElement } from "./workspace.ts";
 
 /** A done card that stays, and the open cards it is linked to. */
@@ -31,9 +32,13 @@ export function archiving(board: Board): Archiving {
     const linked = board.edges.flatMap(({ src, dst }) =>
       src === el.id && open(dst) ? [dst] : dst === el.id && open(src) ? [src] : [],
     );
-    const parent = el.parent !== undefined && open(el.parent) ? [el.parent] : [];
-    const parts = board.elements.filter((part) => part.parent === el.id && !isDone(board, part));
-    const ties = [...parent, ...linked, ...parts.map((part) => part.id)];
+    const parent = parentOf(board, el);
+    const parts = board.elements.filter((part) => parentOf(board, part) === el && !isDone(board, part));
+    const ties = [
+      ...(parent && open(parent.id) ? [parent.id] : []),
+      ...linked,
+      ...parts.map((part) => part.id),
+    ];
     if (ties.length === 0) take.push(el.id);
     else stay.push({ id: el.id, open: [...new Set(ties)] });
   }

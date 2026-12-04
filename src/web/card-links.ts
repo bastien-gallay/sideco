@@ -113,23 +113,29 @@ function rowButton(r: LinkRow, id: string, does: string, words: string, onclick:
   return h("button", { type: "button", ...rowAttrs(r, id, does, kind), onclick }, words);
 }
 
-/** One link: an arrow that says which way it goes, the card at its other end, its name, then what can be done. */
-function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) => void): HTMLElement {
+/** A row's words: what leads to the card at its other end, which a click chooses, then the link's name. */
+function endOf(r: LinkRow, id: string, lead: string, choose: (id: string) => void): HTMLElement {
   const end = r.out ? r.dst : r.src;
+  // A parent also linked by a relation has two rows: their keys differ.
   const card = {
     type: "button",
     class: "link-card",
-    "data-focus": buttonFocus("card", r),
+    "data-focus": buttonFocus(r.part ? "part-card" : "card", r),
     onclick: () => choose(end),
   };
-  const words = h(
+  return h(
     "span",
     { id, class: "link-end" },
-    `${r.undirected ? "—" : r.out ? "→" : "←"} `,
+    `${lead} `,
     h("button", card, r.other),
     r.label !== undefined && h("span", { class: "hint" }, ` (${r.label})`),
   );
+}
+
+/** One link: an arrow that says which way it goes, the card at its other end, its name, then what can be done. */
+function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) => void): HTMLElement {
   if (r.part) return partItem(r, id, live, choose);
+  const words = endOf(r, id, r.undirected ? "—" : r.out ? "→" : "←", choose);
   if (live && naming && keyOf(naming) === keyOf(r)) return h("li", {}, words, field);
   const remove = (): void => {
     const board = currentBoard();
@@ -148,22 +154,14 @@ function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) =>
 
 /** The card's parent, or one of its parts (T455): the card at the other end, and Detach. */
 function partItem(r: LinkRow, id: string, live: boolean, choose: (id: string) => void): HTMLElement {
-  const end = r.out ? r.dst : r.src;
-  const card = {
-    type: "button",
-    class: "link-card",
-    "data-focus": buttonFocus("card", r),
-    onclick: () => choose(end),
-  };
-  const words = h(
-    "span",
-    { id, class: "link-end" },
-    r.out ? "↳ " : `${t.partOf} `,
-    h("button", card, r.other),
-  );
   const detach = (): void => {
     const board = currentBoard();
     if (board) void send({ kind: "detach", board: board.id, id: r.dst });
   };
-  return h("li", {}, words, live && rowButton(r, id, "detach", t.detach, detach));
+  return h(
+    "li",
+    {},
+    endOf(r, id, r.out ? "↳" : t.partOf, choose),
+    live && rowButton(r, id, "detach", t.detach, detach),
+  );
 }

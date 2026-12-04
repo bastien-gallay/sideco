@@ -304,7 +304,6 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
   },
 };
 
-/** A label put or taken. Put and taken since the reader looked, or the reverse: no news. */
 /** A card attached or detached: told as it now stands, nothing where it is back to what the reader saw. */
 function parented(c: Telling, id: string, parent: string | undefined): void {
   const told = c.entries.get(c.k("parent", id))?.change;
@@ -313,6 +312,7 @@ function parented(c: Telling, id: string, parent: string | undefined): void {
   else c.put("parent", id, { kind: "parented", id, parent, was });
 }
 
+/** A label put or taken. Put and taken since the reader looked, or the reverse: no news. */
 function labeled(c: Telling, id: string, label: string, on: boolean): void {
   const at = `${id}/${label.toLowerCase()}`;
   if (!c.entries.delete(c.k("label", at))) c.put("label", at, { kind: "labeled", id, label, on });

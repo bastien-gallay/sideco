@@ -5,6 +5,7 @@
  */
 import { type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../i18n.ts";
+import { parentOf } from "../parent.ts";
 import { techSaid } from "../render/labels.ts";
 import { storiesByLane, storyLaneName } from "../story-lanes.ts";
 import type { Board, Element } from "../workspace.ts";
@@ -136,11 +137,12 @@ function kanban(board: Board, format: Format, locale: Locale): string {
 
 /** A card's label as a text export says it: a card marked done wears the sign, since nothing is struck through there. */
 export function labelSaid(
-  board: { format: string },
-  e: { label: string; done?: boolean; parent?: string },
+  board: { format: string; elements?: Element[] },
+  e: Pick<Element, "label" | "done" | "type" | "parent">,
 ): string {
-  // The card it is a part of, as the page wears it (T455).
-  const label = e.parent ? `${e.label} ↳ ${e.parent}` : e.label;
+  // The card it is a part of, as the page wears it (T455): one that still holds it.
+  const parent = board.elements && parentOf({ format: board.format, elements: board.elements }, e);
+  const label = parent ? `${e.label} ↳ ${parent.id}` : e.label;
   return wearsDone(board, e) ? `✓ ${label}` : label;
 }
 

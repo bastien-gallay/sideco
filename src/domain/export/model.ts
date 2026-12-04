@@ -14,7 +14,7 @@ import { type Command, CommandError, type Spot } from "../commands.ts";
 import { addsLanes, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { idParts, isElementId } from "../ids.ts";
 import { heldBy, highestUsed } from "../minting.ts";
-import { holds } from "../parent.ts";
+import { holds, parentOf } from "../parent.ts";
 import { DEFAULT_LANE, laneOfSlice } from "../story-lanes.ts";
 import type { Board, Workspace } from "../workspace.ts";
 
@@ -84,7 +84,7 @@ export function toModel(board: Board): Model {
       ...(wearsDone(board, e) ? { done: true } : {}),
       ...(e.labels?.length ? { labels: [...e.labels] } : {}),
       ...(e.at ? { at: { ...e.at } } : {}),
-      ...(e.parent ? { parent: e.parent } : {}),
+      ...(parentOf(board, e) ? { parent: e.parent } : {}),
     })),
     edges: board.edges.map((edge) => ({
       src: edge.src,

@@ -7,6 +7,7 @@ import type { BoardEvent } from "./events.ts";
 import { requireElement } from "./guards.ts";
 import type { Board } from "./model.ts";
 import { holds } from "./parent.ts";
+import { findElement } from "./workspace.ts";
 
 type Attaching = Extract<Command, { kind: "attach" | "detach" }>;
 
@@ -33,7 +34,7 @@ export function fromCard(
   added: { id: string; type: string },
   label?: string,
 ): BoardEvent {
-  const source = board.elements.find((e) => e.id === from);
+  const source = findElement(board, from);
   return holds(board, source, added) && label === undefined
     ? { event: "ElementAttached", board: board.id, id: added.id, parent: from }
     : { event: "EdgeAdded", board: board.id, src: from, dst: added.id, label };

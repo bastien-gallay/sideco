@@ -56,10 +56,9 @@ export function decide(ws: Workspace, cmd: Command, ctx: Context): Decision {
   if (cmd.kind === "colour-label") return { events: colourLabel(ws, cmd) };
   if (!("board" in cmd)) return { events: decideOnSession(ws, cmd, ctx) };
   const decision = decideOnBoard(ws, cmd, ctx);
-  // A link written now between a story and its task stays a link (T455); one gesture, one undo.
+  // A link written now stays a link (T455); one gesture, one undo.
   const events = decision.events.map((e, i): BoardEvent => {
-    const board = ws.boards.find((one) => one.id === e.board);
-    const marked = board ? asRelation(board, e) : e;
+    const marked = asRelation(e);
     return i === 0 ? marked : { ...marked, joined: true };
   });
   return { ...decision, events };

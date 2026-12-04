@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type Command, CommandError, parseCommand } from "../domain/commands.ts";
-import { describeApplied, describeCopy, describeDone, describeMove } from "../domain/describe.ts";
+import { describeApplied, describeCopy, describeDone, moveSaid } from "../domain/describe.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
 import { filesAt } from "../domain/files-at.ts";
 import { FORMATS } from "../domain/formats.ts";
@@ -338,7 +338,8 @@ function outcome(action: Action, done: Posted, url: string, before?: Workspace):
   if (command.kind === "remove-board") return `removed board ${command.board}`;
   const copied = before ? parseCommand(command) : undefined;
   if (before && copied?.kind === "copy") return describeCopy(before, copied, done.minted[0]);
-  if (before && copied?.kind === "transfer") return describeMove(before, copied, done.seq);
+  if (before && copied?.kind === "transfer")
+    return [describeDone(undefined, done.seq), ...moveSaid(before, copied)].join("\n");
   return describeDone(done.minted[0], done.seq);
 }
 

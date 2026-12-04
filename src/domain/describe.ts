@@ -20,6 +20,7 @@ import {
   storyLanes,
 } from "./story-lanes.ts";
 import { threads } from "./threads.ts";
+import { parentsOnMove } from "./transfer.ts";
 import {
   type Board,
   type Element,
@@ -55,8 +56,8 @@ function cardLine(board: Board, e: Element, brief = false): string {
   // On a Snap diagram, where the card stands: what Claude needs to place one beside it.
   const at = board.byHand && e.at ? ` at ${e.at.x},${e.at.y}` : "";
   // The card it is a part of, as the page shows it (T455).
-  const parent = kinOf(board, e.id).parent;
-  const of = parent && !kinOf(board, e.id).gathered ? ` ↳ ${parent}` : "";
+  const kin = kinOf(board, e.id);
+  const of = kin.parent && !kin.gathered ? ` ↳ ${kin.parent}` : "";
   return `  ${e.id}${former} ${e.type} ${quote(e.label)}${of}${at}${wearsDone(board, e) ? " ✓ done" : ""}${labels}${detail}`;
 }
 
@@ -312,30 +313,18 @@ export function describeCopied(ids: readonly string[], minted: string, left: num
 }
 
 /**
- * What a move to another board says, read on the workspace it left (T455): the parents that do not go with the
- * cards, and the parts the cards leave behind, are no longer theirs.
+ * What a move to another board says of the parents it undoes, read on the workspace before it (T455): one line
+ * for each, nothing when none falls.
  */
-export function describeMove(
+export function moveSaid(
   ws: Workspace,
   move: { board: string; ids: readonly string[]; to: string },
-  seq: number,
-): string {
+): string[] {
   const from = findBoard(ws, move.board);
-  const to = findBoard(ws, move.to);
-  if (!from) return describeDone(undefined, seq);
-  const moving = new Set(move.ids);
-  const fell = from.elements.flatMap((el) =>
-    moving.has(el.id) &&
-    el.parent !== undefined &&
-    !moving.has(el.parent) &&
-    !(to && findElement(to, el.parent))
-      ? [`${el.id} is no longer a part of ${el.parent}, which stays on "${from.id}"`]
-      : [],
-  );
-  const left = from.elements.flatMap((part) =>
-    part.parent !== undefined && moving.has(part.parent) && !moving.has(part.id)
-      ? [`${part.id} stays on "${from.id}", no longer a part of ${part.parent}`]
-      : [],
-  );
-  return [describeDone(undefined, seq), ...fell, ...left].join("\n");
+  if (!from) return [];
+  const { fell, left } = parentsOnMove(from, findBoard(ws, move.to), new Set(move.ids));
+  return [
+    ...fell.map((el) => `${el.id} is no longer a part of ${el.parent}, which stays on "${from.id}"`),
+    ...left.map((part) => `${part.id} stays on "${from.id}", no longer a part of ${part.parent}`),
+  ];
 }

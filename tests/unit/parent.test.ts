@@ -4,7 +4,7 @@
  * older journal holds are read as attachments, and the journal is not rewritten.
  */
 import { describe, expect, test } from "bun:test";
-import { describeBoard, describeCard, describeMove } from "../../src/domain/describe.ts";
+import { describeBoard, describeCard, moveSaid } from "../../src/domain/describe.ts";
 import { describeChanges } from "../../src/domain/digest.ts";
 import type { Recorded } from "../../src/domain/events.ts";
 import { toMermaid } from "../../src/domain/export/mermaid.ts";
@@ -149,15 +149,15 @@ describe("a card moved to another board (T455)", () => {
     const before = structuredClone(t.ws);
     t.script("move T1 --to-board archive", "agent", "sprint");
     expect(on(t, "archive", "T1")?.parent).toBeUndefined();
-    expect(describeMove(before, { board: "sprint", ids: ["T1"], to: "archive" }, t.seq)).toBe(
-      `ok (seq ${t.seq})\nT1 is no longer a part of S1, which stays on "sprint"`,
-    );
+    expect(moveSaid(before, { board: "sprint", ids: ["T1"], to: "archive" })).toEqual([
+      'T1 is no longer a part of S1, which stays on "sprint"',
+    ]);
     const again = structuredClone(t.ws);
     t.script("move S1 --to-board archive", "agent", "sprint");
     expect(on(t, "sprint", "T2")?.parent).toBeUndefined();
-    expect(describeMove(again, { board: "sprint", ids: ["S1"], to: "archive" }, t.seq)).toBe(
-      `ok (seq ${t.seq})\nT2 stays on "sprint", no longer a part of S1`,
-    );
+    expect(moveSaid(again, { board: "sprint", ids: ["S1"], to: "archive" })).toEqual([
+      'T2 stays on "sprint", no longer a part of S1',
+    ]);
   });
 
   test("one undo brings the card back with its parent, and the part left behind attached again", () => {
@@ -218,4 +218,22 @@ test("the exports and show say the parent beside the task's title (T455)", () =>
   expect(toMermaid(t.board())).toContain("T1[T1 Brancher la banque ↳ S1]");
   expect(describeBoard(t.board())).toContain('T1 task "Brancher la banque" ↳ S1');
   expect(describeCard(t.board(), "S1")).toContain("parts (0 of 1 done)\n  T1");
+});
+
+test("a task added from its story with a named edge is linked, not attached: its name stays (T455)", () => {
+  const t = table(`${SPRINT}add task "Bloquée" --from S1 --edge "bloque"`);
+  const task = t.board().elements.at(-1)?.id ?? "";
+  expect(parentOf(t, task)).toBeUndefined();
+  expect(t.board().edges).toMatchObject([{ src: "S1", dst: task, label: "bloque" }]);
+  // Replayed, the link is still a link.
+  const again = table("");
+  for (const e of t.events) apply(again.ws, e);
+  expect(findBoard(again.ws, "sprint")?.edges).toMatchObject([{ src: "S1", dst: task, label: "bloque" }]);
+});
+
+test("a story removed is no longer said as the parent of its tasks, in the files either (T455)", () => {
+  const t = table(`${SPRINT}attach T1 S1\nrm S1`);
+  expect(toModel(t.board()).elements.find((e) => e.id === "T1")?.parent).toBeUndefined();
+  expect(toMermaid(t.board())).not.toContain("↳");
+  expect(parentOf(t, "T1")).toBe("S1");
 });
