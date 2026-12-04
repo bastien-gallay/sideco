@@ -6,9 +6,9 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { dirname, join, resolve } from "node:path";
 import { toIndexHtml } from "../domain/export/html.ts";
 import { EXPORT_FORMATS, EXTENSION, exportBoard } from "../domain/export/index.ts";
-import { citedFiles, IMAGE_TYPES, type ImageKind } from "../domain/files-at.ts";
+import { IMAGE_TYPES, type ImageKind, imagesOf } from "../domain/files-at.ts";
 import { type Locale, WORDS } from "../domain/i18n.ts";
-import type { Board, Workspace } from "../domain/workspace.ts";
+import type { Workspace } from "../domain/workspace.ts";
 import { dataDir } from "../server/start.ts";
 import { type Args, UsageError } from "./args.ts";
 import { chooseBoard } from "./choose.ts";
@@ -78,10 +78,6 @@ export async function publish(root: string, ws: Workspace, args: Args, locale: L
   );
   return 0;
 }
-
-/** The images a board's details and notes cite, by their path `files/<name>` (T395). */
-const imagesOf = (board: Board): string[] =>
-  citedFiles([...board.elements.map((e) => e.detail ?? ""), ...board.notes.map((n) => n.text)]);
 
 /** The images cited that are kept; each one that is not is said on stderr, and its link is left as it is. */
 function keptImages(kept: string, paths: readonly string[]): string[] {

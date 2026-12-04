@@ -57,11 +57,15 @@ export function mountBoardMenu(acts: BoardMenuActs): (m: BoardMenuModel) => void
   return menuOf(acts);
 }
 
+/** Downloads the board shown; what an html page could not take in is said (T440). */
+async function exportBoardAs(format: ExportFormat, acts: BoardMenuActs): Promise<void> {
+  const board = currentBoard();
+  const left = board && (await downloadBoard(board, format));
+  if (left) acts.say(left);
+}
+
 function menuOf(acts: BoardMenuActs): (m: BoardMenuModel) => void {
-  const exportAs = (format: ExportFormat): void => {
-    const board = currentBoard();
-    if (board) downloadBoard(board, format);
-  };
+  const exportAs = (format: ExportFormat) => exportBoardAs(format, acts);
   const copyMermaid = async (): Promise<void> => {
     const board = currentBoard();
     if (board) acts.say((await copiedMermaid(board)) ? t.mermaidCopied : t.clipboardRefused);

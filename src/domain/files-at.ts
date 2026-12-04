@@ -4,6 +4,8 @@
  * so that Claude, or agy, reads each where it is kept. Only what Claude reads,
  * 5 MB at most; never SVG, which can carry a script.
  */
+import type { Board } from "./workspace.ts";
+
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const TOO_BIG = "an image is 5 MB at most";
 
@@ -25,6 +27,10 @@ const CITED = new RegExp(String.raw`\]\((files\/${IMAGE_NAME})\)`, "g");
 export function citedFiles(texts: readonly string[]): string[] {
   return [...new Set(texts.flatMap((text) => [...text.matchAll(CITED)].map((m) => m[1] ?? "")))];
 }
+
+/** The images a board's details and notes cite, by their path `files/<name>`: what leaves with it (T395, T440). */
+export const imagesOf = (board: Board): string[] =>
+  citedFiles([...board.elements.map((e) => e.detail ?? ""), ...board.notes.map((n) => n.text)]);
 
 /** An image cited as markdown, `![alt](files/<name>)`, in a text already escaped for HTML. */
 const SHOWN = new RegExp(String.raw`!\[([^\]]*)\]\((files\/${IMAGE_NAME})\)`, "g");

@@ -1967,6 +1967,42 @@ describe("keeping the model", () => {
     expect(note).toContain("Commande validée");
   });
 
+  test("the export menu's html page takes in the images the board cites; one not found keeps its link, said (T440)", async () => {
+    const kept = `${"c".repeat(64)}.png`;
+    const lost = `${"d".repeat(64)}.png`;
+    // A pixel kept beside the journal, as a paste keeps it (T345).
+    const pixel = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+      "base64",
+    );
+    mkdirSync(join(dataDir(root), "files"), { recursive: true });
+    writeFileSync(join(dataDir(root), "files", kept), pixel);
+    const before = problems.length;
+    await agent(
+      `board new "Captures" --format kanban --id captures-html\nadd task "Écran" --lane todo --detail "Voir ![écran](files/${kept}) et ![perdu](files/${lost})."`,
+    );
+    await page.locator(".board-picker select").selectOption("captures-html");
+    await page.locator("g.card").first().waitFor();
+    await page.locator(".board-menu summary").click();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator(".menu-items button", { hasText: "Standalone HTML page" }).click(),
+    ]);
+    const html = readFileSync(await download.path(), "utf8");
+    expect(html).toContain(`<img alt="écran" src="data:image/png;base64,${pixel.toString("base64")}">`);
+    expect(html).toContain(`![perdu](files/${lost})`);
+    await page
+      .locator(".toast", { hasText: "An image cited was not found: its link is left as it is" })
+      .waitFor();
+    // The image not kept was asked for, and the browser says so: that one is no problem of the page.
+    const asked = problems.splice(before).filter((p) => !p.includes("status of 404"));
+    problems.push(...asked);
+    await agent("board rm captures-html");
+    await leftBoard("captures-html");
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("E1").waitFor();
+  });
+
   test("a reload rebuilds the same board from the journal", async () => {
     const before = await page.locator("g.card").count();
     await page.reload();
