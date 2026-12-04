@@ -13,17 +13,19 @@ export interface LinkRow {
   /** The card at its other end: its id and its words. */
   other: string;
   label: string | undefined;
+  /** A plain relation, with no arrow (T332). */
+  undirected: boolean;
 }
 
 export function linkRows(board: Board, id: string): LinkRow[] {
-  const row = (src: string, dst: string, label: string | undefined, out: boolean): LinkRow => {
-    const end = out ? dst : src;
+  const row = (e: Board["edges"][number], out: boolean): LinkRow => {
+    const end = out ? e.dst : e.src;
     const el = findElement(board, end);
     const other = el ? `${end} ${el.label.replace(/\s+/g, " ").trim()}` : end;
-    return { src, dst, out, other, label };
+    return { src: e.src, dst: e.dst, out, other, label: e.label, undirected: e.undirected === true };
   };
   return [
-    ...board.edges.filter((e) => e.src === id).map((e) => row(e.src, e.dst, e.label, true)),
-    ...board.edges.filter((e) => e.dst === id).map((e) => row(e.src, e.dst, e.label, false)),
+    ...board.edges.filter((e) => e.src === id).map((e) => row(e, true)),
+    ...board.edges.filter((e) => e.dst === id).map((e) => row(e, false)),
   ];
 }

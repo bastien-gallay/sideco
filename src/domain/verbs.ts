@@ -21,6 +21,8 @@ export const text = (args: Named, key: string): string | undefined =>
   typeof args[key] === "string" && args[key] !== "" ? args[key] : undefined;
 const integer = (args: Named, key: string): number | undefined =>
   typeof args[key] === "number" ? args[key] : undefined;
+const yesOrNo = (args: Named, key: string): boolean | undefined =>
+  typeof args[key] === "boolean" ? args[key] : undefined;
 const strings = (args: Named, key: string): unknown => (Array.isArray(args[key]) ? args[key] : undefined);
 const card = (args: Named) => text(args, "card");
 
@@ -98,7 +100,7 @@ export const VERBS = {
     board,
     ...ends(args),
     label: text(args, "label"),
-    undirected: typeof args.undirected === "boolean" ? args.undirected : undefined,
+    undirected: yesOrNo(args, "undirected"),
   }),
   unlink: (args, board) => ({ kind: "unlink", board, ...ends(args) }),
   reverse: (args, board) => ({ kind: "reverse", board, ...ends(args) }),

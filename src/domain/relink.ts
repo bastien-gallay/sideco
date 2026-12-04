@@ -23,7 +23,7 @@ export function linked(board: Board, cmd: Link): { events: BoardEvent[] } {
   const was = board.edges.find((e) => e.src === cmd.src && e.dst === cmd.dst);
   const undirected = cmd.undirected ?? was?.undirected === true;
   if (was && was.label === cmd.label && (was.undirected === true) === undirected) return { events: [] };
-  const kind = kindOf(undirected ? { undirected: true } : undefined);
+  const kind = undirected ? { undirected: true as const } : {};
   return {
     events: [{ event: "EdgeAdded", board: board.id, src: cmd.src, dst: cmd.dst, label: cmd.label, ...kind }],
   };

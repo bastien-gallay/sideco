@@ -37,18 +37,19 @@ function gathers(board: Board, el: Element | undefined): boolean {
   return format !== undefined && el !== undefined && findType(format, el.type)?.gathers === true;
 }
 
+/** A link without a direction is a relation between the two cards, never a split nor a gathering (T332). */
+const directed = (e: { undirected?: true }): boolean => !e.undirected;
+
 export function kinOf(board: Board, id: string): Kin {
   const el = findElement(board, id);
-  // A link without a direction is a relation between the two, never a split nor a gathering (T332).
-  const edges = board.edges.filter((e) => !e.undirected);
   const ends = (edges: typeof board.edges, pick: (e: (typeof board.edges)[number]) => string): Element[] =>
     edges.map((e) => findElement(board, pick(e))).filter((other): other is Element => other !== undefined);
   const from = ends(
-    edges.filter((e) => e.dst === id),
+    board.edges.filter((e) => e.dst === id && directed(e)),
     (e) => e.src,
   ).filter((other) => splits(board, other, el));
   const to = ends(
-    edges.filter((e) => e.src === id),
+    board.edges.filter((e) => e.src === id && directed(e)),
     (e) => e.dst,
   ).filter((other) => splits(board, el, other));
   return {

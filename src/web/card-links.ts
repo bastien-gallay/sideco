@@ -6,7 +6,7 @@
  * the name as it was, and the keyboard goes back to Name.
  */
 import { h } from "./dom.ts";
-import { kindButton, undirected } from "./link-kind.ts";
+import { kindButton } from "./link-kind.ts";
 import { reverseButton } from "./link-reverse.ts";
 import type { LinkRow } from "./link-rows.ts";
 import { t } from "./locale.ts";
@@ -117,7 +117,7 @@ function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) =>
   const words = h(
     "span",
     { id, class: "link-end" },
-    `${undirected(r) ? "—" : r.out ? "→" : "←"} `,
+    `${r.undirected ? "—" : r.out ? "→" : "←"} `,
     h("button", { type: "button", class: "link-card", onclick: () => choose(end) }, r.other),
     r.label !== undefined && h("span", { class: "hint" }, ` (${r.label})`),
   );

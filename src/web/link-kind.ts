@@ -15,31 +15,29 @@ const WORDS: Record<Locale, { undirected: string; between: (src: string, dst: st
   fr: { undirected: "Sans direction", between: (src, dst) => `Lien ${src} — ${dst}` },
 };
 
-type Ends = { src: string; dst: string };
-
-/** The link of the board between these ends, as it stands. */
-const edgeOf = (link: Ends) => currentBoard()?.edges.find((e) => e.src === link.src && e.dst === link.dst);
-
-/** Whether the link is a plain relation, drawn with no arrow. */
-export const undirected = (link: Ends): boolean => edgeOf(link)?.undirected === true;
+/** A link as it stands: its ends, its name, and whether it has a direction. */
+export type KindOfLink = { src: string; dst: string; label?: string; undirected?: boolean };
 
 /** The bar's words for a link without a direction: a dash between its ends, not an arrow. */
-export const undirectedBetween = (link: Ends): string => WORDS[locale].between(link.src, link.dst);
+export const undirectedBetween = (link: KindOfLink): string => WORDS[locale].between(link.src, link.dst);
 
 /** The button that turns `link` into a plain relation, or gives it its arrow back. `done` is told once it is asked. */
-export function kindButton(link: Ends, attrs: Record<string, string>, done: () => void): HTMLButtonElement {
-  const pressed = undirected(link);
+export function kindButton(
+  link: KindOfLink,
+  attrs: Record<string, string>,
+  done: () => void,
+): HTMLButtonElement {
+  const pressed = link.undirected === true;
   const onclick = (): void => {
     const board = currentBoard();
-    const edge = edgeOf(link);
-    if (!board || !edge) return;
+    if (!board) return;
     done();
     void send({
       kind: "link",
       board: board.id,
       src: link.src,
       dst: link.dst,
-      label: edge.label,
+      label: link.label,
       undirected: !pressed,
     });
   };

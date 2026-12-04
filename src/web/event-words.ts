@@ -3,10 +3,12 @@
  * which lane, to which session a turn went. Pure, so the wording is tested like
  * any other rule.
  */
+
 import { columnRunAt } from "../domain/column-run.ts";
 import type { Recorded } from "../domain/events.ts";
 import { FORMATS, findFormat, laneName, laneWord } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
+import { glyph } from "../domain/model.ts";
 import type { Session } from "../domain/sessions.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { findSession, type Workspace } from "../domain/workspace.ts";
@@ -186,7 +188,7 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
       if (e.last) return `${does("move")} columns ${e.from} to ${e.last} to ${e.to}`;
       return `${does("move")} column ${e.from} to ${e.to}`;
     case "EdgeAdded":
-      return `${does("link")} ${e.src} ${e.undirected ? "—" : "→"} ${e.dst}${e.label ? ` “${e.label}”` : ""}`;
+      return `${does("link")} ${e.src} ${glyph(e)} ${e.dst}${e.label ? ` “${e.label}”` : ""}`;
     case "EdgeRemoved":
       return `${does("remove")} the link ${e.src} → ${e.dst}`;
     case "FocusSet":
@@ -332,7 +334,7 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
       if (e.last) return `${verb("déplaces", "déplace")} les colonnes ${e.from} à ${e.last} en ${e.to}`;
       return `${verb("déplaces", "déplace")} la colonne ${e.from} en ${e.to}`;
     case "EdgeAdded":
-      return `${verb("relies", "relie")} ${e.src} ${e.undirected ? "—" : "→"} ${e.dst}${e.label ? ` « ${e.label} »` : ""}`;
+      return `${verb("relies", "relie")} ${e.src} ${glyph(e)} ${e.dst}${e.label ? ` « ${e.label} »` : ""}`;
     case "EdgeRemoved":
       return `${verb("retires", "retire")} le lien ${e.src} → ${e.dst}`;
     case "FocusSet":

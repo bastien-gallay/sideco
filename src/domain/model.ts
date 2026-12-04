@@ -38,6 +38,9 @@ export interface Edge {
 /** How the terminal draws a link: `->` from its start to its end, `--` for a plain relation (T332). */
 export const arrowOf = (link: { undirected?: true }): string => (link.undirected ? "--" : "->");
 
+/** How the page says a link in words: `→` from its start to its end, `—` for a plain relation (T332). */
+export const glyph = (link: { undirected?: boolean }): string => (link.undirected ? "—" : "→");
+
 /** A link's kind, as an event carries it: said only when it has no direction. */
 export const kindOf = (link: { undirected?: true } | undefined): { undirected?: true } =>
   link?.undirected ? { undirected: true } : {};
