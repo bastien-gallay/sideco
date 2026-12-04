@@ -27,13 +27,14 @@ import { type CardKey, cardKey } from "./board-keys.ts";
 import * as links from "./board-links.ts";
 import { keyCommand, sendDrop, snapCommand, whereTo } from "./card-drop.ts";
 import { mountEditor } from "./card-editor.ts";
-import { type CardNode, drawCard, dropNodes, keepKeyboard, newCardNode, sayCard } from "./card-node.ts";
+import { type CardNode, drawCard, dropNodes, keptOnBoard, newCardNode, sayCard } from "./card-node.ts";
 import { readDetail } from "./card-read.ts";
 import * as cardTools from "./card-tools.ts";
 import { toEnd } from "./cell-ends.ts";
 import { h, svg } from "./dom.ts";
 import { showDrop } from "./drop-hint.ts";
 import { type Held, headingsDrop, holdInView, liftHeadings } from "./headings.ts";
+import { keepingFocus } from "./keep-focus.ts";
 import { mountLaneFold, seen } from "./lane-fold.ts";
 import { LANE_NAME, laneNamed, laneNames, offersAt } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
@@ -217,10 +218,15 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     return alive;
   }
 
-  /** The cards that are gone leave the page; the words being written on one of them are handed back, not dropped. */
-  function dropGone(alive: ReadonlySet<string>): string | undefined {
+  /** The cards drawn, those gone taken off with their words handed back, in reading order, the Tab stop kept. */
+  function placeCards(on: Board, switched: boolean): void {
+    const alive = paintCards(on, switched);
     editor.dropGone(alive);
-    return dropNodes(nodes, alive);
+    dropNodes(nodes, alive);
+    const reading = readingGroups(on, scene, locale);
+    arrange(cards, groups, (id) => nodes.get(id)?.g, reading, !switched);
+    stop.keep(nodes, alive, reading[0]?.ids[0], state.selected, switched);
+    stop.land(alive);
   }
 
   function paint(
@@ -239,13 +245,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     paintFrame(board);
     const switched = paintedBoard !== board.id;
     paintedBoard = board.id;
-    const alive = paintCards(board, switched);
-    const held = dropGone(alive);
-    const reading = readingGroups(board, scene, locale);
-    arrange(cards, groups, (id) => nodes.get(id)?.g, reading, !switched);
-    stop.keep(nodes, alive, reading[0]?.ids[0], state.selected, switched);
-    stop.land(alive);
-    if (!switched) keepKeyboard(held, board, nodes.get(stop.current ?? ""));
+    const on = board;
+    keepingFocus<Element>(cards, () => placeCards(on, switched), keptOnBoard(on, switched, stop));
     if (switched)
       requestAnimationFrame(() => {
         for (const g of cards.querySelectorAll(".no-motion")) g.classList.remove("no-motion");
@@ -543,7 +544,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     arrive: (lane) => {
       laneArriving = lane;
     },
-    focusCard: (id) => focusCard(id),
+    focusCard: (id) => stop.focus(id),
     announce: (words) => hooks.announce(words),
     notice: (words) => hooks.notice(words),
     removed: (words) => hooks.removed(words),
@@ -938,13 +939,11 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (id) stop.enter(id);
   });
 
-  const focusCard = (id: string, centred = false): void => stop.focus(id, centred);
-
   /** The keyboard goes to the next card that way; a card chosen goes along, one card marked, never two. */
   function goFrom(id: string, direction: Direction): void {
     const next = neighbour(scene.cards, id, direction);
     if (!next) return;
-    focusCard(next);
+    stop.focus(next);
     // A link being drawn waits for its end.
     if (state.selected && !state.linking) {
       state.selected = next;
@@ -975,7 +974,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     void send({ kind: "remove", board: on.id, id }).then((done) => {
       if (done === undefined) return;
       hooks.removed(t.cardRemoved(id));
-      if (next) focusCard(next);
+      if (next) stop.focus(next);
     });
   }
 
@@ -1000,7 +999,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     link: (_, id) => beginLink(id),
     note: (_, id) => noteOn(id),
     detail: (_, id) => hooks.editDetail(id),
-    read: (_, id) => readDetail(id, hooks.showDetail, focusCard),
+    read: (_, id) => readDetail(id, hooks.showDetail, (card) => stop.focus(card)),
     label: (_, id) => hooks.editLabels(id),
   };
 
@@ -1064,7 +1063,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     reveal(id) {
       nodes.get(id)?.g.scrollIntoView({ block: "nearest", inline: "nearest" });
     },
-    focus: focusCard,
+    focus: (id, centred) => stop.focus(id, centred),
     snap(on) {
       if (board) void send(snapCommand(board, on, span));
     },

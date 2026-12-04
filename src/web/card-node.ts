@@ -9,6 +9,7 @@ import { cardMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
 import { changedMark, ringMarkup, unreadMark } from "./card-marks.ts";
 import { svg } from "./dom.ts";
+import type { Keep } from "./keep-focus.ts";
 import { locale, t } from "./locale.ts";
 import { placeSaid } from "./story-place.ts";
 import { cardLinks } from "./view.ts";
@@ -27,23 +28,27 @@ export interface Marks {
   isNew: boolean;
 }
 
+/** A card's key for the keyboard kept through a repaint (T451). */
+const cardFocus = (id: string): string => `card:${id}`;
+
 export function newCardNode(id: string): CardNode {
-  return { g: svg("g", { class: "card", "data-id": id, tabindex: -1, role: "button" }), signature: "" };
+  const g = svg("g", {
+    class: "card",
+    "data-id": id,
+    "data-focus": cardFocus(id),
+    tabindex: -1,
+    role: "button",
+  });
+  return { g, signature: "" };
 }
 
-/**
- * Takes off the page the nodes of the cards no longer drawn; names the one that held the keyboard. A card not
- * drawn is not a card gone: its column may have scrolled past it.
- */
-export function dropNodes(nodes: Map<string, CardNode>, alive: ReadonlySet<string>): string | undefined {
-  let held: string | undefined;
+/** Takes off the page the nodes of the cards no longer drawn. A card not drawn is not a card gone: its column may have scrolled past it. */
+export function dropNodes(nodes: Map<string, CardNode>, alive: ReadonlySet<string>): void {
   for (const [id, node] of nodes) {
     if (alive.has(id)) continue;
-    if (node.g === document.activeElement) held = id;
     node.g.remove();
     nodes.delete(id);
   }
-  return held;
 }
 
 /**
@@ -51,9 +56,16 @@ export function dropNodes(nodes: Map<string, CardNode>, alive: ReadonlySet<strin
  * the card Tab stops at, and stays on the board (S353). Scrolled out of its column, the card is still there, and
  * nothing is taken for it: another card focused would bring the column back to itself.
  */
-export function keepKeyboard(held: string | undefined, board: Board, to: CardNode | undefined): void {
-  if (!held || document.activeElement !== document.body) return;
-  if (!board.elements.some((e) => e.id === held)) to?.g.focus({ preventScroll: true });
+export function keptOnBoard(
+  board: Board,
+  switched: boolean,
+  to: { here(): Element | undefined },
+): Keep<Element> {
+  // Another board shown: what the keyboard was on is no card gone.
+  if (switched) return {};
+  const gone = (lost: string | undefined): boolean =>
+    lost?.startsWith("card:") === true && !board.elements.some((e) => cardFocus(e.id) === lost);
+  return { fallback: (lost) => (gone(lost) ? to.here() : undefined) };
 }
 
 /** Draws the card in its node, when what it shows changed. Where it is drawn is not part of it. */
