@@ -3,11 +3,10 @@
  * what the human is looking at. The page folds events with the same `apply` the
  * server uses, so both always agree on what a board is.
  */
-import { holderOf, retiredFrom } from "../domain/choose-board.ts";
 import type { Command } from "../domain/commands.ts";
 import type { Recorded } from "../domain/events.ts";
 import { handledAll } from "../domain/handled-all.ts";
-import { asBoardId, asElementId, type ElementId } from "../domain/ids.ts";
+import { asBoardId, asElementId } from "../domain/ids.ts";
 import { boardLink, cardLink, HOME_LINK, readLink } from "../domain/links.ts";
 import type { Opening } from "../domain/opening.ts";
 import type { Presence } from "../domain/presence.ts";
@@ -17,7 +16,6 @@ import { tellHidden } from "./focus-notify.ts";
 import { followGo } from "./go-follow.ts";
 import { watchFocus } from "./last-tab.ts";
 import { t } from "./locale.ts";
-import type { CitedCard } from "./markdown.ts";
 import { needsPast, withPast } from "./past.ts";
 import { postCommands } from "./post.ts";
 import type { Frame } from "./relay.ts";
@@ -301,19 +299,6 @@ function closeBoard(): void {
 /** The workspace on screen: the past when scrubbing, otherwise live. */
 export function shown(): Workspace {
   return state.past ?? state.live;
-}
-
-/**
- * Where a card cited by `#ID` leads (T343): the board that holds it, when one board alone does;
- * else the board that removed it, struck through, saying so (T402).
- */
-export function cardBoard(id: ElementId): CitedCard | undefined {
-  const ws = shown();
-  const held = holderOf(ws, id);
-  const from = held === undefined ? retiredFrom(ws, id) : undefined;
-  const board = asBoardId(held ?? from ?? "");
-  if (!board) return undefined;
-  return from ? { board, removed: t.citedRemoved(id, findBoard(ws, from)?.title ?? from) } : { board };
 }
 
 export function currentBoard(): Board | undefined {

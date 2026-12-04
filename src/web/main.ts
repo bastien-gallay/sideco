@@ -38,6 +38,7 @@ import {
 } from "./card-labels.ts";
 import { linkSection } from "./card-links.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
+import { cardBoard } from "./cited.ts";
 import { clock, h, region, stepShown } from "./dom.ts";
 import { describeMoment, sessionName } from "./event-words.ts";
 import { mountFind } from "./find-bar.ts";
@@ -67,7 +68,6 @@ import {
 } from "./session-picker.ts";
 import { repaintAtSilence } from "./silence-watch.ts";
 import {
-  cardBoard,
   caughtUpYet,
   changed,
   currentBoard,
