@@ -59,7 +59,8 @@ export function toPicker(name: Listed): boolean {
     list.addEventListener("change", () => {
       // The choice made, the keyboard goes to the board: the card it came from for a session; for another board,
       // a card of the board left, which hands it to the card Tab stops at once the board chosen is drawn (T452).
-      if (name === "board") handOnSwitch();
+      // The home page, chosen, shows no board to hand it on to.
+      if (name === "board" && list.value !== "") handOnSwitch();
       toBoard(name === "session" ? from : null);
     });
   }

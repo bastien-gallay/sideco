@@ -124,8 +124,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   let pointed: Target = { kind: "none" };
   let offered = "";
   let paintedBoard: string | undefined;
-  /** A lane heading that should have the keyboard once drawn: after a key moved, named or added it. */
-  let laneArriving: string | undefined;
   /** The link the human clicked, and where, so its toolbar opens under the pointer. */
   let pickedLink: links.PickedLink | undefined;
   /** A lane of a kanban taken by its heading, how far it was carried, and where it would land. */
@@ -140,6 +138,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     | undefined;
   /** A step of a timeline taken by its number, how far it was carried, and the number it would take. */
   let stepDrag: { from: number; startX: number; dx: number; moving: boolean; to?: number } | undefined;
+  /** A lane heading that should have the keyboard once drawn: after a key moved, named or added it. */
+  let laneArriving: string | undefined;
   /** The group of each lane or step a screen reader enters, by its name. */
   const groups = new Map<string, SVGGElement>();
 
@@ -160,8 +160,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     root.setAttribute("height", String(hgt * zoom));
     // Rows, steps and lanes are redrawn only when they change: an event about a card leaves them, and their names, in place.
     const banding = scene.bands.map(bandMarkup).join("");
-    // An axis word named ahead takes the keyboard once drawn, the field that wrote it done (T452).
-    keepingFocus(root, () => banding !== paintedBands && paintBands(on, banding), { idle: writtenOn });
+    keepingFocus(bands, () => banding !== paintedBands && paintBands(on, banding), { idle: writtenOn });
     holdHeadings();
     landOnLane();
     links.drawLinks(conns, scene);
