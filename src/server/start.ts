@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join, resolve } from "node:path";
 import type { Locale } from "../domain/i18n.ts";
 import { replay, type Workspace } from "../domain/workspace.ts";
+import { codeAge } from "./code-age.ts";
 import { homeData, homeDir } from "./home.ts";
 import { type Handler, listenWith } from "./http.ts";
 import type { Hub } from "./hub.ts";
@@ -125,6 +126,7 @@ export async function start(
     dataDir,
     show,
     openFile,
+    code: codeAge(join(import.meta.dir, "..")),
     onEmpty: () => setTimeout(() => (onEmpty ?? stop)(), 0),
   });
   handle = companion(spaces);

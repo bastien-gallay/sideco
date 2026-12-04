@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A companion started before the code it runs from changed says so: its
+  health notes and its presence to the page carry `stale: true` and the
+  hour it started, `started` (T394). It looks at most every 25 s, and no
+  more once stale.
 - `B` then `N` opens the sheet of a new board, as the boards' menu does
   (T423).
 - A class diagram exports to Mermaid as a `classDiagram`: a class a card,

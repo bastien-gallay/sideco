@@ -17,6 +17,7 @@ import { ACTORS, type Actor } from "../domain/events.ts";
 import { DEFAULT_LOCALE } from "../domain/i18n.ts";
 import type { Presence } from "../domain/presence.ts";
 import { heldElsewhere } from "./claims.ts";
+import { type CodeAge, staleNote } from "./code-age.ts";
 import { keptImage, servedImage } from "./files.ts";
 import { going } from "./go.ts";
 import { atCommand, BatchError, type Hub } from "./hub.ts";
@@ -41,6 +42,10 @@ export interface Site {
   goWaitMs?: number;
   /** Binds a session to this workspace; returns the other workspace that holds it, if one does (T314). */
   claim?: (session: string) => string | undefined;
+  /** How old the code this companion runs is: a stale one says so (T394). */
+  code?: CodeAge;
+  /** How often an open stream hears a keepalive; KEEPALIVE_MS unless a test says otherwise. */
+  keepaliveMs?: number;
 }
 
 export interface ServerOptions extends Site {
@@ -99,12 +104,13 @@ function got(
         watching: hub.watching,
         // The links it serves: a CLI that meets a companion without /go/ gives the page's own (T393).
         links: "go",
+        ...staleNote(site.code),
       });
     case "/api/workspace":
       return json(hub.workspace);
     case "/api/events":
       keepOpen();
-      return stream(hub, page.build, request, url);
+      return stream(site, request, url);
     case "/api/history":
       return history(hub, url);
     case "/api/changes":
@@ -231,7 +237,8 @@ async function commands(site: Site, request: Request): Promise<Response> {
   }
 }
 
-function stream(hub: Hub, build: string, request: Request, url: URL): Response {
+function stream(site: Site, request: Request, url: URL): Response {
+  const { hub } = site;
   const after = Number(request.headers.get("last-event-id") ?? url.searchParams.get("after") ?? 0) || 0;
   const encoder = new TextEncoder();
   let close = (): void => {};
@@ -249,7 +256,7 @@ function stream(hub: Hub, build: string, request: Request, url: URL): Response {
         const opening = hub.opening();
         send(`event: snapshot\n${frame(opening.workspace.seq, opening)}`);
       } else for (const event of hub.pageEventsAfter(after)) send(frame(event.seq, [event]));
-      close = listen(hub, build, send);
+      close = listen(site, send);
       request.signal.addEventListener("abort", close);
     },
     cancel() {
@@ -262,9 +269,12 @@ function stream(hub: Hub, build: string, request: Request, url: URL): Response {
 }
 
 /** What a page hears once caught up: who listens, each batch, where a link sends it; and a keepalive. */
-function listen(hub: Hub, build: string, send: (text: string) => void): () => void {
+function listen(site: Site, send: (text: string) => void): () => void {
+  const { hub, page, code } = site;
+  let toldStale = false;
   const presence = (listening: number): void => {
-    const said: Presence = { listening, run: hub.run, build };
+    const said: Presence = { listening, run: hub.run, build: page.build, ...staleNote(code) };
+    toldStale ||= said.stale === true;
     send(named("presence", said));
   };
   presence(hub.listening);
@@ -276,7 +286,11 @@ function listen(hub: Hub, build: string, send: (text: string) => void): () => vo
   const stopPresence = hub.onPresence(presence);
   // Where a link sends the page (T378): no journal event, so never kept nor replayed.
   const stopGo = hub.guide.follow((go) => send(named("go", go)));
-  const keepalive = setInterval(() => send(": keepalive\n\n"), KEEPALIVE_MS);
+  const keepalive = setInterval(() => {
+    send(": keepalive\n\n");
+    // A page left open hears once that the code changed under the companion (T394).
+    if (!toldStale && code?.stale()) presence(hub.listening);
+  }, site.keepaliveMs ?? KEEPALIVE_MS);
   return () => {
     stopEvents();
     stopPresence();

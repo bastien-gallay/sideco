@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Claims } from "./claims.ts";
+import { type CodeAge, staleNote } from "./code-age.ts";
 import { idOf, rootOf, workspaces } from "./home.ts";
 import { guard, type Handler, handler } from "./http.ts";
 import { Hub } from "./hub.ts";
@@ -37,6 +38,8 @@ export interface SpacesOptions {
   openFile?: (path: string) => Promise<boolean>;
   /** Called when the last open space is closed: the companion is of no more use. */
   onEmpty?: () => void;
+  /** How old the code this companion runs is (T394). */
+  code?: CodeAge;
 }
 
 /** Where an older command line looks for the companion of a project: it still finds it there. */
@@ -48,6 +51,11 @@ export class Spaces {
   private readonly claims = new Claims();
 
   constructor(private readonly options: SpacesOptions) {}
+
+  /** How old the code of this companion is, for its own health note (T394). */
+  get code(): CodeAge | undefined {
+    return this.options.code;
+  }
 
   /** The space of `root`, opened if need be. */
   of(root: string): Space | undefined {
@@ -65,9 +73,19 @@ export class Spaces {
     mkdirSync(dir, { recursive: true });
     const hub = new Hub(openJournal(dir));
     const prefix = `/w/${id}`;
-    const { page, show, openFile, base } = this.options;
+    const { page, show, openFile, base, code } = this.options;
     const claim = (session: string) => this.claims.claim(session, id);
-    const handle = handler({ hub, page, root, siteDir: join(dir, "site"), show, openFile, prefix, claim });
+    const handle = handler({
+      hub,
+      page,
+      root,
+      siteDir: join(dir, "site"),
+      show,
+      openFile,
+      prefix,
+      claim,
+      code,
+    });
     const url = `${base}${prefix}`;
     const port = Number(new URL(base).port);
     writeFileSync(
@@ -151,7 +169,13 @@ export function companion(spaces: Spaces): Handler {
 /** The companion's own routes, outside every space. */
 function own(spaces: Spaces, request: Request, url: URL): Response {
   if (url.pathname === "/health")
-    return json({ ok: true, name: "sideco", protocol: PROTOCOL, pid: process.pid });
+    return json({
+      ok: true,
+      name: "sideco",
+      protocol: PROTOCOL,
+      pid: process.pid,
+      ...staleNote(spaces.code),
+    });
   if (url.pathname === "/api/spaces") return json({ spaces: entries(spaces.all(), workspaces()) });
   if (url.pathname === "/api/stop" && request.method === "POST") {
     spaces.closeAll();

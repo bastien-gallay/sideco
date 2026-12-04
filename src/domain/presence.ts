@@ -9,4 +9,8 @@ export interface Presence {
   run: string;
   /** The page this run serves, by its fingerprint. A page of another build reloads to become it. */
   build: string;
+  /** This run started before its code last changed: the page says to start it again (T394). */
+  stale?: true;
+  /** When this run started, ISO, said with `stale`. */
+  started?: string;
 }
