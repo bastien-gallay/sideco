@@ -10,6 +10,7 @@ import type { BoardEvent } from "./events.ts";
 import { type ElementType, findType, lanesOf } from "./formats.ts";
 import { noBoard, requireElement, requireFormat } from "./guards.ts";
 import { minter } from "./minting.ts";
+import { holds } from "./parent.ts";
 import { placeNew } from "./placement.ts";
 import { type Board, type Element, findBoard, findElement, type Workspace } from "./workspace.ts";
 
@@ -50,6 +51,8 @@ export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board
 
 export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[] {
   const { to, cards: taken } = crossing(ws, from, cmd);
+  const moving = new Set(taken.map(({ el }) => el.id));
+  const keeps = parentKept(to, moving);
   const restored = taken.map(
     ({ el, type, col, lane }): BoardEvent => ({
       event: "ElementRestored",
@@ -63,6 +66,7 @@ export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[
       done: el.done,
       ...(el.labels?.length ? { labels: [...el.labels] } : {}),
       ...(el.formerIds?.length ? { formerIds: [...el.formerIds] } : {}),
+      ...(keeps(el) ? { parent: el.parent } : {}),
       by: el.by,
       addedSeq: el.addedSeq,
       // A link comes with the card when its other end comes too: the later of the two brings it.
@@ -72,7 +76,25 @@ export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[
     }),
   );
   const removed = taken.map(({ el }): BoardEvent => ({ event: "ElementRemoved", board: from.id, id: el.id }));
-  return [...restored, ...removed];
+  return [...restored, ...partsLeft(from, moving), ...removed];
+}
+
+/**
+ * Whether a card moved keeps its parent (T455): when the parent goes with it, or is on the board it goes to.
+ * Otherwise the parent falls, and the command says so.
+ */
+const parentKept =
+  (to: Board, moving: ReadonlySet<string>) =>
+  (el: Element): boolean =>
+    el.parent !== undefined && (moving.has(el.parent) || findElement(to, el.parent) !== undefined);
+
+/** The parts a card moved leaves behind: they are no longer parts of it. */
+function partsLeft(from: Board, moving: ReadonlySet<string>): BoardEvent[] {
+  return from.elements.flatMap((part): BoardEvent[] =>
+    part.parent !== undefined && moving.has(part.parent) && !moving.has(part.id)
+      ? [{ event: "ElementDetached", board: from.id, id: part.id, parent: part.parent }]
+      : [],
+  );
 }
 
 /**
@@ -107,9 +129,22 @@ export function copy(ws: Workspace, from: Board, cmd: Transfer): { events: Board
     { event: "ElementAdded", board: to.id, id, type: type.id, label: el.label, col, lane, detail: el.detail },
     ...(el.labels ?? []).map((label): BoardEvent => ({ event: "ElementLabeled", board: to.id, id, label })),
   ]);
-  const links = from.edges.flatMap(({ src, dst, label }): BoardEvent[] => {
-    const [s, d] = [idOf.get(src), idOf.get(dst)];
-    return s && d ? [{ event: "EdgeAdded", board: to.id, src: s, dst: d, label }] : [];
+  // A link between the copies stays a link, a relation where it ties a story and its task (T455).
+  const links = from.edges.flatMap((edge): BoardEvent[] => {
+    const [s, d] = [idOf.get(edge.src), idOf.get(edge.dst)];
+    if (!s || !d) return [];
+    return [{ event: "EdgeAdded", board: to.id, src: s, dst: d, label: edge.label, ...asCopied(from, edge) }];
   });
-  return { events: [...added, ...links], minted: [...idOf.values()].join(" ") };
+  // A part copied with its parent is a part of the parent's copy.
+  const parts = copied.flatMap(({ el, id }): BoardEvent[] => {
+    const parent = el.parent === undefined ? undefined : idOf.get(el.parent);
+    return parent ? [{ event: "ElementAttached", board: to.id, id, parent }] : [];
+  });
+  return { events: [...added, ...links, ...parts], minted: [...idOf.values()].join(" ") };
+}
+
+/** How a link copied stays what it was: its kind, and a relation where it ties a card and its part (T455). */
+function asCopied(from: Board, edge: Board["edges"][number]): { undirected?: true; relation?: true } {
+  if (edge.undirected) return { undirected: true };
+  return holds(from, findElement(from, edge.src), findElement(from, edge.dst)) ? { relation: true } : {};
 }

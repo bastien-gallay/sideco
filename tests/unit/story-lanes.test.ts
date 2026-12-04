@@ -329,7 +329,7 @@ describe("the lanes in a model file", () => {
   test("written and read back, the lanes keep their order and names, and each story its lane", () => {
     const t = table(MAP).script('lane add "Décembre"\nlane to-sort "Livré"\nmove S2 --lane lane-1');
     const model = JSON.parse(JSON.stringify(toModel(t.board())));
-    expect(model.version).toBe(3);
+    expect(model.version).toBe(4);
     expect(model.slices).toBeUndefined();
     const back = copied(t.board());
     expect(lanes(back)).toEqual(lanes(t.board()));

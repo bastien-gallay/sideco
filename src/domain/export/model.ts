@@ -7,12 +7,14 @@
  * board does, and edges are `{src, dst, label}`; its `slices` leave `to-sort` unsaid,
  * and it is kept. A file with no version is version 1 and still loads: `col` from 0, edges
  * also as `[src, dst]` pairs, and `external` read as `system`. Unknown fields are
- * ignored on the way in.
+ * ignored on the way in. Version 4 says each card's `parent`, a task's story (T455); in an older
+ * file, a link from a story to its task is read as the task's parent, as the journal reads it.
  */
 import { type Command, CommandError, type Spot } from "../commands.ts";
 import { addsLanes, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { idParts, isElementId } from "../ids.ts";
 import { heldBy, highestUsed } from "../minting.ts";
+import { holds } from "../parent.ts";
 import { DEFAULT_LANE, laneOfSlice } from "../story-lanes.ts";
 import type { Board, Workspace } from "../workspace.ts";
 
@@ -27,10 +29,12 @@ export interface ModelElement {
   done?: boolean;
   /** On a diagram placed by hand, where the card stands. */
   at?: { x: number; y: number };
+  /** The card it is a part of, a task's story (T455). */
+  parent?: string;
 }
 
 /** The version of the file `toModel` writes. */
-export const MODEL_VERSION = 3;
+export const MODEL_VERSION = 4;
 
 export interface Model {
   version: number;
@@ -80,6 +84,7 @@ export function toModel(board: Board): Model {
       ...(wearsDone(board, e) ? { done: true } : {}),
       ...(e.labels?.length ? { labels: [...e.labels] } : {}),
       ...(e.at ? { at: { ...e.at } } : {}),
+      ...(e.parent ? { parent: e.parent } : {}),
     })),
     edges: board.edges.map((edge) => ({
       src: edge.src,
@@ -184,10 +189,15 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
     if (e.labels?.length && id) commands.push({ kind: "label", board, id, labels: e.labels });
     if (e.at && id && layout === "graph") spots.push({ id, ...e.at });
   }
-  for (const edge of Array.isArray(model.edges) ? model.edges : []) {
-    const [src, dst, label] = readEdge(edge, v1);
-    commands.push({ kind: "link", board, src: renamed.get(src) ?? src, dst: renamed.get(dst) ?? dst, label });
+  const named = (id: string): string => renamed.get(id) ?? id;
+  const links = (Array.isArray(model.edges) ? model.edges : []).map((edge) => readEdge(edge, v1));
+  const parentOf = parentsOf(formatId, elements, links, version);
+  for (const [src, dst, label] of links) {
+    if (parentOf.get(dst) === src && version < 4) continue;
+    commands.push({ kind: "link", board, src: named(src), dst: named(dst), label });
   }
+  for (const [id, parent] of parentOf)
+    commands.push({ kind: "attach", board, id: named(id), parent: named(parent) });
   // Placed after the links, so that the cards with no place of their own take the one the links give them.
   if (spots.length > 0) commands.push({ kind: "place", board, cards: spots });
   if (spots.length > 0 && model.byHand !== true) commands.push({ kind: "placing", board, byHand: false });
@@ -246,6 +256,7 @@ function readElement(input: unknown, index: number, v1: boolean): ModelElement {
     detail: typeof e.detail === "string" && e.detail ? e.detail : undefined,
     done: e.done === true ? true : undefined,
     at: readPoint(e.at),
+    parent: typeof e.parent === "string" && isElementId(e.parent) ? e.parent : undefined,
     labels: Array.isArray(e.labels)
       ? e.labels.filter((label): label is string => typeof label === "string" && label.trim() !== "")
       : undefined,
@@ -303,4 +314,25 @@ function sliceCommands(board: string, raws: readonly unknown[], whole: boolean):
   else if (!kept && whole && commands.length > 0)
     commands.push({ kind: "remove-lane", board, lane: DEFAULT_LANE });
   return commands;
+}
+
+/**
+ * Each card's parent, by its id in the file (T455): said by the card from version 4; read before from the first
+ * link from a card to one of its kind of parts, as the journal reads an older link.
+ */
+function parentsOf(
+  format: string,
+  elements: readonly ModelElement[],
+  links: readonly [string, string, string | undefined][],
+  version: number,
+): Map<string, string> {
+  const parents = new Map<string, string>();
+  if (version >= 4) {
+    for (const e of elements) if (e.id && e.parent) parents.set(e.id, e.parent);
+    return parents;
+  }
+  const byId = new Map(elements.flatMap((e) => (e.id ? [[e.id, e] as const] : [])));
+  for (const [src, dst] of links)
+    if (!parents.has(dst) && holds({ format }, byId.get(src), byId.get(dst))) parents.set(dst, src);
+  return parents;
 }

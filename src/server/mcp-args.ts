@@ -4,7 +4,7 @@
  */
 import { boardChoice, holderOf, noteHolderOf } from "../domain/choose-board.ts";
 import { parseCommand } from "../domain/commands.ts";
-import { describeCopy, describeDone, withWarnings } from "../domain/describe.ts";
+import { describeCopy, describeDone, describeMove, withWarnings } from "../domain/describe.ts";
 import type { Board, Workspace } from "../domain/workspace.ts";
 import type { ToolContext } from "./mcp-tools.ts";
 import { Refused } from "./refused.ts";
@@ -41,12 +41,16 @@ export function boardOf(
 /** One command run as the agent of this session, as `sideco` runs it: checked first, then said as the command line says it. */
 export function run({ hub, session }: ToolContext, raw: Record<string, unknown>): string {
   const command = parseCommand(raw);
+  // A move reads what stays behind on the board as it is before (T455).
+  const before = command.kind === "transfer" ? structuredClone(hub.workspace) : undefined;
   const done = hub.dispatch([command], { actor: "agent", session });
   // A copy says each card and its copy, as `sideco copy` does (T399).
   const said =
     command.kind === "copy"
       ? describeCopy(hub.workspace, command, done.minted[0])
-      : describeDone(done.minted[0], hub.workspace.seq);
+      : before && command.kind === "transfer"
+        ? describeMove(before, command, hub.workspace.seq)
+        : describeDone(done.minted[0], hub.workspace.seq);
   // A card the human writes on in the page: the agent is warned, as the command line warns (T449).
   return withWarnings(said, done.warnings);
 }

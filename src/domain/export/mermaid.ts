@@ -135,8 +135,13 @@ function kanban(board: Board, format: Format, locale: Locale): string {
 }
 
 /** A card's label as a text export says it: a card marked done wears the sign, since nothing is struck through there. */
-export function labelSaid(board: { format: string }, e: { label: string; done?: boolean }): string {
-  return wearsDone(board, e) ? `✓ ${e.label}` : e.label;
+export function labelSaid(
+  board: { format: string },
+  e: { label: string; done?: boolean; parent?: string },
+): string {
+  // The card it is a part of, as the page wears it (T455).
+  const label = e.parent ? `${e.label} ↳ ${e.parent}` : e.label;
+  return wearsDone(board, e) ? `✓ ${label}` : label;
 }
 
 /**

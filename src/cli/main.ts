@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type Command, CommandError, parseCommand } from "../domain/commands.ts";
-import { describeApplied, describeCopy, describeDone } from "../domain/describe.ts";
+import { describeApplied, describeCopy, describeDone, describeMove } from "../domain/describe.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
 import { filesAt } from "../domain/files-at.ts";
 import { FORMATS } from "../domain/formats.ts";
@@ -321,8 +321,8 @@ async function run(verb: string, rest: string[]): Promise<number> {
     return takeBack({ kind, board }, read(), actor, args.flags.has("dry-run"), (command) =>
       post(server, actor, session, [command]),
     );
-  // The board a copy leaves, as it is before: the links left behind are counted there.
-  const before = kind === "copy" ? read() : undefined;
+  // The board a copy or a move leaves, as it is before: what stays behind is read there.
+  const before = kind === "copy" || kind === "transfer" ? read() : undefined;
   const done = await post(server, actor, session, [action.command]);
   console.log(outcome(action, done, server.url, before));
   return 0;
@@ -337,9 +337,8 @@ function outcome(action: Action, done: Posted, url: string, before?: Workspace):
   if (command.kind === "create-board") return `${action.board} (${url}/#/b/${action.board})`;
   if (command.kind === "remove-board") return `removed board ${command.board}`;
   const copied = before ? parseCommand(command) : undefined;
-  if (before && copied?.kind === "copy") {
-    return describeCopy(before, copied, done.minted[0]);
-  }
+  if (before && copied?.kind === "copy") return describeCopy(before, copied, done.minted[0]);
+  if (before && copied?.kind === "transfer") return describeMove(before, copied, done.seq);
   return describeDone(done.minted[0], done.seq);
 }
 

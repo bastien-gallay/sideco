@@ -5,8 +5,10 @@
  *
  * Lines carry a sign so the meaning survives without colour.
  */
+
 import { CommandError } from "./commands.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
+import { kinOf } from "./kin.ts";
 import { arrowOf, type Pair, pairKey, samePair } from "./model.ts";
 import {
   DEFAULT_LANE,
@@ -52,7 +54,10 @@ function cardLine(board: Board, e: Element, brief = false): string {
   const former = e.formerIds?.length ? ` (formerly ${e.formerIds.join(", ")})` : "";
   // On a Snap diagram, where the card stands: what Claude needs to place one beside it.
   const at = board.byHand && e.at ? ` at ${e.at.x},${e.at.y}` : "";
-  return `  ${e.id}${former} ${e.type} ${quote(e.label)}${at}${wearsDone(board, e) ? " ✓ done" : ""}${labels}${detail}`;
+  // The card it is a part of, as the page shows it (T455).
+  const parent = kinOf(board, e.id).parent;
+  const of = parent && !kinOf(board, e.id).gathered ? ` ↳ ${parent}` : "";
+  return `  ${e.id}${former} ${e.type} ${quote(e.label)}${of}${at}${wearsDone(board, e) ? " ✓ done" : ""}${labels}${detail}`;
 }
 
 function linkLine(edge: { src: string; dst: string; label?: string; undirected?: true }): string {
@@ -231,6 +236,12 @@ export function describeCard(board: Board, id: string): string {
   if (format?.layout === "timeline") lines.push(`  in col ${e.col}${lane ? `, lane ${lane}` : ""}`);
   else if (format?.layout === "columns")
     lines.push(`  in lane ${e.lane} (${laneName(format, board, e.lane, "en")})`);
+  const kin = kinOf(board, id);
+  if (!kin.gathered && kin.children.length > 0)
+    lines.push(
+      `parts (${kin.done} of ${kin.children.length} done)`,
+      ...kin.children.map((part) => `  ${part}`),
+    );
   const edges = board.edges.filter((edge) => edge.src === id || edge.dst === id);
   if (edges.length > 0) lines.push("links", ...edges.map(linkLine));
   const about = threads(board).filter((thread) => thread.notes[0]?.target === id);
@@ -298,4 +309,33 @@ export function describeCopied(ids: readonly string[], minted: string, left: num
       ? ""
       : `\n${left} link${left === 1 ? " to a card" : "s to cards"} not copied ${left === 1 ? "was" : "were"} left`;
   return `copied ${pairs}${behind}`;
+}
+
+/**
+ * What a move to another board says, read on the workspace it left (T455): the parents that do not go with the
+ * cards, and the parts the cards leave behind, are no longer theirs.
+ */
+export function describeMove(
+  ws: Workspace,
+  move: { board: string; ids: readonly string[]; to: string },
+  seq: number,
+): string {
+  const from = findBoard(ws, move.board);
+  const to = findBoard(ws, move.to);
+  if (!from) return describeDone(undefined, seq);
+  const moving = new Set(move.ids);
+  const fell = from.elements.flatMap((el) =>
+    moving.has(el.id) &&
+    el.parent !== undefined &&
+    !moving.has(el.parent) &&
+    !(to && findElement(to, el.parent))
+      ? [`${el.id} is no longer a part of ${el.parent}, which stays on "${from.id}"`]
+      : [],
+  );
+  const left = from.elements.flatMap((part) =>
+    part.parent !== undefined && moving.has(part.parent) && !moving.has(part.id)
+      ? [`${part.id} stays on "${from.id}", no longer a part of ${part.parent}`]
+      : [],
+  );
+  return [describeDone(undefined, seq), ...fell, ...left].join("\n");
 }
