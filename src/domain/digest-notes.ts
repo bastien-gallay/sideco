@@ -1,10 +1,11 @@
 /**
  * What the notes give the reader to be told (out of digest-net.ts): a note or a
- * reply, a thread closed or opened again, net of what cancels out before they look.
+ * reply, a thread closed or opened again, a note taken back (T453), net of what
+ * cancels out before they look.
  */
 import type { Entry, On } from "./digest-net.ts";
 
-type NoteEvent = "NoteAdded" | "NoteResolved" | "NoteReopened";
+type NoteEvent = "NoteAdded" | "NoteResolved" | "NoteReopened" | "NoteWithdrawn" | "NoteRestored";
 
 export const NOTES: { [K in NoteEvent]: On<K> } = {
   NoteAdded: (c, e) => {
@@ -36,5 +37,15 @@ export const NOTES: { [K in NoteEvent]: On<K> } = {
       return;
     }
     if (!c.entries.delete(c.k("resolve", e.id))) c.put("reopen", e.id, { kind: "reopened", id: e.id });
+  },
+  // Written and taken back before the reader looked: no news; told before, it is taken back (T453).
+  NoteWithdrawn: (c, e) => {
+    if (!c.entries.delete(c.k("note", e.id)))
+      c.put("withdraw", e.id, { kind: "withdrawn", id: e.id, thread: e.thread });
+  },
+  NoteRestored: (c, { note }) => {
+    if (c.entries.delete(c.k("withdraw", note.id))) return;
+    const { id, text, target, thread } = note;
+    c.put("note", id, { kind: "noted", id, text, target, thread });
   },
 };

@@ -8,6 +8,12 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- Undo and Redo, from the page and `sideco undo` / `redo` (`--dry-run`
+  included), take back a gesture on the notes: a note or a reply added, a
+  thread closed or opened again, and an answer that opened a closed thread,
+  in one step. Each takes back their own; a reply taken back leaves its
+  thread, the journal keeps it, and Claude is told `− note N5 taken back`
+  (T453).
 - `sideco unresolve N1` opens a closed thread again; in the page, a reply
   sent to a thread closed while it was typed reopens it, the reply in it.
   Told to Claude as `↺ note N1 reopened` (T448).

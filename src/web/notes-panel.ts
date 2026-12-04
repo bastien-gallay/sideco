@@ -11,7 +11,7 @@ import { Drafts } from "./drafts.ts";
 import { HELD_WORDS } from "./held-words.ts";
 import { locale, t } from "./locale.ts";
 import { wordsField } from "./message-field.ts";
-import { send } from "./store.ts";
+import { send, sendTogether } from "./store.ts";
 import { noteItem } from "./thread-note.ts";
 import { pointing } from "./thread-reveal.ts";
 
@@ -192,8 +192,9 @@ class Panel implements NotesPanel {
     closing.onclick = () => void send(...typed(), { kind: "resolve", board: boardId, id: thread.id });
     const reply = (event: Event): void => {
       event.preventDefault();
+      // A closed thread opened to answer it: one gesture, which one undo takes back (T453).
       const saying = typed();
-      if (saying.length > 0) void send(...saying);
+      if (saying.length > 0) void sendTogether(saying);
     };
     return { field, closing, reply };
   }

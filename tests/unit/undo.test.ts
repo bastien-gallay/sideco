@@ -173,16 +173,15 @@ describe("redo puts back what undo took", () => {
     expect(() => redo(t, "commande")).toThrow("nothing to redo");
   });
 
-  test("a note, a focus or a hand-over is not a gesture on the model: it neither undoes nor closes the way back", () => {
+  test("a focus or a hand-over is not a gesture on the model: it neither undoes nor closes the way back", () => {
     const t = table(ORDERING).script('rename E1 "Validée"', "human");
     undo(t, "commande");
-    t.do({ kind: "note", board: "commande", text: "Une question" }, "human");
     t.do({ kind: "focus", board: "commande", ids: ["E2"] }, "human");
     t.do({ kind: "pass", board: "commande", to: "agent" }, "human");
     redo(t, "commande");
     expect(label(t, "E1")).toBe("Validée");
     undo(t, "commande");
-    expect(t.board().notes).toHaveLength(1);
+    expect(t.board().focus?.ids).toEqual(["E2"]);
     expect(t.board().turn?.to).toBe("agent");
   });
 });

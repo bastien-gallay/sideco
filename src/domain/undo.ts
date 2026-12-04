@@ -53,10 +53,26 @@ const laidAgain = (b: string, was: Board["edges"][number]): BoardEvent => ({
   ...kindOf(was),
 });
 
+/** The ways back that write to a note, not to a card: a card gone does not stand in their way. */
+const ON_NOTES: ReadonlySet<BoardEvent["event"]> = new Set([
+  "NoteWithdrawn",
+  "NoteRestored",
+  "NoteResolved",
+  "NoteReopened",
+]);
+
+/** A note taken back from its thread, which says where it was. */
+const withdrawn = (b: string, note: { id: string; thread?: string }): BoardEvent => ({
+  event: "NoteWithdrawn",
+  board: b,
+  id: note.id,
+  ...(note.thread ? { thread: note.thread } : {}),
+});
+
 /**
  * The events that take `e` back, read from the board as it stands before `e`.
- * Undefined when `e` is not a gesture on the model: a note, a focus, a hand-over
- * are said, not drawn, and are not taken back.
+ * Undefined when `e` is not a gesture on the model: a focus, a hand-over are
+ * said, not drawn, and are not taken back.
  */
 export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
   const b = board.id;
@@ -176,6 +192,19 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
       return [
         { event: "LinkNotesMoved", board: b, src: e.newSrc, dst: e.newDst, newSrc: e.src, newDst: e.dst },
       ];
+    // A note, a reply, a thread closed or opened: each is taken back by its author (T453).
+    case "NoteAdded":
+      return [withdrawn(b, e)];
+    case "NoteRestored":
+      return [withdrawn(b, e.note)];
+    case "NoteWithdrawn": {
+      const note = board.notes.find((n) => n.id === e.id);
+      return note && [{ event: "NoteRestored", board: b, note: { ...note } }];
+    }
+    case "NoteResolved":
+      return [{ event: "NoteReopened", board: b, id: e.id }];
+    case "NoteReopened":
+      return [{ event: "NoteResolved", board: b, id: e.id }];
     default:
       return undefined;
   }
@@ -193,7 +222,7 @@ export function remember(board: Board, e: Happened, inverse: BoardEvent[]): void
   if (e.joined && open?.seq === e.seq - 1) {
     open.seq = e.seq;
     open.inverse.unshift(...inverse);
-    if (e.event === "EdgeAdded") open.name = relaid(open.name, e) ?? open.name;
+    open.name = joinedName(board, open.name, e);
     return;
   }
   // A gesture undone or redone keeps the name of what it first did.
@@ -205,6 +234,15 @@ export function remember(board: Board, e: Happened, inverse: BoardEvent[]): void
   }
   to.push({ seq: e.seq, inverse, name });
   if (to.length > UNDO_DEPTH) to.shift();
+}
+
+/**
+ * The name of a gesture that `e` joins: a link laid again says so, and a closed thread opened to answer it
+ * is the answer (T448, T453). Otherwise the gesture keeps the name of its first event.
+ */
+function joinedName(board: Board, name: string, e: Happened): string {
+  if (e.event === "EdgeAdded") return relaid(name, e) ?? name;
+  return e.event === "NoteAdded" ? nameOf(board, e) : name;
 }
 
 /**
@@ -236,7 +274,8 @@ export function supersede(board: Board, e: Happened): void {
 export function goneFrom(board: Board, gesture: Gesture): string | undefined {
   const there = (id: string): boolean => board.elements.some((el) => el.id === id);
   for (const back of gesture.inverse) {
-    if (back.event === "ElementRestored" || back.event === "ElementAdded") continue;
+    if (back.event === "ElementRestored" || back.event === "ElementAdded" || ON_NOTES.has(back.event))
+      continue;
     const ids = "id" in back ? [back.id] : "src" in back ? [back.src, back.dst] : [];
     const gone = ids.find((id) => !there(id));
     if (gone) return gone;
@@ -314,9 +353,32 @@ function writes(e: BoardEvent): string[] {
     case "EdgeRemoved":
       return [`${e.src}>${e.dst}`];
     default:
+      return noteWrites(e);
+  }
+}
+
+/**
+ * What a gesture on the notes writes: a thread whole (its opening note), its replies, or whether it is
+ * closed. Taking back a note another author answered or closed since would write over them (T453).
+ */
+function noteWrites(e: BoardEvent): string[] {
+  switch (e.event) {
+    case "NoteAdded":
+    case "NoteWithdrawn":
+      return [threadKey(e)];
+    case "NoteRestored":
+      return [threadKey(e.note)];
+    case "NoteResolved":
+    case "NoteReopened":
+      return [`thread:${e.id}.closed`];
+    default:
       return [];
   }
 }
+
+/** A note's place: its thread whole when it opens one, the thread's replies when it answers. */
+const threadKey = (note: { id: string; thread?: string }): string =>
+  note.thread ? `thread:${note.thread}.replies` : `thread:${note.id}.*`;
 
 /** Where a card goes: its lane and its column, which taking either away would leave it without. */
 function holds(e: { id: string; col: number; lane: string }): string[] {

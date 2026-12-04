@@ -5,7 +5,7 @@
  * Schema evolution is additive: a reader ignores event names and fields it does not
  * know, and a renamed event is migrated at the single `upcast` point in `journal.ts`.
  */
-import type { Pair } from "./model.ts";
+import type { Note, Pair } from "./model.ts";
 
 export type Actor = "human" | "agent" | "system";
 
@@ -170,6 +170,10 @@ type BoardFact =
   | { event: "NoteResolved"; board: string; id: string }
   /** A closed thread opened again by unresolve (T448); the page sends it before a reply to a closed thread. */
   | { event: "NoteReopened"; board: string; id: string }
+  /** A note or a reply its author's undo took back (T453): it leaves its thread; the journal keeps it. */
+  | { event: "NoteWithdrawn"; board: string; id: string; thread?: string }
+  /** A note taken back, put back by a redo under its id, as it was written. */
+  | { event: "NoteRestored"; board: string; note: Note }
   | { event: "TurnPassed"; board: string; to: "agent" | "human"; message?: string; target?: string }
   /**
    * The author's undo (or redo) was refused: the gestures on top of their trail
@@ -256,6 +260,8 @@ const BOARD_EVENTS: ReadonlySet<string> = new Set<BoardEvent["event"]>([
   "LinkNotesMoved",
   "NoteResolved",
   "NoteReopened",
+  "NoteWithdrawn",
+  "NoteRestored",
   "TurnPassed",
   "UndoRefused",
 ]);

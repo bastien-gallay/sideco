@@ -128,6 +128,7 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
   },
   resolved: (c) => `✓ note ${c.id} resolved`,
   reopened: (c) => `↺ note ${c.id} reopened`,
+  withdrawn: (c) => `− note ${c.id} taken back`,
 };
 
 /** One change as a line for the reader; undefined for a move that ended where it started. */
@@ -159,6 +160,8 @@ function named(change: Change): { elements: string[]; thread?: string } {
     case "resolved":
     case "reopened":
       return { elements: [], thread: change.id };
+    case "withdrawn":
+      return { elements: [], thread: change.thread ?? change.id };
     // The board, its columns and lanes, a turn passed: no card, no thread.
     default:
       return { elements: [] };

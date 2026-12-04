@@ -110,6 +110,8 @@ function answered(e: Recorded, locale: Locale): string {
   return e.redoes !== undefined ? ANSWERS[locale].redo : "";
 }
 
+const noteId = (e: { id: string } | { note: { id: string } }): string => ("id" in e ? e.id : e.note.id);
+
 function english(e: Said, to: string, lane: LaneCalled, across: boolean): string {
   const col = across ? "lane" : "column";
   const you = e.actor === "human";
@@ -210,6 +212,9 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
       return `${does("resolve")} the note ${e.id}`;
     case "NoteReopened":
       return `${does("reopen")} the note ${e.id}`;
+    case "NoteWithdrawn":
+    case "NoteRestored":
+      return `${does(e.event === "NoteWithdrawn" ? "withdraw" : "restore")} the note ${noteId(e)}`;
     case "TurnPassed": {
       const message = e.message ? `: ${e.message}` : "";
       if (e.to === "agent") return `${does("send")} to Claude${to}${message}`;
@@ -360,6 +365,9 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
       return `${verb("résous", "résout")} la note ${e.id}`;
     case "NoteReopened":
       return `${verb("rouvres", "rouvre")} la note ${e.id}`;
+    case "NoteWithdrawn":
+    case "NoteRestored":
+      return `${e.event === "NoteWithdrawn" ? verb("retires", "retire") : verb("remets", "remet")} la note ${noteId(e)}`;
     case "TurnPassed": {
       const message = e.message ? ` : ${e.message}` : "";
       if (e.to === "agent") return `${verb("envoies", "envoie")} à Claude${to}${message}`;

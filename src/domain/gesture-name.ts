@@ -68,8 +68,35 @@ export function nameOf(board: Board, e: BoardEvent): string {
     case "EdgeRemoved":
       return `unlink ${e.src} ${e.dst}`;
     default:
-      return e.event;
+      return noteName(e) ?? e.event;
   }
+}
+
+/** What a gesture on the notes did, in the words of the CLI (T453). */
+function noteName(e: BoardEvent): string | undefined {
+  switch (e.event) {
+    case "NoteAdded":
+      return e.thread
+        ? `reply ${e.thread} ${JSON.stringify(e.text)}`
+        : `note ${JSON.stringify(e.text)}${noteOn(e)}`;
+    case "NoteResolved":
+      return `resolve ${e.id}`;
+    case "NoteReopened":
+      return `unresolve ${e.id}`;
+    // Said when the undo of a note stands in another author's way.
+    case "NoteWithdrawn":
+      return `undo note ${e.id}`;
+    case "NoteRestored":
+      return `redo note ${e.note.id}`;
+    default:
+      return undefined;
+  }
+}
+
+/** What a note is on, as `sideco note` says it: a card, a link, or the board alone. */
+function noteOn(e: Extract<BoardEvent, { event: "NoteAdded" }>): string {
+  if (e.link) return ` --on ${e.link.src}>${e.link.dst}`;
+  return e.target ? ` --on ${e.target}` : "";
 }
 
 /** What placing by hand did, in the words of the CLI. */

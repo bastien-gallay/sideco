@@ -321,6 +321,17 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       for (const note of board.notes) if (threadOf(note) === e.id) note.resolved = e.event === "NoteResolved";
       break;
     }
+    case "NoteWithdrawn":
+      board.notes = board.notes.filter((note) => note.id !== e.id);
+      break;
+    case "NoteRestored": {
+      // Back at its place in the thread, open or closed as its thread is now.
+      const at = board.notes.findIndex((note) => note.seq > e.note.seq);
+      const root = e.note.thread ? board.notes.find((note) => note.id === e.note.thread) : undefined;
+      const note = { ...e.note, resolved: root?.resolved ?? e.note.resolved };
+      board.notes.splice(at === -1 ? board.notes.length : at, 0, note);
+      break;
+    }
     case "TurnPassed":
       board.turn = { to: e.to, message: e.message, seq: e.seq, ...(e.target ? { target: e.target } : {}) };
       break;

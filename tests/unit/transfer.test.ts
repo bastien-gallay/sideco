@@ -118,8 +118,8 @@ note "Le sprint"
     t.script("move T1 --to-board archive", "agent", "sprint");
     expect(notes(t, "archive")).toEqual(["N1", "N2"]);
     expect(notes(t, "sprint")).toEqual(["N3", "N4"]);
+    // One undo takes both halves back (T442); a second would take back Claude's last note (T453).
     t.script("undo", "agent", "archive");
-    t.script("undo", "agent", "sprint");
     expect(notes(t, "archive")).toEqual([]);
     expect(notes(t, "sprint").toSorted()).toEqual(["N1", "N2", "N3", "N4"]);
   });

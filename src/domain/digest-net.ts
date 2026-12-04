@@ -55,6 +55,7 @@ export type Change =
   | { kind: "noted"; id: string; text: string; target?: string; thread?: string }
   | { kind: "resolved"; id: string }
   | { kind: "reopened"; id: string }
+  | { kind: "withdrawn"; id: string; thread?: string }
   | { kind: "passed"; message?: string }; // a hand-over, shelved with its board like any change
 
 export type Added = Extract<Change, { kind: "added" }>;

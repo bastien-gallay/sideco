@@ -2474,6 +2474,28 @@ describe("talking it through, note by note", () => {
     await agent(`resolve ${late}`, BOARD);
   });
 
+  test("an answer that opened a closed thread is taken back in one step: the thread is closed again, without it (T453)", async () => {
+    const [late] = await agent(`note "Encore un mot ?"`, BOARD);
+    const held = page.locator(`.notes .thread.is-held[data-resolved="${late}"]`);
+    const field = page.locator(`.notes [name="reply-${late}"]`);
+    // The companion not yet told the human writes there (T449): Claude's resolve goes through.
+    await page.route("**/api/writing", (route) => route.fulfill({ json: { ok: true } }));
+    await field.fill("Oui : le stock");
+    await agent(`resolve ${late}`, BOARD);
+    await held.waitFor();
+    await field.press("Enter");
+    await until("the answer is in the thread", async () => (await said(late).count()) === 2);
+    await field.press("Escape");
+    await page.keyboard.press("Control+z");
+    const closed = async (): Promise<boolean> => {
+      const notes = (await workspace()).boards.find((b) => b.id === BOARD)?.notes ?? [];
+      const mine = notes.filter((n) => n.id === late || n.thread === late);
+      return mine.length === 1 && mine[0]?.resolved === true;
+    };
+    await until("closed again, without the answer", closed);
+    await page.unroute("**/api/writing");
+  });
+
   test("a note's card out of sight comes whole into view, a margin from the edge it came by (T373)", async () => {
     const [left, right] = await agent(
       `board new "Bords" --id bords\nadd event "À gauche" --col 1 --alias g\nadd event "À droite" --col 14 --alias d\nnote "Et celle-ci ?" --on @g\nnote "Et celle-là ?" --on @d`,
