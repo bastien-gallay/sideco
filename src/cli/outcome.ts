@@ -1,14 +1,20 @@
-/** What one board command prints, from the command line: the thing the caller needs next. */
+/** Apart from main.ts, which stands at its cap of lines. */
 import { parseCommand } from "../domain/commands.ts";
 import { describeCopy, describeDone, moveSaid } from "../domain/describe.ts";
+import { linkOf } from "../domain/links.ts";
 import type { Workspace } from "../domain/workspace.ts";
+import { warnIfOld } from "./address.ts";
 import type { Action } from "./argv.ts";
-import type { Posted } from "./client.ts";
+import type { Posted, Server } from "./client.ts";
 
 /** What one board command prints: the thing the caller needs next. */
-export function outcome(action: Action, done: Posted, url: string, before?: Workspace): string {
+export function outcome(action: Action, done: Posted, server: Server, before?: Workspace): string {
   const { command } = action;
-  if (command.kind === "create-board") return `${action.board} (${url}/#/b/${action.board})`;
+  // The link `sideco url` gives, which brings the page already open; an older companion is said apart.
+  if (command.kind === "create-board" && action.board !== undefined) {
+    warnIfOld(server);
+    return `${action.board} (${server.url}/${linkOf(server.links, action.board)})`;
+  }
   if (command.kind === "remove-board") return `removed board ${command.board}`;
   const copied = before ? parseCommand(command) : undefined;
   if (before && copied?.kind === "copy") return describeCopy(before, copied, done.minted[0]);

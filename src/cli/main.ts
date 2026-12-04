@@ -316,7 +316,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
   // The board a copy or a move leaves, as it is before: what stays behind is read there.
   const before = kind === "copy" || kind === "transfer" ? read() : undefined;
   const done = await post(server, actor, session, [action.command]);
-  console.log(outcome(action, done, server.url, before));
+  console.log(outcome(action, done, server, before));
   return 0;
 }
 

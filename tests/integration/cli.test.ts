@@ -168,7 +168,8 @@ describe("the agent models from the terminal", () => {
     const result = await sideco(["board", "new", "Passage de commande", "--format", "event-storming"]);
     expect(result.err).toBe("");
     expect(result.out).toMatch(
-      /^passage-de-commande \(http:\/\/127\.0\.0\.1:\d+\/w\/[\w.-]+\/#\/b\/passage-de-commande\)$/,
+      // The link `sideco url` and the MCP tool give, which brings the page already open.
+      /^passage-de-commande \(http:\/\/127\.0\.0\.1:\d+\/w\/[\w.-]+\/go\/passage-de-commande\)$/,
     );
     url = note().url;
     const health = (await (await fetch(`${url}/health`)).json()) as { name: string; workspace: string };
