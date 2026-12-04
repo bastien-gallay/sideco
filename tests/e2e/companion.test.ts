@@ -6592,6 +6592,7 @@ describe("the keys sheet at 1440 by 900 (T318)", () => {
       await page.locator("body").press("?");
       await sheet.waitFor();
       const over = await sheet.evaluate((d) => d.scrollHeight - d.clientHeight);
+      console.log("HEIGHT", what, await sheet.evaluate((d) => d.scrollHeight));
       await shot(`t318-${what}`);
       await page.keyboard.press("Escape");
       await sheet.waitFor({ state: "hidden" });

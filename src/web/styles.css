@@ -1072,17 +1072,23 @@ input[type="text"] {
   }
 
   .keys h3 {
+    margin-top: 12px;
     break-after: avoid;
   }
 
   .keys .key-list {
     grid-template-columns: 10rem 1fr;
-    gap: 4px 12px;
+    gap: 3px 12px;
   }
 
   .keys .key-list dt,
   .keys .key-list dd {
     break-inside: avoid;
+  }
+
+  /* Three columns of words a size smaller, as the panels' are: more of each line holds in its column. */
+  .keys .key-list dd {
+    font-size: 13px;
   }
 
   /* A mark is one glyph: what it says takes the rest. */
