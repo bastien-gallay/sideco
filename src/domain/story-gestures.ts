@@ -7,7 +7,7 @@ import { activitySpans, holds } from "./activities.ts";
 import { activityDrop, activityKeyMove, isActivity } from "./activity-moves.ts";
 import type { Command } from "./commands.ts";
 import type { Target } from "./layout/index.ts";
-import { laneKind, storiesByLane } from "./story-lanes.ts";
+import { laneKind, storiesInLane } from "./story-lanes.ts";
 import { inStoryLanes, storyKeyMove } from "./story-moves.ts";
 import type { Board, Element } from "./workspace.ts";
 
@@ -41,10 +41,5 @@ export function storiesOfActivity(board: Board, el: Element): string[] {
 }
 
 /** The stories of a lane, across the steps (T400). */
-export function storiesOfLane(board: Board, lane: string): string[] {
-  return (
-    storiesByLane(board)
-      .find((g) => g.lane === lane)
-      ?.stories.map((e) => e.id) ?? []
-  );
-}
+export const storiesOfLane = (board: Board, lane: string): string[] =>
+  storiesInLane(board, lane).map((e) => e.id);

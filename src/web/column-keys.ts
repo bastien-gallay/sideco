@@ -48,6 +48,8 @@ function laneOf(target: EventTarget | null): string | undefined {
   const board = currentBoard();
   if (card) return board ? foldOf(board, card) : undefined;
   const head = laneHead(target);
+  // A story lane's chevron is H's, not the column's (T400).
+  if (head?.closest(".heads-rows")) return undefined;
   return head?.dataset.lane ?? head?.dataset.fold;
 }
 
@@ -93,9 +95,9 @@ lead("c", {
         if (board && lane !== undefined) foldLane(board, lane);
       };
     // On a story map, the activity's stories (T400).
-    if (key === "a" && storyMapBoard())
+    if (key === "a" && onActivities())
       return (target) => {
-        const board = storyMapBoard();
+        const board = onActivities();
         const el = board && findElement(board, cardOf(target) ?? "");
         if (board && el) chooseAll(el.id, storiesOfActivity(board, el));
       };
@@ -115,6 +117,12 @@ lead("c", {
   ],
 });
 
+/** The board shown, when it is a story map whose activities fold and choose their stories. */
+function onActivities() {
+  const board = currentBoard();
+  return board && foldsActivities(board) ? board : undefined;
+}
+
 /** The board shown, when it is a story map whose lanes are drawn. */
 function storyMapBoard() {
   const board = currentBoard();
@@ -126,7 +134,8 @@ function storyLaneAt(target: EventTarget | null): string | undefined {
   const board = currentBoard();
   const card = cardOf(target);
   if (card) return board ? storyLaneOf(board, card) : undefined;
-  const head = (target as Element | null)?.closest?.<SVGElement>("text.slice-label, .lane-fold");
+  // A story lane's name and chevron are lifted into the margin's rows; an activity's chevron is not.
+  const head = (target as Element | null)?.closest?.<SVGElement>("text.slice-label, .heads-rows .lane-fold");
   return head?.dataset.lane ?? head?.dataset.fold;
 }
 

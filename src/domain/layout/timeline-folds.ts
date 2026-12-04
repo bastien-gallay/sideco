@@ -5,7 +5,6 @@
  * (T400). Folds are the reader's own: on paper, none.
  */
 import { type ActivitySpan, activitySpans, holds } from "../activities.ts";
-import { storyLanes } from "../story-lanes.ts";
 import type { Board } from "../workspace.ts";
 import type { Seen } from "./scene.ts";
 import { type StepColumns, stepColumns } from "./step-columns.ts";
@@ -24,6 +23,8 @@ export interface Folds {
   lanes: ReadonlySet<string>;
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 /** How tall a folded lane is: its name and its count, on one line. */
 export const FOLDED_LANE_H = 32;
 
@@ -32,6 +33,6 @@ export function foldsOf(board: Board, seen?: Seen): Folds {
   const spans = activitySpans(board);
   const shut = ids ? spans.filter((span) => ids.has(span.id)) : [];
   const hidden = (col: number) => shut.some((span) => holds(span, col));
-  const lanes = new Set(ids ? storyLanes(board).filter((lane) => ids.has(lane)) : []);
-  return { steps: stepColumns(shut), spans, ids, hidden, lanes };
+  // One space of ids: a lane folded is in it as an activity is.
+  return { steps: stepColumns(shut), spans, ids, hidden, lanes: ids ?? NONE };
 }
