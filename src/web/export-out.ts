@@ -59,8 +59,13 @@ export async function downloadBoard(board: Board, format: ExportFormat): Promise
 async function fetched(paths: readonly string[]): Promise<Map<string, string>> {
   const taken = await Promise.all(
     paths.map(async (path): Promise<[string, string] | undefined> => {
-      const answer = await fetch(path).catch(() => undefined);
-      return answer?.ok ? [path, await dataUri(await answer.blob())] : undefined;
+      // Not found, or broken while read: left out, its link kept, and counted as such.
+      try {
+        const answer = await fetch(path);
+        return answer.ok ? [path, await dataUri(await answer.blob())] : undefined;
+      } catch {
+        return undefined;
+      }
     }),
   );
   return new Map(taken.filter((pair) => pair !== undefined));

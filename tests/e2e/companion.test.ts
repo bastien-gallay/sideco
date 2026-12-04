@@ -1999,8 +1999,11 @@ describe("keeping the model", () => {
     problems.push(...asked);
     await agent("board rm captures-html");
     await leftBoard("captures-html");
-    await page.locator(".board-picker select").selectOption("commande");
-    await card("E1").waitFor();
+    // Back on the board the tests after this one read, where the suite has it.
+    if ((await page.locator(".board-picker select option[value='commande']").count()) > 0) {
+      await page.locator(".board-picker select").selectOption("commande");
+      await card("E1").waitFor();
+    }
   });
 
   test("a reload rebuilds the same board from the journal", async () => {
