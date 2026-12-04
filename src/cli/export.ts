@@ -46,11 +46,17 @@ export async function exportOne(root: string, ws: Workspace, args: Args, locale:
 /** Writes every board as a static site, and says where. */
 export async function publish(root: string, ws: Workspace, args: Args, locale: Locale): Promise<number> {
   const out = resolve(args.flags.get("out") ?? join(dataDir(root), "site"));
-  const meta = { exportedAt: new Date().toISOString(), locale, colours: ws.colours };
   mkdirSync(out, { recursive: true });
-  // The images its pages cite, where they cite them (T395).
+  // The images its pages cite, where they cite them; one not kept keeps its link as written (T395).
   const kept = dataDir(root);
-  copyImages(kept, keptImages(kept, ws.boards.flatMap(imagesOf)), out);
+  const images = keptImages(kept, [...new Set(ws.boards.flatMap(imagesOf))]);
+  copyImages(kept, images, out);
+  const meta = {
+    exportedAt: new Date().toISOString(),
+    locale,
+    colours: ws.colours,
+    imageSrc: (path: string) => (images.includes(path) ? path : undefined),
+  };
   for (const board of ws.boards) {
     for (const format of EXPORT_FORMATS) {
       if (format !== "mermaid")

@@ -85,9 +85,9 @@ describe("images in publish and export (T395)", () => {
   test("publish copies them into its site, where its pages show them by their path", async () => {
     await publish(root, board(), args([], { out }), "en");
     expect(readFileSync(join(out, "files", KEPT))).toEqual(BYTES);
-    expect(readFileSync(join(out, "captures.html"), "utf8")).toContain(
-      `<img alt="écran" src="files/${KEPT}">`,
-    );
+    const page = readFileSync(join(out, "captures.html"), "utf8");
+    expect(page).toContain(`<img alt="écran" src="files/${KEPT}">`);
+    expect(page).toContain(`![perdu](files/${LOST})`);
     expect(said.join("\n")).toContain(`files/${LOST}`);
   });
 });
