@@ -42,8 +42,7 @@ function onKey(list: HTMLSelectElement, event: KeyboardEvent): void {
  * Gives the board the keyboard once the page has drawn what was chosen, a frame at a time. Another board takes a
  * few frames to show its cards, and the cards of the board left are still there meanwhile: the keyboard is given
  * again until a card has held it for `STEADY` frames. It stops at once if the reader took it elsewhere, another
- * list included (T323): only the list just chosen in, or none, is nowhere. A list drawn anew leaves the keyboard
- * on the body, which is none: the new one takes it only from a key of the reader's (`toPicker`).
+ * list included (T323): only the list just chosen in, or none, is nowhere.
  */
 const STEADY = 4;
 function settle(chosen: HTMLSelectElement, back: Element | null, frames: number, steady = 0): void {
@@ -75,6 +74,8 @@ export function toPicker(name: Listed): boolean {
     list.addEventListener("keydown", (event) => onKey(list, event));
     list.addEventListener("change", () => {
       const back = name === "session" ? from : null;
+      // The page drew the list anew and kept the keyboard on it (T451): the choice made, it goes to the board.
+      toBoard(back);
       settle(list, back, 60);
     });
   }

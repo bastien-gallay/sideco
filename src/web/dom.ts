@@ -1,5 +1,7 @@
 /** The few DOM helpers the page needs; no framework. */
 
+import { type Keep, keepingFocus } from "./keep-focus.ts";
+
 export type Child = Node | string | false | null | undefined;
 export type Props = Record<string, string | number | boolean | EventListener | undefined>;
 
@@ -32,13 +34,22 @@ export function svg<K extends keyof SVGElementTagNameMap>(
 }
 
 /** Re-renders a region only when what it shows changed, so focus and scroll survive unrelated updates. */
-export function region<T>(host: HTMLElement, render: (model: T) => Child[]): (model: T) => void {
+export function region<T>(
+  host: HTMLElement,
+  render: (model: T) => Child[],
+  keep?: Keep<Element>,
+): (model: T) => void {
   let last: string | undefined;
   return (model) => {
     const signature = JSON.stringify(model);
     if (signature === last) return;
     last = signature;
-    host.replaceChildren(...render(model).filter((c): c is Node | string => Boolean(c)));
+    // The keyboard the paint takes away comes back to the element of the same key (T451).
+    keepingFocus<Element>(
+      host,
+      () => host.replaceChildren(...render(model).filter((c): c is Node | string => Boolean(c))),
+      keep,
+    );
   };
 }
 
