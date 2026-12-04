@@ -195,6 +195,12 @@ export function chooseColumn(id: string): boolean {
   return board !== undefined && chooseThese(board, id, cards);
 }
 
+/** The cards `ids` chosen, the keyboard staying on `id`: an activity's or a lane's stories (T400). */
+export function chooseAll(id: string, ids: readonly string[]): boolean {
+  const board = currentBoard();
+  return board !== undefined && chooseThese(board, id, ids);
+}
+
 /** These cards chosen anew, the keyboard staying on `on`; none for fewer than two, or the past, or a link drawn. */
 function chooseThese(board: Board, on: string, cards: readonly string[]): boolean {
   if (!isLive() || state.linking || cards.length < 2) return false;

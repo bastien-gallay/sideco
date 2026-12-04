@@ -37,6 +37,9 @@ export interface Words {
   /** An activity of a story map, with its steps (T416). */
   foldActivity: (name: string) => string;
   openActivity: (name: string, cards: number) => string;
+  /** A lane of a story map's stories (T400). */
+  foldStoryLane: (name: string) => string;
+  openStoryLane: (name: string, stories: number) => string;
   /** An author, in a table cell. */
   who: Record<Actor, string>;
   column: string;
@@ -84,6 +87,8 @@ export const WORDS: Record<Locale, Words> = {
     openLane: (name, cards) => `Open the column ${name}, ${cards} card${cards > 1 ? "s" : ""}`,
     foldActivity: (name) => `Fold the activity ${name} with its steps`,
     openActivity: (name, cards) => `Open the activity ${name}, ${cards} card${cards > 1 ? "s" : ""}`,
+    foldStoryLane: (name) => `Fold the lane ${name}`,
+    openStoryLane: (name, stories) => `Open the lane ${name}, ${stories} stor${stories > 1 ? "ies" : "y"}`,
     who: { human: "human", agent: "agent", system: "system" },
     column: "Column",
     lane: "Lane",
@@ -123,6 +128,9 @@ export const WORDS: Record<Locale, Words> = {
     openLane: (name, cards) => `Ouvrir la colonne ${name}, ${cards} carte${cards > 1 ? "s" : ""}`,
     foldActivity: (name) => `Replier l'activité ${name} et ses étapes`,
     openActivity: (name, cards) => `Ouvrir l'activité ${name}, ${cards} carte${cards > 1 ? "s" : ""}`,
+    foldStoryLane: (name) => `Replier le couloir ${name}`,
+    openStoryLane: (name, stories) =>
+      `Ouvrir le couloir ${name}, ${stories} stor${stories > 1 ? "ies" : "y"}`,
     who: { human: "humain", agent: "agent", system: "système" },
     column: "Colonne",
     lane: "Couloir",

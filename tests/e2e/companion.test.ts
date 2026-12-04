@@ -6591,6 +6591,58 @@ describe("a link to a card", () => {
   });
 });
 
+describe("a lane of a story map, folded and chosen (T400)", () => {
+  test("its chevron folds it into a strip, H then Z too; H then A chooses its stories, C then A the activity's", async () => {
+    const BOARD = "couloirs-t400";
+    const [, , , early, late, later] = await agent(
+      `board new "Couloirs" --format story-map --id ${BOARD}\nslice add "Lot 1"\nadd activity "Chercher" --col 1\nadd step "Taper" --col 1\nadd story "Par nom" --col 1 --lane lane-1\nadd story "Par prix" --col 1\nadd story "Par date" --col 1 --lane lane-1`,
+    );
+    try {
+      await page.locator(".board-picker select").selectOption(BOARD);
+      await card(early).waitFor();
+      const fold = page.locator('.lane-fold[data-fold="lane-1"]');
+      const strip = page.locator('.band-slice.is-folded rect.lane-bg[data-fold="lane-1"]');
+      const box = await fold.boundingBox();
+      if (!box) throw new Error("no chevron");
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await strip.waitFor();
+      await card(early).waitFor({ state: "detached" });
+      expect(await card(late).isVisible()).toBe(true);
+      await shot("t400-lane-folded");
+      await strip.click();
+      await card(early).waitFor();
+
+      // H then Z on a story folds its lane; the board did not change.
+      await card(later).focus();
+      await page.keyboard.press("h");
+      await page.keyboard.press("z");
+      await strip.waitFor();
+      await strip.click();
+      await card(early).waitFor();
+
+      // H then A: the lane's stories; C then A: the activity's, every lane.
+      const bar = page.locator(".chosen-bar");
+      await card(early).focus();
+      await page.keyboard.press("h");
+      await page.keyboard.press("a");
+      await until("the lane's stories chosen", async () =>
+        ((await bar.textContent()) ?? "").includes("2 cards chosen"),
+      );
+      await page.keyboard.press("Escape");
+      await card(early).focus();
+      await page.keyboard.press("c");
+      await page.keyboard.press("a");
+      await until("the activity's stories chosen", async () =>
+        ((await bar.textContent()) ?? "").includes("3 cards chosen"),
+      );
+      await page.keyboard.press("Escape");
+    } finally {
+      await agent(`board rm ${BOARD}`);
+      await leftBoard(BOARD);
+    }
+  });
+});
+
 describe("a companion on older code (T430)", () => {
   test("the page says so once a run, with the command to renew it, until dismissed", async () => {
     const said = (presence: Record<string, unknown>) =>

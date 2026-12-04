@@ -23,7 +23,7 @@ import {
   wrap,
 } from "./scene.ts";
 import { COL_W, FOLD_W, HEADER_W, type StepColumns } from "./step-columns.ts";
-import { type Folds, foldsOf } from "./timeline-folds.ts";
+import { FOLDED_LANE_H, type Folds, foldsOf } from "./timeline-folds.ts";
 
 export { COL_W } from "./step-columns.ts";
 
@@ -48,6 +48,8 @@ interface Row {
   lane?: string;
   /** How many stories that lane holds. */
   count?: number;
+  /** Folded by the reader (T400): a narrow strip, its stories not laid. */
+  folded?: true;
 }
 
 export interface TimelineGrid {
@@ -59,8 +61,15 @@ export function timelineGrid(board: Board, format: Format, folds = foldsOf(board
   let y = TOP_H;
   const rowOf = (type: string, cards: Element[], lane?: string): Row => {
     const tallest = Math.max(0, ...cellHeights(cards));
-    const h = tallest === 0 ? EMPTY_ROW_H : 2 * ROW_PAD + tallest;
-    const row = { type, y, h, ...(lane === undefined ? {} : { lane, count: cards.length }) };
+    const shut = lane !== undefined && folds.lanes.has(lane);
+    const h = shut ? FOLDED_LANE_H : tallest === 0 ? EMPTY_ROW_H : 2 * ROW_PAD + tallest;
+    const row = {
+      type,
+      y,
+      h,
+      ...(lane === undefined ? {} : { lane, count: cards.length }),
+      ...(shut ? { folded: true as const } : {}),
+    };
     y += h;
     return row;
   };
@@ -108,7 +117,7 @@ export function layoutTimeline(
     ...stepBands(folds, grid.columns, captionsOf(board, format, grid.columns), bottom),
     ...rowBands(grid.rows, format, width, locale),
     ...activityBands(board, format, grid.rows, folds, bottom, locale),
-    ...laneBands(board, grid.rows, width, locale),
+    ...laneBands(board, grid.rows, width, locale, folds),
   ];
   const first = grid.rows.find((row) => row.type === format.backbone?.[0]);
   return {
@@ -216,13 +225,28 @@ function foldedSpan(board: Board, span: ActivitySpan, steps: StepColumns, bottom
  * One band per lane of a story map, the whole width, its stories in it, named in the
  * reader's language. The page knows it as a band of kind "slice" (S376).
  */
-function laneBands(board: Board, rows: readonly Row[], width: number, locale: Locale): Band[] {
+function laneBands(board: Board, rows: readonly Row[], width: number, locale: Locale, folds: Folds): Band[] {
+  const words = WORDS[locale];
   return rows.flatMap((row) => {
     if (row.lane === undefined) return [];
     const label = storyLaneName(board, row.lane, locale);
+    // Where a reader folds, its button says what it does (T400).
+    const folded = row.folded === true;
+    const said = folded ? words.openStoryLane(label, row.count ?? 0) : words.foldStoryLane(label);
+    const fold = folds.ids ? { folded, foldSaid: said } : {};
     // How many stories it holds: what its name says to a screen reader (T363).
     return [
-      { kind: "slice" as const, id: row.lane, label, count: row.count, x: 0, y: row.y, w: width, h: row.h },
+      {
+        kind: "slice" as const,
+        id: row.lane,
+        label,
+        count: row.count,
+        x: 0,
+        y: row.y,
+        w: width,
+        h: row.h,
+        ...fold,
+      },
     ];
   });
 }
@@ -239,7 +263,7 @@ function placeCards(
   const filled = new Map<string, number>();
   for (const e of board.elements) {
     const row = rowFor(board, rows, e);
-    if (!row || hidden(e.col)) continue;
+    if (!row || row.folded || hidden(e.col)) continue;
     const cell = `${e.type}:${e.col}:${row.lane ?? ""}`;
     const above = filled.get(cell) ?? 0;
     const x = steps.x(e.col) + (steps.w(e.col) - CARD_W) / 2;
@@ -307,7 +331,7 @@ export function locateInTimeline(
   // In the margin, the name of a lane of the stories, or their row while they have one lane (T363).
   if (row && format.sliced === row.type && x >= 0 && x < HEADER_W)
     return { kind: "lane-name", lane: row.lane ?? "" };
-  if (!row || col < 1 || col > grid.columns || folds.hidden(col)) return { kind: "none" };
+  if (!row || row.folded || col < 1 || col > grid.columns || folds.hidden(col)) return { kind: "none" };
   // The stack as it would be without the card in the hand: the drop lands before the first card whose upper half is under the pointer.
   let top = row.y + ROW_PAD;
   const before = board.elements

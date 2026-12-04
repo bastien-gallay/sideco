@@ -5,6 +5,7 @@
  * browser and answers the gestures.
  */
 import { activitySpans, foldsActivities, holds } from "../domain/activities.ts";
+import { laneKind, laneOfStory } from "../domain/story-lanes.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 
 /** The lanes folded once `lane`'s button is pressed: folded if it was open, open if it was folded. */
@@ -19,6 +20,18 @@ export function foldOf(board: Board, id: string): string | undefined {
   return activitySpans(board).find((span) => holds(span, el.col))?.id;
 }
 
+/** The lane of a story map a story folds with (T400); none for a card that is no story, or another board. */
+export function storyLaneOf(board: Board, id: string): string | undefined {
+  const el = findElement(board, id);
+  return el && laneKind(board) === el.type ? laneOfStory(board, el) : undefined;
+}
+
+/** Every fold a card is in: its column, or activity, and on a story map its lane. */
+export const foldsWith = (board: Board, id: string): (string | undefined)[] => [
+  foldOf(board, id),
+  storyLaneOf(board, id),
+];
+
 /**
  * The lanes that stay folded while the cards `atWork` are the reader's: the one
  * chosen, the one that holds the keyboard. The lane of each opens: what the
@@ -29,7 +42,7 @@ export function stillFolded<T extends readonly string[]>(
   lanes: T,
   atWork: readonly (string | null | undefined)[],
 ): T | string[] {
-  const open = atWork.map((id) => (id ? foldOf(board, id) : undefined));
+  const open = atWork.flatMap((id) => (id ? foldsWith(board, id) : []));
   return lanes.some((lane) => open.includes(lane)) ? lanes.filter((lane) => !open.includes(lane)) : lanes;
 }
 

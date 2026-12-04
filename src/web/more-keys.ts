@@ -15,6 +15,8 @@ interface More {
   graph?: [string, string];
   columns?: true;
   cells?: true;
+  /** A key of a story map's activities and lanes (T400). */
+  storyMap?: true;
 }
 
 const MORE: Record<Locale, More[]> = {
@@ -60,6 +62,17 @@ const MORE: Record<Locale, More[]> = {
       row: ["⌘A / Ctrl+A, or C then A", "Choose the column; again, all but folded or faded cards"],
     },
     { columns: true, after: "Space", row: ["C then Z", "Fold the column, or open it"] },
+    // The column's keys are the activity's; the lane's, side by side with them (T400).
+    {
+      storyMap: true,
+      after: "Space",
+      row: ["C then Z, C then A", "Fold the card's activity, or open it; choose the activity's stories"],
+    },
+    {
+      storyMap: true,
+      after: "Space",
+      row: ["H then Z, H then A", "Fold the story's lane, or open it; choose the lane's stories"],
+    },
     { after: "Space", row: ["F", "Put it in the focus or take it out; several, all"] },
     { after: "< and >, or [ and ]", row: ["B then N", "A new board: its title, its workshop"] },
     { after: "< and >, or [ and ]", row: ["B then D", "Remove the board, once asked"] },
@@ -116,6 +129,22 @@ const MORE: Record<Locale, More[]> = {
       row: ["⌘A / Ctrl+A, ou C puis A", "Choisir la colonne ; encore, tout sauf replié ou estompé"],
     },
     { columns: true, after: "Espace", row: ["C puis Z", "Replier la colonne, ou l'ouvrir"] },
+    {
+      storyMap: true,
+      after: "Espace",
+      row: [
+        "C puis Z, C puis A",
+        "Replier l'activité de la carte, ou l'ouvrir ; choisir les stories de l'activité",
+      ],
+    },
+    {
+      storyMap: true,
+      after: "Espace",
+      row: [
+        "H puis Z, H puis A",
+        "Replier le couloir de la story, ou l'ouvrir ; choisir les stories du couloir",
+      ],
+    },
     { after: "Espace", row: ["F", "La mettre au focus ou l'en sortir ; à plusieurs, toutes"] },
     { after: "< et >, ou [ et ]", row: ["B puis N", "Un nouveau tableau : son titre, son atelier"] },
     { after: "< et >, ou [ et ]", row: ["B puis D", "Supprimer le tableau, après confirmation"] },
@@ -133,15 +162,18 @@ const MORE: Record<Locale, More[]> = {
 /**
  * The rows of the sheet with the keys told here, each after the key it follows; left out where that key is not
  * told. A key of the columns is told where the lanes are columns: a kanban, a retro; a key of the cells where
- * the board has cells, which a diagram has not.
+ * the board has cells, which a diagram has not; a key of a story map on a story map.
  */
 export function withMoreKeys(
   rows: readonly [string, string][],
   locale: Locale,
   columns = false,
   cells = true,
+  storyMap = false,
 ): [string, string][] {
-  const told = MORE[locale].filter((more) => (columns || !more.columns) && (cells || !more.cells));
+  const told = MORE[locale].filter(
+    (more) => (columns || !more.columns) && (cells || !more.cells) && (storyMap || !more.storyMap),
+  );
   const follows = (more: More, key: string) =>
     more.starts ? key.startsWith(more.after) : more.after === key;
   const says = (more: More) => (columns && more.kanban) || (!cells && more.graph) || more.row;

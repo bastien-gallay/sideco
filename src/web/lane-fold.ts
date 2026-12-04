@@ -8,8 +8,8 @@
  */
 
 import type { View } from "../domain/layout/index.ts";
-import { type Board, findElement } from "../domain/workspace.ts";
-import { isCarry, stillFolded, toggled } from "./fold-rules.ts";
+import type { Board } from "../domain/workspace.ts";
+import { foldsWith, isCarry, stillFolded, toggled } from "./fold-rules.ts";
 import { windowed } from "./lane-scroll.ts";
 import { changed, shown, state } from "./store.ts";
 
@@ -66,7 +66,7 @@ export function seen(board: Board | undefined, span: number | undefined): View {
 export function toggleLane(board: Board, lane: string): void {
   const lanes = foldedOn(board.id);
   const folding = !lanes.includes(lane);
-  if (folding && state.selected && findElement(board, state.selected)?.lane === lane) state.selected = null;
+  if (folding && state.selected && foldsWith(board, state.selected).includes(lane)) state.selected = null;
   keep(board.id, toggled(lanes, lane));
   changed();
 }

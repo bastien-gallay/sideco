@@ -19,6 +19,7 @@ import {
   labelsHeight,
   type Scene,
 } from "../layout/scene.ts";
+import { HEADER_W } from "../layout/step-columns.ts";
 import { inset, SHAPES, shapeMarkup } from "./card-shapes.ts";
 import { esc } from "./escape.ts";
 import { type Frame, frameMarkup, frameRoom } from "./frame.ts";
@@ -135,12 +136,26 @@ export function bandMarkup(b: Band): string {
     case "activity":
       return activityMarkup(b);
     case "slice":
-      // A band of stories across the board, a rule on top and its name in the margin, as a row's (S376).
-      return `<g class="band band-slice"><line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="12" y="${mid + 4}" data-lane="${esc(b.id)}">${esc(b.label)}</text></g>`;
+      return storyLaneMarkup(b, mid);
     case "lane":
       // Folded, the whole band opens it: its background says so to the page.
       return `<g class="band band-lane${b.folded ? " is-folded" : ""}"><rect class="lane-bg"${b.folded ? ` data-fold="${esc(b.id)}"` : ""}${laneWindow(b)} x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"/>${b.folded ? foldedHeading(b) : laneHeading(b)}</g>`;
   }
+}
+
+/**
+ * A band of stories across the board, a rule on top and its name in the margin, as a row's (S376);
+ * where a reader folds, its chevron at the margin's edge. Folded (T400), a strip the whole band of
+ * which opens it, its name followed by how many stories it keeps.
+ */
+function storyLaneMarkup(b: Band, mid: number): string {
+  // On the line of its name.
+  const fold = b.folded === undefined ? "" : foldButton(b, HEADER_W - 10, mid + 4);
+  const name = b.folded ? `${b.label} · ${b.count ?? 0}` : b.label;
+  const strip = b.folded
+    ? `<rect class="lane-bg" data-fold="${esc(b.id)}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`
+    : "";
+  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="12" y="${mid + 4}" data-lane="${esc(b.id)}">${esc(name)}</text>${fold}</g>`;
 }
 
 /**

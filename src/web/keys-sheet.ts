@@ -129,6 +129,7 @@ export function openKeys(board: Board | undefined, axes: { x: string; y: string 
           locale,
           how === "kanban",
           how !== "graph",
+          findFormat(board?.format ?? "")?.sliced !== undefined,
         ),
         locale,
         how,

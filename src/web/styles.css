@@ -1671,6 +1671,11 @@ kbd {
   border-radius: 3px;
 }
 
+/* A lane of a story map folds by its chevron, at the margin's edge (T400); it stays in sight. */
+.layer-heads .heads-rows .lane-fold {
+  opacity: 1;
+}
+
 /* An activity of a story map folds by its chevron, after its last column (T416); it stays in sight. */
 .band-activity .lane-fold {
   pointer-events: auto;
