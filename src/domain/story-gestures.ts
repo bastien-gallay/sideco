@@ -40,8 +40,11 @@ export function storiesOfActivity(board: Board, el: Element): string[] {
   return span ? board.elements.filter((e) => e.type === kind && holds(span, e.col)).map((e) => e.id) : [];
 }
 
-/** The stories of a story's lane, across the steps (T400). None from a card that is no story. */
-export function storiesOfLane(board: Board, el: Element): string[] {
-  const group = storiesByLane(board).find((g) => g.stories.some((e) => e.id === el.id));
-  return group ? group.stories.map((e) => e.id) : [];
+/** The stories of a lane, across the steps (T400). */
+export function storiesOfLane(board: Board, lane: string): string[] {
+  return (
+    storiesByLane(board)
+      .find((g) => g.lane === lane)
+      ?.stories.map((e) => e.id) ?? []
+  );
 }

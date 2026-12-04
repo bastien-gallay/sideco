@@ -36,9 +36,9 @@ describe("the stories an activity holds", () => {
 });
 
 describe("the stories a lane holds", () => {
-  test("from one of them: every story of its lane, across the steps", () => {
-    expect(storiesOfLane(board(), card("S2"))).toEqual(["S2"]);
-    expect(storiesOfLane(board(), card("S1"))).toEqual(["S1", "S3"]);
-    expect(storiesOfLane(board(), card("A1"))).toEqual([]);
+  test("every story of the lane, across the steps", () => {
+    expect(storiesOfLane(board(), "to-sort")).toEqual(["S2"]);
+    expect(storiesOfLane(board(), "lane-1")).toEqual(["S1", "S3"]);
+    expect(storiesOfLane(board(), "nowhere")).toEqual([]);
   });
 });

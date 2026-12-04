@@ -146,11 +146,14 @@ lead("h", {
         const lane = storyLaneAt(target);
         if (board && lane !== undefined) foldLane(board, lane);
       };
+    // From a story, or from its lane's name: the keyboard stays on the story, or goes to the lane's first.
     if (key === "a")
       return (target) => {
         const board = storyMapBoard();
-        const el = board && findElement(board, cardOf(target) ?? "");
-        if (board && el) chooseAll(el.id, storiesOfLane(board, el));
+        const lane = storyLaneAt(target);
+        const stories = board && lane !== undefined ? storiesOfLane(board, lane) : [];
+        const on = cardOf(target) ?? stories[0];
+        if (on) chooseAll(on, stories);
       };
     return undefined;
   },
