@@ -233,6 +233,15 @@ function foldOf(
   return { folded: lane.folded, foldSaid: lane.folded ? w.openLane(name, lane.count) : w.foldLane(name) };
 }
 
+/** A card where its line lays it, cut by the edges of its column's window. */
+function laidCard(
+  card: (e: Element, x: number, y: number, w: number) => Card,
+  line: Line,
+  { e, x, w }: Line["cards"][number],
+): Card {
+  return { ...card(e, x, line.y, w), ...(line.cut ? { cut: line.cut } : {}) };
+}
+
 export function layoutColumns(
   board: Board,
   format: Format,
@@ -261,9 +270,7 @@ export function layoutColumns(
       room: lane.room,
       ...foldOf(planned, lane, laneName(format, board, lane.id, locale), locale),
     });
-    for (const line of lane.lines)
-      for (const { e, x, w } of line.cards)
-        cards.push({ ...card(e, x, line.y, w), ...(line.cut ? { cut: line.cut } : {}) });
+    for (const line of lane.lines) for (const at of line.cards) cards.push(laidCard(card, line, at));
   }
   let height = planned.bottom + MARGIN;
   const x = planAxis(format, board, "x", locale);
