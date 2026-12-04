@@ -122,6 +122,7 @@ export const VERBS = {
   }),
   reply: (args, board) => ({ kind: "reply", board, to: text(args, "note"), text: text(args, "text") }),
   resolve: (args, board) => ({ kind: "resolve", board, id: text(args, "note") }),
+  unresolve: (args, board) => ({ kind: "unresolve", board, id: text(args, "note") }),
   // A column of a timeline, or a run of them, as an activity with its steps (T416).
   "move-col": (args, board) => ({
     kind: "move-column",

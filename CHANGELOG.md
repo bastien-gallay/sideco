@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco unresolve N1` opens a closed thread again; in the page, a reply
+  sent to a thread closed while it was typed reopens it, the reply in it.
+  Told to Claude as `↺ note N1 reopened` (T448).
 - Sideco as one binary a machine without Bun runs, for macOS (Apple chip and
   Intel), Linux (x64 and arm64) and Windows (x64): the command line and the
   companion, the page built in. `bun scripts/build-binaries.ts` makes them; a
@@ -102,6 +105,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- A thread closed while its answer was being typed kept the answer out of
+  sight: the field stays now, its text and caret too, and says the thread
+  was closed meanwhile. What is typed in the Notes tab also outlives a
+  reload of the tab (T448).
 - `sideco show BOARD --lane L` reads a lane of a story map, its stories with
   the activities and steps of their columns; it said the board had no
   columns (T433).

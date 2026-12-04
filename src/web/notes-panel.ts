@@ -7,7 +7,9 @@
 import type { Command } from "../domain/commands.ts";
 import type { Discussion } from "./discussions.ts";
 import { h, region } from "./dom.ts";
-import { t } from "./locale.ts";
+import { Drafts } from "./drafts.ts";
+import { HELD_WORDS } from "./held-words.ts";
+import { locale, t } from "./locale.ts";
 import { wordsField } from "./message-field.ts";
 import { send } from "./store.ts";
 import { noteItem } from "./thread-note.ts";
@@ -44,6 +46,9 @@ export interface NotesPanel {
   holdsWords(): boolean;
 }
 
+/** An open thread; a closed one whose answer is still being typed; a closed one. */
+type ThreadState = "open" | "held" | "closed";
+
 /** What is typed in one discussion's field, and the closing button that says what it will do with it. */
 interface Answer {
   field: HTMLTextAreaElement;
@@ -54,7 +59,7 @@ interface Answer {
 
 class Panel implements NotesPanel {
   /** Replies being typed, per discussion: they survive a repaint, such as Claude answering meanwhile. */
-  private readonly drafts = new Map<string, string>();
+  private readonly drafts = new Drafts();
   /** The resolved discussions are open to read while the reader keeps them so: a repaint does not fold them back. */
   private resolvedOpen = false;
   private readonly paintThreads: (m: NotesModel) => void;
@@ -84,28 +89,39 @@ class Panel implements NotesPanel {
     this.host.querySelector<HTMLDetailsElement>("details.resolved")?.setAttribute("open", "");
   }
 
+  /** A reply or a note typed in a field shown: a reload keeps its words, not the reader's place in them. */
   holdsWords(): boolean {
-    return [...this.drafts.values()].some((text) => text !== "");
+    return [...this.host.querySelectorAll("textarea")].some((field) => field.value.trim() !== "");
   }
 
   private content(boardId: string, m: NotesModel): (HTMLElement | false)[] {
+    // A thread closed while its answer is typed stays with the open ones, its field kept (T448).
+    const held: Discussion[] = [];
+    const closed: Discussion[] = [];
+    for (const thread of m.resolved)
+      (m.live && this.drafts.get(boardId, thread.id).trim() !== "" ? held : closed).push(thread);
     return [
       h("h2", {}, m.threads.length > 0 ? t.openNotes(m.threads.length) : t.notes),
-      h("ul", { class: "note-list" }, ...m.threads.map((thread) => this.threadItem(boardId, thread, m))),
+      h(
+        "ul",
+        { class: "note-list" },
+        ...m.threads.map((thread) => this.threadItem(boardId, thread, m, "open")),
+        ...held.map((thread) => this.threadItem(boardId, thread, m, "held")),
+      ),
       m.live && this.newNote(boardId),
-      m.resolved.length > 0 && this.closed(boardId, m),
+      closed.length > 0 && this.closed(boardId, closed, m),
     ];
   }
 
+  /** A field whose words are kept as a draft of `thread`, on `board`, until sent. */
   private field(board: string, thread: string, attrs: Record<string, string>, typed?: () => void) {
-    const key = `${board}/${thread}`;
     return {
-      key,
+      forget: () => this.drafts.delete(board, thread),
       field: wordsField(
         attrs,
-        this.drafts.get(key) ?? "",
+        this.drafts.get(board, thread),
         (words) => {
-          this.drafts.set(key, words);
+          this.drafts.set(board, thread, words);
           typed?.();
         },
         this.hooks.handOverAfter,
@@ -115,7 +131,7 @@ class Panel implements NotesPanel {
   }
 
   private newNote(boardId: string): HTMLElement {
-    const { key, field } = this.field(boardId, "new", {
+    const { forget, field } = this.field(boardId, "new", {
       name: "note",
       placeholder: t.notePlaceholder,
       "aria-label": t.newNote,
@@ -125,7 +141,7 @@ class Panel implements NotesPanel {
       const text = field.value.trim();
       if (text) void send({ kind: "note", board: boardId, text });
       field.value = "";
-      this.drafts.delete(key);
+      forget();
     };
     return h(
       "form",
@@ -135,7 +151,7 @@ class Panel implements NotesPanel {
     );
   }
 
-  private closed(boardId: string, m: NotesModel): HTMLElement {
+  private closed(boardId: string, threads: Discussion[], m: NotesModel): HTMLElement {
     return h(
       "details",
       {
@@ -145,34 +161,36 @@ class Panel implements NotesPanel {
           this.resolvedOpen = (event.target as HTMLDetailsElement).open;
         },
       },
-      h("summary", {}, t.resolvedNotes(m.resolved.length)),
+      h("summary", {}, t.resolvedNotes(threads.length)),
       h(
         "ul",
         { class: "note-list" },
-        ...m.resolved.map((thread) => this.threadItem(boardId, thread, { ...m, live: false }, true)),
+        ...threads.map((thread) => this.threadItem(boardId, thread, { ...m, live: false }, "closed")),
       ),
     );
   }
 
   /** The field that answers a discussion, and its closing button, which says what it will do with the words in it. */
-  private answer(boardId: string, thread: Discussion): Answer {
+  private answer(boardId: string, thread: Discussion, state: ThreadState): Answer {
     const closing = h("button", { type: "button", class: "quiet thread-resolve" }) as HTMLButtonElement;
     const offer = (): void => {
       closing.textContent = field.value.trim() ? t.replyAndResolve : t.resolve;
     };
-    const { key, field } = this.field(
+    const { forget, field } = this.field(
       boardId,
       thread.id,
       { name: `reply-${thread.id}`, placeholder: t.replyPlaceholder, "aria-label": t.replyTo(thread.id) },
       () => offer(),
     );
     offer();
-    /** The answer being typed, taken out of the field: said once, by whoever asks for it. */
+    /** The answer being typed, taken out of the field: said once, by whoever asks for it; a closed thread opened again first (T448). */
     const typed = (): Command[] => {
       const text = field.value.trim();
       field.value = "";
-      this.drafts.delete(key);
-      return text ? [{ kind: "reply", board: boardId, to: thread.id, text }] : [];
+      forget();
+      if (!text) return [];
+      const reply: Command = { kind: "reply", board: boardId, to: thread.id, text };
+      return state === "held" ? [{ kind: "unresolve", board: boardId, id: thread.id }, reply] : [reply];
     };
     // Answering a note shows its card, as its title does: the keyboard stays in the answer.
     const on = thread.on;
@@ -189,13 +207,16 @@ class Panel implements NotesPanel {
     return { field, closing, reply };
   }
 
-  private threadItem(boardId: string, thread: Discussion, m: NotesModel, resolved = false): HTMLElement {
+  private threadItem(boardId: string, thread: Discussion, m: NotesModel, state: ThreadState): HTMLElement {
     const on = thread.on;
-    const { field, closing, reply } = this.answer(boardId, thread);
+    const resolved = state !== "open";
+    const { field, closing, reply } = this.answer(boardId, thread, state);
     return h(
       "li",
       {
-        class: on && on.id === m.selected ? "thread is-current" : "thread",
+        class: ["thread", on && on.id === m.selected && "is-current", state === "held" && "is-held"]
+          .filter(Boolean)
+          .join(" "),
         // A resolved discussion is named apart: what speaks of an open one never lands on a closed one.
         [resolved ? "data-resolved" : "data-thread"]: thread.id,
         "data-on": on?.id,
@@ -212,6 +233,8 @@ class Panel implements NotesPanel {
           field,
           h("button", { type: "submit", class: "quiet" }, t.reply),
         ),
+      state === "held" &&
+        h("p", { class: "thread-held", role: "status" }, HELD_WORDS[locale].closedWhileTyping),
       !resolved &&
         h(
           "div",

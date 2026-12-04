@@ -56,7 +56,7 @@ describe("the writing tools say what the command line says (T350)", () => {
         "move-col",
       ],
       sideco_links: ["link", "unlink", "reverse", "relink"],
-      sideco_notes: ["note", "reply", "resolve"],
+      sideco_notes: ["note", "reply", "resolve", "unresolve"],
       sideco_batch: ["apply"],
       sideco_turn: ["changes", "focus", "pass", "wait"],
     });

@@ -245,6 +245,10 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       const note = requireNote(board, cmd.id);
       return { events: note.resolved ? [] : [{ event: "NoteResolved", board: b, id: threadOf(note) }] };
     }
+    case "unresolve": {
+      const note = requireNote(board, cmd.id);
+      return { events: note.resolved ? [{ event: "NoteReopened", board: b, id: threadOf(note) }] : [] };
+    }
     case "pass": {
       if (cmd.to === "human")
         return { events: [{ event: "TurnPassed", board: b, to: cmd.to, message: cmd.message }] };

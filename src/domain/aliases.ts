@@ -60,6 +60,7 @@ export function resolveAliases(command: Command, aliases: Aliases): Command {
     case "remove":
     case "renumber":
     case "resolve":
+    case "unresolve":
       return { ...command, id: id(command.id) };
     case "move":
       return { ...command, id: id(command.id), before: optional(command.before) };

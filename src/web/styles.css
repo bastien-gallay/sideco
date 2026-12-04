@@ -1255,6 +1255,18 @@ kbd {
   content: "";
 }
 
+/* Closed while its answer was typed (T448): the answer is kept, and the thread says what sending it does. */
+.thread.is-held {
+  border-left: 3px solid var(--warn);
+}
+
+.thread-held {
+  margin: 6px 0 0;
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .note-form {
   display: flex;
   gap: 4px;

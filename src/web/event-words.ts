@@ -208,6 +208,8 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
     }
     case "NoteResolved":
       return `${does("resolve")} the note ${e.id}`;
+    case "NoteReopened":
+      return `${does("reopen")} the note ${e.id}`;
     case "TurnPassed": {
       const message = e.message ? `: ${e.message}` : "";
       if (e.to === "agent") return `${does("send")} to Claude${to}${message}`;
@@ -356,6 +358,8 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
     }
     case "NoteResolved":
       return `${verb("résous", "résout")} la note ${e.id}`;
+    case "NoteReopened":
+      return `${verb("rouvres", "rouvre")} la note ${e.id}`;
     case "TurnPassed": {
       const message = e.message ? ` : ${e.message}` : "";
       if (e.to === "agent") return `${verb("envoies", "envoie")} à Claude${to}${message}`;

@@ -69,6 +69,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco note "Text" [--on ID | --on SRC>DST]   open a discussion, on the board, one card or one link
   sideco reply N1 "Text"              answer in the thread of a note
   sideco resolve N1                   close the thread
+  sideco unresolve N1                 open it again (a reply in the page does so too)
   sideco apply [FILE]                 run a batch of the commands above, all or nothing (stdin by default)
                                     in a batch, \`add … --alias NAME\` (or \`note … --alias NAME\`) names what the line
                                     creates, and @NAME is its id on the lines after it: \`link @NAME E1\`

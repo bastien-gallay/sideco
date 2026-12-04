@@ -111,6 +111,7 @@ const NAMING: Readonly<Record<Verb, Naming>> = {
   note: (l) => ({ text: l.need(0, "a text"), card: flag(l, "on"), alias: flag(l, "alias") }),
   reply: (l) => ({ note: l.need(0, "a note id"), text: l.need(1, "a text") }),
   resolve: (l) => ({ note: l.need(0, "a note id") }),
+  unresolve: (l) => ({ note: l.need(0, "a note id") }),
   "move-col": moveCol,
 };
 

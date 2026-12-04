@@ -163,7 +163,7 @@ export const NOTES: Writing = {
   tool: {
     name: "sideco_notes",
     description:
-      "Discuss on a Sideco board, as the sideco command line does. note: open a thread, on the board, on one card, or on a link (card T1>T2); answers its id. reply: answer a thread in it, never by a new note. resolve: close a whole thread once settled.",
+      "Discuss on a Sideco board, as the sideco command line does. note: open a thread, on the board, on one card, or on a link (card T1>T2); answers its id. reply: answer a thread in it, never by a new note. resolve: close a whole thread once settled. unresolve: open it again.",
     inputSchema: {
       type: "object",
       properties: {
@@ -177,7 +177,7 @@ export const NOTES: Writing = {
           description:
             "note: the card the thread is about, or a link by its pair as T1>T2; none for the board.",
         },
-        note: { type: "string", description: "reply, resolve: the thread, by its note id (N1…)." },
+        note: { type: "string", description: "reply, resolve, unresolve: the thread, by its note id (N1…)." },
         alias: { type: "string", description: "sideco_batch, note: a name later actions use as @name." },
       },
       required: ["action"],
@@ -185,7 +185,7 @@ export const NOTES: Writing = {
   },
   heldBy: ["card", "note"],
   words: { target: "card", to: "note", id: "note" },
-  builds: verbs("note", "reply", "resolve"),
+  builds: verbs("note", "reply", "resolve", "unresolve"),
 };
 
 /** A writing tool as the client calls it: each action runs one command, as `sideco` does. */

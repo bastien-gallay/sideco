@@ -168,6 +168,8 @@ type BoardFact =
   /** The notes of the link `src` → `dst` follow it, reversed or moved by one end, to `newSrc` → `newDst` (T333). */
   | { event: "LinkNotesMoved"; board: string; src: string; dst: string; newSrc: string; newDst: string }
   | { event: "NoteResolved"; board: string; id: string }
+  /** A closed thread opened again by unresolve (T448); the page sends it before a reply to a closed thread. */
+  | { event: "NoteReopened"; board: string; id: string }
   | { event: "TurnPassed"; board: string; to: "agent" | "human"; message?: string; target?: string }
   /**
    * The author's undo (or redo) was refused: the gestures on top of their trail
@@ -253,6 +255,7 @@ const BOARD_EVENTS: ReadonlySet<string> = new Set<BoardEvent["event"]>([
   "NoteAdded",
   "LinkNotesMoved",
   "NoteResolved",
+  "NoteReopened",
   "TurnPassed",
   "UndoRefused",
 ]);

@@ -90,6 +90,8 @@ sideco wait
 - **Close a thread when it is settled**: `sideco resolve N1` closes the whole
   thread. Close yours once the user has answered and you have acted on it;
   leave the user's own notes for them to close, unless they say otherwise.
+  `↺ note N1 reopened` means the user answered a closed thread: it is open
+  again, their reply follows; `sideco unresolve N1` opens one yourself.
 - **Link what you cite**: a board, card or note named in a reply is a link to
   it in the page, its address as `sideco url T152` or `sideco url N253` prints it,
   `/w/<id>/go/` included: clicked, it brings the page already open to it; a

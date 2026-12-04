@@ -53,6 +53,7 @@ export type Change =
   | { kind: "focused"; ids: string[]; reason?: string }
   | { kind: "noted"; id: string; text: string; target?: string; thread?: string }
   | { kind: "resolved"; id: string }
+  | { kind: "reopened"; id: string }
   | { kind: "passed"; message?: string }; // a hand-over, shelved with its board like any change
 
 export type Added = Extract<Change, { kind: "added" }>;
@@ -95,6 +96,8 @@ interface Pending {
   entries: Map<string, Entry>;
   /** Per thread, the replies told in this span. */
   replies: Map<string, string[]>;
+  /** Per thread opened and closed unseen, its notes taken out of what is told: reopened, they are told again (T448). */
+  hushed: Map<string, [string, Entry][]>;
   added: Set<string>;
   origin: Map<string, Origin>;
   /** Boards the actor made in this window: removing one of those is no news. */
@@ -297,11 +300,27 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
   },
   NoteResolved: (c, e) => {
     // A thread opened and closed before the reader looked never existed for them, replies included.
-    if (!c.entries.delete(c.k("note", e.id))) {
+    const notes = [e.id, ...(c.replies.get(c.k("thread", e.id)) ?? [])].map((id) => c.k("note", id));
+    const told = notes.flatMap((key): [string, Entry][] => {
+      const entry = c.entries.get(key);
+      return entry ? [[key, entry]] : [];
+    });
+    if (told[0]?.[0] !== c.k("note", e.id)) {
       c.put("resolve", e.id, { kind: "resolved", id: e.id });
       return;
     }
-    for (const reply of c.replies.get(c.k("thread", e.id)) ?? []) c.entries.delete(c.k("note", reply));
+    for (const [key] of told) c.entries.delete(key);
+    c.hushed.set(c.k("thread", e.id), told);
+  },
+  NoteReopened: (c, e) => {
+    // Closed and opened again unseen: nothing changed for the reader, the thread's notes are told as before.
+    const hushed = c.hushed.get(c.k("thread", e.id));
+    if (hushed) {
+      c.hushed.delete(c.k("thread", e.id));
+      for (const [key, entry] of hushed) c.entries.set(key, entry);
+      return;
+    }
+    if (!c.entries.delete(c.k("resolve", e.id))) c.put("reopen", e.id, { kind: "reopened", id: e.id });
   },
   TurnPassed: (c, e) => {
     if (e.to === "agent") c.put("turn", String(e.seq), { kind: "passed", message: e.message });
@@ -343,6 +362,7 @@ export function netChanges(events: readonly Recorded[], after: number, by: Actor
   const p: Pending = {
     entries: new Map(),
     replies: new Map(),
+    hushed: new Map(),
     added: new Set(),
     origin: new Map(),
     made: new Set(),

@@ -118,6 +118,7 @@ export type Command =
   | { kind: "reply"; board: string; to: string; text: string }
   /** Closes the thread the note belongs to. */
   | { kind: "resolve"; board: string; id: string }
+  | { kind: "unresolve"; board: string; id: string }
   | { kind: "pass"; board: string; to: "agent" | "human"; message?: string; target?: string }
   /** Takes back the caller's last gesture on the board; the board may be one they just removed. */
   /** `ifChanged`: what the human chose, asked about a gesture Claude changed since (B8). */
@@ -350,6 +351,7 @@ export function parseCommand(input: unknown): Command {
     case "reply":
       return { kind, board: boardId(f), to: idOrName(f, "to"), text: text(f, "text", LIMITS.note) };
     case "resolve":
+    case "unresolve":
       return { kind, board: boardId(f), id: idOrName(f, "id") };
     case "pass":
       return {

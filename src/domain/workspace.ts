@@ -316,8 +316,9 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
     case "LinkNotesMoved":
       moveLinkNotes(board, e);
       break;
-    case "NoteResolved": {
-      for (const note of board.notes) if (threadOf(note) === e.id) note.resolved = true;
+    case "NoteResolved":
+    case "NoteReopened": {
+      for (const note of board.notes) if (threadOf(note) === e.id) note.resolved = e.event === "NoteResolved";
       break;
     }
     case "TurnPassed":

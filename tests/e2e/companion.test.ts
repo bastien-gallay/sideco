@@ -2406,6 +2406,44 @@ describe("talking it through, note by note", () => {
     expect(told).toContain(`✓ note ${rest} resolved`);
   });
 
+  test("a thread closed while its answer is typed keeps the answer, and sending it opens the thread again (T448)", async () => {
+    const [late] = await agent(`note "Un dernier mot ?"`, BOARD);
+    const held = page.locator(`.notes .thread.is-held[data-resolved="${late}"]`);
+    const field = page.locator(`.notes [name="reply-${late}"]`);
+    await field.click();
+    await page.keyboard.type("Non, attends : le stock");
+    // The caret mid-answer, as when a word is being fixed.
+    for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowLeft");
+    await agent(`resolve ${late}`, BOARD);
+    await held.waitFor();
+    // Text, caret and keyboard are where the reader left them, and the thread says what happened.
+    expect(await field.inputValue()).toBe("Non, attends : le stock");
+    expect(
+      await field.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el === document.activeElement]),
+    ).toEqual([14, true]);
+    expect(await held.locator(".thread-held").textContent()).toBe(
+      "Closed while you were typing: sending your answer opens it again.",
+    );
+    expect(await held.locator(".thread-resolve").count()).toBe(0);
+    // A reload of the tab keeps the answer: it is a draft of the tab's session.
+    await page.reload();
+    await page.locator(".board-picker select").selectOption(BOARD);
+    await page.locator("#tab-notes").click();
+    await held.waitFor();
+    expect(await field.inputValue()).toBe("Non, attends : le stock");
+    // Sending it opens the thread again, the answer in it.
+    await field.focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await thread(late).waitFor();
+    await until("the answer is in the thread", async () => (await said(late).count()) === 2);
+    expect(await said(late).nth(1).locator("p").textContent()).toBe("Non, attends : le stock");
+    const told = await pending();
+    expect(told).toContain(`↺ note ${late} reopened`);
+    expect(told).toContain(`to ${late}: Non, attends : le stock`);
+    await agent(`resolve ${late}`, BOARD);
+  });
+
   test("a note's card out of sight comes whole into view, a margin from the edge it came by (T373)", async () => {
     const [left, right] = await agent(
       `board new "Bords" --id bords\nadd event "À gauche" --col 1 --alias g\nadd event "À droite" --col 14 --alias d\nnote "Et celle-ci ?" --on @g\nnote "Et celle-là ?" --on @d`,
