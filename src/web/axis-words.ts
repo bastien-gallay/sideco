@@ -23,6 +23,10 @@ export function axisEditorBox(box: DOMRect, axis: string, bound: string | undefi
   return new DOMRect(left, box.top - h - 4, w, h);
 }
 
+/** An axis word's key for the keyboard kept through a repaint (T452): its axis, and its end or its name. */
+export const axisFocus = (axis: string, bound: "low" | "high" | undefined): string =>
+  `axis:${axis}:${bound ?? "name"}`;
+
 /** The words of a plan's axes, each a key stop that Enter or F2 writes, as a double-click does. */
 export function dressAxes(layer: SVGGElement, bands: Scene["bands"], live: boolean): void {
   for (const band of bands.filter((b) => b.kind === "axis")) {
@@ -30,6 +34,7 @@ export function dressAxes(layer: SVGGElement, bands: Scene["bands"], live: boole
     for (const word of group?.querySelectorAll<SVGTextElement>("text") ?? []) {
       const bound = word.dataset.bound as "low" | "high" | undefined;
       word.setAttribute("tabindex", live ? "0" : "-1");
+      word.setAttribute("data-focus", axisFocus(band.id, bound));
       word.setAttribute("role", "button");
       word.setAttribute("aria-label", bound ? t.axisEndKey(bound, band[bound] ?? "") : t.axisKey(band.label));
       word.setAttribute("aria-description", t.axisKeys);

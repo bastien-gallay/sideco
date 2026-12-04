@@ -20,7 +20,7 @@ import { arrowDefs, bandMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
 import { besideBox, linkedAdd } from "./add-linked.ts";
 import { mountArchive } from "./archive-ask.ts";
-import { axisEditorBox, dressAxes } from "./axis-words.ts";
+import { axisEditorBox, axisFocus, dressAxes } from "./axis-words.ts";
 import type { BoardHooks, BoardView } from "./board-api.ts";
 import { dressHost } from "./board-classes.ts";
 import { type CardKey, cardKey } from "./board-keys.ts";
@@ -34,7 +34,7 @@ import { toEnd } from "./cell-ends.ts";
 import { h, svg } from "./dom.ts";
 import { showDrop } from "./drop-hint.ts";
 import { type Held, headingsDrop, holdInView, liftHeadings } from "./headings.ts";
-import { keepingFocus } from "./keep-focus.ts";
+import { focusNext, keepingFocus } from "./keep-focus.ts";
 import { mountLaneFold, seen } from "./lane-fold.ts";
 import { LANE_NAME, laneNamed, laneNames, offersAt } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
@@ -124,8 +124,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   let pointed: Target = { kind: "none" };
   let offered = "";
   let paintedBoard: string | undefined;
-  /** The axis word just written: the keyboard goes back to it once the axis is drawn again. */
-  let axisArriving: { axis: string; bound: "low" | "high" | undefined } | undefined;
+  /** A lane heading that should have the keyboard once drawn: after a key moved, named or added it. */
+  let laneArriving: string | undefined;
   /** The link the human clicked, and where, so its toolbar opens under the pointer. */
   let pickedLink: links.PickedLink | undefined;
   /** A lane of a kanban taken by its heading, how far it was carried, and where it would land. */
@@ -140,8 +140,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     | undefined;
   /** A step of a timeline taken by its number, how far it was carried, and the number it would take. */
   let stepDrag: { from: number; startX: number; dx: number; moving: boolean; to?: number } | undefined;
-  /** A lane heading that should have the keyboard once drawn: after a key moved, named or added it. */
-  let laneArriving: string | undefined;
   /** The group of each lane or step a screen reader enters, by its name. */
   const groups = new Map<string, SVGGElement>();
 
@@ -162,19 +160,18 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     root.setAttribute("height", String(hgt * zoom));
     // Rows, steps and lanes are redrawn only when they change: an event about a card leaves them, and their names, in place.
     const banding = scene.bands.map(bandMarkup).join("");
-    if (banding !== paintedBands) {
-      paintedBands = banding;
-      bands.innerHTML = banding;
-      dressAxes(bands, scene.bands, isLive());
-      frozen = liftHeadings(heads, bands, scene, board);
-    }
-    backToAxis();
+    // An axis word named ahead takes the keyboard once drawn, the field that wrote it done (T452).
+    keepingFocus(root, () => banding !== paintedBands && paintBands(on, banding), { idle: writtenOn });
     holdHeadings();
     landOnLane();
     links.drawLinks(conns, scene);
   }
 
-  /** The lane heading a key moved, named or added takes the keyboard back once drawn, unless the human has gone on elsewhere. */
+  /**
+   * The lane heading a key moved, named or added takes the keyboard back once drawn, unless the human has gone on
+   * elsewhere. Its own rule, not keep-focus's (T452): a key pressed on the lanes before they are drawn again is
+   * overruled by the lane that arrives.
+   */
   function landOnLane(): void {
     if (!laneArriving) return;
     const label = heads.querySelector<SVGTextElement>(laneNamed(laneArriving));
@@ -182,6 +179,16 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (!label || !(at === null || at === document.body || at === editor.el || !at.isConnected)) return;
     label.focus({ preventScroll: true });
     laneArriving = undefined;
+  }
+
+  /** The field that wrote on the board, done: the keyboard on it is nowhere. */
+  const writtenOn = (el: Element): boolean => el === editor.el && !editor.writing();
+
+  function paintBands(on: Board, banding: string): void {
+    paintedBands = banding;
+    bands.innerHTML = banding;
+    dressAxes(bands, scene.bands, isLive());
+    frozen = liftHeadings(heads, bands, scene, on);
   }
 
   /** How a card stands: where it is, and whether it is chosen, linking, fresh, pointed at. */
@@ -517,22 +524,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
         ),
       { name: placeholder, lines: false, blank: true, short: true },
     );
-    axisArriving = { axis, bound };
-  }
-
-  function backToAxis(): void {
-    const was = axisArriving;
-    if (!was || editor.writing()) return;
-    const at = document.activeElement;
-    if (at !== null && at !== document.body && at !== editor.el && at.isConnected) {
-      axisArriving = undefined;
-      return;
-    }
-    const bound = was.bound ? `[data-bound="${was.bound}"]` : ":not([data-bound])";
-    const word = bands.querySelector<SVGTextElement>(`text[data-axis="${CSS.escape(was.axis)}"]${bound}`);
-    if (!word) return;
-    word.focus({ preventScroll: true });
-    axisArriving = undefined;
+    focusNext(axisFocus(axis, bound));
   }
 
   const lanes = laneNames(root, {

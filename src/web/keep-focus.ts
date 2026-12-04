@@ -30,6 +30,8 @@ export interface Page<E extends Focusable> {
 export interface Keep<E extends Focusable = Element> {
   /** Where the keyboard goes when the element that held it is gone; given that element's key, if it had one. */
   fallback?(lost: string | undefined): E | null | undefined;
+  /** An element outside the part that holds the keyboard for nothing more, as a field done writing: it is nowhere. */
+  idle?(el: E): boolean;
 }
 
 const KEYED = "[data-focus],[id],[name]";
@@ -108,6 +110,8 @@ function heldIn<E extends Focusable>(host: Host<E>, page: Page<E>): Held<E> | un
 function keptAgain<E extends Focusable>(host: Host<E>, held: Held<E>, now: E | null): boolean {
   const again = held.el.isConnected ? held.el : held.key === undefined ? undefined : find(host, held.key);
   if (!again) return false;
+  // Back on the key named ahead: it waits no more.
+  if (held.key === next) next = undefined;
   if (now !== again) giveBack(again, held.caret);
   return true;
 }
@@ -122,7 +126,7 @@ export function keepingFocusOn<E extends Focusable>(
   const held = heldIn(host, page);
   paint();
   const now = page.activeElement;
-  if (now !== null && now !== page.body && now !== held?.el) return;
+  if (now !== null && now !== page.body && now !== held?.el && !keep.idle?.(now)) return;
   if (held && keptAgain(host, held, now)) return;
   // Gone, it hands the keyboard to the key a gesture named ahead, once drawn; else to the part's fallback.
   const ahead = next === undefined ? undefined : find(host, next);

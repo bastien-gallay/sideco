@@ -170,3 +170,36 @@ describe("a key named ahead", () => {
     expect(stage.activeElement).toBe(dot);
   });
 });
+
+describe("a field done writing, outside the part (T452)", () => {
+  test("holds the keyboard for nothing: the key named ahead takes it", () => {
+    const editor = stage.el({ name: "word" });
+    editor.focus();
+    focusNext("axis:x:low");
+    const word = stage.el({ "data-focus": "axis:x:low" });
+    keepingFocusOn(stage.host, () => stage.draw(word), { idle: (el) => el === editor }, stage);
+    expect(stage.activeElement).toBe(word);
+  });
+
+  test("while it still writes, keeps it", () => {
+    const editor = stage.el({ name: "word" });
+    editor.focus();
+    focusNext("axis:x:low");
+    keepingFocusOn(stage.host, () => stage.draw(stage.el({ "data-focus": "axis:x:low" })), {}, stage);
+    expect(stage.activeElement).toBe(editor);
+  });
+});
+
+describe("the element of a key named ahead, drawn again with the keyboard on it", () => {
+  test("ends the wait: a later paint gives it nothing", () => {
+    const lane = stage.el({ "data-focus": "lane:a" });
+    stage.draw(lane);
+    lane.focus();
+    focusNext("lane:a");
+    repaint([stage.el({ "data-focus": "lane:a" })]);
+    // Taken off the page by no focus of the reader's: no focusin forgets the key.
+    stage.activeElement = stage.body;
+    repaint([stage.el({ "data-focus": "lane:a" })]);
+    expect(stage.activeElement).toBe(stage.body);
+  });
+});
