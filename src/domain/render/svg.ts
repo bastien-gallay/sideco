@@ -17,6 +17,8 @@ import {
   LINE_H,
   labelsHeight,
   type Scene,
+  SHEET_STEP,
+  SHEETS_MOST,
 } from "../layout/scene.ts";
 import { HEADER_W } from "../layout/step-columns.ts";
 import { inset, shapeMarkup } from "./card-shapes.ts";
@@ -182,6 +184,7 @@ function connectorName(label: string, x: number, y: number): string {
 export function cardMarkup(c: Card): string {
   const head = headOf(c.shape);
   const parts = [
+    sheetsMarkup(c),
     `<title>${esc(tooltip(c))}</title>`,
     shapeMarkup(c),
     stripMarkup(c, head),
@@ -190,6 +193,15 @@ export function cardMarkup(c: Card): string {
   ].join("");
   if (!c.tone) return parts;
   return `<g class="card-outline" style="--tone-light:${esc(c.tone.light)};--tone-dark:${esc(c.tone.dark)}">${parts}</g>`;
+}
+
+/** Behind the top of a pile (T458), a sheet for each card under it, a few at most, each a step further down and right. */
+function sheetsMarkup(c: Card): string {
+  const sheets = Math.min(c.pile ?? 0, SHEETS_MOST);
+  return Array.from({ length: sheets }, (_, i) => {
+    const at = (sheets - i) * SHEET_STEP;
+    return `<rect class="card-sheet" x="${at}" y="${at}" width="${c.w}" height="${c.h}" rx="4" fill="${esc(c.fill)}" stroke="rgba(0,0,0,0.25)"/>`;
+  }).join("");
 }
 
 /** The id and the marks beside it, at the top of the card, or under what its shape puts above them. */

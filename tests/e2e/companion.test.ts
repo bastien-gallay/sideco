@@ -6538,7 +6538,9 @@ describe("a story and the tasks that split it (S323)", () => {
       "the first counts the others",
       async () => (await card(head).locator(".card-kin").textContent()) === "+2",
     );
-    expect(await card(long).locator(".card-kin").textContent()).toBe(`↳ ${head}`);
+    // One pile (T458): the oldest on top, a sheet behind it for each other card, which no longer stands alone.
+    await card(long).waitFor({ state: "detached" });
+    expect(await card(head).locator(".card-sheet").count()).toBe(2);
     await shot("74-gathered");
     // Gathered already: the bar no longer offers it. One Undo lets them all go.
     await until(
@@ -6552,7 +6554,9 @@ describe("a story and the tasks that split it (S323)", () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Control+z");
     await until("let go by one Z", async () => (await groups()) === "-,-,-");
-    await card(long).locator(".card-kin").waitFor({ state: "detached" });
+    await card(long).waitFor();
+    expect(await card(long).locator(".card-kin").count()).toBe(0);
+    expect(await card(head).locator(".card-sheet").count()).toBe(0);
 
     // On a kanban, tasks chosen with a story are attached to it, wherever the story is among them.
     const [task, story] = await agent(

@@ -19,6 +19,8 @@ export interface Card {
   shape: Shape;
   /** In a column that scrolls alone, how much of the card the edges of its window hide, at its head and at its foot (S354). */
   cut?: { top: number; bottom: number };
+  /** On top of a pile of cards that say the same (T458), how many are under it: a sheet is drawn for each, a few at most. */
+  pile?: number;
   /** The whole label, on one line: what `lines` shows of it, uncut. */
   label: string;
   /** The tooltip: id, type and who added it, in the reader's language. */
@@ -313,3 +315,10 @@ export function curve(a: Card, b: Card, label?: string): Connector {
 export function r(n: number): number {
   return Math.round(n * 10) / 10;
 }
+
+/** How far each sheet of a pile stands out from the one above, and how many are drawn at most (T458). */
+export const SHEET_STEP = 4;
+export const SHEETS_MOST = 3;
+
+/** The room the sheets of a pile take under and beside its top card. */
+export const sheetsOf = (pile: number | undefined): number => Math.min(pile ?? 0, SHEETS_MOST) * SHEET_STEP;

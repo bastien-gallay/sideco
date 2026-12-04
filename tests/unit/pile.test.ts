@@ -1,0 +1,45 @@
+/**
+ * The cards of a retro that say the same, drawn as one pile (T458, S455): the oldest on top, keeping its count,
+ * a sheet behind it for each of the others, three at most; the others are not laid one by one in its lane.
+ */
+import { expect, test } from "bun:test";
+import { layoutBoard } from "../../src/domain/layout/index.ts";
+import { cardMarkup } from "../../src/domain/render/svg.ts";
+import { table } from "../support.ts";
+
+const RETRO = `board new "Rétro" --format retro --id retro
+add point "Trop de réunions" --lane went-badly
+add point "Réunions trop longues" --lane went-badly
+add point "Bonne entraide" --lane went-badly
+add point "Réunions sans ordre du jour" --lane went-badly
+add point "Réunions, encore" --lane went-well`;
+
+test("a group is one pile in its lane: the oldest on top with its count, a sheet behind for each other", () => {
+  const t = table(`${RETRO}\ngather Q1 Q2 Q4`);
+  const cards = layoutBoard(t.board()).cards;
+  expect(cards.map((c) => c.id).sort()).toEqual(["Q1", "Q3", "Q5"]);
+  const top = cards.find((c) => c.id === "Q1");
+  expect(top?.kin).toBe("+2");
+  expect(top?.pile).toBe(2);
+  expect(cardMarkup(top as NonNullable<typeof top>).match(/class="card-sheet"/g)?.length).toBe(2);
+  // The pile stands taller by its sheets: the next card comes under them.
+  const next = cards.find((c) => c.id === "Q3");
+  expect(next && top && next.y - (top.y + top.h)).toBe(8 + 10);
+});
+
+test("three sheets at most; a card of the group in another lane keeps its place and names the top", () => {
+  const t = table(
+    `${RETRO}\nadd point "Réunions !" --lane went-badly\nadd point "Réunions ?" --lane went-badly\ngather Q1 Q2 Q4 Q6 Q7 Q5`,
+  );
+  const cards = layoutBoard(t.board()).cards;
+  const top = cards.find((c) => c.id === "Q1");
+  expect(top?.pile).toBe(4);
+  expect(top && cardMarkup(top).match(/class="card-sheet"/g)?.length).toBe(3);
+  expect(cards.find((c) => c.id === "Q1")?.kin).toBe("+5");
+  expect(cards.find((c) => c.id === "Q5")?.kin).toBe("↳ Q1");
+});
+
+test("a card alone wears no sheet", () => {
+  const cards = layoutBoard(table(RETRO).board()).cards;
+  expect(cards.every((c) => c.pile === undefined)).toBe(true);
+});

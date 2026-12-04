@@ -23,6 +23,7 @@ import {
   type Room,
   type Scene,
   type Seen,
+  sheetsOf,
   spanOf,
   type Target,
   type View,
@@ -56,7 +57,7 @@ const MAX_CARD_W = 320;
 interface Line {
   y: number;
   h: number;
-  cards: { e: Element; x: number; w: number }[];
+  cards: { e: Element; x: number; w: number; pile?: number }[];
   /** How much of it the edges of its column's window hide (S354). */
   cut?: { top: number; bottom: number };
 }
@@ -110,13 +111,14 @@ function stackLines(stack: Stacked[], x: number, top: number, abreast: number, c
   const lines: Line[] = [];
   let y = top;
   for (let at = 0; at < stack.length; at += abreast) {
-    const cards = stack.slice(at, at + abreast).map(({ e, under }, k) => {
+    const cards = stack.slice(at, at + abreast).map(({ e, under, pile }, k) => {
       const w = under ? cardW - UNDER_IN : cardW;
-      return { e, w, x: x + LANE_SIDE + k * (cardW + ABREAST_GAP) + cardW - w };
+      return { e, w, pile, x: x + LANE_SIDE + k * (cardW + ABREAST_GAP) + cardW - w };
     });
     // A task under its story comes close to the card above.
     if (lines.length > 0) y += stack[at]?.under ? UNDER_GAP : STACK_GAP;
-    const h = Math.max(...cards.map((c) => elementHeight(c.e, charsFor(c.w))));
+    // A pile stands taller by its sheets.
+    const h = Math.max(...cards.map((c) => elementHeight(c.e, charsFor(c.w)) + sheetsOf(c.pile)));
     lines.push({ y, h, cards });
     y += h;
   }
@@ -233,13 +235,13 @@ function foldOf(
   return { folded: lane.folded, foldSaid: lane.folded ? w.openLane(name, lane.count) : w.foldLane(name) };
 }
 
-/** A card where its line lays it, cut by the edges of its column's window. */
+/** A card where its line lays it: cut by the edges of its column's window, and wearing its pile (T458). */
 function laidCard(
   card: (e: Element, x: number, y: number, w: number) => Card,
   line: Line,
-  { e, x, w }: Line["cards"][number],
+  { e, x, w, pile }: Line["cards"][number],
 ): Card {
-  return { ...card(e, x, line.y, w), ...(line.cut ? { cut: line.cut } : {}) };
+  return { ...card(e, x, line.y, w), ...(line.cut ? { cut: line.cut } : {}), ...(pile ? { pile } : {}) };
 }
 
 export function layoutColumns(

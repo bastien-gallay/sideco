@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- In a retro, the points of a group are drawn as one pile: the oldest on
+  top, keeping its count, a sheet behind it for each other point, three at
+  most. A point of the group in another lane keeps its place there and
+  names the top (T458).
 - A kanban viewed folded: each story with its tasks right under it, a
   little in from the left. The Folded switch in the palette, or
   `sideco view folded|plain`; the plain view stays the default, undo takes
