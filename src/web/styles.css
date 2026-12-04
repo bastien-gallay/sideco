@@ -883,6 +883,15 @@ input[type="text"] {
   border: 2px solid currentColor;
 }
 
+/* C4's database, a cylinder, and its external system, shaded in its grey as its cards are (.is-shaded in svg-style.ts, 12% too) (S449). */
+.swatch.shape-cylinder {
+  border-radius: 50% / 25%;
+}
+
+.swatch.is-outline.shape-external {
+  background: color-mix(in srgb, currentColor 12%, var(--surface));
+}
+
 .swatch.shape-diamond {
   clip-path: polygon(18% 0, 82% 0, 100% 50%, 82% 100%, 18% 100%, 0 50%);
 }

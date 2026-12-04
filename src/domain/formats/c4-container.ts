@@ -50,7 +50,7 @@ export const C4_CONTAINER: Format = {
       fill: "#3274B9",
       dark: "#7FB5EA",
       ink: LIGHT,
-      shape: "box",
+      shape: "cylinder",
       hint: t(
         "A database or a store; its technology as a tech: label",
         "Une base de données ou un stockage ; sa technologie en étiquette tech:",

@@ -174,8 +174,14 @@ export const BLURB_H = 13;
 const BLURB_GAP = 4;
 /** The line that says what a card is, under its name. */
 export const KIND_H = 14;
-/** What a person's head and shoulders add above the name, over the strip of the id. */
-export const PERSON_HEAD = 18;
+/** What a person's head adds above its body, where the strip of the id starts (S449). */
+export const PERSON_HEAD = 40;
+/** What a database's lid adds above the strip of the id. */
+export const LID_HEAD = 18;
+
+/** The room a shape takes above the strip of the id: the card is that much taller, its strip that much lower. */
+const HEADS: Partial<Record<Shape, number>> = { person: PERSON_HEAD, cylinder: LID_HEAD };
+export const headOf = (shape: Shape | undefined): number => (shape && HEADS[shape]) ?? 0;
 
 /** What a description of this many lines adds to a card. */
 export function blurbHeight(lines: number): number {

@@ -58,6 +58,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- A C4 diagram, level 1 or 2, draws its own shapes: a person is a
+  silhouette, a head rising out of its shoulders, a database a cylinder, and
+  an external system stands out in grey; the key under an export draws them
+  so too. The other kinds keep their box, and the Mermaid C4 is unchanged
+  (T445).
 - Cards moved to another board come back with one undo, on either board,
   and go again with one redo: the cards are never on no board between two
   undos. `undo --dry-run` names both boards (T442).

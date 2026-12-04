@@ -33,11 +33,13 @@ describe("a C4 person", () => {
     expect(findFormat("c4-context")?.types.find((t) => t.id === "person")?.shape).toBe("person");
   });
 
-  test("is drawn with a head and shoulders above its name, inside the card", () => {
+  test("is drawn as a silhouette, a head over its body, inside the card (S449)", () => {
     const svg = cardMarkup(cardOf(SHOP, "P1"));
-    expect(svg).toContain('class="card-person"');
-    expect(svg).toMatch(/<circle [^>]*r="/);
-    expect(cardMarkup(cardOf(SHOP, "Y1"))).not.toContain("card-person");
+    expect(svg).toContain('<path class="card-shape"');
+    // The head rises out of the body's top, as high as the room above it, never above the card.
+    const [, top, r] = /M[\d.]+ ([\d.]+)H[\d.]+A([\d.]+) /.exec(svg) ?? [];
+    expect(Number(r)).toBeLessThanOrEqual(Number(top));
+    expect(cardMarkup(cardOf(SHOP, "Y1"))).not.toContain("<path");
   });
 });
 
@@ -162,15 +164,11 @@ describe("a C4 card says what it is", () => {
     expect(yOf(svg, "card-blurb")).toBeGreaterThan(yOf(svg, "card-kind"));
   });
 
-  test("a person's head and shoulders stand at least 24 px tall, above the name", () => {
+  test("a person's head stands at least 24 px tall, above its body and its name (S449)", () => {
     const svg = cardMarkup(cardOf(SHOP, "P1"));
-    const mark =
-      /<g class="card-person"[^>]*><circle cx="[^"]+" cy="([\d.]+)" r="([\d.]+)"\/><path d="M[\d.]+ ([\d.]+)a/.exec(
-        svg,
-      );
-    const [cy, r, foot] = [Number(mark?.[1]), Number(mark?.[2]), Number(mark?.[3])];
-    expect(foot - (cy - r)).toBeGreaterThanOrEqual(24);
-    // The name's baseline, less the height of its letters, clears the shoulders.
-    expect(yOf(svg, "card-label") - 12).toBeGreaterThan(foot);
+    const [, top, r] = /M[\d.]+ ([\d.]+)H[\d.]+A([\d.]+) /.exec(svg) ?? [];
+    expect(2 * Number(r)).toBeGreaterThanOrEqual(24);
+    // The name's baseline, less the height of its letters, clears the top of the body and the strip under it.
+    expect(yOf(svg, "card-label") - 12).toBeGreaterThan(Number(top) + 14);
   });
 });

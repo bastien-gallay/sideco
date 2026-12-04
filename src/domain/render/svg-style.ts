@@ -46,6 +46,7 @@ export const SVG_STYLE = `
 .frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
 .frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
 .card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
-.card-outline > text, .card-outline .card-person { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline > text, .card-outline .card-strip > text { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline .card-shape.is-shaded { fill: color-mix(in srgb, light-dark(var(--tone-light), var(--tone-dark)) 12%, var(--sideco-bg, #FFFFFF)); }
 .card-outline .card-label { font-weight: 600; }
 `;

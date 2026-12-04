@@ -52,7 +52,7 @@ export const C4_CONTEXT: Format = {
       fill: "#6B6B6B",
       dark: "#A8A8A8",
       ink: LIGHT,
-      shape: "box",
+      shape: "external",
       hint: t("A system outside ours that it relies on", "Un système hors du nôtre, dont il dépend"),
     },
   ],

@@ -1852,6 +1852,36 @@ describe("other workshops", () => {
     await leftBoard("conteneurs");
   });
 
+  test("c4: a person is a silhouette, a database a cylinder, an external system grey (T445)", async () => {
+    const [person, api, base, external] = await agent(
+      [
+        'board new "Formes" --format c4-container --id formes-c4',
+        'add person "Client" --alias client',
+        'add container "API" --alias api --from @client --edge "appelle"',
+        'add database "Commandes" --from @api --edge "lit et écrit"',
+        'add external "Stripe" --from @api --edge "encaisse via"',
+      ].join("\n"),
+    );
+    await page.locator(".board-picker select").selectOption("formes-c4");
+    await card(external).waitFor();
+    const drawn = (id: string) =>
+      card(id)
+        .locator(".card-shape")
+        .evaluate((el) => ({
+          tag: el.tagName,
+          shaded: el.classList.contains("is-shaded"),
+          fill: getComputedStyle(el).fill,
+        }));
+    const [who, store, outside, box] = await Promise.all([person, base, external, api].map(drawn));
+    expect([who?.tag, store?.tag, outside?.tag, box?.tag]).toEqual(["path", "path", "rect", "rect"]);
+    expect(outside?.shaded).toBe(true);
+    // Grey, not the page: the shade is drawn, not only declared.
+    expect(outside?.fill).not.toBe(box?.fill);
+    expect(await page.locator(".palette .swatch.shape-cylinder").count()).toBe(1);
+    await agent("board rm formes-c4");
+    await leftBoard("formes-c4");
+  });
+
   test("impact / effort: four lanes say the impact and the effort they stand for, and a drag re-sorts", async () => {
     const [insert, , canvas] = await agent(
       [

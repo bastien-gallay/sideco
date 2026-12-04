@@ -29,9 +29,9 @@ import {
   cardHeight,
   charsFor,
   curve,
+  headOf,
   KIND_H,
   labelsHeight,
-  PERSON_HEAD,
   plainDetail,
   type Room,
   type Scene,
@@ -161,7 +161,7 @@ function cardMaker(
     const said = blurbOf(format, e, w);
     const look = lookOf(format, type, locale, techSaid(e.labels));
     const labels = look.kind ? e.labels?.filter((l) => !isTech(l)) : e.labels;
-    const head = type?.shape === "person" ? PERSON_HEAD : 0;
+    const head = headOf(type?.shape);
     const kin = kinMark(kinOf(board, e.id));
     return {
       id: e.id,

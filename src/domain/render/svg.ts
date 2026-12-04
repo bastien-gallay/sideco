@@ -12,13 +12,14 @@ import {
   type Card,
   type Connector,
   cardName,
+  headOf,
   KIND_H,
   LINE_H,
   labelsHeight,
   type Scene,
 } from "../layout/scene.ts";
 import { HEADER_W } from "../layout/step-columns.ts";
-import { inset, SHAPES, shapeMarkup } from "./card-shapes.ts";
+import { inset, shapeMarkup } from "./card-shapes.ts";
 import { esc } from "./escape.ts";
 import { type Frame, frameMarkup, frameRoom } from "./frame.ts";
 import { cardChipText, chipText, labelColours } from "./labels.ts";
@@ -179,12 +180,22 @@ function connectorName(label: string, x: number, y: number): string {
 
 /** A card drawn at the origin; the caller positions it. In outline, it wears the tones of its kind. */
 export function cardMarkup(c: Card): string {
+  const head = headOf(c.shape);
   const parts = [
     `<title>${esc(tooltip(c))}</title>`,
     shapeMarkup(c),
-    `<text class="card-id" x="${8 + inset(c)}" y="14" fill="${esc(c.ink)}">${esc(c.id)}</text>`,
-    wordsMarkup(c),
+    stripMarkup(c, head),
+    wordsMarkup(c, head),
     labelsMarkup(c),
+  ].join("");
+  if (!c.tone) return parts;
+  return `<g class="card-outline" style="--tone-light:${esc(c.tone.light)};--tone-dark:${esc(c.tone.dark)}">${parts}</g>`;
+}
+
+/** The id and the marks beside it, at the top of the card, or under what its shape puts above them. */
+function stripMarkup(c: Card, head: number): string {
+  const strip = [
+    `<text class="card-id" x="${8 + inset(c)}" y="14" fill="${esc(c.ink)}">${esc(c.id)}</text>`,
     c.done ? `<text class="card-done" x="${doneX(c)}" y="14" fill="${esc(c.ink)}">✓</text>` : "",
     // Its kin follows the id, after the tick when it wears one.
     c.kin
@@ -198,18 +209,17 @@ export function cardMarkup(c: Card): string {
       ? `<g class="card-notes"><circle cx="${c.w - 3}" cy="3" r="9"/><text x="${c.w - 3}" y="6.5">${c.notes}</text></g>`
       : "",
   ].join("");
-  if (!c.tone) return parts;
-  return `<g class="card-outline" style="--tone-light:${esc(c.tone.light)};--tone-dark:${esc(c.tone.dark)}">${parts}</g>`;
+  return head > 0 ? `<g class="card-strip" transform="translate(0 ${head})">${strip}</g>` : strip;
 }
 
 /** The name, what the card is, and the description under them: one block, centred below the strip of the id. */
-function wordsMarkup(c: Card): string {
+function wordsMarkup(c: Card, head: number): string {
   const said = c.blurb ?? [];
   const kindH = c.kind ? KIND_H : 0;
   const block = c.lines.length * LINE_H + kindH + blurbHeight(said.length);
   // A row of labels takes the foot of the card: the words are centred in what is left above it.
   const body = c.h - labelsHeight(c.labels);
-  const strip = ID_STRIP + SHAPES[c.shape].head;
+  const strip = ID_STRIP + head;
   const first = (body + strip - block) / 2 + 12;
   const tspans = (lines: readonly string[], y: number, step: number): string =>
     tspansAt(lines, c.w / 2, y, step);

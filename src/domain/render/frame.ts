@@ -4,6 +4,7 @@
  */
 import type { Shape } from "../formats/types.ts";
 import { MARGIN } from "../layout/scene.ts";
+import { keyMarkup } from "./card-shapes.ts";
 
 export interface KeyEntry {
   label: string;
@@ -52,8 +53,7 @@ export function frameMarkup(frame: Frame, y: number): string[] {
     const tone = entry.tone
       ? ` card-outline" style="--tone-light:${escaped(entry.tone.light)};--tone-dark:${escaped(entry.tone.dark)}`
       : "";
-    const radius = entry.shape === "person" || entry.shape === "pill" ? SWATCH_H / 2 : 3;
-    return `<g class="frame-key${tone}" transform="translate(${at} ${y})"><rect class="card-shape" fill="${escaped(entry.fill)}" width="${SWATCH_W}" height="${SWATCH_H}" rx="${radius}"/><text x="${SWATCH_W + 6}" y="11">${escaped(entry.label)}</text></g>`;
+    return `<g class="frame-key${tone}" transform="translate(${at} ${y})">${keyMarkup(entry.shape, SWATCH_W, SWATCH_H, entry.fill)}<text x="${SWATCH_W + 6}" y="11">${escaped(entry.label)}</text></g>`;
   });
   return [...heading, ...key];
 }

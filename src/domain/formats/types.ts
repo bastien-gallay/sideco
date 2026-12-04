@@ -14,8 +14,8 @@ export type LayoutKind =
   | "graph";
 
 /** `sticky` is a paper note, `sharp` a square-cornered alarm, `box` a process step. */
-/** `person` is C4's: a rounded box with a head and shoulders above the name. */
-export type Shape = "sticky" | "sharp" | "box" | "pill" | "diamond" | "person";
+/** C4's (S449): `person` a silhouette, `cylinder` a database, `external` a box shaded in its tone. */
+export type Shape = "sticky" | "sharp" | "box" | "pill" | "diamond" | "person" | "cylinder" | "external";
 
 export interface ElementType {
   id: string;
