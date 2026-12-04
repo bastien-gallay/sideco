@@ -1257,7 +1257,7 @@ kbd {
 
 /* Closed while its answer was typed (T448): the answer is kept, and the thread says what sending it does. */
 .thread.is-held {
-  border-left: 3px solid var(--warn);
+  border-color: var(--warn);
 }
 
 .thread-held {
