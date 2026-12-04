@@ -6,7 +6,7 @@
  */
 import { fnv1a32 } from "../hash.ts";
 import { nameLines, nameWidth } from "../layout/connector-labels.ts";
-import type { Card, Connector, Scene } from "../layout/scene.ts";
+import type { Band, Card, Connector, Scene } from "../layout/scene.ts";
 
 type Point = [number, number];
 type Element = Record<string, unknown> & { id: string };
@@ -87,7 +87,7 @@ function text(
   };
 }
 
-function cardElements(card: Card, arrows: readonly string[]): Element[] {
+function cardElements(card: Card, arrows: readonly string[], frameId: string | null): Element[] {
   const words = `${card.id}-text`;
   const shape: Element = {
     ...base(card.id, card.shape === "diamond" ? "diamond" : "rectangle", card.x, card.y, card.w, card.h),
@@ -98,7 +98,10 @@ function cardElements(card: Card, arrows: readonly string[]): Element[] {
   };
   const height = Math.round(card.lines.length * CARD_FONT * LINE_HEIGHT);
   const inside = { x: card.x + 8, y: card.y + (card.h - height) / 2, width: card.w - 16, size: CARD_FONT };
-  return [shape, text(words, card.id, card.lines, card.label, inside, card.ink)];
+  return [shape, text(words, card.id, card.lines, card.label, inside, card.ink)].map((e) => ({
+    ...e,
+    frameId,
+  }));
 }
 
 /** The corners of an SVG path as the layouts write it (M, L, H, V, C): a curve keeps its end. */
@@ -144,14 +147,43 @@ function arrowElements(c: Connector, id: string): Element[] {
   return [arrow, text(words, id, lines, c.label, on, MUTED)];
 }
 
-/** The scene of a board as an Excalidraw file. */
-export function toExcalidraw(scene: Scene): string {
+/**
+ * The bands that become frames (T439): a lane, a column, a slice. A card lies in the one its middle lies in;
+ * a card may be in one frame alone, so a story map frames its slices, its backbone above them.
+ */
+const holds = (band: Band, card: Card): boolean => {
+  const [x, y] = [card.x + card.w / 2, card.y + card.h / 2];
+  return x >= band.x && x < band.x + band.w && y >= band.y && y < band.y + band.h;
+};
+
+const frameId = (band: Band): string => `frame-${band.kind}-${band.id}`;
+
+function frameElement(band: Band): Element {
+  return {
+    ...base(frameId(band), "frame", band.x, band.y, band.w, band.h),
+    name: band.label,
+  };
+}
+
+/**
+ * The scene of a board as an Excalidraw file; the bands of one kind, if given, as frames. A column of an event
+ * storming frames only when it holds a card: the last one, empty, is where the next goes.
+ */
+export function toExcalidraw(scene: Scene, frames?: Band["kind"]): string {
   const arrowId = (c: Connector) => `${c.src}->${c.dst}`;
   const arrowsOf = (card: string) =>
     scene.connectors.filter((c) => c.src === card || c.dst === card).map(arrowId);
+  const bands = scene.bands.filter(
+    (b) => b.kind === frames && (b.kind !== "step" || scene.cards.some((c) => holds(b, c))),
+  );
+  const frameOf = (card: Card) => {
+    const band = bands.find((b) => holds(b, card));
+    return band ? frameId(band) : null;
+  };
   const elements = [
-    ...scene.cards.flatMap((card) => cardElements(card, arrowsOf(card.id))),
+    ...scene.cards.flatMap((card) => cardElements(card, arrowsOf(card.id), frameOf(card))),
     ...scene.connectors.flatMap((c) => arrowElements(c, arrowId(c))),
+    ...bands.map(frameElement),
   ];
   const file = {
     type: "excalidraw",

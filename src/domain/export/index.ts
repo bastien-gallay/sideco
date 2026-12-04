@@ -1,4 +1,5 @@
 /** Every way a board leaves the companion, by name. */
+import { findFormat, frameKind } from "../formats.ts";
 import { layoutBoard } from "../layout/index.ts";
 import { sceneToSvg } from "../render/svg.ts";
 import type { Board } from "../workspace.ts";
@@ -34,7 +35,10 @@ export function exportBoard(board: Board, format: ExportFormat, meta: ExportMeta
     case "json":
       return `${JSON.stringify(toModel(board), null, 2)}\n`;
     case "excalidraw":
-      return toExcalidraw(layoutBoard(board, meta.locale, { colours: meta.colours }));
+      return toExcalidraw(
+        layoutBoard(board, meta.locale, { colours: meta.colours }),
+        frameKind(findFormat(board.format)),
+      );
   }
 }
 

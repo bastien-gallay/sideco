@@ -46,6 +46,16 @@ export const laneWord = (format: Format | undefined): string => (format?.sliced 
 /** A board of columns, as a kanban or a retro: lanes of its own, side by side, not the cells of a grid. */
 export const hasColumns = (format: Format | undefined): boolean => Boolean(format?.ownLanes && !format.grid);
 
+/**
+ * The bands a drawing of the board frames (T439): a board of columns its lanes, a story map its slices, a
+ * timeline its columns; a graph none, until S12 groups its cards.
+ */
+export const frameKind = (format: Format | undefined): "lane" | "slice" | "step" | undefined => {
+  if (format?.layout === "columns") return "lane";
+  if (format?.layout !== "timeline") return undefined;
+  return format.sliced ? "slice" : "step";
+};
+
 export function findFormat(id: string): Format | undefined {
   return FORMATS.find((f) => f.id === id);
 }

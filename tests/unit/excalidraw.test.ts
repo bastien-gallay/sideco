@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { EXPORT_FORMATS, EXTENSION, exportBoard } from "../../src/domain/export/index.ts";
 import { layoutBoard } from "../../src/domain/layout/index.ts";
-import { FLOW, KANBAN, table } from "../support.ts";
+import { FLOW, KANBAN, LANED_MAP, table } from "../support.ts";
 
 const META = { exportedAt: "2026-12-04T10:00:00.000Z" };
 
@@ -22,6 +22,8 @@ interface Element {
   endBinding?: { elementId: string } | null;
   endArrowhead?: string | null;
   isDeleted?: boolean;
+  name?: string;
+  frameId?: string | null;
 }
 
 const read = (source: string): { type: string; version: number; elements: Element[] } =>
@@ -96,5 +98,43 @@ describe("an export to Excalidraw (T438)", () => {
     expect(exportBoard(table(FLOW).board(), "excalidraw", META)).toBe(
       exportBoard(table(FLOW).board(), "excalidraw", META),
     );
+  });
+
+  test("a kanban's lanes are frames, each holding its cards and their words (T439)", () => {
+    const elements = read(KANBAN).elements;
+    const frames = elements.filter((e) => e.type === "frame");
+    expect(frames.map((f) => f.name)).toEqual(["To do", "Doing", "Done"]);
+    const scene = layoutBoard(table(KANBAN).board(), "en");
+    const frameOf = (id: string) =>
+      frames.find((f) => f.id === elements.find((e) => e.id === id)?.frameId)?.name;
+    expect(frameOf("T1")).toBe("Done");
+    expect(frameOf("B1")).toBe("Doing");
+    expect(frameOf("T1-text")).toBe("Done");
+    for (const card of scene.cards) expect(frameOf(card.id)).toBeDefined();
+    const lane = scene.bands.find((b) => b.id === "doing");
+    expect(frames[1]).toMatchObject({ x: lane?.x, y: lane?.y, width: lane?.w, height: lane?.h });
+  });
+
+  test("an event storming's columns holding cards are frames; a story map's slices, its backbone outside them (T439)", () => {
+    const storming = read(`board new "E" --format event-storming --id e
+add event "Payée" --col 1
+add command "Payer" --col 1
+add event "Livrée" --col 2`).elements;
+    const columns = storming.filter((e) => e.type === "frame");
+    expect(columns.map((f) => f.name)).toEqual(["1", "2"]);
+    expect(storming.find((e) => e.id === "C1")?.frameId).toBe(columns[0]?.id);
+
+    const map = read(LANED_MAP).elements;
+    const slices = map.filter((e) => e.type === "frame");
+    expect(slices.map((f) => f.name)).toEqual(["Lot 1", "Lot 2", "To sort"]);
+    expect(map.find((e) => e.id === "S4")?.frameId).toBe(slices[2]?.id);
+    // Activities and steps stay above, in no frame.
+    expect(map.find((e) => e.id === "A1")?.frameId).toBeNull();
+  });
+
+  test("a flow has no frame (T439)", () => {
+    const elements = read(FLOW).elements;
+    expect(elements.some((e) => e.type === "frame")).toBe(false);
+    expect(elements.every((e) => e.frameId === null)).toBe(true);
   });
 });
