@@ -56,6 +56,31 @@ async function pastePixel(field: Locator): Promise<void> {
   });
 }
 
+/** No frame is drawn until releaseFrames, as on a busy runner: what waits for a paint waits (T444, T450). */
+async function holdFrames(): Promise<void> {
+  await page.evaluate(() => {
+    const frames = window as unknown as {
+      held: FrameRequestCallback[];
+      painted: typeof requestAnimationFrame;
+    };
+    frames.held = [];
+    frames.painted = window.requestAnimationFrame;
+    window.requestAnimationFrame = (callback) => frames.held.push(callback);
+  });
+}
+
+/** The frames held are drawn, and the next ones as they come. */
+async function releaseFrames(): Promise<void> {
+  await page.evaluate(() => {
+    const frames = window as unknown as {
+      held: FrameRequestCallback[];
+      painted: typeof requestAnimationFrame;
+    };
+    window.requestAnimationFrame = frames.painted;
+    for (const callback of frames.held.splice(0)) callback(performance.now());
+  });
+}
+
 /** The agent's side: a script in the CLI grammar, posted as one batch. Gives the ids it made, in order. */
 async function agent(script: string, board?: string): Promise<Made> {
   const response = await fetch(`${running.url}/api/commands`, {
@@ -5349,13 +5374,7 @@ describe("tidying up", () => {
     const chosen = async () => ((await card(started).getAttribute("class")) ?? "").includes("is-selected");
     await until("chosen", chosen);
     // No frame is drawn while the companion restarts and the tab replays its journal, as on a busy runner.
-    await page.evaluate(() => {
-      const held: FrameRequestCallback[] = [];
-      const frames = window as unknown as { held: typeof held; painted: typeof requestAnimationFrame };
-      frames.held = held;
-      frames.painted = window.requestAnimationFrame;
-      window.requestAnimationFrame = (callback) => held.push(callback);
-    });
+    await holdFrames();
     await restart();
     for (let attempt = 0; attempt < 200 && running.hub.watching === 0; attempt++) await Bun.sleep(50);
     const [later] = await agent('add event "Pendant le rejeu" --col 3', "flux-sideco");
@@ -5363,14 +5382,7 @@ describe("tidying up", () => {
       page.evaluate((id) => (window as unknown as { held: unknown[] }).held.length > 0 && Boolean(id), later),
     );
     await Bun.sleep(500);
-    await page.evaluate(() => {
-      const frames = window as unknown as {
-        held: FrameRequestCallback[];
-        painted: typeof requestAnimationFrame;
-      };
-      window.requestAnimationFrame = frames.painted;
-      for (const callback of frames.held.splice(0)) callback(performance.now());
-    });
+    await releaseFrames();
     await card(later ?? "").waitFor();
     await until("chosen again after the restart", chosen);
     await page.keyboard.press("Escape");
@@ -6691,6 +6703,34 @@ describe("labels on a card, from the page", () => {
     await page.keyboard.press("Escape");
     await agent("board rm noms-ici");
     await agent("board rm noms-loin");
+  });
+
+  test("renamed to another key, the keyboard reaches the new dot however late the panel paints it (T450)", async () => {
+    const [late] = await agent(
+      'board new "Tard" --format kanban --id noms-tard\nadd task "Tardive" --lane todo',
+    );
+    await agent(`label ${late} sorte:bug --board noms-tard`);
+    await page.locator(".board-picker select").selectOption("noms-tard");
+    await card(late).click();
+    await page.getByRole("tab", { name: "Detail" }).click();
+    await page.locator(".card-panel-labels .label-colour").first().click();
+    const field = page.locator(".label-rename-to");
+    await field.fill("genre:bug");
+    // No frame is drawn for longer than a second after the rename, as on a busy runner.
+    await holdFrames();
+    await field.press("Enter");
+    await until("renamed", async () =>
+      ((await workspace()).boards.find((b) => b.id === "noms-tard")?.elements[0]?.labels ?? []).includes(
+        "genre:bug",
+      ),
+    );
+    await Bun.sleep(1500);
+    await releaseFrames();
+    await until("the keyboard on the dot of the new key", () =>
+      page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.key === "genre"),
+    );
+    await page.keyboard.press("Escape");
+    await agent("board rm noms-tard");
   });
 
   test("the colour of a label's key is chosen in the panel, for every card that wears it (S328)", async () => {
