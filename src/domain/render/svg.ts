@@ -1,9 +1,7 @@
 /**
  * Scene to SVG. The same markup is used by the static export and by the live
- * page, so a published diagram looks like the board it came from.
- *
- * Colours of the chrome are CSS variables with fallbacks: standalone files get
- * the light theme, the page overrides the variables.
+ * page, so a published diagram looks like the board it came from. Its style is
+ * in svg-style.ts.
  */
 
 import { NAME_LINE_H, nameLines } from "../layout/connector-labels.ts";
@@ -24,57 +22,11 @@ import { inset, SHAPES, shapeMarkup } from "./card-shapes.ts";
 import { esc } from "./escape.ts";
 import { type Frame, frameMarkup, frameRoom } from "./frame.ts";
 import { cardChipText, chipText, labelColours } from "./labels.ts";
-
-export const SVG_STYLE = `
-.sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
-.band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
-.heads-backbone-strip { display: none; }
-.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
-.step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
-.band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
-.activity-span { fill-opacity: 0.14; stroke: none; }
-.slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
-.slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
-.lane-bg { fill: var(--sideco-lane, #F3F4F6); }
-.lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
-.lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
-.lane-count.is-folded { text-anchor: middle; }
-.lane-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; }
-.lane-fold.is-shut { text-anchor: middle; }
-.is-folded .lane-bg { cursor: pointer; }
-.axis-bound { fill: var(--sideco-muted, #59636E); font-size: 11px; }
-.axis-bound.is-high { text-anchor: end; }
-.axis-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; text-anchor: middle; letter-spacing: 0.04em; }
-.lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
-.conn path { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
-.conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
-.sideco-arrow { fill: var(--sideco-conn, #6E7781); }
-.card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
-.card-id { font-size: 10px; font-weight: 700; }
-.card-label { font-size: 13px; text-anchor: middle; }
-.card-detail { font-size: 11px; text-anchor: end; }
-.card-done { font-size: 11px; font-weight: 700; }
-.card-kin { font-size: 10px; opacity: 0.75; }
-.card-blurb { font-size: 11px; text-anchor: middle; }
-.card-blurb.is-list { text-anchor: start; }
-.card-rule { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
-.card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
-.card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
-.card-label-done { text-decoration: line-through; opacity: 0.65; }
-.card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
-.card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
-.card-kind { font-size: 11px; text-anchor: middle; }
-.frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
-.frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
-.card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
-.card-outline > text, .card-outline .card-person { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
-.card-outline .card-label { font-weight: 600; }
-`;
+import { SVG_STYLE } from "./svg-style.ts";
 
 const ID_STRIP = 14;
 
-export { esc };
+export { esc, SVG_STYLE };
 
 /** A frame, when the notation asks for one, goes round the drawing: its heading over it, its key under it. */
 export function sceneToSvg(scene: Scene, title: string, frame?: Frame): string {
