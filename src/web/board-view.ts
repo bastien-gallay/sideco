@@ -43,6 +43,7 @@ import { locale, t } from "./locale.ts";
 import { type NoteWriting, writeNoteOn, writeNoteOnLink } from "./note-writer.ts";
 import { arrange } from "./reading-order.ts";
 import { changed, isLive, send, state } from "./store.ts";
+import { TabStop } from "./tab-stop.ts";
 import { type AddPlace, type Direction, keyAdd, neighbour, readingGroups } from "./view.ts";
 
 const DRAG_THRESHOLD = 4;
@@ -76,7 +77,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       paintOffers();
     },
     // Given up, the words leave the keyboard on the card they were about; saved as a card, that card takes it.
-    back: (id) => !arriving && nodes.get(id)?.g.focus({ preventScroll: true }),
+    back: (id) => !stop.arriving && nodes.get(id)?.g.focus({ preventScroll: true }),
   });
   host.append(scroll, tools, editor.el);
   cardTools.wireTools(
@@ -106,6 +107,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   }
 
   const nodes = new Map<string, CardNode>();
+  const stop = new TabStop({ node: (id) => nodes.get(id)?.g, writing: () => editor.el });
   let board: Board | undefined;
   let unread: readonly string[] = [];
   let missed: readonly string[] = [];
@@ -125,10 +127,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   let axisArriving: { axis: string; bound: "low" | "high" | undefined } | undefined;
   /** The link the human clicked, and where, so its toolbar opens under the pointer. */
   let pickedLink: links.PickedLink | undefined;
-  /** The one card Tab stops at: the board is a single stop, and the arrows go from card to card inside it. */
-  let current: string | undefined;
-  /** The reader put the keyboard on `current`, or selected it: until then, Tab enters at the first card read. */
-  let chosen = false;
   /** A lane of a kanban taken by its heading, how far it was carried, and where it would land. */
   let laneDrag:
     | {
@@ -143,8 +141,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   let stepDrag: { from: number; startX: number; dx: number; moving: boolean; to?: number } | undefined;
   /** A lane heading that should have the keyboard once drawn: after a key moved, named or added it. */
   let laneArriving: string | undefined;
-  /** A card the human just added, not drawn yet: it comes back on the stream, after the save is answered. */
-  let arriving: string | undefined;
   /** The group of each lane or step a screen reader enters, by its name. */
   const groups = new Map<string, SVGGElement>();
 
@@ -227,30 +223,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     return dropNodes(nodes, alive);
   }
 
-  /** The board is one Tab stop: the selected card, else the last one the keyboard was on, else the first one read. */
-  function keepTabStop(alive: ReadonlySet<string>, first: string | undefined, switched: boolean): void {
-    if (switched) chosen = false;
-    if (state.selected && alive.has(state.selected)) {
-      current = state.selected;
-      chosen = true;
-    }
-    // A card nobody chose is never kept: the first one read may change as cards come and go.
-    if (!chosen || !current || !alive.has(current)) {
-      current = first;
-      chosen = false;
-    }
-    for (const [id, node] of nodes) node.g.setAttribute("tabindex", id === current ? "0" : "-1");
-  }
-
-  /** The card just added takes the keyboard once drawn, unless the human has gone on elsewhere. */
-  function landOnCard(alive: ReadonlySet<string>): void {
-    if (!arriving || !alive.has(arriving)) return;
-    const id = arriving;
-    arriving = undefined;
-    const at = document.activeElement;
-    if (at === null || at === document.body || at === editor.el) focusCard(id);
-  }
-
   function paint(
     next: Board | undefined,
     notRead: readonly string[],
@@ -266,16 +238,14 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     }
     paintFrame(board);
     const switched = paintedBoard !== board.id;
-    // A card added that another board hid before it was drawn is waited for no longer.
-    if (switched) arriving = undefined;
     paintedBoard = board.id;
     const alive = paintCards(board, switched);
     const held = dropGone(alive);
     const reading = readingGroups(board, scene, locale);
     arrange(cards, groups, (id) => nodes.get(id)?.g, reading, !switched);
-    keepTabStop(alive, reading[0]?.ids[0], switched);
-    landOnCard(alive);
-    if (!switched) keepKeyboard(held, board, nodes.get(current ?? ""));
+    stop.keep(nodes, alive, reading[0]?.ids[0], state.selected, switched);
+    stop.land(alive);
+    if (!switched) keepKeyboard(held, board, nodes.get(stop.current ?? ""));
     if (switched)
       requestAnimationFrame(() => {
         for (const g of cards.querySelectorAll(".no-motion")) g.classList.remove("no-motion");
@@ -670,7 +640,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
           const id = minted?.[0];
           if (id) {
             state.selected = id;
-            arriving = id;
+            stop.arriving = id;
             changed();
           }
           return minted;
@@ -965,25 +935,10 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   /** The keyboard is on a card: Tab comes back to that one. */
   root.addEventListener("focusin", (event) => {
     const id = cardAt(event.target);
-    if (!id) return;
-    chosen = true;
-    if (id === current) return;
-    nodes.get(current ?? "")?.g.setAttribute("tabindex", "-1");
-    nodes.get(id)?.g.setAttribute("tabindex", "0");
-    current = id;
+    if (id) stop.enter(id);
   });
 
-  function focusCard(id: string, centred = false): void {
-    const node = nodes.get(id);
-    if (!node) return;
-    nodes.get(current ?? "")?.g.setAttribute("tabindex", "-1");
-    node.g.setAttribute("tabindex", "0");
-    current = id;
-    chosen = true;
-    node.g.focus({ preventScroll: true });
-    const at = centred ? "center" : "nearest";
-    node.g.scrollIntoView({ block: at, inline: at });
-  }
+  const focusCard = (id: string, centred = false): void => stop.focus(id, centred);
 
   /** The keyboard goes to the next card that way; a card chosen goes along, one card marked, never two. */
   function goFrom(id: string, direction: Direction): void {
@@ -1072,8 +1027,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (event.key !== "Escape" || editor.writing()) return;
     pickedLink = undefined;
     // The toolbar and the panel of the card close under the keyboard: it goes back to the card, not to the top of the page.
-    if (document.activeElement?.closest(".card-tools, .card-panel") && current)
-      nodes.get(current)?.g.focus({ preventScroll: true });
+    if (document.activeElement?.closest(".card-tools, .card-panel"))
+      stop.here()?.focus({ preventScroll: true });
     // Repainted, the toolbar closes and the spotlight goes out.
     state.selected = null;
     state.linking = null;
@@ -1114,9 +1069,9 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       if (board) void send(snapCommand(board, on, span));
     },
     renamed(from, to) {
-      if (current === from) current = to;
+      if (stop.current === from) stop.current = to;
       editor.renumbered(from, to);
-      if (document.activeElement === nodes.get(from)?.g) arriving = to;
+      if (document.activeElement === nodes.get(from)?.g) stop.arriving = to;
     },
     letGo() {
       if (dropped) dropped = false;

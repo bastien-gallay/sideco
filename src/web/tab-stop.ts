@@ -1,0 +1,85 @@
+/**
+ * The one card Tab stops at (out of board-view.ts, T451): the board is a single stop, and the arrows go from card
+ * to card inside it. Which card it is, whether the reader chose it, and the card just added that takes the
+ * keyboard once drawn.
+ */
+
+/** What the stop needs of the board: the node of a card, drawn or not. */
+export interface TabStopHooks {
+  node(id: string): SVGGElement | undefined;
+  /** The element that writes on a card: a card just added takes the keyboard from it. */
+  writing(): Element;
+}
+
+export class TabStop {
+  /** The card Tab stops at. */
+  current: string | undefined;
+  /** The reader put the keyboard on `current`, or selected it: until then, Tab enters at the first card read. */
+  private chosen = false;
+  /** A card the human just added, not drawn yet: it comes back on the stream, after the save is answered. */
+  arriving: string | undefined;
+
+  constructor(private readonly hooks: TabStopHooks) {}
+
+  /** The node of the card Tab stops at. */
+  here(): SVGGElement | undefined {
+    return this.hooks.node(this.current ?? "");
+  }
+
+  /** The keyboard is on a card: Tab comes back to that one. */
+  enter(id: string): void {
+    this.chosen = true;
+    if (id !== this.current) this.moveTo(id);
+  }
+
+  /** The keyboard goes to the card, which Tab then stops at; brought into view, in the middle if `centred`. */
+  focus(id: string, centred = false): void {
+    const g = this.hooks.node(id);
+    if (!g) return;
+    this.moveTo(id);
+    this.chosen = true;
+    g.focus({ preventScroll: true });
+    const at = centred ? "center" : "nearest";
+    g.scrollIntoView({ block: at, inline: at });
+  }
+
+  private moveTo(id: string): void {
+    this.here()?.setAttribute("tabindex", "-1");
+    this.hooks.node(id)?.setAttribute("tabindex", "0");
+    this.current = id;
+  }
+
+  /** The stop, as the board is painted: the selected card, else the last one the keyboard was on, else `first`. */
+  keep(
+    nodes: Iterable<[string, { g: SVGGElement }]>,
+    alive: ReadonlySet<string>,
+    first: string | undefined,
+    selected: string | null,
+    switched: boolean,
+  ): void {
+    if (switched) {
+      this.chosen = false;
+      // A card added that another board hid before it was drawn is waited for no longer.
+      this.arriving = undefined;
+    }
+    if (selected && alive.has(selected)) {
+      this.current = selected;
+      this.chosen = true;
+    }
+    // A card nobody chose is never kept: the first one read may change as cards come and go.
+    if (!this.chosen || !this.current || !alive.has(this.current)) {
+      this.current = first;
+      this.chosen = false;
+    }
+    for (const [id, node] of nodes) node.g.setAttribute("tabindex", id === this.current ? "0" : "-1");
+  }
+
+  /** The card just added takes the keyboard once drawn, unless the human has gone on elsewhere. */
+  land(alive: ReadonlySet<string>): void {
+    if (!this.arriving || !alive.has(this.arriving)) return;
+    const id = this.arriving;
+    this.arriving = undefined;
+    const at = document.activeElement;
+    if (at === null || at === document.body || at === this.hooks.writing()) this.focus(id);
+  }
+}
