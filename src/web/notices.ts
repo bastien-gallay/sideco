@@ -90,7 +90,7 @@ function staleBar(w: Words, keep: (text: string) => void): HTMLDivElement {
     const said = staleSaid(presence.started, locale);
     const copy = h("button", { type: "button" }, w.copy);
     copy.onclick = () =>
-      void navigator.clipboard.writeText(STALE_COMMAND).then(
+      void navigator.clipboard?.writeText(STALE_COMMAND).then(
         () => (copy.textContent = w.copied),
         () => {},
       );
