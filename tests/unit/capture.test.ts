@@ -147,3 +147,42 @@ test("a board exported to Mermaid and captured back has the same elements and li
   );
   expect(diagram?.edges).toEqual(original.edges.map((e) => ({ src: e.src, dst: e.dst, label: e.label })));
 });
+
+describe("a link without a direction, captured (T435)", () => {
+  test("survives a round trip from the board to Mermaid and back, beside a link with an arrow", () => {
+    const t = table(`${FLOW}\nlink F1 F3 "voir aussi" --undirected`);
+    const original = t.board();
+    const diagram = parseFlowchart(toMermaid(original));
+    expect(diagram?.edges).toEqual(
+      original.edges.map((e) => ({
+        src: e.src,
+        dst: e.dst,
+        label: e.label,
+        ...(e.undirected ? { undirected: true } : {}),
+      })),
+    );
+    const played = new Table();
+    for (const command of captureCommands(diagram ?? fail(), "Aller-retour")) played.do(command);
+    expect(played.board().edges.map((e) => e.undirected === true)).toEqual(
+      original.edges.map((e) => e.undirected === true),
+    );
+  });
+
+  test("however Claude writes it: ---, a name between dashes or bars, dotted or thick; an arrow stays one", () => {
+    const diagram = parseFlowchart(`flowchart TD
+  A --- B
+  B -- avec --- C
+  C ---|"et"| D
+  D -.- E
+  E === F
+  F --> G
+  G --o H`);
+    expect(
+      diagram?.edges.map((e) => `${e.src}${e.undirected ? "—" : "→"}${e.dst}${e.label ? `:${e.label}` : ""}`),
+    ).toEqual(["A—B", "B—C:avec", "C—D:et", "D—E", "E—F", "F→G", "G→H"]);
+  });
+});
+
+function fail(): never {
+  throw new Error("no diagram");
+}

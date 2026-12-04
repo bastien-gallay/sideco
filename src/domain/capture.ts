@@ -6,7 +6,9 @@
  * nodes with their shape, arrows with their label. A line it does not
  * understand is skipped, never guessed.
  */
+
 import { type Command, LIMITS } from "./commands.ts";
+import { kindOf } from "./model.ts";
 
 export interface CapturedNode {
   key: string;
@@ -18,7 +20,8 @@ export interface CapturedDiagram {
   /** Stable for a given source text, so the same diagram is captured once. */
   hash: string;
   nodes: CapturedNode[];
-  edges: { src: string; dst: string; label?: string }[];
+  /** `undirected`: a line with no head at either end, as `A --- B` (T435). */
+  edges: { src: string; dst: string; label?: string; undirected?: true }[];
 }
 
 const MAX_NODES = 60;
@@ -37,9 +40,10 @@ const SHAPES: readonly [open: string, close: string, type: CapturedNode["type"]]
 ];
 
 /** `-- text -->`, `-. text .->`, `== text ==>` */
-const EDGE_WITH_TEXT = /^\s*(?:--|==|-\.)\s+"?([^"|>-][^"|]*?)"?\s+(?:-{2,}|={2,}|\.+-)[>ox]?/;
+const EDGE_WITH_TEXT =
+  /^\s*(?:--|==|-\.)\s+"?(?<label>[^"|>-][^"|]*?)"?\s+(?:-{2,}|={2,}|\.+-)(?<head>[>ox])?/;
 /** `-->`, `---`, `==>`, `-.->`, `--o`, each with an optional `|text|` */
-const EDGE = /^\s*[<ox]?(?:-{2,}|={2,}|-\.+-)[>ox]?\s*(?:\|\s*"?([^|"]*?)"?\s*\|)?/;
+const EDGE = /^\s*(?<tail>[<ox])?(?:-{2,}|={2,}|-\.+-)(?<head>[>ox])?\s*(?:\|\s*"?(?<label>[^|"]*?)"?\s*\|)?/;
 
 export function captureDiagrams(markdown: string): CapturedDiagram[] {
   const found: CapturedDiagram[] = [];
@@ -77,7 +81,7 @@ export function parseFlowchart(source: string): CapturedDiagram | undefined {
         const to = readNode(text, edge.next);
         if (!to) break;
         see(to.node, to.explicit);
-        edges.push({ src: from, dst: to.node.key, label: edge.label });
+        edges.push({ src: from, dst: to.node.key, label: edge.label, ...kindOf(edge) });
         from = to.node.key;
         at = to;
       }
@@ -108,12 +112,21 @@ function readNode(
   return { node: { key, label: key, type: "action" }, explicit: false, next: after };
 }
 
-function readEdge(text: string, start: number): { label?: string; next: number } | undefined {
+/** A link and its name; one with no head at either end is a plain relation (T435). */
+function readEdge(
+  text: string,
+  start: number,
+): { label?: string; undirected?: true; next: number } | undefined {
   const rest = text.slice(start);
   const match = EDGE_WITH_TEXT.exec(rest) ?? EDGE.exec(rest);
   if (!match) return undefined;
-  const label = clean(match[1] ?? "");
-  return { label: label || undefined, next: start + match[0].length };
+  const { label = "", head, tail } = match.groups ?? {};
+  const named = clean(label);
+  return {
+    label: named || undefined,
+    ...(head === undefined && tail === undefined ? { undirected: true as const } : {}),
+    next: start + match[0].length,
+  };
 }
 
 function clean(label: string): string {
@@ -138,7 +151,15 @@ export function captureCommands(diagram: CapturedDiagram, title: string): Comman
   for (const edge of diagram.edges) {
     const src = ids.get(edge.src);
     const dst = ids.get(edge.dst);
-    if (src && dst && src !== dst) commands.push({ kind: "link", board, src, dst, label: edge.label });
+    if (src && dst && src !== dst)
+      commands.push({
+        kind: "link",
+        board,
+        src,
+        dst,
+        label: edge.label,
+        ...kindOf(edge),
+      });
   }
   return commands;
 }
