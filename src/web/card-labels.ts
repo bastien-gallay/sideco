@@ -6,7 +6,7 @@
 import { sameLabel } from "../domain/labels.ts";
 import { chipText, labelColours } from "../domain/render/labels.ts";
 import { h } from "./dom.ts";
-import { colourDot, colourRow, keepDot, settleColours } from "./label-colour.ts";
+import { colourDot, colourRow, settleColours } from "./label-colour.ts";
 import { filteredBy, filterName, toggleLabelFilter } from "./label-filter.ts";
 import { t } from "./locale.ts";
 import { currentBoard, isLive, send, state } from "./store.ts";
@@ -78,7 +78,6 @@ labelField.addEventListener("keydown", (event) => {
 let unlabelled: { id: string; label: string; at: number } | undefined;
 
 export function refocusLabels(panel: HTMLElement, id: string, labels: readonly string[]): void {
-  keepDot();
   const was = unlabelled;
   if (!was || was.id !== id || labels.some((label) => sameLabel(label, was.label))) return;
   unlabelled = undefined;

@@ -16,6 +16,7 @@ import {
   labelKey,
 } from "../domain/render/labels.ts";
 import { h } from "./dom.ts";
+import { focusNext } from "./keep-focus.ts";
 import { locale } from "./locale.ts";
 import { send, sendTogether, shown } from "./store.ts";
 
@@ -64,20 +65,10 @@ let said: (words: string) => void = () => {};
 export const colourRow = h("div", { class: "label-colours", role: "group", hidden: true });
 let open: string | undefined;
 
-const dotSelector = (key: string): string => `.label-colour[data-key="${CSS.escape(key)}"]`;
+/** A dot's key for the keyboard kept through a repaint (T451): the panel painted again draws a new dot. */
+const dotFocus = (key: string): string => `dot:${key}`;
 const dotOf = (key: string): HTMLButtonElement | null =>
-  document.querySelector<HTMLButtonElement>(dotSelector(key));
-
-/**
- * The key whose dot is to have the keyboard back: the panel painted again draws a new dot, the one focused is
- * gone. Kept, however late the paint comes (T450), while the keyboard stays on that dot or nowhere.
- */
-let back: string | undefined;
-
-// A press anywhere is the reader moving on: no paint gives the keyboard back to a dot after it.
-document.addEventListener("pointerdown", () => {
-  back = undefined;
-});
+  document.querySelector<HTMLButtonElement>(`.label-colour[data-key="${CSS.escape(key)}"]`);
 
 /** Puts the colours away, and says so on their dot. */
 function putAway(): string | undefined {
@@ -102,21 +93,10 @@ function close(to?: string): void {
   const opened = putAway();
   if (opened === undefined) return;
   const key = to ?? opened;
-  dotOf(key)?.focus();
-  back = key;
-}
-
-/** Called as the panel is painted: the keyboard lost with the dot replaced goes to the new one, unless it went elsewhere. */
-export function keepDot(): void {
-  if (back === undefined) return;
-  const active = document.activeElement;
-  if (active && active !== document.body) {
-    // Gone elsewhere, another dot included: what it does from there is the reader's.
-    if (!active.matches(dotSelector(back))) back = undefined;
-    return;
-  }
-  // Not drawn yet, the dot of a key renamed: the paint that draws it gives the keyboard to it.
-  dotOf(back)?.focus();
+  const dot = dotOf(key);
+  // Not drawn yet, the dot of a key renamed: the paint that draws it takes the keyboard, however late (T450).
+  if (dot) dot.focus();
+  else focusNext(dotFocus(key));
 }
 
 /** The name of one label, under the colours of its key: written anew, it is renamed on every card that wears it (S328). */
@@ -222,6 +202,7 @@ export function colourDot(
     type: "button",
     class: "label-colour",
     "data-key": key,
+    "data-focus": dotFocus(key),
     style: `background-color:${labelColours(label, colours).ink}`,
     "aria-label": w.of(key),
     title: w.of(key),
