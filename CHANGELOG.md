@@ -15,6 +15,9 @@ All notable changes to Sideco are listed here. The format follows
 - In the Excalidraw drawing, a kanban's, a retro's and an impact-effort's
   lanes are frames, an event storming's columns holding cards too, and a
   story map's slices; each card lies in its frame and moves with it (T439).
+- In the Excalidraw drawing, a story map's slices stand apart, room for
+  each name above its frame, and a plan's two axes are arrows with their
+  names and the words of their ends, out of the frames (T441).
 - A note cited as `#N253` in a detail or a note is a link to its
   discussion, struck through once its board is removed; typing `#` offers
   the open discussions after the cards (T432).

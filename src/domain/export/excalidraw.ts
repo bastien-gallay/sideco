@@ -5,7 +5,7 @@
  * the format; nothing in it is random, so the same board gives the same file.
  */
 import { fnv1a32 } from "../hash.ts";
-import { nameLines, nameWidth } from "../layout/connector-labels.ts";
+import { LABEL_CHAR_W, nameLines, nameWidth } from "../layout/connector-labels.ts";
 import type { Band, Card, Connector, Scene } from "../layout/scene.ts";
 
 type Point = [number, number];
@@ -60,12 +60,12 @@ function base(id: string, type: string, x: number, y: number, width: number, hei
 }
 
 /**
- * Words written inside a shape or on an arrow, held by it: on the lines the page
- * cuts them into, and whole for Excalidraw to cut again once the shape is resized.
+ * Words written inside a shape or on an arrow, held by it, or free: on the lines the
+ * page cuts them into, and whole for Excalidraw to cut again once the shape is resized.
  */
 function text(
   id: string,
-  container: string,
+  container: string | null,
   lines: readonly string[],
   whole: string,
   at: Box,
@@ -165,11 +165,87 @@ function frameElement(band: Band): Element {
   };
 }
 
+/** The room left above each slice of a story map, for its name: Excalidraw writes a frame's name over its top edge (T441). */
+const SLICE_GAP = 24;
+
+/** A story map's slices set apart: whatever lies at or below a slice's top goes down by a gap for each such slice. */
+function spread(scene: Scene): Scene {
+  const tops = scene.bands.filter((b) => b.kind === "slice").map((b) => b.y);
+  const dy = (y: number) => y + SLICE_GAP * tops.filter((top) => top <= y).length;
+  const path = (d: string) =>
+    pathPoints(d)
+      .map(([x, y], k) => `${k === 0 ? "M" : "L"}${x} ${dy(y)}`)
+      .join(" ");
+  return {
+    ...scene,
+    cards: scene.cards.map((c) => ({ ...c, y: dy(c.y) })),
+    bands: scene.bands.map((b) => ({ ...b, y: dy(b.y) })),
+    connectors: scene.connectors.map((c) => ({ ...c, d: path(c.d), labelY: dy(c.labelY) })),
+  };
+}
+
+const AXIS_NAME_FONT = 12;
+const AXIS_BOUND_FONT = 11;
+/** How wide words are written at a size, near enough: a link's name's measure, scaled. */
+const widthOf = (words: string, size: number): number =>
+  Math.ceil((words.length * LABEL_CHAR_W * size) / LINK_FONT);
+/** How far an axis's ends stand in from the ends of its band, as on the page. */
+const AXIS_INSET = 8;
+
 /**
- * The scene of a board as an Excalidraw file; the bands of one kind, if given, as frames. A column of an event
- * storming frames only when it holds a card: the last one, empty, is where the next goes.
+ * An axis of a plan as the page draws it (T441): an arrow the way it grows, up or to the right, along the inner
+ * side of its band, and beside it its name in the middle and the words of its two ends where they are; up the
+ * side, the words turned to read along it.
  */
-export function toExcalidraw(scene: Scene, frames?: Band["kind"]): string {
+function axisElements(band: Band): Element[] {
+  const up = band.id === "y";
+  const length = up ? band.h : band.w;
+  /** The point `s` along the axis from its low end, `across` from its outer edge. */
+  const at = (s: number, across: number): Point =>
+    up ? [band.x + across, band.y + band.h - s] : [band.x + s, band.y + band.h - across];
+  const id = `axis-${band.id}`;
+  const words = (
+    key: string,
+    said: string | undefined,
+    size: number,
+    s: (width: number) => number,
+  ): Element[] => {
+    if (!said) return [];
+    const [width, height] = [widthOf(said, size), Math.round(size * LINE_HEIGHT)];
+    const [cx, cy] = at(s(width), height / 2 + 2);
+    const box = { x: cx - width / 2, y: cy - height / 2, width, size };
+    return [{ ...text(`${id}-${key}`, null, [said], said, box, MUTED), angle: up ? (3 * Math.PI) / 2 : 0 }];
+  };
+  const inner = (up ? band.w : band.h) - 6;
+  const [[x0, y0], [x1, y1]] = [at(AXIS_INSET, inner), at(length - AXIS_INSET, inner)];
+  const arrow: Element = {
+    ...base(id, "arrow", x0, y0, Math.abs(x1 - x0), Math.abs(y1 - y0)),
+    strokeColor: MUTED,
+    points: [
+      [0, 0],
+      [x1 - x0, y1 - y0],
+    ],
+    lastCommittedPoint: null,
+    startBinding: null,
+    endBinding: null,
+    startArrowhead: null,
+    endArrowhead: "arrow",
+    elbowed: false,
+  };
+  return [
+    arrow,
+    ...words("name", band.label, AXIS_NAME_FONT, () => length / 2),
+    ...words("low", band.low, AXIS_BOUND_FONT, (width) => AXIS_INSET + width / 2),
+    ...words("high", band.high, AXIS_BOUND_FONT, (width) => length - AXIS_INSET - width / 2),
+  ];
+}
+
+/**
+ * The scene of a board as an Excalidraw file; the bands of one kind, if given, as frames, and a plan's axes. A
+ * column of an event storming frames only when it holds a card: the last one, empty, is where the next goes.
+ */
+export function toExcalidraw(laid: Scene, frames?: Band["kind"]): string {
+  const scene = frames === "slice" ? spread(laid) : laid;
   const arrowId = (c: Connector) => `${c.src}->${c.dst}`;
   const arrowsOf = (card: string) =>
     scene.connectors.filter((c) => c.src === card || c.dst === card).map(arrowId);
@@ -184,6 +260,7 @@ export function toExcalidraw(scene: Scene, frames?: Band["kind"]): string {
     ...scene.cards.flatMap((card) => cardElements(card, arrowsOf(card.id), frameOf(card))),
     ...scene.connectors.flatMap((c) => arrowElements(c, arrowId(c))),
     ...bands.map(frameElement),
+    ...scene.bands.filter((b) => b.kind === "axis").flatMap(axisElements),
   ];
   const file = {
     type: "excalidraw",

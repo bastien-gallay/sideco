@@ -24,6 +24,7 @@ interface Element {
   isDeleted?: boolean;
   name?: string;
   frameId?: string | null;
+  angle?: number;
 }
 
 const read = (source: string): { type: string; version: number; elements: Element[] } =>
@@ -136,5 +137,44 @@ add event "Livrée" --col 2`).elements;
     const elements = read(FLOW).elements;
     expect(elements.some((e) => e.type === "frame")).toBe(false);
     expect(elements.every((e) => e.frameId === null)).toBe(true);
+  });
+
+  test("a story map's slices stand apart, room for each name above its frame, their cards still inside (T441)", () => {
+    const elements = read(LANED_MAP).elements;
+    const slices = elements.filter((e) => e.type === "frame");
+    for (const [above, below] of slices.slice(0, -1).map((f, k) => [f, slices[k + 1]] as const))
+      expect((below?.y ?? 0) - (above.y + above.height)).toBeGreaterThanOrEqual(20);
+    for (const card of elements.filter((e) => e.type === "rectangle" && e.frameId)) {
+      const frame = slices.find((f) => f.id === card.frameId);
+      expect(card.y).toBeGreaterThanOrEqual(frame?.y ?? Number.NaN);
+      expect(card.y + card.height).toBeLessThanOrEqual((frame?.y ?? 0) + (frame?.height ?? 0));
+    }
+  });
+
+  test("an impact-effort's axes are two arrows, their names and their ends written, out of the frames (T441)", () => {
+    const elements = read(`board new "P" --format impact-effort --id p
+add item "A" --lane quick
+axis y "Valeur" "Faible" "Forte"
+axis x "Coût" "Bas" "Haut"`).elements;
+    const arrows = elements.filter((e) => e.type === "arrow");
+    expect(arrows).toHaveLength(2);
+    for (const arrow of arrows) {
+      expect(arrow.frameId).toBeNull();
+      expect(arrow.startBinding).toBeNull();
+      expect(arrow.endArrowhead).toBe("arrow");
+    }
+    const written = (words: string) => elements.find((e) => e.type === "text" && e.text === words);
+    for (const words of ["Valeur", "Faible", "Forte", "Coût", "Bas", "Haut"]) {
+      expect(written(words)).toBeDefined();
+      expect(written(words)?.frameId).toBeNull();
+    }
+    // The way each grows: Valeur up, its words turned to read along it; Coût to the right.
+    const [up, right] = [arrows.find((a) => a.id === "axis-y"), arrows.find((a) => a.id === "axis-x")];
+    expect(up?.points?.at(-1)?.[1]).toBeLessThan(0);
+    expect(right?.points?.at(-1)?.[0]).toBeGreaterThan(0);
+    expect(written("Valeur")?.angle).toBeCloseTo((3 * Math.PI) / 2);
+    expect(written("Coût")?.angle).toBe(0);
+    expect(written("Faible")?.y ?? 0).toBeGreaterThan(written("Forte")?.y ?? 0);
+    expect(written("Bas")?.x ?? 0).toBeLessThan(written("Haut")?.x ?? 0);
   });
 });
