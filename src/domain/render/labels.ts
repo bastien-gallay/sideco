@@ -5,6 +5,8 @@
  * a few light tints, each with a dark ink of its own hue that reads at AA.
  */
 
+import { fnv1a32 } from "../hash.ts";
+
 export interface LabelColours {
   fill: string;
   ink: string;
@@ -63,12 +65,7 @@ export function labelColours(label: string, chosen?: Chosen): LabelColours {
     chosen && Object.hasOwn(chosen, key) ? LABEL_COLOUR_NAMES.indexOf(chosen[key] as LabelColourName) : -1;
   const picked = LABEL_COLOURS[named];
   if (picked) return picked;
-  let hash = 0x811c9dc5;
-  for (const char of key) {
-    hash ^= char.codePointAt(0) ?? 0;
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return LABEL_COLOURS[hash % LABEL_COLOURS.length] ?? { fill: "#E6E8EB", ink: "#3A424B" };
+  return LABEL_COLOURS[fnv1a32(key) % LABEL_COLOURS.length] ?? { fill: "#E6E8EB", ink: "#3A424B" };
 }
 
 /** The words a chip shows: an assignee the short way, `@name`; the rest as written. */
