@@ -328,8 +328,8 @@ export const sheetCount = (pile: number | undefined): number => Math.min(pile ??
 /** The room the sheets of a pile take under and beside its top card. */
 export const sheetsOf = (pile: number | undefined): number => sheetCount(pile) * SHEET_STEP;
 
-/** A pile of so many cards or more, its top included, is drawn short: a token says how many (T461). */
-const SHORT_FROM = 5;
+/** Whether a pile is drawn short (T461): more cards under its top than sheets drawn, a token says how many. */
+export const drawnShort = (pile: number | undefined): boolean => (pile ?? 0) > SHEETS_MOST;
 
-/** Whether a pile with `pile` cards under its top is drawn short. */
-export const drawnShort = (pile: number | undefined): boolean => (pile ?? 0) + 1 >= SHORT_FROM;
+/** How many cards a pile holds, its top included. */
+export const pileSize = (pile: number | undefined): number => (pile ?? 0) + 1;

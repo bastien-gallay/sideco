@@ -17,9 +17,11 @@ import {
   KIND_H,
   LINE_H,
   labelsHeight,
+  pileSize,
   type Scene,
   SHEET_STEP,
   sheetCount,
+  sheetsOf,
 } from "../layout/scene.ts";
 import { HEADER_W } from "../layout/step-columns.ts";
 import { inset, shapeMarkup } from "./card-shapes.ts";
@@ -191,6 +193,7 @@ export function cardMarkup(c: Card): string {
     stripMarkup(c, head),
     wordsMarkup(c, head),
     labelsMarkup(c),
+    pileCountMarkup(c),
   ].join("");
   if (!c.tone) return parts;
   return `<g class="card-outline" style="--tone-light:${esc(c.tone.light)};--tone-dark:${esc(c.tone.dark)}">${parts}</g>`;
@@ -200,19 +203,23 @@ export function cardMarkup(c: Card): string {
 function sheetsMarkup(c: Card): string {
   const sheets = sheetCount(c.pile);
   const short = drawnShort(c.pile);
-  const drawn = Array.from({ length: sheets }, (_, i) => {
+  return Array.from({ length: sheets }, (_, i) => {
     const at = (sheets - i) * SHEET_STEP;
     // Past four cards, the last sheet is dotted: there are more under it (T461).
-    const more = short && i === 0;
-    return `<rect class="card-sheet${more ? " is-more" : ""}" x="${at}" y="${at}" width="${c.w}" height="${c.h}" rx="4" fill="${esc(c.fill)}" stroke="rgba(0,0,0,0.25)"${more ? ' stroke-dasharray="3 2"' : ""}/>`;
+    const more = short && i === 0 ? " is-more" : "";
+    return `<rect class="card-sheet${more}" x="${at}" y="${at}" width="${c.w}" height="${c.h}" rx="4" fill="${esc(c.fill)}" stroke="rgba(0,0,0,0.25)"/>`;
   }).join("");
-  return short ? drawn + pileCountMarkup(c, sheets * SHEET_STEP) : drawn;
 }
 
-/** The token at the foot of a pile drawn short: how many cards it holds, its top included (T461). */
-function pileCountMarkup(c: Card, out: number): string {
-  const [x, y] = [c.w + out - 6, c.h + out - 6];
-  return `<g class="card-pile-count" transform="translate(${x} ${y})"><circle r="10" fill="#1F2328"/><text y="4" text-anchor="middle" font-size="11" fill="#FFFFFF">×${(c.pile ?? 0) + 1}</text></g>`;
+/** A round count at a corner: the notes of a card, the cards of a pile. */
+const badge = (cls: string, x: number, y: number, count: string): string =>
+  `<g class="${cls}"><circle cx="${x}" cy="${y}" r="9"/><text x="${x}" y="${y + 3.5}">${count}</text></g>`;
+
+/** The token at the foot of a pile drawn short, over it: how many cards it holds, its top included (T461). */
+function pileCountMarkup(c: Card): string {
+  if (!drawnShort(c.pile)) return "";
+  const out = sheetsOf(c.pile);
+  return badge("card-pile-count", c.w + out - 9, c.h + out - 9, `×${pileSize(c.pile)}`);
 }
 
 /** The id and the marks beside it, at the top of the card, or under what its shape puts above them. */
@@ -228,9 +235,7 @@ function stripMarkup(c: Card, head: number): string {
     c.hasDetail
       ? `<rect class="card-detail-hit" x="${detailX(c) - 15}" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="${detailX(c)}" y="14" fill="${esc(c.ink)}">≡</text>`
       : "",
-    c.notes > 0
-      ? `<g class="card-notes"><circle cx="${c.w - 3}" cy="3" r="9"/><text x="${c.w - 3}" y="6.5">${c.notes}</text></g>`
-      : "",
+    c.notes > 0 ? badge("card-notes", c.w - 3, 3, String(c.notes)) : "",
   ].join("");
   return head > 0 ? `<g class="card-strip" transform="translate(0 ${head})">${strip}</g>` : strip;
 }

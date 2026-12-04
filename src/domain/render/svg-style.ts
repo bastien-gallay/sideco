@@ -42,6 +42,9 @@ export const SVG_STYLE = `
 .card-label-done { text-decoration: line-through; opacity: 0.65; }
 .card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
 .card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-sheet.is-more { stroke-dasharray: 3 2; }
+.card-pile-count circle { fill: var(--sideco-ink, #1F2328); stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-pile-count text { fill: var(--sideco-bg, #FFFFFF); font-size: 10px; font-weight: 700; text-anchor: middle; }
 .card-kind { font-size: 11px; text-anchor: middle; }
 .frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
 .frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
