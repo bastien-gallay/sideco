@@ -13,13 +13,29 @@ export interface TabStopHooks {
 
 export class TabStop {
   /** The card Tab stops at. */
-  current: string | undefined;
+  private current: string | undefined;
   /** The reader put the keyboard on `current`, or selected it: until then, Tab enters at the first card read. */
   private chosen = false;
   /** A card the human just added, not drawn yet: it comes back on the stream, after the save is answered. */
-  arriving: string | undefined;
+  private arriving: string | undefined;
 
   constructor(private readonly hooks: TabStopHooks) {}
+
+  /** The card just added takes the keyboard once drawn. */
+  expect(id: string): void {
+    this.arriving = id;
+  }
+
+  /** Whether a card just added is still waited for. */
+  waiting(): boolean {
+    return this.arriving !== undefined;
+  }
+
+  /** A card under a new id: the stop follows it, and the keyboard on it comes back to it once drawn. */
+  renamed(from: string, to: string, focused: boolean): void {
+    if (this.current === from) this.current = to;
+    if (focused) this.arriving = to;
+  }
 
   /** The node of the card Tab stops at. */
   here(): SVGGElement | undefined {

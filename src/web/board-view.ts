@@ -78,7 +78,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       paintOffers();
     },
     // Given up, the words leave the keyboard on the card they were about; saved as a card, that card takes it.
-    back: (id) => !stop.arriving && nodes.get(id)?.g.focus({ preventScroll: true }),
+    back: (id) => !stop.waiting() && nodes.get(id)?.g.focus({ preventScroll: true }),
   });
   host.append(scroll, tools, editor.el);
   cardTools.wireTools(
@@ -246,7 +246,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     const switched = paintedBoard !== board.id;
     paintedBoard = board.id;
     const on = board;
-    keepingFocus<Element>(cards, () => placeCards(on, switched), keptOnBoard(on, switched, stop));
+    keepingFocus(cards, () => placeCards(on, switched), keptOnBoard(on, switched, stop));
     if (switched)
       requestAnimationFrame(() => {
         for (const g of cards.querySelectorAll(".no-motion")) g.classList.remove("no-motion");
@@ -641,7 +641,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
           const id = minted?.[0];
           if (id) {
             state.selected = id;
-            stop.arriving = id;
+            stop.expect(id);
             changed();
           }
           return minted;
@@ -1068,9 +1068,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       if (board) void send(snapCommand(board, on, span));
     },
     renamed(from, to) {
-      if (stop.current === from) stop.current = to;
+      stop.renamed(from, to, document.activeElement === nodes.get(from)?.g);
       editor.renumbered(from, to);
-      if (document.activeElement === nodes.get(from)?.g) stop.arriving = to;
     },
     letGo() {
       if (dropped) dropped = false;

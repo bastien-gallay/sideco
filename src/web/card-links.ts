@@ -28,12 +28,15 @@ let shown:
   | { list: HTMLElement; rows: readonly LinkRow[]; live: boolean; choose: (id: string) => void }
   | undefined;
 
+/** The rows drawn in the list on screen: begun or left, a name keeps the keyboard by the region's rule (T451). */
 function redraw(): void {
+  if (shown) keepingFocus(shown.list, drawRows);
+}
+
+function drawRows(): void {
   if (!shown) return;
   const { list, rows, live, choose } = shown;
-  keepingFocus<Element>(list, () =>
-    list.replaceChildren(...rows.map((r, i) => linkItem(r, `card-link-${i}`, live, choose))),
-  );
+  list.replaceChildren(...rows.map((r, i) => linkItem(r, `card-link-${i}`, live, choose)));
 }
 
 /** Made once: the words being typed keep their place through every repaint. */
@@ -84,32 +87,30 @@ export function linkSection(
   if (naming && !rows.some((r) => keyOf(r) === keyOf(naming as LinkRow))) naming = undefined;
   if (rows.length === 0) return false;
   shown = { list: h("ul", { class: "link-rows" }), rows, live, choose };
-  redraw();
+  // Not on the page yet: the panel's own paint keeps the keyboard.
+  drawRows();
   return h("section", { class: "card-panel-links", "aria-label": heading }, h("h3", {}, heading), shown.list);
 }
 
 /** Reverse, in a row: the row comes back the other way round, and the keyboard goes to its Reverse. */
 function reverseOf(r: LinkRow, id: string): HTMLButtonElement {
-  return reverseButton(
-    r,
-    { class: "quiet", "aria-describedby": id, "data-focus": buttonFocus("reverse", r) },
-    () => focusNext(buttonFocus("reverse", { src: r.dst, dst: r.src })),
+  return reverseButton(r, rowAttrs(r, id, "reverse"), () =>
+    focusNext(buttonFocus("reverse", { src: r.dst, dst: r.src })),
   );
 }
 
 /** No direction, in a row: the row comes back with its link turned, its button the same, keeping the keyboard. */
 function directionOf(r: LinkRow, id: string): HTMLButtonElement {
-  return kindButton(
-    r,
-    { class: "quiet", "aria-describedby": id, "data-focus": buttonFocus("kind", r) },
-    () => {},
-  );
+  return kindButton(r, rowAttrs(r, id, "kind"), () => {});
 }
 
-/** A button of a link's row, described by the row's words, keyed for the keyboard kept through a repaint. */
-function rowButton(r: LinkRow, id: string, does: string, words: string, onclick: () => void, danger = false) {
-  const props = { type: "button", "aria-describedby": id, "data-focus": buttonFocus(does, r), onclick };
-  return h("button", { ...props, class: danger ? "quiet danger" : "quiet" }, words);
+/** What a button of a link's row wears: described by the row's words, keyed for the keyboard kept through a repaint. */
+function rowAttrs(r: LinkRow, id: string, does: string, kind = "quiet"): Record<string, string> {
+  return { class: kind, "aria-describedby": id, "data-focus": buttonFocus(does, r) };
+}
+
+function rowButton(r: LinkRow, id: string, does: string, words: string, onclick: () => void, kind?: string) {
+  return h("button", { type: "button", ...rowAttrs(r, id, does, kind), onclick }, words);
 }
 
 /** One link: an arrow that says which way it goes, the card at its other end, its name, then what can be done. */
@@ -140,6 +141,6 @@ function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) =>
     live && rowButton(r, id, "name", t.nameLink, () => startNaming(r)),
     live && reverseOf(r, id),
     live && directionOf(r, id),
-    live && rowButton(r, id, "remove", t.removeLink, remove, true),
+    live && rowButton(r, id, "remove", t.removeLink, remove, "quiet danger"),
   );
 }

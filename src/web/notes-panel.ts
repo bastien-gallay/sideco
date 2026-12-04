@@ -62,21 +62,17 @@ class Panel implements NotesPanel {
   private readonly drafts = new Drafts();
   /** The resolved discussions are open to read while the reader keeps them so: a repaint does not fold them back. */
   private resolvedOpen = false;
-  private readonly paintThreads: (m: NotesModel) => void;
+  /**
+   * Repaints the discussions. A reply being typed keeps the keyboard and its caret by the region's rule (T451):
+   * drawn again from its draft, its field holds the same words under the same name.
+   */
+  readonly paint: (m: NotesModel) => void;
 
   constructor(
     private readonly host: HTMLElement,
     private readonly hooks: NotesHooks,
   ) {
-    this.paintThreads = region(host, (m: NotesModel) => (m.board ? this.content(m.board, m) : []));
-  }
-
-  /**
-   * Repaints the discussions. A reply being typed keeps the keyboard and its caret by the region's rule (T451):
-   * drawn again from its draft, its field holds the same words under the same name.
-   */
-  paint(model: NotesModel): void {
-    this.paintThreads(model);
+    this.paint = region(host, (m: NotesModel) => (m.board ? this.content(m.board, m) : []));
   }
 
   openResolved(): void {

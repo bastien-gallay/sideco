@@ -45,7 +45,7 @@ export function region<T>(
     if (signature === last) return;
     last = signature;
     // The keyboard the paint takes away comes back to the element of the same key (T451).
-    keepingFocus<Element>(
+    keepingFocus(
       host,
       () => host.replaceChildren(...render(model).filter((c): c is Node | string => Boolean(c))),
       keep,

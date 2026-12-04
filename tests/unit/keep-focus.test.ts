@@ -3,7 +3,7 @@
  * gesture named ahead, at the paint that draws it; else to the part's fallback; never to the page.
  */
 import { beforeEach, describe, expect, test } from "bun:test";
-import { type Focusable, focusKey, focusNext, forgetNext, keepingFocus } from "../../src/web/keep-focus.ts";
+import { type Focusable, focusKey, focusNext, forgetNext, keepingFocusOn } from "../../src/web/keep-focus.ts";
 
 /** An element of the stand-in page: its attributes, and whether it is drawn. */
 class El implements Focusable {
@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 const repaint = (children: El[], fallback?: (lost: string | undefined) => El | undefined) =>
-  keepingFocus(stage.host, () => stage.draw(...children), fallback ? { fallback } : {}, stage);
+  keepingFocusOn(stage.host, () => stage.draw(...children), fallback ? { fallback } : {}, stage);
 
 describe("an element's key", () => {
   test("is its data-focus, else its id, else its name", () => {

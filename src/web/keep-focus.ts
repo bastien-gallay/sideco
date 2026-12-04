@@ -27,7 +27,7 @@ export interface Page<E extends Focusable> {
   readonly body: E | null;
 }
 
-export interface Keep<E extends Focusable = Focusable> {
+export interface Keep<E extends Focusable = Element> {
   /** Where the keyboard goes when the element that held it is gone; given that element's key, if it had one. */
   fallback?(lost: string | undefined): E | null | undefined;
 }
@@ -112,12 +112,12 @@ function keptAgain<E extends Focusable>(host: Host<E>, held: Held<E>, now: E | n
   return true;
 }
 
-/** Runs `paint` on `host`, and gives the keyboard back as the rule says. */
-export function keepingFocus<E extends Focusable = Element>(
+/** Runs `paint` on `host`, and gives the keyboard back as the rule says: the rule on any page, a test's included. */
+export function keepingFocusOn<E extends Focusable>(
   host: Host<E>,
   paint: () => void,
-  keep: Keep<E> = {},
-  page: Page<E> = document as unknown as Page<E>,
+  keep: Keep<E>,
+  page: Page<E>,
 ): void {
   const held = heldIn(host, page);
   paint();
@@ -129,6 +129,11 @@ export function keepingFocus<E extends Focusable = Element>(
   if (ahead) next = undefined;
   const to = ahead ?? (held && keep.fallback?.(held.key));
   if (to) giveBack(to, undefined);
+}
+
+/** Runs `paint` on a part of the page, and gives the keyboard back as the rule says. */
+export function keepingFocus(host: Element, paint: () => void, keep: Keep<Element> = {}): void {
+  keepingFocusOn<Element>(host, paint, keep, document);
 }
 
 // A press or a focus elsewhere is the reader moving on: no paint gives the keyboard to a key named before it.
