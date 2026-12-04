@@ -2760,6 +2760,27 @@ legend {
   pointer-events: auto;
 }
 
+/* The companion runs older code (T430): said until dismissed, the command to renew it at hand. */
+.stale-bar {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  pointer-events: auto;
+}
+
+.stale-bar code {
+  user-select: all;
+}
+
+.stale-bar button {
+  margin-left: 12px;
+  padding: 2px 10px;
+}
+
+.stale-bar[hidden],
 .toast[hidden],
 .error-bar[hidden] {
   display: none;

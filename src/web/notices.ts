@@ -7,8 +7,13 @@
  * words live here, in each language, as messages.ts is at its ceiling.
  */
 import type { Locale } from "../domain/i18n.ts";
+import type { Presence } from "../domain/presence.ts";
 import { clock, h } from "./dom.ts";
 import { locale } from "./locale.ts";
+import { STALE_COMMAND, staleSaid, staleToShow } from "./stale-notice.ts";
+
+/** The event the store raises on each word of the companion about itself: the notices read it (T430). */
+export const PRESENCE_EVENT = "sideco:presence";
 
 /**
  * Something to press beside what is said: it keeps the toast up longer. It can
@@ -43,11 +48,59 @@ interface Said {
   taken: boolean;
 }
 
-const WORDS: Record<Locale, { dismiss: string; heading: string; all: (n: number) => string; fewer: string }> =
-  {
-    en: { dismiss: "Dismiss", heading: "Notifications", all: (n) => `Show all (${n})`, fewer: "Show fewer" },
-    fr: { dismiss: "Fermer", heading: "Notifications", all: (n) => `Tout voir (${n})`, fewer: "Voir moins" },
-  };
+interface Words {
+  dismiss: string;
+  heading: string;
+  all: (n: number) => string;
+  fewer: string;
+  copy: string;
+  copied: string;
+}
+
+const WORDS: Record<Locale, Words> = {
+  en: {
+    dismiss: "Dismiss",
+    heading: "Notifications",
+    all: (n) => `Show all (${n})`,
+    fewer: "Show fewer",
+    copy: "Copy",
+    copied: "Copied",
+  },
+  fr: {
+    dismiss: "Fermer",
+    heading: "Notifications",
+    all: (n) => `Tout voir (${n})`,
+    fewer: "Voir moins",
+    copy: "Copier",
+    copied: "Copié",
+  },
+};
+
+/**
+ * The bar that says the companion runs older code (T430): its words, the command
+ * to copy, and Dismiss. Once a run: a run told, or dismissed, is not told again.
+ */
+function staleBar(w: Words, keep: (text: string) => void): HTMLDivElement {
+  const bar = h("div", { class: "stale-bar", role: "status", hidden: true });
+  const told = new Set<string>();
+  window.addEventListener(PRESENCE_EVENT, (event) => {
+    const presence = (event as CustomEvent<Presence>).detail;
+    if (!staleToShow(presence, told)) return;
+    told.add(presence.run);
+    const said = staleSaid(presence.started, locale);
+    const copy = h("button", { type: "button" }, w.copy);
+    copy.onclick = () =>
+      void navigator.clipboard.writeText(STALE_COMMAND).then(
+        () => (copy.textContent = w.copied),
+        () => {},
+      );
+    const dismiss = h("button", { type: "button", onclick: () => (bar.hidden = true) }, w.dismiss);
+    bar.replaceChildren(`${said} `, h("code", {}, STALE_COMMAND), copy, dismiss);
+    bar.hidden = false;
+    keep(`${said} ${STALE_COMMAND}`);
+  });
+  return bar;
+}
 
 const SHOWN_MS = 5000;
 const OFFERED_MS = 10000;
@@ -138,8 +191,13 @@ export function mountNotices(onDismiss: () => void): Notices {
     );
   }
 
+  const stale = staleBar(w, (text) => {
+    keep({ at: new Date().toISOString(), text, error: false, taken: false });
+    paint();
+  });
+
   return {
-    bottom: h("div", { class: "notices-bottom" }, errorBar, toast),
+    bottom: h("div", { class: "notices-bottom" }, stale, errorBar, toast),
     spoken,
     panel,
     count,

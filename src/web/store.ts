@@ -16,6 +16,7 @@ import { tellHidden } from "./focus-notify.ts";
 import { followGo } from "./go-follow.ts";
 import { watchFocus } from "./last-tab.ts";
 import { t } from "./locale.ts";
+import { PRESENCE_EVENT } from "./notices.ts";
 import { needsPast, withPast } from "./past.ts";
 import { postCommands } from "./post.ts";
 import type { Frame } from "./relay.ts";
@@ -146,6 +147,8 @@ function hear(frame: Frame): void {
       const presence = JSON.parse(frame.data) as Presence;
       state.listening = presence.listening;
       state.served = presence.build;
+      // The notices say when the companion runs older code (T430).
+      window.dispatchEvent(new CustomEvent(PRESENCE_EVENT, { detail: presence }));
       if (!caughtUp) {
         leaveMissingBoard();
         holdShownBoard();

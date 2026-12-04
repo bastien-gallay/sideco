@@ -6591,6 +6591,34 @@ describe("a link to a card", () => {
   });
 });
 
+describe("a companion on older code (T430)", () => {
+  test("the page says so once a run, with the command to renew it, until dismissed", async () => {
+    const said = (presence: Record<string, unknown>) =>
+      page.evaluate(
+        (detail) => window.dispatchEvent(new CustomEvent("sideco:presence", { detail })),
+        presence,
+      );
+    const bar = page.locator(".stale-bar");
+    const started = new Date(2026, 11, 4, 9, 5).toISOString();
+    await said({ listening: 0, run: "t430-a", build: "b", stale: true, started });
+    await bar.waitFor();
+    // At the hour of the reader's own clock, whatever the zone.
+    expect(await bar.textContent()).toMatch(/^The companion runs older code \(started at \d\d:05\)/);
+    expect(await bar.locator("code").textContent()).toBe("sideco stop && sideco url");
+    await shot("t430-stale-bar");
+    await bar.getByRole("button", { name: "Dismiss" }).click();
+    expect(await bar.isHidden()).toBe(true);
+    // The same run says it again at each keepalive: the notice stays dismissed.
+    await said({ listening: 0, run: "t430-a", build: "b", stale: true, started });
+    await page.waitForTimeout(100);
+    expect(await bar.isHidden()).toBe(true);
+    // Another run, still on older code: told again.
+    await said({ listening: 0, run: "t430-b", build: "b", stale: true, started });
+    await bar.waitFor();
+    await bar.getByRole("button", { name: "Dismiss" }).click();
+  });
+});
+
 describe("a link to a note (T406)", () => {
   test("a note cited by #N in a detail leads to its discussion (T432)", async () => {
     const BOARD = "note-t432";
