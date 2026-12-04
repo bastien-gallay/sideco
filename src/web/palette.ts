@@ -3,7 +3,7 @@
  * question it asks, its kinds of card to add, and the way to the keys. Moved out of
  * main.ts (tidy-first for S344) to make room.
  */
-import { boardPurpose, findFormat } from "../domain/formats.ts";
+import { boardPurpose, type Format, findFormat } from "../domain/formats.ts";
 import { boardSheetWords, openBoardSheet } from "./board-sheet.ts";
 import { kindSwatch } from "./boards.ts";
 import { type Child, h } from "./dom.ts";
@@ -45,28 +45,7 @@ export function paletteContent(m: PaletteModel, acts: PaletteActs): Child[] {
       },
       boardPurpose(format, { purpose: m.purpose }, locale),
     ),
-    h(
-      "ul",
-      { class: "types" },
-      ...format.types.map((type) =>
-        h(
-          "li",
-          {},
-          h(
-            "button",
-            {
-              type: "button",
-              class: "type",
-              disabled: !m.live,
-              title: `${t.add(type.label[locale])} · ${type.hint[locale]}`,
-              onclick: () => acts.add(type.id),
-            },
-            h("span", kindSwatch(format, type), type.prefix),
-            h("span", { class: "type-text" }, h("span", { class: "type-label" }, type.label[locale])),
-          ),
-        ),
-      ),
-    ),
+    typeList(format, m.live, acts),
     how && h("p", { class: "how" }, how),
     m.snap !== undefined && snapSwitch(m.snap, m.live, acts),
     h(
@@ -79,6 +58,32 @@ export function paletteContent(m: PaletteModel, acts: PaletteActs): Child[] {
       t.withKey(t.shortcuts, "?"),
     ),
   ];
+}
+
+/** The kinds of card of the workshop, each a button that adds one. */
+function typeList(format: Format, live: boolean, acts: PaletteActs): Child {
+  return h(
+    "ul",
+    { class: "types" },
+    ...format.types.map((type) =>
+      h(
+        "li",
+        {},
+        h(
+          "button",
+          {
+            type: "button",
+            class: "type",
+            disabled: !live,
+            title: `${t.add(type.label[locale])} · ${type.hint[locale]}`,
+            onclick: () => acts.add(type.id),
+          },
+          h("span", kindSwatch(format, type), type.prefix),
+          h("span", { class: "type-text" }, h("span", { class: "type-label" }, type.label[locale])),
+        ),
+      ),
+    ),
+  );
 }
 
 /** The switch of a diagram between Snap, its cards where they are put, and placed by its links. */
