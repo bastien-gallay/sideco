@@ -54,6 +54,8 @@ describe("the writing tools say what the command line says (T350)", () => {
         "label",
         "unlabel",
         "move-col",
+        "attach",
+        "detach",
       ],
       sideco_links: ["link", "unlink", "reverse", "relink"],
       sideco_notes: ["note", "reply", "resolve", "unresolve"],
@@ -226,7 +228,7 @@ describe("sideco_batch: typed actions, all or nothing (T350)", () => {
     expect(
       (await call("sideco_batch", { action: "apply", actions: [{ tool: "cards", action: "fly" }] })).text,
     ).toBe(
-      'action 1: cards has no action "fly": add, rename, detail, move, copy, rm, done, undone, label, unlabel, move-col',
+      'action 1: cards has no action "fly": add, rename, detail, move, copy, rm, done, undone, label, unlabel, move-col, attach, detach',
     );
   });
 });

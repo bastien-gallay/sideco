@@ -71,12 +71,16 @@ export const CARDS: Writing = {
   tool: {
     name: "sideco_cards",
     description:
-      "Write the cards of a Sideco board, as the sideco command line does. add: a card of a type, placed by col, lane or from a card (linked, with an edge label); answers its id. rename, detail, move (col, lane, before), rm, done, undone, label, unlabel: one card, by its id. move-col: a column of a timeline, or a run of count columns from col, to start at to_col, with their cards (T416). move with to_board: the cards go to another board under their ids; copy: copies of them go there, the cards stay, and it answers each copy. The board is the card's, or the only one; name it otherwise.",
+      "Write the cards of a Sideco board, as the sideco command line does. add: a card of a type, placed by col, lane or from a card (linked, with an edge label); answers its id. rename, detail, move (col, lane, before), rm, done, undone, label, unlabel: one card, by its id. attach: the card becomes a part of parent, a task of its story, distinct from a link; detach lets it go. move-col: a column of a timeline, or a run of count columns from col, to start at to_col, with their cards (T416). move with to_board: the cards go to another board under their ids; copy: copies of them go there, the cards stay, and it answers each copy. The board is the card's, or the only one; name it otherwise.",
     inputSchema: {
       type: "object",
       properties: {
         board: { type: "string", description: "A board id; by default the card's board, or the only one." },
         card: { type: "string", description: "The card acted on, by its id (E1, C2…); not for add." },
+        parent: {
+          type: "string",
+          description: "attach: the card it becomes a part of, a task's story (S1…).",
+        },
         type: { type: "string", description: "add: the card's type, as `sideco formats` lists them." },
         title: { type: "string", description: "add, rename: the card's title, six words or fewer." },
         detail: { type: "string", description: "add, detail: the card's detail: rules, examples, sources." },
@@ -129,6 +133,8 @@ export const CARDS: Writing = {
     "label",
     "unlabel",
     "move-col",
+    "attach",
+    "detach",
   ),
 };
 

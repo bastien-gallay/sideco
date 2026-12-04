@@ -16,6 +16,8 @@ import { decideOnLanes } from "./lane-decide.ts";
 import { noteLink, notesFollow } from "./link-notes.ts";
 import { claim, mint } from "./minting.ts";
 import { kindOf } from "./model.ts";
+import { asRelation } from "./parent.ts";
+import { attaching, fromCard } from "./parent-decide.ts";
 import { besideIn, move, placeNew, stays } from "./placement.ts";
 import { linked, relink } from "./relink.ts";
 import { renumbering } from "./renumber.ts";
@@ -54,8 +56,12 @@ export function decide(ws: Workspace, cmd: Command, ctx: Context): Decision {
   if (cmd.kind === "colour-label") return { events: colourLabel(ws, cmd) };
   if (!("board" in cmd)) return { events: decideOnSession(ws, cmd, ctx) };
   const decision = decideOnBoard(ws, cmd, ctx);
-  // What one command does is one gesture: one undo takes all of it back.
-  const events = decision.events.map((e, i): BoardEvent => (i === 0 ? e : { ...e, joined: true }));
+  // A link written now between a story and its task stays a link (T455); one gesture, one undo.
+  const events = decision.events.map((e, i): BoardEvent => {
+    const board = ws.boards.find((one) => one.id === e.board);
+    const marked = board ? asRelation(board, e) : e;
+    return i === 0 ? marked : { ...marked, joined: true };
+  });
   return { ...decision, events };
 }
 
@@ -183,6 +189,9 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
     }
     case "link":
       return linked(board, cmd);
+    case "attach":
+    case "detach":
+      return { events: attaching(board, cmd) };
     case "unlink":
       if (!board.edges.some((e) => e.src === cmd.src && e.dst === cmd.dst)) {
         throw new CommandError(`no link ${cmd.src} → ${cmd.dst} on "${b}"`);
@@ -292,8 +301,7 @@ function add(ws: Workspace, board: Board, format: Format, cmd: BoardCommand & { 
   ];
   // Added last in its cell, then put in its place: one gesture, one undo.
   if (anchor) events.push({ event: "ElementMoved", board: board.id, id, col, lane, before: anchor.id });
-  if (cmd.from)
-    events.push({ event: "EdgeAdded", board: board.id, src: cmd.from, dst: id, label: cmd.edgeLabel });
+  if (cmd.from) events.push(fromCard(board, cmd.from, { id, type: type.id }, cmd.edgeLabel));
   // By hand, the new card takes a place of its own: only its kind and its words, which size it, matter here.
   const added = {
     id,

@@ -84,15 +84,15 @@ test("only a workshop that says its link is a split shows kin: a retro's action 
   expect(kinSaid(board, action ?? "", "en")).toBeUndefined();
 });
 
-test("a task that splits two stories names the first and says there is another", () => {
+test("a task has one story: another story linked to it is a relation, not a second parent (T455)", () => {
   const t = table(SPLIT);
   const [pay, bank, , , track] = idsOf(t.board());
   t.script(`link ${track} ${bank}`);
   const kin = kinOf(t.board(), bank ?? "");
-  expect(kin).toMatchObject({ parent: pay, others: 1 });
-  expect(kinMark(kin)).toBe(`↳ ${pay} +1`);
-  expect(kinSaid(t.board(), bank ?? "", "en")).toBe(`splits ${pay} Payer en ligne, and 1 other`);
-  expect(kinSaid(t.board(), bank ?? "", "fr")).toBe(`découpe ${pay} Payer en ligne, et 1 autre`);
+  expect(kin).toMatchObject({ parent: pay, others: 0 });
+  expect(kinMark(kin)).toBe(`↳ ${pay}`);
+  expect(kinSaid(t.board(), bank ?? "", "en")).toBe(`splits ${pay} Payer en ligne`);
+  expect(kinOf(t.board(), track ?? "").children).toEqual([]);
 });
 
 const SAME = `

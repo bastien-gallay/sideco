@@ -98,6 +98,10 @@ type BoardFact =
   | { event: "ElementUnlabeled"; board: string; id: string; label: string }
   | { event: "ElementMoved"; board: string; id: string; col: number; lane: string; before?: string }
   | { event: "ElementRemoved"; board: string; id: string }
+  /** The card becomes a part of `parent`, a task of its story (T455): distinct from a link. */
+  | { event: "ElementAttached"; board: string; id: string; parent: string }
+  /** The card is no longer a part of `parent`. */
+  | { event: "ElementDetached"; board: string; id: string; parent: string }
   /**
    * On a diagram, the card is put at this point of the scene; without one, it has no place of its own.
    * `drawn`: the place the links gave it, kept as the diagram went by hand; nobody moved it.
@@ -126,6 +130,8 @@ type BoardFact =
       labels?: string[];
       formerIds?: string[];
       at?: Point;
+      /** The card it was a part of, when it comes back with it (T455). */
+      parent?: string;
       by: Actor;
       addedSeq: number;
       before?: string;
@@ -148,6 +154,11 @@ type BoardFact =
       label?: string;
       by?: Actor;
       undirected?: true;
+      /**
+       * A link between a card and one of its kind of parts, laid since T455: a relation only. Absent, an
+       * older journal's link from a story to its task is read as an attachment (see parent.ts).
+       */
+      relation?: true;
     }
   | { event: "EdgeRemoved"; board: string; src: string; dst: string }
   | { event: "FocusSet"; board: string; ids: string[]; reason?: string }
@@ -245,6 +256,8 @@ const BOARD_EVENTS: ReadonlySet<string> = new Set<BoardEvent["event"]>([
   "ElementUnlabeled",
   "ElementMoved",
   "ElementRemoved",
+  "ElementAttached",
+  "ElementDetached",
   "ElementPlaced",
   "BoardPlacing",
   "ElementRenumbered",

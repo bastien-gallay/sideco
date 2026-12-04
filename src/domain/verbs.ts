@@ -111,6 +111,8 @@ export const VERBS = {
     undirected: yesOrNo(args, "undirected"),
   }),
   unlink: (args, board) => ({ kind: "unlink", board, ...ends(args) }),
+  attach: (args, board) => ({ kind: "attach", board, id: card(args), parent: text(args, "parent") }),
+  detach: (args, board) => ({ kind: "detach", board, id: card(args) }),
   reverse: (args, board) => ({ kind: "reverse", board, ...ends(args) }),
   relink,
   note: (args, board) => ({

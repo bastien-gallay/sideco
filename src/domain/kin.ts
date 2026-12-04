@@ -1,13 +1,14 @@
 /**
  * The kin of a card: where a kind is split into another (`leadsTo.splits`, as a
- * kanban's story into its tasks), a link from one to the other is a split. The story
- * then has tasks, and so many of them done; the task has its story. Where a
- * kind gathers (`gathers`, as a retro's observation), a link from one card of it
- * to another says they are one idea: the first counts the others, which name
- * it. Any other link is a link, and says nothing here.
+ * kanban's story into its tasks), the part names the card it is attached to, its
+ * parent (T455): the story then has tasks, and so many of them done; the task has its
+ * story. Where a kind gathers (`gathers`, as a retro's observation), a link from one
+ * card of it to another says they are one idea: the first counts the others, which
+ * name it. Any other link is a link, and says nothing here.
  */
 import { findFormat, findType, isDone } from "./formats.ts";
 import { DEFAULT_LOCALE, type Locale, WORDS } from "./i18n.ts";
+import { holds } from "./parent.ts";
 import { type Board, type Element, findElement } from "./workspace.ts";
 
 export interface Kin {
@@ -22,14 +23,16 @@ export interface Kin {
   gathered: boolean;
 }
 
-/** Whether a link from `src` to `dst` is a split: the kind of the first is split into the kind of the second. */
-function splits(board: Board, src: Element | undefined, dst: Element | undefined): boolean {
+/** Whether a link from `src` to `dst` gathers them: two cards of a kind that gathers. */
+function gathersWith(board: Board, src: Element | undefined, dst: Element | undefined): boolean {
   const format = findFormat(board.format);
   if (!format || !src || !dst) return false;
-  const type = findType(format, src.type);
-  if (type?.gathers === true && src.type === dst.type) return true;
-  return type?.leadsTo?.splits === true && type.leadsTo.type === dst.type;
+  return findType(format, src.type)?.gathers === true && src.type === dst.type;
 }
+
+/** Whether `dst` would join `src`: gathered with it, or a part of it, as a task of its story. */
+const joins = (board: Board, src: Element | undefined, dst: Element | undefined): boolean =>
+  gathersWith(board, src, dst) || holds(board, src, dst);
 
 /** Whether the cards of this kind are gathered by a link, where another kind is split. */
 function gathers(board: Board, el: Element | undefined): boolean {
@@ -42,22 +45,37 @@ const directed = (e: { undirected?: true }): boolean => !e.undirected;
 
 export function kinOf(board: Board, id: string): Kin {
   const el = findElement(board, id);
+  if (gathers(board, el)) return gatheredOf(board, id, el);
+  // A part names its parent; a parent gone, or no longer of the kind it is a part of, is not said (T455).
+  const parent = el?.parent === undefined ? undefined : findElement(board, el.parent);
+  const children = board.elements.filter((child) => child.parent === id && holds(board, el, child));
+  return {
+    parent: parent && holds(board, parent, el) ? parent.id : undefined,
+    others: 0,
+    children: children.map((child) => child.id),
+    done: children.filter((child) => isDone(board, child)).length,
+    gathered: false,
+  };
+}
+
+/** The kin of a card of a kind that gathers: read from its links, as one idea. */
+function gatheredOf(board: Board, id: string, el: Element | undefined): Kin {
   const ends = (edges: typeof board.edges, pick: (e: (typeof board.edges)[number]) => string): Element[] =>
     edges.map((e) => findElement(board, pick(e))).filter((other): other is Element => other !== undefined);
   const from = ends(
     board.edges.filter((e) => e.dst === id && directed(e)),
     (e) => e.src,
-  ).filter((other) => splits(board, other, el));
+  ).filter((other) => gathersWith(board, other, el));
   const to = ends(
     board.edges.filter((e) => e.src === id && directed(e)),
     (e) => e.dst,
-  ).filter((other) => splits(board, el, other));
+  ).filter((other) => gathersWith(board, el, other));
   return {
     parent: from[0]?.id,
     others: Math.max(0, from.length - 1),
     children: to.map((child) => child.id),
     done: to.filter((child) => isDone(board, child)).length,
-    gathered: gathers(board, el),
+    gathered: true,
   };
 }
 
@@ -98,7 +116,7 @@ export function headOf(board: Board, ids: readonly string[]): string | undefined
   const of = (id: string): Element | undefined => findElement(board, id);
   if (ids.length < 2) return undefined;
   const head = ids.find((first) =>
-    ids.every((other) => other === first || splits(board, of(first), of(other))),
+    ids.every((other) => other === first || joins(board, of(first), of(other))),
   );
   return head === undefined ? undefined : rootOf(board, head);
 }
@@ -108,7 +126,9 @@ export function toJoin(board: Board, ids: readonly string[]): string[] {
   const head = headOf(board, ids);
   if (head === undefined) return [];
   const linked = (a: string, b: string): boolean => board.edges.some((e) => e.src === a && e.dst === b);
+  const attached = (id: string): boolean => findElement(board, id)?.parent === head;
   return ids.filter(
-    (id) => id !== head && rootOf(board, id) !== head && !linked(head, id) && !linked(id, head),
+    (id) =>
+      id !== head && rootOf(board, id) !== head && !attached(id) && !linked(head, id) && !linked(id, head),
   );
 }

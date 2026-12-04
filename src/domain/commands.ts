@@ -100,6 +100,10 @@ export type Command =
   /** `undirected`: true lays a plain relation, false gives a link its arrow; absent, a link keeps its kind (T332). */
   | { kind: "link"; board: string; src: string; dst: string; label?: string; undirected?: boolean }
   | { kind: "unlink"; board: string; src: string; dst: string }
+  /** The card becomes a part of `parent`, a task of its story (T455): distinct from a link. */
+  | { kind: "attach"; board: string; id: string; parent: string }
+  /** The card is no longer a part of the one it was attached to. */
+  | { kind: "detach"; board: string; id: string }
   /** Turns the link round: its source becomes its target, its name kept (S349). */
   | { kind: "reverse"; board: string; src: string; dst: string }
   /** One end of the link src → dst goes to another card: its start (`end: "src"`) or its arrow. */
@@ -352,7 +356,10 @@ export function parseCommand(input: unknown): Command {
       return { kind, board: boardId(f), to: idOrName(f, "to"), text: text(f, "text", LIMITS.note) };
     case "resolve":
     case "unresolve":
+    case "detach":
       return { kind, board: boardId(f), id: idOrName(f, "id") };
+    case "attach":
+      return { kind, board: boardId(f), id: idOrName(f, "id"), parent: idOrName(f, "parent") };
     case "pass":
       return {
         kind,

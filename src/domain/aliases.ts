@@ -45,10 +45,13 @@ export function resolveAliases(command: Command, aliases: Aliases): Command {
   if (taken !== undefined) {
     throw new CommandError(`@${giving} already names ${taken.id} in this batch; choose another name`);
   }
-  const id = idOf(aliases, "board" in command ? command.board : undefined);
+  return withIds(command, idOf(aliases, "board" in command ? command.board : undefined));
+}
+
+/** The command with every card it names by `@name` under its id. */
+function withIds(command: Command, id: (given: string) => string): Command {
   const optional = (given: string | undefined): string | undefined =>
     given === undefined ? undefined : id(given);
-
   switch (command.kind) {
     case "add":
       return { ...command, from: optional(command.from), before: optional(command.before) };
@@ -61,7 +64,10 @@ export function resolveAliases(command: Command, aliases: Aliases): Command {
     case "renumber":
     case "resolve":
     case "unresolve":
+    case "detach":
       return { ...command, id: id(command.id) };
+    case "attach":
+      return { ...command, id: id(command.id), parent: id(command.parent) };
     case "move":
       return { ...command, id: id(command.id), before: optional(command.before) };
     case "link":

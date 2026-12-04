@@ -14,7 +14,7 @@ import type { Board, Workspace } from "./workspace.ts";
 type Renumbered = Extract<Recorded, { event: "ElementRenumbered" }>;
 
 /** The fields of an event that name an element. */
-const NAMING = ["id", "src", "dst", "before", "target", "newSrc", "newDst"] as const;
+const NAMING = ["id", "src", "dst", "before", "target", "newSrc", "newDst", "parent"] as const;
 
 /**
  * The card takes `to`, or the next id of its letter; with `type`, it takes that
@@ -57,6 +57,8 @@ export function renumber(board: Board, e: Renumbered): void {
     edge.src = follow(edge.src);
     edge.dst = follow(edge.dst);
   }
+  // Its parts name it under its new id (T455).
+  for (const part of board.elements) if (part.parent !== undefined) part.parent = follow(part.parent);
   followNotes(board, follow);
   if (board.focus) board.focus = { ...board.focus, ids: board.focus.ids.map(follow) };
   for (const trail of Object.values(board.trails))

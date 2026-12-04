@@ -51,6 +51,8 @@ export type Change =
   | { kind: "column-moved"; from: number; to: number; last?: number }
   | { kind: "linked"; src: string; dst: string; label?: string; undirected?: true }
   | { kind: "unlinked"; src: string; dst: string }
+  /** The card's parent now, and the one it had when the reader last looked (T455). */
+  | { kind: "parented"; id: string; parent?: string; was?: string }
   | { kind: "focused"; ids: string[]; reason?: string }
   | { kind: "noted"; id: string; text: string; target?: string; thread?: string }
   | { kind: "resolved"; id: string }
@@ -289,6 +291,8 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
     if (!c.entries.delete(c.k("link", `${e.src}>${e.dst}`)))
       c.put("unlink", `${e.src}>${e.dst}`, { kind: "unlinked", src: e.src, dst: e.dst });
   },
+  ElementAttached: (c, e) => parented(c, e.id, e.parent),
+  ElementDetached: (c, e) => parented(c, e.id, undefined),
   FocusSet: (c, e) => c.put("focus", "", { kind: "focused", ids: e.ids, reason: e.reason }),
   // A focus set and lifted within what is told leaves nothing to tell; one set before is told as lifted.
   FocusCleared: (c) => {
@@ -301,6 +305,14 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
 };
 
 /** A label put or taken. Put and taken since the reader looked, or the reverse: no news. */
+/** A card attached or detached: told as it now stands, nothing where it is back to what the reader saw. */
+function parented(c: Telling, id: string, parent: string | undefined): void {
+  const told = c.entries.get(c.k("parent", id))?.change;
+  const was = told?.kind === "parented" ? told.was : c.el?.parent;
+  if (parent === was) c.entries.delete(c.k("parent", id));
+  else c.put("parent", id, { kind: "parented", id, parent, was });
+}
+
 function labeled(c: Telling, id: string, label: string, on: boolean): void {
   const at = `${id}/${label.toLowerCase()}`;
   if (!c.entries.delete(c.k("label", at))) c.put("label", at, { kind: "labeled", id, label, on });

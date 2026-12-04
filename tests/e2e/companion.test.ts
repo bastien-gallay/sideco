@@ -6520,7 +6520,12 @@ describe("a story and the tasks that split it (S323)", () => {
     await card(task).click();
     await card(story).click({ modifiers: ["Shift"] });
     await bar.getByRole("button", { name: `Attach to ${story}` }).click();
-    await until("attached", async () => (await edges("attache-s327")) === `${story}>${task}`);
+    // Attached, not linked (T455): the task names its story as its parent.
+    const parentOf = async (id: string) =>
+      (await workspace()).boards.find((b) => b.id === "attache-s327")?.elements.find((e) => e.id === id)
+        ?.parent;
+    await until("attached", async () => (await parentOf(task)) === story);
+    expect(await edges("attache-s327")).toBe("");
     await until(
       "the task names its story",
       async () => (await card(task).locator(".card-kin").textContent()) === `↳ ${story}`,

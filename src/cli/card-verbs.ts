@@ -106,6 +106,11 @@ const NAMING: Readonly<Record<Verb, Naming>> = {
   unlabel: labels,
   link: (l) => ({ ...ends(l), label: l.at(2), undirected: linkKind(l) }),
   unlink: ends,
+  attach: (l) => ({
+    card: l.need(0, "the id of the card attached"),
+    parent: l.need(1, "the id of its parent"),
+  }),
+  detach: one,
   reverse: ends,
   relink,
   note: (l) => ({ text: l.need(0, "a text"), card: flag(l, "on"), alias: flag(l, "alias") }),

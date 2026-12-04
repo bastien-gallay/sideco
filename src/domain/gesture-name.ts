@@ -52,6 +52,10 @@ export function nameOf(board: Board, e: BoardEvent): string {
         : `move ${e.id} --col ${e.col}`;
     case "ElementRemoved":
       return `rm ${e.id}`;
+    case "ElementAttached":
+      return `attach ${e.id} ${e.parent}`;
+    case "ElementDetached":
+      return `detach ${e.id}`;
     case "ElementPlaced":
     case "BoardPlacing":
       return placingName(e);

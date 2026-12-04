@@ -17,6 +17,8 @@ export interface Element {
   labels?: string[];
   /** The ids it had before it was renumbered, oldest first. Absent while none. */
   formerIds?: string[];
+  /** The card it is a part of, by its id: a task's story (T455). Absent while it is no part of one. */
+  parent?: string;
   col: number;
   lane: string;
   /** On a diagram placed by hand, where the card was put; absent while it has no place of its own. */

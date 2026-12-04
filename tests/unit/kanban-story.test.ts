@@ -25,11 +25,12 @@ describe("the kinds of a kanban", () => {
     expect(kanban?.types.find((t) => t.id === "story")?.leadsTo?.type).toBe("task");
   });
 
-  test("a task splits a story when it is added from it, linked", () => {
+  test("a task splits a story when it is added from it: attached, not linked (T455)", () => {
     const t = table(`board new "Sprint" --format kanban --id sprint
 add story "Payer en ligne"
 add task "Brancher la banque" --from S1`);
-    expect(t.board().edges).toMatchObject([{ src: "S1", dst: "T1" }]);
+    expect(findElement(t.board(), "T1")?.parent).toBe("S1");
+    expect(t.board().edges).toEqual([]);
     expect(findElement(t.board(), "S1")?.lane).toBe("todo");
   });
 });

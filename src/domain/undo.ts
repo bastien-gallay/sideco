@@ -10,6 +10,7 @@ import type { Actor, BoardEvent, Recorded } from "./events.ts";
 import { lanesOf } from "./formats.ts";
 import { nameOf } from "./gesture-name.ts";
 import { kindOf } from "./model.ts";
+import { detachedByUnlink } from "./parent.ts";
 import { relaid } from "./relink.ts";
 import type { Board, Element } from "./workspace.ts";
 
@@ -52,6 +53,12 @@ const laidAgain = (b: string, was: Board["edges"][number]): BoardEvent => ({
   by: was.by,
   ...kindOf(was),
 });
+
+/** The card given back the parent it had (T455): attached to it, or detached from `now` where it had none. */
+const parentAgain = (b: string, id: string, had: string | undefined, now: string): BoardEvent =>
+  had === undefined
+    ? { event: "ElementDetached", board: b, id, parent: now }
+    : { event: "ElementAttached", board: b, id, parent: had };
 
 /** The ways back that write to a note, not to a card: a card gone does not stand in their way. */
 const ON_NOTES: ReadonlySet<BoardEvent["event"]> = new Set([
@@ -155,6 +162,7 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
             ...(el.labels?.length ? { labels: [...el.labels] } : {}),
             ...(el.formerIds?.length ? { formerIds: [...el.formerIds] } : {}),
             ...(el.at ? { at: { ...el.at } } : {}),
+            ...(el.parent ? { parent: el.parent } : {}),
             by: el.by,
             addedSeq: el.addedSeq,
             before: after(board, el),
@@ -186,8 +194,14 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
     }
     case "EdgeRemoved": {
       const was = board.edges.find((edge) => edge.src === e.src && edge.dst === e.dst);
-      return was && [laidAgain(b, was)];
+      if (was) return [laidAgain(b, was)];
+      // An older journal's link that was the task's parent comes back as its parent (T455).
+      const part = detachedByUnlink(board, e);
+      return part && [{ event: "ElementAttached", board: b, id: part.id, parent: e.src }];
     }
+    case "ElementAttached":
+    case "ElementDetached":
+      return el && [parentAgain(b, el.id, el.parent, e.parent)];
     case "LinkNotesMoved":
       return [
         { event: "LinkNotesMoved", board: b, src: e.newSrc, dst: e.newDst, newSrc: e.src, newDst: e.dst },
@@ -347,6 +361,9 @@ function writes(e: BoardEvent): string[] {
       return [`${e.id}.*`];
     case "ElementPlaced":
       return [`${e.id}.at`];
+    case "ElementAttached":
+    case "ElementDetached":
+      return [`${e.id}.parent`];
     case "BoardPlacing":
       return ["placing"];
     case "EdgeAdded":

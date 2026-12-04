@@ -197,6 +197,10 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
       return `${does("link")} ${e.src} ${glyph(e)} ${e.dst}${e.label ? ` “${e.label}”` : ""}`;
     case "EdgeRemoved":
       return `${does("remove")} the link ${e.src} → ${e.dst}`;
+    case "ElementAttached":
+      return `${does("attach")} ${e.id} to ${e.parent}`;
+    case "ElementDetached":
+      return `${does("detach")} ${e.id} from ${e.parent}`;
     case "FocusSet":
       return `${does("put")} the focus on ${e.ids.join(", ")}${e.reason ? `: ${e.reason}` : ""}`;
     case "FocusCleared":
@@ -350,6 +354,10 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
       return `${verb("relies", "relie")} ${e.src} ${glyph(e)} ${e.dst}${e.label ? ` « ${e.label} »` : ""}`;
     case "EdgeRemoved":
       return `${verb("retires", "retire")} le lien ${e.src} → ${e.dst}`;
+    case "ElementAttached":
+      return `${verb("rattaches", "rattache")} ${e.id} à ${e.parent}`;
+    case "ElementDetached":
+      return `${verb("détaches", "détache")} ${e.id} de ${e.parent}`;
     case "FocusSet":
       return `${verb("mets", "met")} le focus sur ${e.ids.join(", ")}${e.reason ? ` : ${e.reason}` : ""}`;
     case "FocusCleared":

@@ -15,6 +15,7 @@ import { hasLabel, sameLabel } from "./labels.ts";
 import { moveLinkNotes } from "./link-notes.ts";
 import { remember } from "./minting.ts";
 import { type Board, type Element, kindOf, type Workspace } from "./model.ts";
+import { attachedByLink, detachedByUnlink } from "./parent.ts";
 import { renumber } from "./renumber.ts";
 import { applyToSession, follow, type Session, type SessionRecorded } from "./sessions.ts";
 import { asLaneRecord } from "./story-lanes.ts";
@@ -257,6 +258,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
         col: e.col,
         lane: e.lane,
         ...(e.at ? { at: { ...e.at } } : {}),
+        ...(e.parent ? { parent: e.parent } : {}),
         by: e.by,
         addedSeq: e.addedSeq,
         changedSeq: e.seq,
@@ -286,12 +288,31 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       remapColumns(board, moved);
       break;
     }
-    case "EdgeAdded":
-      board.edges = board.edges.filter((edge) => !(edge.src === e.src && edge.dst === e.dst));
-      board.edges.push({ src: e.src, dst: e.dst, label: e.label, by: e.by ?? e.actor, ...kindOf(e) });
+    case "EdgeAdded": {
+      // An older journal's link from a story to its task is its parent (T455).
+      const part = attachedByLink(board, e);
+      if (part) part.parent = e.src;
+      else {
+        board.edges = board.edges.filter((edge) => !(edge.src === e.src && edge.dst === e.dst));
+        board.edges.push({ src: e.src, dst: e.dst, label: e.label, by: e.by ?? e.actor, ...kindOf(e) });
+      }
       break;
-    case "EdgeRemoved":
+    }
+    case "EdgeRemoved": {
+      const part = detachedByUnlink(board, e);
+      if (part) delete part.parent;
       board.edges = board.edges.filter((edge) => !(edge.src === e.src && edge.dst === e.dst));
+      break;
+    }
+    case "ElementAttached":
+      touch(board, e.id, e.seq, (el) => {
+        el.parent = e.parent;
+      });
+      break;
+    case "ElementDetached":
+      touch(board, e.id, e.seq, (el) => {
+        delete el.parent;
+      });
       break;
     case "FocusSet":
       board.focus = { ids: e.ids, reason: e.reason };
