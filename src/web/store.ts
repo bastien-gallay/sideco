@@ -162,8 +162,13 @@ function hear(frame: Frame): void {
   }
 }
 
+/** How many times the journal folded here was dropped: the card chosen is then the address's to give back (T444). */
+let forgotten = 0;
+export const forgottenTimes = (): number => forgotten;
+
 /** Drops everything folded so far; the next replay rebuilds it. */
 function forget(): void {
+  forgotten++;
   caughtUp = false;
   state.events = [];
   state.from = 0;

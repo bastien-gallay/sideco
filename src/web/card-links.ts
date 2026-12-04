@@ -82,9 +82,33 @@ export function linkSection(
   // A reverse refused, or another card chosen before it came back: no row is waiting for the keyboard.
   if (turned && !rows.some((r) => keyOf(r) === turned)) turned = undefined;
   if (rows.length === 0) return false;
+  const held = heldButton();
   shown = { list: h("ul", { class: "link-rows" }), rows, live, choose };
   redraw();
+  if (held) giveBack(held);
   return h("section", { class: "card-panel-links", "aria-label": heading }, h("h3", {}, heading), shown.list);
+}
+
+/** The button of the list that holds the keyboard, by its link and its place in the row. */
+function heldButton(): { key: string; at: number } | undefined {
+  const active = document.activeElement;
+  const row = active instanceof HTMLButtonElement ? active.closest("li") : null;
+  if (!shown || !row || row.parentElement !== shown.list) return undefined;
+  const link = shown.rows[[...shown.list.children].indexOf(row)];
+  return (
+    link && { key: keyOf(link), at: [...row.querySelectorAll("button")].indexOf(active as HTMLButtonElement) }
+  );
+}
+
+/**
+ * The panel rebuilt by a change from the companion, as the name just given coming back (T444): the keyboard
+ * goes back to the same button of the same link, once the new list is on screen. A link gone takes it nowhere.
+ */
+function giveBack(held: { key: string; at: number }): void {
+  const list = shown?.list;
+  const at = shown?.rows.findIndex((r) => keyOf(r) === held.key) ?? -1;
+  const button = list?.children[at]?.querySelectorAll("button")[held.at];
+  if (button) queueMicrotask(() => button.isConnected && button.focus());
 }
 
 /** Reverse, in a row: the row comes back the other way round, and the keyboard stays on its Reverse. */

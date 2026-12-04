@@ -4994,6 +4994,11 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
     await page.keyboard.type("en rupture");
     await page.keyboard.press("Enter");
     await until("the link is named", async () => (await edgeOf(stock, order))?.label === "en rupture");
+    // The panel repaints with the name: the keyboard stays on Name through it (T444).
+    await until(
+      "the row says its name",
+      async () => (await rows().nth(1).textContent())?.includes("en rupture") === true,
+    );
     await until("the keyboard is back on Name", async () =>
       rows()
         .nth(1)
@@ -5295,6 +5300,41 @@ describe("tidying up", () => {
     await card(latest).waitFor();
     await until("chosen again after the restart", chosen);
     expect(await marked()).toBe(true);
+    await page.keyboard.press("Escape");
+    await until("left", async () => !(await chosen()));
+    forgiveTheCut(before);
+  });
+
+  test("keeps the card chosen when the restart and the whole replay come before the page paints (T444)", async () => {
+    const before = problems.length;
+    await card(started).click();
+    const chosen = async () => ((await card(started).getAttribute("class")) ?? "").includes("is-selected");
+    await until("chosen", chosen);
+    // No frame is drawn while the companion restarts and the tab replays its journal, as on a busy runner.
+    await page.evaluate(() => {
+      const held: FrameRequestCallback[] = [];
+      const frames = window as unknown as { held: typeof held; painted: typeof requestAnimationFrame };
+      frames.held = held;
+      frames.painted = window.requestAnimationFrame;
+      window.requestAnimationFrame = (callback) => held.push(callback);
+    });
+    await restart();
+    for (let attempt = 0; attempt < 200 && running.hub.watching === 0; attempt++) await Bun.sleep(50);
+    const [later] = await agent('add event "Pendant le rejeu" --col 3', "flux-sideco");
+    await until("the event reached the tab", async () =>
+      page.evaluate((id) => (window as unknown as { held: unknown[] }).held.length > 0 && Boolean(id), later),
+    );
+    await Bun.sleep(500);
+    await page.evaluate(() => {
+      const frames = window as unknown as {
+        held: FrameRequestCallback[];
+        painted: typeof requestAnimationFrame;
+      };
+      window.requestAnimationFrame = frames.painted;
+      for (const callback of frames.held.splice(0)) callback(performance.now());
+    });
+    await card(later ?? "").waitFor();
+    await until("chosen again after the restart", chosen);
     await page.keyboard.press("Escape");
     await until("left", async () => !(await chosen()));
     forgiveTheCut(before);

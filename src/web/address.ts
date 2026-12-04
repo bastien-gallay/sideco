@@ -7,7 +7,15 @@
  */
 import { readLink } from "../domain/links.ts";
 import { type NoteArrival, noteArrival } from "./note-link.ts";
-import { caughtUpYet, currentBoard, linkedCard, markFresh, showChosen, state } from "./store.ts";
+import {
+  caughtUpYet,
+  currentBoard,
+  forgottenTimes,
+  linkedCard,
+  markFresh,
+  showChosen,
+  state,
+} from "./store.ts";
 
 /** The card the address names, or the card of the note it names (T406). */
 const linkedNote = () => {
@@ -24,6 +32,8 @@ const follow = () => {
 window.addEventListener("hashchange", follow);
 /** The address as the last repaint left it. */
 let seen = location.hash;
+/** The journal dropped (a restart) since the last repaint: what the address names is to be chosen again. */
+let forgottenSeen = 0;
 
 /** A note reached by its address, once its board is painted: its discussion is shown, or its absence said. */
 let noteArriving: (NoteArrival & { board: string }) | undefined;
@@ -37,14 +47,25 @@ export function keepChosen(board: string | undefined): void {
   // followed: its hashchange may come after this repaint, whose showChosen would write over it (T434).
   // Followed here, it is followed again when its hashchange comes, which clears the choice (store.ts).
   if (location.hash !== seen && caughtUpYet() && board) follow();
+  // Dropped and replayed whole before any repaint, as on a busy runner, the journal left no repaint to
+  // see it unread: the address's card and note are taken here all the same (T444).
+  if (forgottenTimes() !== forgottenSeen) {
+    forgottenSeen = forgottenTimes();
+    takeAddress();
+  }
   keepAddress(board);
   seen = location.hash;
 }
 
+/** What the address names, kept to be chosen once the journal is all here, unless something is kept already. */
+function takeAddress(): void {
+  toRestore ??= linkedCard();
+  noteToRestore ??= linkedNote();
+}
+
 function keepAddress(board: string | undefined): void {
   if (!caughtUpYet()) {
-    toRestore ??= linkedCard();
-    noteToRestore ??= linkedNote();
+    takeAddress();
     return;
   }
   if (!board) return;
