@@ -188,13 +188,17 @@ class Panel implements NotesPanel {
     field.addEventListener("focus", () => {
       if (on?.label !== undefined && this.hooks.selected() !== on.id) this.hooks.selectFromNotes(on.id);
     });
+    // What is typed, then what follows it, as one gesture that one undo takes back: a closed thread
+    // opened to answer it (T453), Reply and resolve (T454).
+    const say = (...then: Command[]): void => {
+      const saying = [...typed(), ...then];
+      if (saying.length > 0) void sendTogether(saying);
+    };
     // Closing with an answer still in the field says it first: nothing typed is lost.
-    closing.onclick = () => void send(...typed(), { kind: "resolve", board: boardId, id: thread.id });
+    closing.onclick = () => say({ kind: "resolve", board: boardId, id: thread.id });
     const reply = (event: Event): void => {
       event.preventDefault();
-      // A closed thread opened to answer it: one gesture, which one undo takes back (T453).
-      const saying = typed();
-      if (saying.length > 0) void sendTogether(saying);
+      say();
     };
     return { field, closing, reply };
   }

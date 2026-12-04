@@ -2257,6 +2257,11 @@ describe("talking it through, note by note", () => {
   const BOARD = "fil";
   const thread = (id: string) => page.locator(`.notes .thread[data-thread="${id}"]`);
   const said = (id: string) => thread(id).locator(".thread-notes > li");
+  /** A thread's notes as the companion holds them: its opening note and its replies. */
+  const notesOf = async (id: string) =>
+    ((await workspace()).boards.find((b) => b.id === BOARD)?.notes ?? []).filter(
+      (n) => n.id === id || n.thread === id,
+    );
   const replyField = (id: string) => thread(id).locator(".thread-reply [name^=reply-]");
   const badge = (id: string) => card(id).locator(".card-notes text");
   // The cards and the two notes Claude starts with; the human's answer, once given.
@@ -2487,13 +2492,31 @@ describe("talking it through, note by note", () => {
     await until("the answer is in the thread", async () => (await said(late).count()) === 2);
     await field.press("Escape");
     await page.keyboard.press("Control+z");
-    const closed = async (): Promise<boolean> => {
-      const notes = (await workspace()).boards.find((b) => b.id === BOARD)?.notes ?? [];
-      const mine = notes.filter((n) => n.id === late || n.thread === late);
-      return mine.length === 1 && mine[0]?.resolved === true;
-    };
-    await until("closed again, without the answer", closed);
+    await until("closed again, without the answer", async () => {
+      const notes = await notesOf(late);
+      return notes.length === 1 && notes[0]?.resolved === true;
+    });
     await page.unroute("**/api/writing");
+  });
+
+  test("Reply and resolve is one gesture: one undo takes back the answer and the closing (T454)", async () => {
+    const [last] = await agent(`note "Un tout dernier ?"`, BOARD);
+    await thread(last).locator(`[name="reply-${last}"]`).fill("Non, c'est tout");
+    const resolve = thread(last).locator(".thread-resolve");
+    await until("the button offers both", async () => (await resolve.textContent()) === "Reply and resolve");
+    await resolve.click();
+    await until("answered and closed", async () => {
+      const notes = await notesOf(last);
+      return notes.length === 2 && notes.every((n) => n.resolved);
+    });
+    // The page has it too: its Undo takes back what it shows.
+    await thread(last).waitFor({ state: "detached" });
+    await page.keyboard.press("Control+z");
+    await until("open again, without the answer", async () => {
+      const notes = await notesOf(last);
+      return notes.length === 1 && notes[0]?.resolved === false;
+    });
+    await agent(`resolve ${last}`, BOARD);
   });
 
   test("a note's card out of sight comes whole into view, a margin from the edge it came by (T373)", async () => {
