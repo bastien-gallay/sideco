@@ -16,6 +16,7 @@ const MIME: Record<ExportFormat, string> = {
   svg: "image/svg+xml",
   mermaid: "text/plain",
   json: "application/json",
+  excalidraw: "application/vnd.excalidraw+json",
 };
 
 /** Downloads the board as a file named after it. */

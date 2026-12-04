@@ -249,6 +249,7 @@ sideco show                       # le tableau en texte, comme l'agent le lit
 sideco export --format md -o docs/design/commande.md
 sideco export --format md --lang fr   # le même, en français
 sideco export --format json -o commande.json   # le modèle, version 2 ; sideco import commande.json le refait (un fichier sans version se lit en version 1)
+sideco export --format excalidraw -o commande.excalidraw   # à ouvrir et retoucher dans Excalidraw
 sideco board rm brouillon         # supprime un tableau ; son histoire reste dans le journal
 sideco publish                    # tous les tableaux en site statique, sous le dossier site/ de l'espace
 sideco close                      # ferme ce projet seul ; le compagnon sert encore les autres

@@ -2,13 +2,14 @@
 import { layoutBoard } from "../layout/index.ts";
 import { sceneToSvg } from "../render/svg.ts";
 import type { Board } from "../workspace.ts";
+import { toExcalidraw } from "./excalidraw.ts";
 import { toHtml } from "./html.ts";
 import { type ExportMeta, toMarkdown } from "./markdown.ts";
 import { toMermaid } from "./mermaid.ts";
 import { toModel } from "./model.ts";
 import { diagramFrame, diagramTitle } from "./notation.ts";
 
-export const EXPORT_FORMATS = ["md", "html", "svg", "mermaid", "json"] as const;
+export const EXPORT_FORMATS = ["md", "html", "svg", "mermaid", "json", "excalidraw"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
 export const EXTENSION: Record<ExportFormat, string> = {
@@ -17,6 +18,7 @@ export const EXTENSION: Record<ExportFormat, string> = {
   svg: "svg",
   mermaid: "mmd",
   json: "model.json",
+  excalidraw: "excalidraw",
 };
 
 export function exportBoard(board: Board, format: ExportFormat, meta: ExportMeta): string {
@@ -31,6 +33,8 @@ export function exportBoard(board: Board, format: ExportFormat, meta: ExportMeta
       return `${toMermaid(board, meta.locale)}\n`;
     case "json":
       return `${JSON.stringify(toModel(board), null, 2)}\n`;
+    case "excalidraw":
+      return toExcalidraw(layoutBoard(board, meta.locale, { colours: meta.colours }));
   }
 }
 

@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco export BOARD --format excalidraw` writes a board as an Excalidraw
+  drawing: each card a shape where the page draws it, each link an arrow
+  bound to its two cards, with its name; a plain link has no head. The
+  page's Export menu offers it too (T438).
 - A note cited as `#N253` in a detail or a note is a link to its
   discussion, struck through once its board is removed; typing `#` offers
   the open discussions after the cards (T432).

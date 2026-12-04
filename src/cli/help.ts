@@ -80,7 +80,7 @@ Work with the human
   sideco wait [--timeout SECONDS]     block until the human hands it back, then print their changes
 
 Share
-  sideco export [BOARD] --format md|html|svg|mermaid|json [-o FILE] [--lang L]
+  sideco export [BOARD] --format md|html|svg|mermaid|json|excalidraw [-o FILE] [--lang L]
   sideco import FILE [--id ID]        a model.json, as export --format json writes it
   sideco publish [--out DIR] [--lang L]  every board as a static site
 
