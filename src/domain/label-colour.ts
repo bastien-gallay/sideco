@@ -30,7 +30,7 @@ export function colourLabel(ws: Workspace, cmd: ProjectCommand): ProjectEvent[] 
   return [{ event: "LabelColoured", key, ...(cmd.colour ? { colour: cmd.colour } : {}) }];
 }
 
-export function applyToProject(ws: Workspace, e: Extract<Recorded, ProjectEvent>): void {
+export function applyToProject(ws: Workspace, e: Extract<Recorded, { event: "LabelColoured" }>): void {
   const { [e.key]: _was, ...others } = ws.colours ?? {};
   ws.colours = e.colour ? { ...others, [e.key]: e.colour } : others;
 }

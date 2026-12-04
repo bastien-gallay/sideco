@@ -153,5 +153,7 @@ export interface Workspace {
   left: Record<string, string[]>;
   /** Per key of label, the colour chosen for it by name (S328); a key without one is coloured by chance. */
   colours?: Record<string, string>;
+  /** How the journal reads, from where it said so (T464): absent, an older Sideco wrote it. */
+  version?: number;
   seq: number;
 }

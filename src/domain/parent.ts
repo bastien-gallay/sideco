@@ -3,11 +3,10 @@
  * gesture of its own, and a link between them is a relation only. Which kinds take a parent is read from
  * the format: the kind a card is split into (`leadsTo.splits`).
  *
- * The journal is not rewritten: a link from a story to its task laid before T455 is read as an
- * attachment, and every link laid since carries `relation` to stay a link, whatever its ends: a card
- * added by the same command is not on the board yet when the link is written.
+ * The journal is not rewritten: a link from a story to its task that an older Sideco laid is read as
+ * an attachment, until the journal says its version (T464); one laid between T455 and then carries
+ * `relation`, and stays a link.
  */
-import type { BoardEvent } from "./events.ts";
 import { findFormat, findType } from "./formats.ts";
 import { type Board, type Element, samePair } from "./model.ts";
 
@@ -27,11 +26,6 @@ export function holds(
 
 const find = (board: Pick<Board, "elements">, id: string): Element | undefined =>
   board.elements.find((e) => e.id === id);
-
-/** A link written now stays a link: it says so, where an older journal's would be read as an attachment. */
-export function asRelation(e: BoardEvent): BoardEvent {
-  return e.event !== "EdgeAdded" || e.undirected || e.relation ? e : { ...e, relation: true };
-}
 
 /**
  * The card's parent as long as it holds (T455): on the board, and of the kind that splits into the card's.

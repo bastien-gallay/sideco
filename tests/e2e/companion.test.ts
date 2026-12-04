@@ -1626,7 +1626,8 @@ describe("history", () => {
     );
     await page.locator(".board-picker select").selectOption("devis");
     await card(signed).waitFor();
-    const all = (await workspace()).seq;
+    // Every event of the journal is a stop, but its version, which changed no board (T464).
+    const all = (await workspace()).seq - 1;
 
     // This board, by default: one step back is its previous event, not the other board's.
     expect(await scope.inputValue()).toBe("board");

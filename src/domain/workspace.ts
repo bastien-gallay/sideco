@@ -11,6 +11,7 @@ import type { Recorded } from "./events.ts";
 import { kindNow, LANE_PREFIX, lanesOf } from "./formats.ts";
 import { gatheredByLink, scatteredByUnlink } from "./groups.ts";
 import { handledAll } from "./handled-all.ts";
+import { applyVersion, readsOlderLinks } from "./journal-version.ts";
 import { applyToProject } from "./label-colour.ts";
 import { hasLabel, sameLabel } from "./labels.ts";
 import { moveLinkNotes } from "./link-notes.ts";
@@ -56,6 +57,7 @@ export function apply(ws: Workspace, raw: Recorded): void {
     // Writing on a board is following it.
     if (e.session && e.actor === "agent") follow(ws, e.session, [e.board]);
   } else if (e.event === "LabelColoured") applyToProject(ws, e);
+  else if (e.event === "JournalVersioned") applyVersion(ws, e);
   else if (e.session) applyToSession(ws, e as SessionRecorded);
 }
 
@@ -295,10 +297,11 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       break;
     }
     case "EdgeAdded": {
-      // An older journal's link from a story to its task is its parent (T455).
-      const part = attachedByLink(board, e);
-      // An older journal's link from one point to another gathers them (T456).
-      const gathered = part ? undefined : gatheredByLink(board, e);
+      // An older journal's link from a story to its task is its parent (T455), from a point to another a group
+      // (T456); since the journal said its version, a link is a link (T464).
+      const older = readsOlderLinks(ws);
+      const part = older ? attachedByLink(board, e) : undefined;
+      const gathered = older && !part ? gatheredByLink(board, e) : undefined;
       if (part) part.parent = e.src;
       else if (gathered) for (const card of gathered.cards) card.group = gathered.group;
       else {
@@ -308,6 +311,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       break;
     }
     case "EdgeRemoved": {
+      // Whatever the version: an older link read as a parent or a group lets go when it is taken off (T464).
       const part = detachedByUnlink(board, e);
       if (part) delete part.parent;
       const point = scatteredByUnlink(board, e);

@@ -7,12 +7,14 @@ import { type Aliases, bindAlias, resolveAliases } from "../src/domain/aliases.t
 import { CommandError, parseCommand } from "../src/domain/commands.ts";
 import { decide } from "../src/domain/decide.ts";
 import type { Actor, Recorded } from "../src/domain/events.ts";
+import { JOURNAL_VERSION } from "../src/domain/journal-version.ts";
 import { apply, type Board, emptyWorkspace, findBoard, type Workspace } from "../src/domain/workspace.ts";
 
 export const T0 = "2026-11-17T10:00:00.000Z";
 
 export class Table {
-  readonly ws: Workspace = emptyWorkspace();
+  /** A journal as this Sideco writes it (T464): an older one is replayed by the test that needs it. */
+  readonly ws: Workspace = { ...emptyWorkspace(), version: JOURNAL_VERSION };
   readonly events: Recorded[] = [];
 
   /** The `@names` given so far: one script is one batch, and so are the commands done since the last. */
@@ -51,6 +53,14 @@ export class Table {
     return board;
   }
 
+  /** The journal whole, its version said first (T464), at no place of its own: the places of the tests stay. */
+  get journal(): Recorded[] {
+    return [
+      { seq: 0, ts: T0, actor: "system", event: "JournalVersioned", version: JOURNAL_VERSION },
+      ...this.events,
+    ];
+  }
+
   get seq(): number {
     return this.ws.seq;
   }
@@ -58,6 +68,13 @@ export class Table {
 
 export function table(script = "", actor: Actor = "agent"): Table {
   return new Table().script(script, actor);
+}
+
+/** A journal an older Sideco wrote (T464): it never said its version, so its links may mean parents and groups. */
+export function olderTable(script = "", actor: Actor = "agent"): Table {
+  const t = new Table();
+  delete t.ws.version;
+  return t.script(script, actor);
 }
 
 /** A small order-to-payment event storming, written by the agent. */

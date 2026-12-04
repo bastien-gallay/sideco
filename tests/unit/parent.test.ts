@@ -11,7 +11,7 @@ import { toMermaid } from "../../src/domain/export/mermaid.ts";
 import { fromModel, toModel } from "../../src/domain/export/model.ts";
 import { kinOf } from "../../src/domain/kin.ts";
 import { apply, findBoard, findElement } from "../../src/domain/workspace.ts";
-import { T0, type Table, table } from "../support.ts";
+import { olderTable, T0, type Table, table } from "../support.ts";
 
 const SPRINT = `
 board new "Sprint" --format kanban --id sprint
@@ -32,7 +32,7 @@ const parentOf = (t: Table, id: string) => findElement(t.board(), id)?.parent;
 
 describe("an older journal's link from a story to its task", () => {
   test("is read as an attachment, not a link", () => {
-    const t = table(SPRINT);
+    const t = olderTable(SPRINT);
     old(t, { event: "EdgeAdded", board: "sprint", src: "S1", dst: "T1" });
     expect(parentOf(t, "T1")).toBe("S1");
     expect(t.board().edges).toEqual([]);
@@ -40,14 +40,14 @@ describe("an older journal's link from a story to its task", () => {
   });
 
   test("taken off, lets the task go", () => {
-    const t = table(SPRINT);
+    const t = olderTable(SPRINT);
     old(t, { event: "EdgeAdded", board: "sprint", src: "S1", dst: "T1" });
     old(t, { event: "EdgeRemoved", board: "sprint", src: "S1", dst: "T1" });
     expect(parentOf(t, "T1")).toBeUndefined();
   });
 
   test("a second story linked to the same task stays a link: a card has one parent", () => {
-    const t = table(SPRINT);
+    const t = olderTable(SPRINT);
     old(t, { event: "EdgeAdded", board: "sprint", src: "S1", dst: "T1" });
     old(t, { event: "EdgeAdded", board: "sprint", src: "S2", dst: "T1" });
     expect(parentOf(t, "T1")).toBe("S1");

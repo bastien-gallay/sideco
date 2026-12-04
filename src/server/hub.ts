@@ -9,6 +9,7 @@ import { type Context, decide } from "../domain/decide.ts";
 import { type Changes, describeChanges } from "../domain/digest.ts";
 import type { Recorded, SidecoEvent } from "../domain/events.ts";
 import { citedIn, filesAt } from "../domain/files-at.ts";
+import { versionMark } from "../domain/journal-version.ts";
 import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/opening.ts";
 import { concerns, forThePage } from "../domain/sessions.ts";
 import { apply, findSession, replay, type Turn, type Workspace } from "../domain/workspace.ts";
@@ -102,6 +103,14 @@ export class Hub {
     const warnings: string[] = [];
     const ts = this.now().toISOString();
     let aliases: Aliases = new Map();
+    // The first write on a board says how the journal reads from there (T464): a link is a link.
+    const mark = versionMark(this.workspace, commands);
+    if (mark) {
+      const marked = this.stamp(mark, { actor: "system" }, ts, this.workspace.seq + 1);
+      staged.push(marked);
+      // Alone, it is applied with the rest once the journal holds it: a refusal leaves no version unwritten.
+      if (!single) apply(draft, marked);
+    }
 
     let refusal: BatchError | undefined;
     commands.forEach((command, index) => {

@@ -257,6 +257,8 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
       return "Session ended";
     case "ChangesDelivered":
       return "Claude read your changes";
+    case "JournalVersioned":
+      return `Journal format ${e.version}`;
     case "LabelColoured":
       return e.colour
         ? `${does("colour")} the “${e.key}” labels ${e.colour}`
@@ -425,6 +427,8 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
       return "Session terminée";
     case "ChangesDelivered":
       return "Claude a lu tes changements";
+    case "JournalVersioned":
+      return `Journal au format ${e.version}`;
     case "LabelColoured":
       return e.colour
         ? `${verb("colores", "colore")} les étiquettes « ${e.key} » en ${COULEURS[e.colour] ?? e.colour}`

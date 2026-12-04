@@ -17,7 +17,6 @@ import { decideOnLanes } from "./lane-decide.ts";
 import { noteLink, notesFollow } from "./link-notes.ts";
 import { claim, mint } from "./minting.ts";
 import { kindOf } from "./model.ts";
-import { asRelation } from "./parent.ts";
 import { attaching, fromCard } from "./parent-decide.ts";
 import { besideIn, move, placeNew, stays } from "./placement.ts";
 import { linked, relink } from "./relink.ts";
@@ -58,11 +57,8 @@ export function decide(ws: Workspace, cmd: Command, ctx: Context): Decision {
   if (cmd.kind === "colour-label") return { events: colourLabel(ws, cmd) };
   if (!("board" in cmd)) return { events: decideOnSession(ws, cmd, ctx) };
   const decision = decideOnBoard(ws, cmd, ctx);
-  // A link written now stays a link (T455); one gesture, one undo.
-  const events = decision.events.map((e, i): BoardEvent => {
-    const marked = asRelation(e);
-    return i === 0 ? marked : { ...marked, joined: true };
-  });
+  // One gesture, one undo.
+  const events = decision.events.map((e, i): BoardEvent => (i === 0 ? e : { ...e, joined: true }));
   return { ...decision, events };
 }
 

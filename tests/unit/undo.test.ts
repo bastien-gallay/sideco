@@ -341,7 +341,7 @@ describe("the way back is part of the projection", () => {
     redo(t, "commande");
     t.script("board rm commande", "human");
     undo(t, "commande");
-    expect(replay(t.events)).toEqual(t.ws);
+    expect(replay(t.journal)).toEqual(t.ws);
   });
 
   test("it is bounded: the oldest gestures fall off", () => {

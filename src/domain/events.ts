@@ -163,8 +163,8 @@ type BoardFact =
       by?: Actor;
       undirected?: true;
       /**
-       * A link between a card and one of its kind of parts, laid since T455: a relation only. Absent, an
-       * older journal's link from a story to its task is read as an attachment (see parent.ts).
+       * A link laid between T455 and the journal's version (T464), which says it stays a link. Written no
+       * more: since that version, every directed link is one (see parent.ts).
        */
       relation?: true;
     }
@@ -220,12 +220,19 @@ export type SessionEvent =
   | { event: "ChangesDelivered"; upTo: number };
 
 /** What is true of the whole project, on every board: kept with the boards' history, and names no board. */
-export type ProjectEvent = {
-  /** Every label of this key wears this colour, one of the eight by name; without one, chance again. */
-  event: "LabelColoured";
-  key: string;
-  colour?: string;
-};
+export type ProjectEvent =
+  | {
+      /** Every label of this key wears this colour, one of the eight by name; without one, chance again. */
+      event: "LabelColoured";
+      key: string;
+      colour?: string;
+    }
+  /**
+   * From here the journal is written as `version` writes it (T464): at 2, a directed link is a link. Before it, an
+   * older Sideco's link from a story to its task is read as its parent, one from a point to another as a group.
+   * Written once, by the first write on a board.
+   */
+  | { event: "JournalVersioned"; version: number };
 
 export type SidecoEvent = BoardEvent | SessionEvent | ProjectEvent;
 
@@ -305,7 +312,10 @@ const SESSION_EVENTS: ReadonlySet<string> = new Set<SessionEvent["event"]>([
   "ChangesDelivered",
 ]);
 
-const PROJECT_EVENTS: ReadonlySet<string> = new Set<ProjectEvent["event"]>(["LabelColoured"]);
+const PROJECT_EVENTS: ReadonlySet<string> = new Set<ProjectEvent["event"]>([
+  "LabelColoured",
+  "JournalVersioned",
+]);
 
 export function isBoardEvent(e: SidecoEvent): e is BoardEvent {
   return BOARD_EVENTS.has(e.event);

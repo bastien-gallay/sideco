@@ -719,3 +719,13 @@ describe("claudeWaits says where Claude waits for the human", () => {
     expect(claudeWaits(t.ws)).toBeUndefined();
   });
 });
+
+test("the journal's version is no stop of the history: nothing on a board changed (T464)", () => {
+  const t = table(ORDERING);
+  // As the hub writes it: the version first, at the first place.
+  const journal = [
+    { seq: 1, ts: T0, actor: "system" as const, event: "JournalVersioned" as const, version: 2 },
+    ...t.events.map((e) => ({ ...e, seq: e.seq + 1 })),
+  ];
+  expect(historyStops(journal)).toEqual([0, ...t.events.map((e) => e.seq + 1)]);
+});

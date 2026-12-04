@@ -102,8 +102,11 @@ export function historyBoard(
  * in one gesture stops once, at its end (T425).
  */
 export function historyStops(events: readonly Recorded[], board?: string): number[] {
-  // A card kept where the links drew it, as a diagram goes Snap: nobody moved it.
-  const stops = events.filter((e, i) => !(e.event === "ElementPlaced" && e.drawn) && !passedInRun(events, i));
+  // A card kept where the links drew it, as a diagram goes Snap: nobody moved it. The journal's version neither (T464).
+  const stops = events.filter(
+    (e, i) =>
+      !(e.event === "ElementPlaced" && e.drawn) && e.event !== "JournalVersioned" && !passedInRun(events, i),
+  );
   if (board === undefined) return [0, ...stops.map((e) => e.seq)];
   return stops.filter(onBoard(board)).map((e) => e.seq);
 }

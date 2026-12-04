@@ -65,9 +65,11 @@ describe("dispatch", () => {
       actor: "agent",
       session: "s1",
     });
+    // The first write on a board says the journal's version first (T464).
     expect(done.events).toEqual([
+      { seq: 1, ts: T0, actor: "system", event: "JournalVersioned", version: 2 },
       {
-        seq: 1,
+        seq: 2,
         ts: T0,
         actor: "agent",
         session: "s1",
@@ -77,7 +79,7 @@ describe("dispatch", () => {
         format: "event-storming",
       },
       {
-        seq: 2,
+        seq: 3,
         ts: T0,
         actor: "agent",
         session: "s1",
@@ -115,7 +117,7 @@ add command "Pay" --col 3 --from @placed`),
       { actor: "agent" },
     );
     expect(done.minted).toEqual([undefined, "E1", "R1", undefined, undefined, "N1", "C1"]);
-    expect(done.events.slice(3)).toMatchObject([
+    expect(done.events.slice(4)).toMatchObject([
       { event: "EdgeAdded", src: "E1", dst: "R1" },
       { event: "ElementAnnotated", id: "E1", detail: "Emitted by the checkout" },
       { event: "NoteAdded", id: "N1", target: "R1" },

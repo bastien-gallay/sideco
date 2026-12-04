@@ -194,7 +194,7 @@ describe("the agent models from the terminal", () => {
       stdin:
         'add event "Commande passée" --col 1\nadd policy "Réserver le stock" --col 2\nlink C1 E1\nlink E1 R1\n',
     });
-    expect(result).toEqual({ code: 0, out: "applied 4 commands (seq 7): E1 R1", err: "" });
+    expect(result).toEqual({ code: 0, out: "applied 4 commands (seq 8): E1 R1", err: "" });
   });
 
   test("show --lane reads a lane of a story map, its activities with it (T433)", async () => {
@@ -235,7 +235,7 @@ add command "Pay" --col 3 --from @placed
 `,
     });
     // An id is given once in the project: E1, R1 and C1 are on the board before.
-    expect(result).toEqual({ code: 0, out: "applied 7 commands (seq 15): E2 R2 N1 C2", err: "" });
+    expect(result).toEqual({ code: 0, out: "applied 7 commands (seq 16): E2 R2 N1 C2", err: "" });
     const shown = (await sideco(["show", "checkout"])).out;
     for (const piece of ["E2 -> R2", "E2 -> C2", "Emitted by the checkout", "N1 by agent on R2"])
       expect(shown).toContain(piece);

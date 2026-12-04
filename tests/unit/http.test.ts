@@ -86,7 +86,8 @@ describe("commands", () => {
   test("a batch is applied and answers with the ids it minted", async () => {
     const response = await say('board new "B" --id b\nadd command "Payer"\nadd event "Payé"');
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ seq: 3, minted: [null, "C1", "E1"], events: 3 });
+    // The journal's version is said first (T464), and counted.
+    expect(await response.json()).toEqual({ seq: 4, minted: [null, "C1", "E1"], events: 4 });
   });
 
   test("a refused batch says which command and why, and changes nothing", async () => {
@@ -165,7 +166,9 @@ describe("the event stream", () => {
     const response = await get("/api/events");
     expect(response.headers.get("content-type")).toBe("text/event-stream");
     const stream = frames(response);
-    expect(await stream.next()).toMatchObject({ id: "1", data: [{ event: "BoardCreated", board: "b" }] });
+    // The journal's version, said by the first write (T464), then the board.
+    expect(await stream.next()).toMatchObject({ id: "1", data: [{ event: "JournalVersioned" }] });
+    expect(await stream.next()).toMatchObject({ id: "2", data: [{ event: "BoardCreated", board: "b" }] });
     // The presence frame closes the replay, names this run of the companion and the page it serves.
     expect(await stream.next()).toEqual({
       id: undefined,
@@ -174,7 +177,7 @@ describe("the event stream", () => {
     });
     expect((await say('add event "Payé" --board b', "agent")).status).toBe(200);
     expect(await stream.next()).toMatchObject({
-      id: "2",
+      id: "3",
       data: [{ event: "ElementAdded", id: "E1", label: "Payé", actor: "agent" }],
     });
     await stream.close();
@@ -183,14 +186,16 @@ describe("the event stream", () => {
   test("a batch comes as one frame, so the page draws it whole (T380)", async () => {
     await say('board new "B" --id b');
     const stream = frames(await get("/api/events"));
+    // The journal's version and the board, then presence.
+    await stream.next();
     await stream.next();
     await stream.next();
     await say('add event "Payé" --board b\nadd event "Livré" --board b');
     expect(await stream.next()).toMatchObject({
-      id: "3",
+      id: "4",
       data: [
-        { seq: 2, event: "ElementAdded", label: "Payé" },
-        { seq: 3, event: "ElementAdded", label: "Livré" },
+        { seq: 3, event: "ElementAdded", label: "Payé" },
+        { seq: 4, event: "ElementAdded", label: "Livré" },
       ],
     });
     await stream.close();
@@ -250,7 +255,7 @@ describe("the event stream", () => {
     await stream.next();
     await stream.close();
     await say('board new "B" --id b');
-    expect(hub.workspace.seq).toBe(1);
+    expect(hub.workspace.seq).toBe(2);
   });
 });
 

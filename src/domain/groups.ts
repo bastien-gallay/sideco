@@ -3,9 +3,9 @@
  * one idea. A group has no direction: each card of it carries the group's id and
  * plays the same part. The oldest is the one seen, which counts the others.
  *
- * The journal is not rewritten: a link from one point to another laid before
- * T456 is read as a group, where a link laid since carries `relation` and stays
- * a link (T455). The gestures that make a group are in groups-decide.ts.
+ * The journal is not rewritten: a link from one point to another that an older
+ * Sideco laid is read as a group, until the journal says its version (T464). The
+ * gestures that make a group are in groups-decide.ts.
  */
 import { findFormat, findType } from "./formats.ts";
 import { type Board, type Element, samePair } from "./model.ts";

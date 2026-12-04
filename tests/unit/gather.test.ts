@@ -86,7 +86,8 @@ describe("a group of points, with no direction", () => {
       { ...at, seq: seq + 1, event: "EdgeAdded", board: "retro", src: "Q1", dst: "Q2" },
       { ...at, seq: seq + 2, event: "EdgeAdded", board: "retro", src: "Q1", dst: "Q3" },
     ];
-    const ws = replay([...hub.events, ...old]);
+    // An older Sideco never said its version (T464).
+    const ws = replay([...hub.events.filter((e) => e.event !== "JournalVersioned"), ...old]);
     const board = ws.boards.find((b) => b.id === "retro");
     if (!board) throw new Error("no board");
     expect(board.edges).toEqual([]);

@@ -5,7 +5,7 @@ import { KANBAN, ORDERING, table } from "../support.ts";
 
 test("replaying the journal gives the same workspace as living through it", () => {
   const t = table(ORDERING).script("move E2 --col 3\nrm H1\nfocus E1").script(KANBAN);
-  expect(replay(t.events)).toEqual(t.ws);
+  expect(replay(t.journal)).toEqual(t.ws);
 });
 
 test("a prefix of the journal is the workspace at that moment", () => {

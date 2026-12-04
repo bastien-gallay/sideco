@@ -44,8 +44,8 @@ describe("the journal on disk", () => {
   test("loading merges the two files back into one order", () => {
     const t = mixed();
     const journal = openJournal(dir);
-    journal.append(t.events);
-    expect(journal.load()).toEqual(JSON.parse(JSON.stringify(t.events)));
+    journal.append(t.journal);
+    expect(journal.load()).toEqual(JSON.parse(JSON.stringify(t.journal)));
     expect(replay(journal.load())).toEqual(JSON.parse(JSON.stringify(t.ws)));
   });
 
@@ -102,6 +102,7 @@ describe("the journal on disk", () => {
     const second = new Hub(openJournal(dir));
     expect(second.workspace).toEqual(JSON.parse(JSON.stringify(first.workspace)));
     const done = second.dispatch([{ kind: "add", board: "b", type: "step", label: "A" }], { actor: "human" });
-    expect(done.events[0]?.seq).toBe(3);
+    // The journal's version (T464), the board, the prompt: the add is the fourth.
+    expect(done.events[0]?.seq).toBe(4);
   });
 });
