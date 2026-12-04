@@ -114,7 +114,7 @@ sideco wait
 | --- | --- | --- |
 | what happens in the domain, in what order | `event-storming` | `--col N` |
 | which path, where it branches | `flow` | `--from ID`, `--edge "oui"` |
-| where the work stands, what blocks it | `kanban` | `--lane todo`, `doing` or `done`; a `story` splits into `task`s: `add task "…" --from S1` |
+| where the work stands, what blocks it | `kanban` | `--lane todo`, `doing` or `done`; a `task` is attached to its `story`: `add task "…" --from S1`, or `attach T1 S1`, `detach T1`; a link is a relation only |
 | which journey, what ships first | `story-map` | `--col N` |
 | what went well or not, what to keep, stop, try | `retro` | `--lane went-well`, `went-badly`, `keep`, `drop` or `try`; an action from a point: `add action "…" --from Q1`; points that say the same: `link Q1 Q2` (Q1 counts them) |
 | what to do first, for what it brings and costs | `impact-effort` | `--lane quick`, `bet`, `fill` or `avoid` |

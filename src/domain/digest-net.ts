@@ -292,7 +292,7 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
       c.put("unlink", `${e.src}>${e.dst}`, { kind: "unlinked", src: e.src, dst: e.dst });
   },
   ElementAttached: (c, e) => parented(c, e.id, e.parent),
-  ElementDetached: (c, e) => parented(c, e.id, undefined),
+  ElementDetached: (c, e) => parented(c, e.id, undefined, e.parent),
   FocusSet: (c, e) => c.put("focus", "", { kind: "focused", ids: e.ids, reason: e.reason }),
   // A focus set and lifted within what is told leaves nothing to tell; one set before is told as lifted.
   FocusCleared: (c) => {
@@ -305,9 +305,9 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
 };
 
 /** A card attached or detached: told as it now stands, nothing where it is back to what the reader saw. */
-function parented(c: Telling, id: string, parent: string | undefined): void {
+function parented(c: Telling, id: string, parent: string | undefined, from?: string): void {
   const told = c.entries.get(c.k("parent", id))?.change;
-  const was = told?.kind === "parented" ? told.was : c.el?.parent;
+  const was = told?.kind === "parented" ? told.was : (c.el?.parent ?? from);
   if (parent === was) c.entries.delete(c.k("parent", id));
   else c.put("parent", id, { kind: "parented", id, parent, was });
 }

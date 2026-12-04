@@ -8,6 +8,13 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A task's story is its parent, distinct from its links: `sideco attach T1 S1`
+  and `sideco detach T1`, the MCP cards tool, Attach to S1 in the page and
+  Detach in a card's Detail tab, each taken back by undo. A link from a story
+  to its task in an older journal or model file is read as its parent; a
+  link laid now stays a relation. `show`, the exports and Claude say the
+  parent; `move --to-board` keeps it when the story goes along or is there,
+  and says when it falls. The model file is version 4 (T455).
 - Undo and Redo, from the page and `sideco undo` / `redo` (`--dry-run`
   included), take back a gesture on the notes: a note or a reply added, a
   thread closed or opened again, and an answer that opened a closed thread,
