@@ -2,7 +2,8 @@
  * A kanban viewed folded (T457): a card put inside a block, a story and its tasks, becomes a task of the
  * story; a task taken out of its block is no longer one, as a file put in a folder or taken out (T480, N387).
  *
- * Inside a block is right above one of its tasks, or right under a story with no task yet (T481); for
+ * Inside a block is right above one of its tasks, or, for a free card, right under a story with no task yet
+ * (T481, T483); for
  * a task of the block, its last place is inside too, so that it can be put there. A task carried to
  * another lane goes on with its story: only a block it is put in changes its story. The block's last task
  * at the foot of its lane, moved lower, goes out (T481). The move and what it changes are one gesture.
@@ -45,13 +46,10 @@ function blockAt(
   if (below?.under) return parentOf(board, below.e);
   const above = stack[at - 1];
   if (!above) return undefined;
-  // Right under a story with no task at all yet, on any lane: an empty block (T481).
-  if (
-    !above.under &&
-    holds(board, above.e, el) &&
-    !board.elements.some((e) => parentOf(board, e) === above.e)
-  )
-    return above.e;
+  // Right under a story with no task at all yet, on any lane: an empty block (T481), which only a free card
+  // enters; a card that is a story's keeps it as it goes by (T483).
+  const empty = !board.elements.some((e) => parentOf(board, e) === above.e);
+  if (!above.under && empty && !parentOf(board, el) && holds(board, above.e, el)) return above.e;
   if (above.e === home) return home;
   if (!home) return undefined;
   return above.under && parentOf(board, above.e) === home ? home : undefined;

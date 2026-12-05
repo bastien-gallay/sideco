@@ -83,8 +83,8 @@ view folded`);
 });
 
 describe("a story with no task yet receives its first one (T481)", () => {
-  test("a task of the block sent to the foot of its lane, right under such a story, becomes its task", () => {
-    expect(foldDrop(sprint(), move("T3", "todo"))).toEqual([move("T3", "todo"), attach("T3", "S2")]);
+  test("a task of a block sent right under such a story leaves its block, and enters no other (T483)", () => {
+    expect(foldDrop(sprint(), move("T3", "todo"))).toEqual([move("T3", "todo"), detach("T3")]);
   });
 
   test("a story whose tasks are all in another lane is no empty one", () => {
@@ -109,6 +109,30 @@ view folded`);
     const command = keyMove(board, "T1", "down");
     expect(command).toEqual(move("T1", "todo", "T2"));
     if (command) expect(foldDrop(board, command)).toEqual([command, attach("T1", "S1")]);
+  });
+});
+
+describe("a card crossing an empty story with Shift and an arrow (T483)", () => {
+  // In todo, T1 is S1's, whose block is in doing: it shows free, above S2, a story with no task.
+  const CROSS = `board new "Sprint" --format kanban --id sprint
+add story "Payer en ligne" --lane doing
+add task "Brancher la banque" --from S1
+add story "Livrer"
+add task "Après"
+view folded`;
+
+  test("a card that is a story's keeps it as it goes by", () => {
+    const board = sprint(CROSS);
+    const command = shiftDown(board, "T1");
+    expect(command).toEqual(move("T1", "todo", "T2"));
+    if (command) expect(foldDrop(board, command)).toEqual([command]);
+  });
+
+  test("a free card goes in", () => {
+    const board = sprint(`${CROSS}\ndetach T1`);
+    const down = shiftDown(board, "T1");
+    expect(down).toEqual(move("T1", "todo", "T2"));
+    if (down) expect(foldDrop(board, down)).toEqual([down, attach("T1", "S2")]);
   });
 });
 
