@@ -9,12 +9,15 @@ import { findBoard } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
 import { describeMoment } from "./event-words.ts";
 import { locale } from "./locale.ts";
+import { readerTrail } from "./reader.ts";
 import { send, state } from "./store.ts";
 import { WORDS } from "./undo-words.ts";
 
-/** The human's latest gesture on `board`, kept or removed: what the next Undo takes back. */
+/** The reader's latest gesture on `board`, kept or removed: what the next Undo takes back (T473). */
 export function lastGesture(board: string): Gesture | undefined {
-  return [...state.live.boards, ...state.live.removed].find((b) => b.id === board)?.trails.human?.undo.at(-1);
+  return [...state.live.boards, ...state.live.removed]
+    .find((b) => b.id === board)
+    ?.trails[readerTrail()]?.undo.at(-1);
 }
 
 /** The question's own dialog, laid out as the one that asks before removing a board. */

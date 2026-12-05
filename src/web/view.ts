@@ -9,7 +9,7 @@ import { passedInRun } from "../domain/column-run.ts";
 import { lastColumn } from "../domain/columns.ts";
 import type { Command } from "../domain/commands.ts";
 import { type Changes, describeChanges } from "../domain/digest.ts";
-import type { Actor, Recorded } from "../domain/events.ts";
+import type { Recorded } from "../domain/events.ts";
 import { type Found, findInWorkspace, queryWords } from "../domain/find.ts";
 import { findFormat, findType, laneName, lanesOf } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
@@ -18,6 +18,7 @@ import { type Band, headingOf, type Seen, stepOf, type Target, vacancy } from ".
 import type { Session, SessionTurn } from "../domain/sessions.ts";
 import { type Board, findBoard, findElement, type Workspace } from "../domain/workspace.ts";
 import { MESSAGES } from "./messages.ts";
+import { readerTrail } from "./reader.ts";
 
 export { agentStatus, handOverHint, handOverNotice, type Tone } from "./agent-status.ts";
 
@@ -162,7 +163,7 @@ export function historyPlace(stops: readonly number[], cursor: number | null): H
 export function undoTarget(
   ws: Workspace,
   shown: string | undefined,
-  by: Actor = "human",
+  by: string = readerTrail(),
 ): string | undefined {
   const last = (boardId: string | undefined): number =>
     (boardId && findBoard(ws, boardId)?.trails[by]?.undo.at(-1)?.seq) || 0;
@@ -182,7 +183,7 @@ export function undoTarget(
 export function redoTarget(
   ws: Workspace,
   shown: string | undefined,
-  by: Actor = "human",
+  by: string = readerTrail(),
 ): string | undefined {
   const board = shown ? findBoard(ws, shown) : undefined;
   return board?.trails[by]?.redo.length ? board.id : undefined;

@@ -240,12 +240,16 @@ describe("a space shared through a public host (T466)", () => {
       commands: [{ kind: "create-board", board: "b", title: "B", format: "kanban" }],
     };
     const reader = async (headers: Record<string, string> = {}) =>
-      (await (await remote(`/w/${ids.shop}/api/reader`, { headers })).json()) as { handsOver: boolean };
+      (await (await remote(`/w/${ids.shop}/api/reader`, { headers })).json()) as {
+        handsOver: boolean;
+        trail: string;
+      };
     // Without an owner, nobody hands over through the host; a guest still writes.
     await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
     expect((await remote(`/w/${ids.shop}/api/commands`, { body: board })).status).toBe(200);
     expect((await remote(`/w/${ids.shop}/api/commands`, { body: pass })).status).toBe(403);
-    expect(await reader()).toEqual({ handsOver: false });
+    // Each reader reads their own undo trail (T473): a guest's is their e-mail.
+    expect(await reader()).toEqual({ handsOver: false, trail: "ami@example.org" });
     await local("/api/share", { host: HOST, space: ids.shop, ...DOOR, owner: "Moi@Example.org" });
     const guest = { "cf-access-jwt-assertion": await accessToken(KEY, { email: "ami@example.org" }) };
     const owner = { "cf-access-jwt-assertion": await accessToken(KEY, { email: "moi@example.org" }) };
@@ -254,15 +258,18 @@ describe("a space shared through a public host (T466)", () => {
     expect(await refused.json()).toEqual({
       error: "through the public host, only the owner hands over to Claude",
     });
-    expect(await reader(guest)).toEqual({ handsOver: false });
+    expect(await reader(guest)).toEqual({ handsOver: false, trail: "ami@example.org" });
     // The rule is Claude's turn: a guest may still hand the turn back to a person.
     const back = { actor: "human", commands: [{ kind: "pass", board: "b", to: "human" }] };
     expect((await remote(`/w/${ids.shop}/api/commands`, { body: back, headers: guest })).status).toBe(200);
     expect((await remote(`/w/${ids.shop}/api/commands`, { body: pass, headers: owner })).status).toBe(200);
-    expect(await reader(owner)).toEqual({ handsOver: true });
+    expect(await reader(owner)).toEqual({ handsOver: true, trail: "moi@example.org" });
     // On this machine, nothing changes.
     expect((await local(`/w/${ids.shop}/api/commands`, pass)).status).toBe(200);
-    expect(await (await local(`/w/${ids.shop}/api/reader`)).json()).toEqual({ handsOver: true });
+    expect(await (await local(`/w/${ids.shop}/api/reader`)).json()).toEqual({
+      handsOver: true,
+      trail: "human",
+    });
     expect((await local("/api/share", { host: HOST, space: ids.shop, ...DOOR, owner: "moi" })).status).toBe(
       400,
     );

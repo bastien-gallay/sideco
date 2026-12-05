@@ -4,6 +4,7 @@
  * tunnel's door (Cloudflare Access) decides who comes in; here, what they reach.
  */
 import type { Command } from "../domain/commands.ts";
+import { whoseTrail } from "../domain/undo.ts";
 import { ACCESS_TOKEN, type Door, type KeysOf, type Signer, signerOf } from "./access.ts";
 
 /** The public host a space is shared under, and the door it is behind, as `sideco share` declares them. */
@@ -59,6 +60,12 @@ export const visitorOf = (request: Request): Visitor | undefined => visitors.get
 
 /** Whether a visitor hands over to Claude: on this machine, always; through the door, the owner alone (T470). */
 export const handsOver = (visitor: Visitor | undefined): boolean => visitor?.owns ?? true;
+
+/** What api/reader tells the page of its reader: whether they hand over (T470), and whose undo trail is theirs (T473). */
+export const reader = (visitor: Visitor | undefined): { handsOver: boolean; trail: string } => ({
+  handsOver: handsOver(visitor),
+  trail: whoseTrail({ actor: "human", author: visitor?.email }),
+});
 
 /** A request the tunnel brought: Cloudflare sets its Cf-* headers, whatever Host it says (T467). */
 function tunnelled(request: Request): boolean {

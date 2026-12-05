@@ -26,7 +26,7 @@ import { mcp } from "./mcp.ts";
 import type { PageAt } from "./mcp-boards.ts";
 import type { Page } from "./page.ts";
 import { repoFile } from "./repo-file.ts";
-import { handsOver, visitorBarred, visitorOf } from "./share.ts";
+import { reader, visitorBarred, visitorOf } from "./share.ts";
 import { LONGEST, writingOf } from "./typing.ts";
 
 /** Where this workspace's page is, and how to show it: `/api/open` and the MCP tools say it alike (T463). */
@@ -120,7 +120,7 @@ function got(
     case "/api/workspace":
       return json(hub.workspace);
     case "/api/reader":
-      return json({ handsOver: handsOver(visitorOf(request)) });
+      return json(reader(visitorOf(request)));
     case "/api/events":
       keepOpen();
       return stream(site, request, url);
