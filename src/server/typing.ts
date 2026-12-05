@@ -19,14 +19,13 @@ export const WRITING_MS = 40_000;
 export const LONGEST = 200;
 
 /** What a page sent, checked: undefined when it does not say where. */
-export function writingOf(raw: unknown): Writing | undefined {
+export function writingOf(raw: unknown, who?: string): Writing | undefined {
   const body = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   const what = WRITING_KINDS.find((k) => k === body.what);
   if (typeof body.board !== "string" || body.board === "" || !what) return undefined;
   const board = body.board.slice(0, LONGEST);
-  return typeof body.on === "string" && body.on !== ""
-    ? { board, what, on: body.on.slice(0, LONGEST) }
-    : { board, what };
+  const on = typeof body.on === "string" && body.on !== "" ? body.on.slice(0, LONGEST) : undefined;
+  return { board, what, ...(on ? { on } : {}), ...(who ? { who } : {}) };
 }
 
 const said: Record<WritingKind, (on: string | undefined) => string> = {
@@ -81,7 +80,7 @@ export class Typing {
   line(): string {
     const all = this.current();
     if (all.length === 0) return "";
-    return `the human is writing: ${all.map((w) => `${sayWriting(w)} (board ${w.board})`).join(", ")}`;
+    return `the human is writing: ${all.map((w) => `${sayWriting(w)} (board ${w.board}${w.who ? `, by ${w.who}` : ""})`).join(", ")}`;
   }
 }
 

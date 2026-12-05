@@ -167,7 +167,8 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
     case "/api/writing": {
       const body = (await request.json().catch(() => ({}))) as { tab?: unknown };
       if (typeof body.tab !== "string" || body.tab === "") return json({ error: "`tab` is required" }, 400);
-      site.hub.typing.set(body.tab.slice(0, LONGEST), writingOf(body));
+      // Through the door, the person is the one Access signed for: the page cannot say it (T472).
+      site.hub.typing.set(body.tab.slice(0, LONGEST), writingOf(body, visitorOf(request)?.email));
       return json({ ok: true });
     }
     case "/api/go-ack": {

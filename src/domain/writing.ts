@@ -11,6 +11,8 @@ export interface Writing {
   what: WritingKind;
   /** The thread replied in, the card written on; a note may be on the board alone. */
   on?: string;
+  /** The person writing through the public host, by their e-mail (T472); the companion says it, never the page. */
+  who?: string;
 }
 
 /** One place written at, the same whichever tab writes there. */

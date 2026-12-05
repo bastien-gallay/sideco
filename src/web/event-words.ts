@@ -12,6 +12,7 @@ import { glyph } from "../domain/model.ts";
 import type { Session } from "../domain/sessions.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { findSession, type Workspace } from "../domain/workspace.ts";
+import { personOf } from "./person.ts";
 
 const MAX_LINE = 90;
 
@@ -112,10 +113,14 @@ function answered(e: Recorded, locale: Locale): string {
 
 const noteId = (e: { id: string } | { note: { id: string } }): string => ("id" in e ? e.id : e.note.id);
 
+/** Who speaks a line: "you" for the owner, else Claude, Sideco, or a person by name (T472). */
+function speaker(e: Said, names: Record<Said["actor"], string>): { you: boolean; who: string } {
+  return { you: e.actor === "human" && !e.author, who: e.author ? personOf(e.author) : names[e.actor] };
+}
+
 function english(e: Said, to: string, lane: LaneCalled, across: boolean): string {
   const col = across ? "lane" : "column";
-  const you = e.actor === "human";
-  const who = { human: "You", agent: "Claude", system: "Sideco" }[e.actor];
+  const { you, who } = speaker(e, { human: "You", agent: "Claude", system: "Sideco" });
   /** `You add`, `Claude adds`. */
   const does = (verb: string, third = `${verb}s`): string => `${who} ${you ? verb : third}`;
   switch (e.event) {
@@ -227,11 +232,11 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
     case "TurnPassed": {
       const message = e.message ? `: ${e.message}` : "";
       if (e.to === "agent") return `${does("send")} to Claude${to}${message}`;
-      return you ? `You keep the turn${message}` : `Claude passes you the turn${message}`;
+      return you ? `You keep the turn${message}` : `${who} passes you the turn${message}`;
     }
     case "UndoRefused": {
       const by = { human: "you", agent: "Claude", system: "Sideco" }[e.by];
-      return `${you ? "Your" : "Claude's"} ${e.way} is refused: changed since by ${by}`;
+      return `${you ? "Your" : `${who}'s`} ${e.way} is refused: changed since by ${by}`;
     }
     case "SessionStarted":
       return "Session started";
@@ -280,8 +285,7 @@ const COULEURS: Record<string, string> = {
 
 function french(e: Said, to: string, lane: LaneCalled, across: boolean): string {
   const [la, àLa] = across ? ["le couloir", "au couloir"] : ["la colonne", "à la colonne"];
-  const you = e.actor === "human";
-  const who = { human: "Tu", agent: "Claude", system: "Sideco" }[e.actor];
+  const { you, who } = speaker(e, { human: "Tu", agent: "Claude", system: "Sideco" });
   /** `Tu ajoutes`, `Claude ajoute`. */
   const verb = (second: string, third: string): string => `${who} ${you ? second : third}`;
   switch (e.event) {
@@ -393,7 +397,7 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
     case "TurnPassed": {
       const message = e.message ? ` : ${e.message}` : "";
       if (e.to === "agent") return `${verb("envoies", "envoie")} à Claude${to}${message}`;
-      return you ? `Tu gardes la main${message}` : `Claude te rend la main${message}`;
+      return you ? `Tu gardes la main${message}` : `${who} te rend la main${message}`;
     }
     case "UndoRefused": {
       const by = { human: "toi", agent: "Claude", system: "Sideco" }[e.by];
@@ -401,7 +405,7 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
         e.way === "undo"
           ? ["Ton annulation", "L'annulation", "refusée"]
           : ["Ton rétablissement", "Le rétablissement", "refusé"];
-      return `${you ? what[0] : `${what[1]} de Claude`} est ${what[2]} : changé depuis par ${by}`;
+      return `${you ? what[0] : `${what[1]} de ${who}`} est ${what[2]} : changé depuis par ${by}`;
     }
     case "SessionStarted":
       return "Session démarrée";

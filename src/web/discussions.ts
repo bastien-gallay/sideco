@@ -19,7 +19,8 @@ export interface Discussion {
   on: { id: string; label: string | undefined } | undefined;
   /** Who is waited for: whoever did not speak last. */
   waits: "you" | "claude";
-  notes: { id: string; by: Actor; text: string; at: string }[];
+  /** `author`: the e-mail of a person who wrote through the public host (T472). */
+  notes: { id: string; by: Actor; author?: string; text: string; at: string }[];
 }
 
 /** The board's open discussions, in the order they were opened. */
@@ -60,5 +61,5 @@ const asDiscussion =
     id: thread.id,
     on: aboutOf(board, thread),
     waits: thread.notes.at(-1)?.by === "human" ? "claude" : "you",
-    notes: thread.notes.map(({ id, by, text, at }) => ({ id, by, text, at })),
+    notes: thread.notes.map(({ id, by, author, text, at }) => ({ id, by, author, text, at })),
   });

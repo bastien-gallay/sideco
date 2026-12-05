@@ -268,6 +268,20 @@ describe("a space shared through a public host (T466)", () => {
     );
   });
 
+  test("through the host, the agent is told who writes: Access says it, never the page (T472)", async () => {
+    const { ids, local, remote } = companionOf();
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
+    const where = { tab: "t1", board: "b", what: "note", who: "personne@example.org" };
+    expect((await remote(`/w/${ids.shop}/api/writing`, { body: where })).status).toBe(200);
+    await local(`/w/${ids.shop}/api/writing`, { ...where, tab: "t2", what: "reply", on: "N1" });
+    const told = (await (await local(`/w/${ids.shop}/api/changes?session=s1`)).json()) as {
+      writing?: string;
+    };
+    expect(told.writing).toBe(
+      "the human is writing: a note (board b, by ami@example.org), a reply on N1 (board b)",
+    );
+  });
+
   test("`sideco share HOST` shares this project, `--space ID` another; `--stop` ends it", async () => {
     const { ids, remote, server, shop } = companionOf();
     const door = ["--team", TEAM, "--aud", AUD];
