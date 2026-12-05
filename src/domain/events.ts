@@ -141,6 +141,8 @@ type BoardFact =
       /** The group it was in (T456). */
       group?: string;
       by: Actor;
+      /** Who added it through the public host (T477): it comes back theirs. The envelope's author restores it. */
+      addedBy?: string;
       addedSeq: number;
       before?: string;
       edges: KeptEdge[];

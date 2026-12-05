@@ -141,6 +141,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
         col: e.col,
         lane: e.lane,
         by: e.actor,
+        ...(e.author ? { author: e.author } : {}),
         addedSeq: e.seq,
         changedSeq: e.seq,
       });
@@ -227,6 +228,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
         ...(e.parent ? { parent: e.parent } : {}),
         ...(e.group ? { group: e.group } : {}),
         by: e.by,
+        ...(e.addedBy ? { author: e.addedBy } : {}),
         addedSeq: e.addedSeq,
         changedSeq: e.seq,
       };

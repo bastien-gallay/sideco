@@ -26,6 +26,8 @@ export interface Element {
   /** On a diagram placed by hand, where the card was put; absent while it has no place of its own. */
   at?: Point;
   by: Actor;
+  /** The person who added it through the public host, by their e-mail (T477); none, the owner. */
+  author?: string;
   addedSeq: number;
   changedSeq: number;
 }

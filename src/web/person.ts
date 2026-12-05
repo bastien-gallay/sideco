@@ -1,12 +1,25 @@
 /** Who a page line names, for its reader (T472, T474). */
 
 import type { Actor } from "../domain/events.ts";
+import type { Locale } from "../domain/i18n.ts";
 import { personOf } from "../domain/person.ts";
 import { whoseTrail } from "../domain/undo.ts";
 import type { Reader } from "./reader.ts";
 
 /** Claude, Sideco, the reader as "you", and the owner seen by a guest who has no name for them. */
 export type Names = Readonly<Record<Actor | "owner", string>>;
+
+/** Who does, at the head of a line: "You add", "Claude adds", "ami adds" (T474). */
+export const DOES: Readonly<Record<Locale, Names>> = {
+  en: { human: "You", agent: "Claude", system: "Sideco", owner: "The owner" },
+  fr: { human: "Tu", agent: "Claude", system: "Sideco", owner: "Le propriétaire" },
+};
+
+/** Who did it, after "by": "changed since by you", "par toi" (T474). */
+export const BY: Readonly<Record<Locale, Names>> = {
+  en: { ...DOES.en, human: "you", owner: "the owner" },
+  fr: { ...DOES.fr, human: "toi", owner: "le propriétaire" },
+};
 
 /**
  * Who made a gesture or wrote a note, for this reader: "you" for their own

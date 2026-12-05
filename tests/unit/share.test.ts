@@ -250,7 +250,7 @@ describe("a space shared through a public host (T466)", () => {
     expect((await remote(`/w/${ids.shop}/api/commands`, { body: board })).status).toBe(200);
     expect((await remote(`/w/${ids.shop}/api/commands`, { body: pass })).status).toBe(403);
     // Each reader reads their own undo trail (T473): a guest's is their e-mail.
-    expect(await reader()).toEqual({ handsOver: false, trail: "ami@example.org" });
+    expect(await reader()).toEqual({ handsOver: false, trail: "ami" });
     await local("/api/share", { host: HOST, space: ids.shop, ...DOOR, owner: "Moi@Example.org" });
     const guest = { "cf-access-jwt-assertion": await accessToken(KEY, { email: "ami@example.org" }) };
     const owner = { "cf-access-jwt-assertion": await accessToken(KEY, { email: "moi@example.org" }) };
@@ -260,12 +260,12 @@ describe("a space shared through a public host (T466)", () => {
       error: "through the public host, only the owner hands over to Claude",
     });
     // The owner by the part of their e-mail before its @, never the whole of it (T474).
-    expect(await reader(guest)).toEqual({ handsOver: false, trail: "ami@example.org", owner: "moi" });
+    expect(await reader(guest)).toEqual({ handsOver: false, trail: "ami", owner: "moi" });
     // The rule is Claude's turn: a guest may still hand the turn back to a person.
     const back = { actor: "human", commands: [{ kind: "pass", board: "b", to: "human" }] };
     expect((await remote(`/w/${ids.shop}/api/commands`, { body: back, headers: guest })).status).toBe(200);
     expect((await remote(`/w/${ids.shop}/api/commands`, { body: pass, headers: owner })).status).toBe(200);
-    expect(await reader(owner)).toEqual({ handsOver: true, trail: "moi@example.org", owner: "moi" });
+    expect(await reader(owner)).toEqual({ handsOver: true, trail: "moi", owner: "moi" });
     // On this machine, nothing changes.
     expect((await local(`/w/${ids.shop}/api/commands`, pass)).status).toBe(200);
     expect(await (await local(`/w/${ids.shop}/api/reader`)).json()).toEqual({
@@ -288,6 +288,40 @@ describe("a space shared through a public host (T466)", () => {
     };
     expect(told.writing).toBe(
       "the human is writing: a note (board b, by ami@example.org), a reply on N1 (board b)",
+    );
+  });
+
+  test("a guest's page reads people by the part of their e-mail before its @, this machine's whole (T477)", async () => {
+    const { ids, local, remote } = companionOf();
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR, owner: "moi@example.org" });
+    const wrote = await remote(`/w/${ids.shop}/api/commands`, {
+      body: {
+        actor: "human",
+        commands: [
+          { kind: "create-board", board: "b", title: "B", format: "kanban" },
+          { kind: "add", board: "b", type: "task", label: "Sien", lane: "todo" },
+        ],
+      },
+    });
+    expect(wrote.status).toBe(200);
+    const seen = await (await remote(`/w/${ids.shop}/api/workspace`)).text();
+    expect(seen).not.toContain("@example.org");
+    expect(seen).toContain('"author":"ami"');
+    expect(seen).toContain('"ami":{');
+    expect(await (await remote(`/w/${ids.shop}/api/history?upTo=99`)).text()).not.toContain("@example.org");
+    // Another guest changed ami's card since: the refused Undo names them, never by their address.
+    const autre = { "cf-access-jwt-assertion": await accessToken(KEY, { email: "autre@example.org" }) };
+    const rename = { kind: "rename", board: "b", id: "T1", label: "Relu" };
+    await remote(`/w/${ids.shop}/api/commands`, {
+      body: { actor: "human", commands: [rename] },
+      headers: autre,
+    });
+    const undo = { actor: "human", commands: [{ kind: "undo", board: "b" }] };
+    const refused = await (await remote(`/w/${ids.shop}/api/commands`, { body: undo })).text();
+    expect(refused).toContain("changed since by autre");
+    expect(refused).not.toContain("@example.org");
+    expect(await (await local(`/w/${ids.shop}/api/workspace`)).text()).toContain(
+      '"author":"ami@example.org"',
     );
   });
 

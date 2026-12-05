@@ -55,10 +55,12 @@ import { markdownNodes, refreshCited } from "./markdown.ts";
 import { messageField } from "./message-field.ts";
 import { mountNotes } from "./notes-panel.ts";
 import { mountNotices, type Offer } from "./notices.ts";
+import { turnFor } from "./owners-words.ts";
 import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
 import { editFromPanel } from "./panel-keys.ts";
 import { pasteImages } from "./paste-image.ts";
+import { readerNow } from "./reader.ts";
 import { meetUpdates } from "./reload.ts";
 import { readSeen, writeSeen } from "./seen-store.ts";
 import { paintSession, sessionPanel } from "./session-panel.ts";
@@ -334,6 +336,8 @@ const passName = h("span", { class: "pass-name", hidden: true });
 const passButton = h("button", { type: "submit", class: "primary" }, t.handOver, passName);
 /** The board the turn is handed over on: the one on screen. */
 let passOn: string | undefined;
+/** "Your turn"; to a guest, the owner's (T477). */
+const theirTurn = (): string => turnFor(locale, readerNow(), t.theirTurn);
 /** Through a public host, the owner alone sends the turn (T470): the companion says so once. */
 let mayHandOver = true;
 /** ⌘↵ in a field of the Notes tab: once its words are saved, the turn goes to Claude with them (T208); with none, at once (T407). */
@@ -648,7 +652,7 @@ const paintWaits = region(waitsPill, (m: Waits) => {
         // Pressed, it leads to the board and says why: Claude's words, wherever the reader was.
         onclick: () => {
           if (!here) openBoard(w.board);
-          say(w.message ? `${t.theirTurn}${t.colon} ${w.message}` : t.theirTurn);
+          say(w.message ? `${theirTurn()}${t.colon} ${w.message}` : theirTurn());
         },
       },
       h("span", { class: "waits-dot", "aria-hidden": "true" }),
@@ -903,7 +907,7 @@ const paintTurnSays = region(turnSays, (m: TurnModel) => {
         "p",
         // Cut at two lines on the page; the pointer reads the rest.
         { class: "theirs", title: m.theirs || undefined },
-        h("strong", {}, t.theirTurn),
+        h("strong", {}, theirTurn()),
         m.theirs ? `${t.colon} ` : "",
         ...linked(m.theirs, m.known),
       ),

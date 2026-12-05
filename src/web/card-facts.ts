@@ -5,15 +5,19 @@
  * change, without a search in the history. Its words live here, in each
  * language, as messages.ts is at its ceiling.
  */
-import type { Actor, Recorded } from "../domain/events.ts";
+import type { Recorded } from "../domain/events.ts";
 import { findFormat, findType, wearsDone } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
 import { kinSaid } from "../domain/kin.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
+import { BY, type Names, nameOf } from "./person.ts";
+import { type Reader, readerNow } from "./reader.ts";
 
 interface Words {
-  added: Record<Actor, string>;
-  changed: Record<Actor, string>;
+  /** Who did it, for the reader: "you" for their own, a person by name (T477). */
+  by: Names;
+  added: (who: string) => string;
+  changed: (who: string) => string;
   at: (hour: string) => string;
   on: (day: string, hour: string) => string;
   done: string;
@@ -21,15 +25,17 @@ interface Words {
 
 const WORDS: Record<Locale, Words> = {
   en: {
-    added: { agent: "Added by Claude", human: "Added by you", system: "Added by the system" },
-    changed: { agent: "changed by Claude", human: "changed by you", system: "changed by the system" },
+    by: { ...BY.en, system: "the system" },
+    added: (who) => `Added by ${who}`,
+    changed: (who) => `changed by ${who}`,
     at: (hour) => `at ${hour}`,
     on: (day, hour) => `on ${day} at ${hour}`,
     done: "done",
   },
   fr: {
-    added: { agent: "Ajoutée par Claude", human: "Ajoutée par toi", system: "Ajoutée par le système" },
-    changed: { agent: "changée par Claude", human: "changée par toi", system: "changée par le système" },
+    by: { ...BY.fr, system: "le système" },
+    added: (who) => `Ajoutée par ${who}`,
+    changed: (who) => `changée par ${who}`,
     at: (hour) => `à ${hour}`,
     on: (day, hour) => `le ${day} à ${hour}`,
     done: "faite",
@@ -63,6 +69,7 @@ export function cardFacts(
   events: readonly Recorded[],
   locale: Locale = DEFAULT_LOCALE,
   now: Date = new Date(),
+  reader: Reader = readerNow(),
 ): string {
   const el = findElement(board, id);
   if (!el) return "";
@@ -71,8 +78,10 @@ export function cardFacts(
   const last = events.find((e) => e.seq === el.changedSeq);
   const added = last?.event === "ElementAdded";
   return [
-    w.added[el.by],
-    last && !added && `${w.changed[last.actor]} ${when(last.ts, now, w)}`.trim(),
+    w.added(nameOf(el.by, el.author, w.by, reader).who),
+    last &&
+      !added &&
+      `${w.changed(nameOf(last.actor, last.author, w.by, reader).who)} ${when(last.ts, now, w)}`.trim(),
     wearsDone(board, el) && w.done,
   ]
     .filter(Boolean)

@@ -11,6 +11,8 @@ import { Drafts } from "./drafts.ts";
 import { HELD_WORDS } from "./held-words.ts";
 import { locale, t } from "./locale.ts";
 import { wordsField } from "./message-field.ts";
+import { awaitsFor } from "./owners-words.ts";
+import { readerNow } from "./reader.ts";
 import { send, sendTogether } from "./store.ts";
 import { noteItem } from "./thread-note.ts";
 import { pointing } from "./thread-reveal.ts";
@@ -235,7 +237,11 @@ class Panel implements NotesPanel {
         h(
           "div",
           { class: "thread-foot" },
-          h("span", { class: `thread-waits waits-${thread.waits}` }, t.waits[thread.waits]),
+          h(
+            "span",
+            { class: `thread-waits waits-${thread.waits}` },
+            thread.waits === "you" ? awaitsFor(locale, readerNow(), t.waits.you) : t.waits.claude,
+          ),
           m.live && closing,
         ),
     );

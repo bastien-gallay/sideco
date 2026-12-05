@@ -69,6 +69,7 @@ export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[
       ...(el.formerIds?.length ? { formerIds: [...el.formerIds] } : {}),
       ...(parentOf(from, el) && !fell.includes(el) ? { parent: el.parent } : {}),
       by: el.by,
+      ...(el.author ? { addedBy: el.author } : {}),
       addedSeq: el.addedSeq,
       // A link comes with the card when its other end comes too: the later of the two brings it.
       edges: from.edges

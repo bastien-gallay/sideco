@@ -177,6 +177,7 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
             ...(el.parent ? { parent: el.parent } : {}),
             ...(el.group ? { group: el.group } : {}),
             by: el.by,
+            ...(el.author ? { addedBy: el.author } : {}),
             addedSeq: el.addedSeq,
             before: after(board, el),
             edges: board.edges

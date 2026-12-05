@@ -26,7 +26,7 @@ import { mcp } from "./mcp.ts";
 import type { PageAt } from "./mcp-boards.ts";
 import type { Page } from "./page.ts";
 import { repoFile } from "./repo-file.ts";
-import { reader, visitorBarred, visitorOf } from "./share.ts";
+import { reader, sayFor, toldTo, visitorBarred, visitorOf } from "./share.ts";
 import { LONGEST, writingOf } from "./typing.ts";
 
 /** Where this workspace's page is, and how to show it: `/api/open` and the MCP tools say it alike (T463). */
@@ -118,14 +118,14 @@ function got(
         ...staleNote(site.code),
       });
     case "/api/workspace":
-      return json(hub.workspace);
+      return sent(sayFor(visitorOf(request))(hub.workspace));
     case "/api/reader":
       return json(reader(visitorOf(request)));
     case "/api/events":
       keepOpen();
       return stream(site, request, url);
     case "/api/history":
-      return history(hub, url);
+      return history(hub, url, sayFor(visitorOf(request)));
     case "/api/changes":
       return changes(site, url);
     case "/api/wait":
@@ -247,7 +247,8 @@ async function commands(site: Site, request: Request): Promise<Response> {
       ...(warnings.length > 0 ? { warnings } : {}),
     });
   } catch (error) {
-    if (error instanceof BatchError) return json({ error: error.message, index: error.index }, 400);
+    if (error instanceof BatchError)
+      return json({ error: toldTo(visitor, error.message), index: error.index }, 400);
     throw error;
   }
 }
@@ -256,6 +257,7 @@ function stream(site: Site, request: Request, url: URL): Response {
   const { hub } = site;
   const after = Number(request.headers.get("last-event-id") ?? url.searchParams.get("after") ?? 0) || 0;
   const encoder = new TextEncoder();
+  const say = sayFor(visitorOf(request));
   let close = (): void => {};
 
   const body = new ReadableStream<Uint8Array>({
@@ -269,9 +271,9 @@ function stream(site: Site, request: Request, url: URL): Response {
       };
       if (after === 0 && url.searchParams.has("snapshot")) {
         const opening = hub.opening();
-        send(`event: snapshot\n${frame(opening.workspace.seq, opening)}`);
-      } else for (const event of hub.pageEventsAfter(after)) send(frame(event.seq, [event]));
-      close = listen(site, send);
+        send(`event: snapshot\n${frame(opening.workspace.seq, say(opening))}`);
+      } else for (const event of hub.pageEventsAfter(after)) send(frame(event.seq, say([event])));
+      close = listen(site, send, say);
       request.signal.addEventListener("abort", close);
     },
     cancel() {
@@ -284,7 +286,7 @@ function stream(site: Site, request: Request, url: URL): Response {
 }
 
 /** What a page hears once caught up: who listens, each batch, where a link sends it; and a keepalive. */
-function listen(site: Site, send: (text: string) => void): () => void {
+function listen(site: Site, send: (text: string) => void, say: (value: unknown) => string): () => void {
   const { hub, page, code } = site;
   let toldStale = false;
   const presence = (listening: number): void => {
@@ -296,7 +298,7 @@ function listen(site: Site, send: (text: string) => void): () => void {
   // A batch is one frame: the page applies it whole, then paints once (T380).
   const stopEvents = hub.subscribe((events) => {
     const last = events.at(-1);
-    if (last) send(frame(last.seq, events));
+    if (last) send(frame(last.seq, say(events)));
   });
   const stopPresence = hub.onPresence(presence);
   // Where a link sends the page (T378): no journal event, so never kept nor replayed.
@@ -315,17 +317,18 @@ function listen(site: Site, send: (text: string) => void): () => void {
 }
 
 /** The events a page opened without (see `Hub.opening`), up to `upTo`. */
-function history(hub: Hub, url: URL): Response {
+function history(hub: Hub, url: URL, say: (value: unknown) => string): Response {
   const upTo = url.searchParams.get("upTo") ?? "";
   if (!/^\d+$/.test(upTo)) return json({ error: "upTo must be a sequence number" }, 400);
-  return json({ events: hub.pageEventsUpTo(Number(upTo)) });
+  return sent(say({ events: hub.pageEventsUpTo(Number(upTo)) }));
 }
 
 /** A frame of its own kind, outside the journal: no id, so a page never resumes from it. */
 const named = (event: string, data: unknown): string => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
-function frame(seq: number, data: unknown): string {
-  return `id: ${seq}\ndata: ${JSON.stringify(data)}\n\n`;
+/** A frame of the journal, its data already said as the page may read it. */
+function frame(seq: number, data: string): string {
+  return `id: ${seq}\ndata: ${data}\n\n`;
 }
 
 function changes(site: Site, url: URL): Response {
@@ -372,5 +375,10 @@ function published(siteDir: string, path: string): Response {
 }
 
 function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
+  return sent(JSON.stringify(body), status);
+}
+
+/** JSON already said, as the page that asked may read it. */
+function sent(text: string, status = 200): Response {
+  return new Response(text, { status, headers: JSON_HEADERS });
 }

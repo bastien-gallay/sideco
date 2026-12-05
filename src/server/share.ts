@@ -72,9 +72,34 @@ export const reader = (
   visitor: Visitor | undefined,
 ): { handsOver: boolean; trail: string; owner?: string } => ({
   handsOver: handsOver(visitor),
-  trail: whoseTrail({ actor: "human", author: visitor?.email }),
+  // A guest's trail as their page is sent it: without their e-mail (T477).
+  trail: personOf(whoseTrail({ actor: "human", author: visitor?.email })),
   ...(visitor?.ownerName ? { owner: visitor.ownerName } : {}),
 });
+
+/** The fields that name a person by their e-mail, in what the page is sent. */
+const AUTHORS: ReadonlySet<string> = new Set(["author", "byAuthor", "addedBy"]);
+
+/** JSON as a guest's page is sent it: a person by the part of their e-mail before its @, trails too (T477). */
+const guestJson = (value: unknown): string => JSON.stringify(value, guestField);
+
+/** One field of it: an author cut, the trails under their people cut. */
+function guestField(key: string, field: unknown): unknown {
+  if (AUTHORS.has(key) && typeof field === "string") return personOf(field);
+  if (key !== "trails" || typeof field !== "object" || field === null) return field;
+  return Object.fromEntries(Object.entries(field).map(([who, trail]) => [personOf(who), trail]));
+}
+
+/** An e-mail anywhere in a text the companion wrote. */
+const ANY_EMAIL = /[^\s@"'()]+@[^\s@"'()]+\.[^\s@"'()]+/g;
+
+/** A message the companion writes, as `visitor` reads it: a person by the part of their e-mail before its @ (T477). */
+export const toldTo = (visitor: Visitor | undefined, text: string): string =>
+  visitor ? text.replace(ANY_EMAIL, personOf) : text;
+
+/** How the page of `visitor` is sent data: whole on this machine, a guest's without e-mails (T477). */
+export const sayFor = (visitor: Visitor | undefined): ((value: unknown) => string) =>
+  visitor ? guestJson : JSON.stringify;
 
 /** A request the tunnel brought: Cloudflare sets its Cf-* headers, whatever Host it says (T467). */
 function tunnelled(request: Request): boolean {

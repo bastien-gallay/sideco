@@ -13,7 +13,7 @@ import { LABEL_COLOUR_NAMES, NOMS_DES_COULEURS } from "../domain/render/labels.t
 import type { Session } from "../domain/sessions.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { findSession, type Workspace } from "../domain/workspace.ts";
-import { type Names, nameOf } from "./person.ts";
+import { BY, DOES, nameOf } from "./person.ts";
 import { type Reader, readerNow } from "./reader.ts";
 
 const MAX_LINE = 90;
@@ -106,11 +106,6 @@ export function sessionName(session: Session): string {
 }
 
 /** `to` is said after Claude in a hand-over: the session it went to, or nothing. */
-/** Who does, and who changed since, as each language names them (T474). */
-const EN_DOES: Names = { human: "You", agent: "Claude", system: "Sideco", owner: "The owner" };
-const EN_BY: Names = { ...EN_DOES, human: "you", owner: "the owner" };
-const FR_DOES: Names = { human: "Tu", agent: "Claude", system: "Sideco", owner: "Le propriétaire" };
-const FR_BY: Names = { ...FR_DOES, human: "toi", owner: "le propriétaire" };
 
 const WORDING: Record<
   Locale,
@@ -136,7 +131,7 @@ const noteId = (e: { id: string } | { note: { id: string } }): string => ("id" i
 
 function english(e: Said, to: string, lane: LaneCalled, across: boolean, reader: Reader): string {
   const col = across ? "lane" : "column";
-  const { you, who } = nameOf(e.actor, e.author, EN_DOES, reader);
+  const { you, who } = nameOf(e.actor, e.author, DOES.en, reader);
   /** `You add`, `Claude adds`. */
   const does = (verb: string, third = `${verb}s`): string => `${who} ${you ? verb : third}`;
   switch (e.event) {
@@ -251,7 +246,7 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean, reader:
       return you ? `You keep the turn${message}` : `${who} passes you the turn${message}`;
     }
     case "UndoRefused": {
-      const by = nameOf(e.by, e.byAuthor, EN_BY, reader).who;
+      const by = nameOf(e.by, e.byAuthor, BY.en, reader).who;
       return `${you ? "Your" : `${who}'s`} ${e.way} is refused: changed since by ${by}`;
     }
     case "SessionStarted":
@@ -289,7 +284,7 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean, reader:
 
 function french(e: Said, to: string, lane: LaneCalled, across: boolean, reader: Reader): string {
   const [la, àLa] = across ? ["le couloir", "au couloir"] : ["la colonne", "à la colonne"];
-  const { you, who, unnamed } = nameOf(e.actor, e.author, FR_DOES, reader);
+  const { you, who, unnamed } = nameOf(e.actor, e.author, DOES.fr, reader);
   /** `Tu ajoutes`, `Claude ajoute`. */
   const verb = (second: string, third: string): string => `${who} ${you ? second : third}`;
   switch (e.event) {
@@ -404,7 +399,7 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean, reader: 
       return you ? `Tu gardes la main${message}` : `${who} te rend la main${message}`;
     }
     case "UndoRefused": {
-      const by = nameOf(e.by, e.byAuthor, FR_BY, reader).who;
+      const by = nameOf(e.by, e.byAuthor, BY.fr, reader).who;
       const what =
         e.way === "undo"
           ? ["Ton annulation", "L'annulation", "refusée"]

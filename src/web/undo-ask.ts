@@ -1,6 +1,6 @@
 /**
- * Undo on a gesture Claude changed since (B8): no surprise. The page says what
- * the gesture did and what Claude did after, then asks. Keeping Claude's change
+ * Undo on a gesture Claude, or another person, changed since (B8, T477): no surprise. The page says what
+ * the gesture did and what they did after, then asks. Keeping their change
  * has the focus; undoing anyway is offered only while what it writes is there.
  * Its words, in each language, are in undo-words.ts.
  */
@@ -9,9 +9,9 @@ import { findBoard } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
 import { describeMoment } from "./event-words.ts";
 import { locale } from "./locale.ts";
-import { readerTrail } from "./reader.ts";
+import { readerNow, readerTrail } from "./reader.ts";
 import { send, state } from "./store.ts";
-import { WORDS } from "./undo-words.ts";
+import { askWords } from "./undo-words.ts";
 
 /** The reader's latest gesture on `board`, kept or removed: what the next Undo takes back (T473). */
 export function lastGesture(board: string): Gesture | undefined {
@@ -26,7 +26,7 @@ const undoAsk = h("dialog", { class: "sheet undo-ask" });
 /** Fills `undoAsk` with the question on `gesture`, opens it, and puts the focus on keeping. */
 export function askBeforeUndo(board: string, gesture: Gesture, overwrite: () => void): void {
   if (!undoAsk.isConnected) document.body.append(undoAsk);
-  const w = WORDS[locale];
+  const w = askWords(locale, gesture.blocked, readerNow());
   const said = (seq: number, name: string): string => {
     const event = state.events.find((e) => e.seq === seq);
     return event ? describeMoment(state.events, event, locale, state.live) : name;
