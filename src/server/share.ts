@@ -3,9 +3,10 @@
  * of people the user trusts to this machine, under a name of its own. The
  * tunnel's door (Cloudflare Access) decides who comes in; here, what they reach.
  */
+import { ACCESS_TOKEN, type Door, type KeysOf, signedIn } from "./access.ts";
 
-/** The public host a space is shared under, as `sideco share HOST` declares it. */
-export interface Share {
+/** The public host a space is shared under, and the door it is behind, as `sideco share` declares them. */
+export interface Share extends Door {
   host: string;
   space: string;
 }
@@ -16,9 +17,6 @@ export interface Refusal {
   status: number;
 }
 
-/** The header Cloudflare Access sets on every request it let through. */
-export const SIGNED_BY = "cf-access-authenticated-user-email";
-
 /** What only this machine may ask of a space: speak as its agent, open its windows, stop it, read its folder. */
 const LOCAL_ONLY: ReadonlySet<string> = new Set([
   "/mcp",
@@ -26,24 +24,40 @@ const LOCAL_ONLY: ReadonlySet<string> = new Set([
   "/api/open-file",
   "/api/stop",
   "/health",
+  // The agent's: what changed since its turn, and the wait for the next (T467).
+  "/api/changes",
+  "/api/wait",
 ]);
 
 /** `HOST` or `HOST:PORT`, a dotted name: never this machine's own. */
 const HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?$/;
 const OWN = /^(127\.0\.0\.1|localhost)(:\d+)?$/;
+/** An Access team's name, the first label of `<team>.cloudflareaccess.com`; an aud is its tag. */
+const TEAM = /^[a-z0-9-]+$/;
+const AUD = /^[\w-]{8,128}$/;
+
+/** A request the tunnel brought: Cloudflare sets its Cf-* headers, whatever Host it says (T467). */
+function tunnelled(request: Request): boolean {
+  for (const name of request.headers.keys()) if (name.startsWith("cf-")) return true;
+  return false;
+}
 
 /**
- * What a request through the public host may not reach: undefined to let it
- * on, else the refusal. `space` is the space its path names, if one.
+ * What a public request may not reach: undefined to let it on, else the
+ * refusal. Public is one for the shared host, or one the tunnel brought. `space` is the space its path names, if one.
  */
-export function throughShare(
+export async function throughShare(
   request: Request,
-  share: Share,
+  share: Share | undefined,
   space: { id: string; rest: string | undefined } | undefined,
-): Refusal | undefined {
-  if (request.headers.get("host") !== share.host) return undefined;
-  // Access lets nobody through unsigned: a request without it went round the door.
-  if (!request.headers.get(SIGNED_BY)) return { error: "sign in through the door", status: 401 };
+  keys: KeysOf,
+): Promise<Refusal | undefined> {
+  const tunnel = tunnelled(request);
+  if (!share) return tunnel ? { error: "nothing is shared", status: 403 } : undefined;
+  if (!tunnel && request.headers.get("host") !== share.host) return undefined;
+  // Access signs every request it lets through: one it did not sign went round the door.
+  if (!(await signedIn(request.headers.get(ACCESS_TOKEN), share, keys)))
+    return { error: "sign in through the door", status: 401 };
   if (!space) return { error: "only on this machine", status: 403 };
   if (space.id !== share.space) return unknownSpace(space.id);
   if (space.rest !== undefined && LOCAL_ONLY.has(space.rest))
@@ -53,13 +67,20 @@ export function throughShare(
 
 /** The share a body of `POST /api/share` asks for: undefined to stop sharing, else a share or why not. */
 export function shareOf(body: unknown, known: (space: string) => boolean): Share | Refusal | undefined {
-  const { host, space } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  const { host, space, team, aud } = (typeof body === "object" && body !== null ? body : {}) as Record<
+    string,
+    unknown
+  >;
   if (host === undefined) return undefined;
   const name = typeof host === "string" ? host.toLowerCase() : "";
   if (!HOST.test(name) || OWN.test(name))
     return { error: `${String(host)} is not a public host`, status: 400 };
+  if (typeof team !== "string" || !TEAM.test(team))
+    return { error: `${String(team)} is not a team of Cloudflare Access`, status: 400 };
+  if (typeof aud !== "string" || !AUD.test(aud))
+    return { error: `${String(aud)} is not the aud of an Access application`, status: 400 };
   if (typeof space !== "string" || !known(space)) return unknownSpace(String(space));
-  return { host: name, space };
+  return { host: name, space, team, aud };
 }
 
 /** A space no project has, or one the public host does not open: the same answer, so nothing tells them apart. */

@@ -5,6 +5,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { accessKeys, type KeysOf } from "./access.ts";
 import { Claims } from "./claims.ts";
 import { type CodeAge, staleNote } from "./code-age.ts";
 import { guard } from "./guard.ts";
@@ -42,6 +43,8 @@ export interface SpacesOptions {
   onEmpty?: () => void;
   /** How old the code this companion runs is (T394). */
   code?: CodeAge;
+  /** The keys of Access teams, to check a shared space's tokens (T467); fetched from Cloudflare unless a test says. */
+  accessKeys?: KeysOf;
 }
 
 /** Where an older command line looks for the companion of a project: it still finds it there. */
@@ -54,7 +57,12 @@ export class Spaces {
   /** The space opened through a public host, if one is (T466); never kept: a restart ends it. */
   private shared: Share | undefined;
 
-  constructor(private readonly options: SpacesOptions) {}
+  /** The keys a public request's token is checked with (T467). */
+  readonly keys: KeysOf;
+
+  constructor(private readonly options: SpacesOptions) {
+    this.keys = options.accessKeys ?? accessKeys();
+  }
 
   /** How old the code of this companion is, for its own health note (T394). */
   get code(): CodeAge | undefined {
@@ -178,7 +186,7 @@ export function companion(spaces: Spaces): Handler {
     const space = named ? { id: named[1] ?? "", rest: named[2] } : undefined;
     const refusal = guard(request, url, share?.host);
     if (refusal) return refusal;
-    const barred = share && throughShare(request, share, space);
+    const barred = await throughShare(request, share, space, spaces.keys);
     if (barred) return refused(barred);
     if (space) return inSpace(spaces, space.id, space.rest, request, keepOpen);
     return own(spaces, request, url);

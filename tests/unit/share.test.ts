@@ -2,7 +2,8 @@
  * A space opened through a public host (T466): `sideco share HOST` names one
  * space, the guard lets that host and its https origin in, and the rest stays
  * on this machine: the routes that act on it, the other spaces, and any
- * request Cloudflare Access did not sign.
+ * request Cloudflare Access did not sign: its token is checked (T467), and a
+ * request bearing any Cf-* header is public whatever its Host.
  */
 import { describe, expect, test } from "bun:test";
 import { mkdtempSync, realpathSync } from "node:fs";
@@ -13,11 +14,15 @@ import { initRoot, type Server } from "../../src/cli/client.ts";
 import { share } from "../../src/cli/share.ts";
 import { companion, Spaces } from "../../src/server/spaces.ts";
 import { workspaces } from "../../src/server/start.ts";
+import { AUD, accessKey, accessToken, TEAM } from "../access.ts";
 
 const BASE = "http://127.0.0.1:4747";
 const HOST = "test.sideco.dev";
 const PAGE = { html: "<!doctype html>", build: "0123456789abcdef", worker: "/* worker */" };
-const SIGNED = { "cf-access-authenticated-user-email": "ami@example.org" };
+const KEY = await accessKey("k1");
+const TOKEN = await accessToken(KEY);
+const SIGNED = { "cf-access-jwt-assertion": TOKEN, "cf-connecting-ip": "203.0.113.7" };
+const DOOR = { team: TEAM, aud: AUD };
 
 const project = (name: string): string =>
   initRoot(join(realpathSync(mkdtempSync(join(tmpdir(), "sideco-share-"))), name));
@@ -25,7 +30,12 @@ const project = (name: string): string =>
 function companionOf() {
   const shop = project("shop");
   const blog = project("blog");
-  const spaces = new Spaces({ page: PAGE, base: BASE, dataDir: (root) => join(root, ".sideco") });
+  const spaces = new Spaces({
+    page: PAGE,
+    base: BASE,
+    dataDir: (root) => join(root, ".sideco"),
+    accessKeys: async () => [KEY.jwk],
+  });
   const handle = companion(spaces);
   const ids = { shop: workspaces()[shop] ?? "", blog: workspaces()[blog] ?? "" };
   spaces.of(shop);
@@ -52,6 +62,15 @@ function companionOf() {
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
       }),
     );
+  /** A request the tunnel brought, its Host rewritten to this machine's, as cloudflared's httpHostHeader does. */
+  const tunnelled = (path: string, body?: unknown, headers: Record<string, string> = {}) =>
+    handle(
+      new Request(`${BASE}${path}`, {
+        method: body === undefined ? "GET" : "POST",
+        headers: { host: "127.0.0.1:4747", "content-type": "application/json", ...SIGNED, ...headers },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+    );
   const server: Server = {
     url: `${BASE}/w/${ids.shop}`,
     fetch: (url, init) =>
@@ -60,7 +79,7 @@ function companionOf() {
       ),
     links: "go",
   };
-  return { ids, local, remote, server, shop };
+  return { ids, local, remote, tunnelled, server, shop };
 }
 
 describe("a space shared through a public host (T466)", () => {
@@ -73,8 +92,8 @@ describe("a space shared through a public host (T466)", () => {
 
   test("shared, the space reads and writes through the host and its https origin", async () => {
     const { ids, local, remote } = companionOf();
-    const shared = await local("/api/share", { host: HOST, space: ids.shop });
-    expect(await shared.json()).toEqual({ shared: { host: HOST, space: ids.shop } });
+    const shared = await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
+    expect(await shared.json()).toEqual({ shared: { host: HOST, space: ids.shop, ...DOOR } });
     expect((await remote(`/w/${ids.shop}/`)).status).toBe(200);
     expect((await remote(`/w/${ids.shop}/api/workspace`)).status).toBe(200);
     const wrote = await remote(`/w/${ids.shop}/api/commands`, {
@@ -88,9 +107,12 @@ describe("a space shared through a public host (T466)", () => {
 
   test("the routes that act on this machine stay on it", async () => {
     const { ids, local, remote } = companionOf();
-    await local("/api/share", { host: HOST, space: ids.shop });
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
     for (const path of ["/mcp", "/api/open", "/api/open-file", "/api/stop"])
       expect([path, (await remote(`/w/${ids.shop}${path}`, { body: {} })).status]).toEqual([path, 403]);
+    // The agent's routes too (T467): what changed, and the wait for a hand-over.
+    for (const path of ["/api/changes?session=s1", "/api/wait?session=s1&timeout=1"])
+      expect([path, (await remote(`/w/${ids.shop}${path}`)).status]).toEqual([path, 403]);
     for (const path of ["/", "/health", "/api/spaces"])
       expect([path, (await remote(path)).status]).toEqual([path, 403]);
     expect((await remote("/api/share", { body: {} })).status).toBe(403);
@@ -99,22 +121,46 @@ describe("a space shared through a public host (T466)", () => {
 
   test("another space is not found through the host", async () => {
     const { ids, local, remote } = companionOf();
-    await local("/api/share", { host: HOST, space: ids.shop });
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
     expect((await remote(`/w/${ids.blog}/api/workspace`)).status).toBe(404);
   });
 
   test("a request Cloudflare Access did not sign is unauthorized", async () => {
     const { ids, local, remote } = companionOf();
-    await local("/api/share", { host: HOST, space: ids.shop });
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
     const unsigned = await remote(`/w/${ids.shop}/api/workspace`, {
-      headers: { "cf-access-authenticated-user-email": "" },
+      headers: { "cf-access-jwt-assertion": "" },
     });
     expect(unsigned.status).toBe(401);
+    // An e-mail header alone, as T466 took, is no longer enough (T467).
+    const told = await remote(`/w/${ids.shop}/api/workspace`, {
+      headers: { "cf-access-jwt-assertion": "", "cf-access-authenticated-user-email": "ami@example.org" },
+    });
+    expect(told.status).toBe(401);
+    const elsewhere = await accessToken(KEY, { aud: ["another-application"] });
+    const wrongAud = await remote(`/w/${ids.shop}/api/workspace`, {
+      headers: { "cf-access-jwt-assertion": elsewhere },
+    });
+    expect(wrongAud.status).toBe(401);
+  });
+
+  test("a tunnel that names this machine as its host is still public (T467)", async () => {
+    const { ids, local, tunnelled } = companionOf();
+    expect((await tunnelled(`/w/${ids.shop}/mcp`, {})).status).toBe(403);
+    expect((await tunnelled("/health")).status).toBe(403);
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
+    expect((await tunnelled(`/w/${ids.shop}/mcp`, {})).status).toBe(403);
+    expect((await tunnelled(`/w/${ids.shop}/api/open`, {})).status).toBe(403);
+    expect((await tunnelled(`/w/${ids.blog}/api/workspace`)).status).toBe(404);
+    expect(
+      (await tunnelled(`/w/${ids.shop}/api/workspace`, undefined, { "cf-access-jwt-assertion": "" })).status,
+    ).toBe(401);
+    expect((await tunnelled(`/w/${ids.shop}/api/workspace`)).status).toBe(200);
   });
 
   test("a write from the host over plain http is cross-origin", async () => {
     const { ids, local, remote } = companionOf();
-    await local("/api/share", { host: HOST, space: ids.shop });
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
     const plain = await remote(`/w/${ids.shop}/api/commands`, {
       body: { actor: "human", commands: [] },
       headers: { origin: `http://${HOST}` },
@@ -124,29 +170,35 @@ describe("a space shared through a public host (T466)", () => {
 
   test("stopped, the host is refused again", async () => {
     const { ids, local, remote } = companionOf();
-    await local("/api/share", { host: HOST, space: ids.shop });
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
     expect(await (await local("/api/share", {})).json()).toEqual({ shared: null });
     expect((await remote(`/w/${ids.shop}/api/workspace`)).status).toBe(403);
   });
 
   test("a space no project has, or a host that is not one, is not shared", async () => {
     const { local } = companionOf();
-    expect((await local("/api/share", { host: HOST, space: "nobody-000000" })).status).toBe(404);
-    expect((await local("/api/share", { host: "a b/c", space: "x" })).status).toBe(400);
-    expect((await local("/api/share", { host: "localhost", space: "x" })).status).toBe(400);
+    expect((await local("/api/share", { host: HOST, space: "nobody-000000", ...DOOR })).status).toBe(404);
+    expect((await local("/api/share", { host: "a b/c", space: "x", ...DOOR })).status).toBe(400);
+    expect((await local("/api/share", { host: "localhost", space: "x", ...DOOR })).status).toBe(400);
   });
 
   test("`sideco share HOST` shares this project, `--space ID` another; `--stop` ends it", async () => {
     const { ids, remote, server, shop } = companionOf();
-    expect(await share(server, shop, parseArgs([HOST]))).toBe(
+    const door = ["--team", TEAM, "--aud", AUD];
+    expect(await share(server, shop, parseArgs([HOST, ...door]))).toBe(
       `shared at https://${HOST}/w/${ids.shop}/ (Cloudflare Access lets people in; sideco share --stop ends it)`,
     );
     expect((await remote(`/w/${ids.shop}/api/workspace`)).status).toBe(200);
-    await share(server, shop, parseArgs([HOST, "--space", ids.blog]));
+    await share(server, shop, parseArgs([HOST, "--space", ids.blog, ...door]));
     expect((await remote(`/w/${ids.shop}/api/workspace`)).status).toBe(404);
     expect(await share(server, shop, parseArgs(["--stop"]))).toBe("shared no more");
     expect((await remote(`/w/${ids.blog}/api/workspace`)).status).toBe(403);
     expect(share(server, shop, parseArgs([]))).rejects.toThrow("sideco share HOST");
-    expect(share(server, shop, parseArgs(["localhost"]))).rejects.toThrow("not a public host");
+    expect(share(server, shop, parseArgs(["localhost", ...door]))).rejects.toThrow("not a public host");
+    // Who may come in is Access's to say: the companion needs to know which door to believe.
+    expect(share(server, shop, parseArgs([HOST]))).rejects.toThrow("--team TEAM --aud AUD");
+    expect(share(server, shop, parseArgs([HOST, "--team", "a b", "--aud", AUD]))).rejects.toThrow(
+      "not a team",
+    );
   });
 });

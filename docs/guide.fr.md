@@ -368,7 +368,7 @@ Un seul compagnon sert tous les projets de la machine, chacun sous `/w/<id>/` av
 
 Le compagnon n'écoute que sur `127.0.0.1` et refuse les requêtes d'une autre origine.
 
-`sideco share HOST` ouvre ce projet, ou un autre avec `--space ID`, à un hôte public : celui d'un tunnel (Cloudflare Tunnel) vers le compagnon, derrière Cloudflare Access, qui décide qui entre. Par cet hôte, en https seulement, on lit et on écrit les tableaux de ce projet. Le reste demeure sur la machine : le MCP, l'ouverture du navigateur et des fichiers, l'arrêt, l'accueil et les autres projets. Une requête sans l'en-tête `Cf-Access-Authenticated-User-Email`, que pose Access, est refusée. `sideco share --stop` referme le projet ; un redémarrage du compagnon aussi.
+`sideco share HOST --team ÉQUIPE --aud AUD` ouvre ce projet, ou un autre avec `--space ID`, à un hôte public : celui d'un tunnel (Cloudflare Tunnel) vers le compagnon, derrière Cloudflare Access, qui décide qui entre. `ÉQUIPE` est le nom de l'équipe Access (`ÉQUIPE.cloudflareaccess.com`), `AUD` l'étiquette de l'application. Par cet hôte, en https seulement, on lit et on écrit les tableaux de ce projet. Le reste demeure sur la machine : le MCP, les routes de l'agent (`changes`, `wait`), l'ouverture du navigateur et des fichiers, l'arrêt, l'accueil et les autres projets. Chaque requête doit porter le jeton `Cf-Access-Jwt-Assertion` qu'Access signe : le compagnon en vérifie la signature par les clés de l'équipe, l'application et l'expiration, sinon il répond 401. Toute requête qui porte un en-tête `Cf-*` est traitée comme publique, même si le tunnel la présente sous l'adresse locale. `sideco share --stop` referme le projet ; un redémarrage du compagnon aussi.
 
 ### Venir de Vico
 
