@@ -2,7 +2,7 @@
  * The agent's day, through the real binary and a real companion on a real port:
  * what `tests/unit` cannot see (process start-up, the server note, stdin, exit codes).
  */
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import {
   existsSync,
   mkdirSync,
@@ -14,15 +14,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { dataDir, workspaces } from "../../src/server/start.ts";
 import { type Ran, ran } from "../ran.ts";
 import { LANED_MAP } from "../support.ts";
 
 const SIDECO = join(import.meta.dir, "..", "..", "bin", "sideco");
-
-let root: string;
-let url: string;
 
 /** Longer than the longest wait a test asks for (20 s): past it, the command is stopped and named (T396). */
 const DEADLINE_MS = 25_000;
@@ -39,10 +36,10 @@ setDefaultTimeout(DEADLINE_MS + 5_000);
 
 function sideco(
   args: string[],
-  options: { stdin?: string; env?: Record<string, string>; cwd?: string } = {},
+  options: { stdin?: string; env?: Record<string, string>; cwd: string },
 ): Promise<Ran> {
   return ran([SIDECO, ...args], {
-    cwd: options.cwd ?? root,
+    cwd: options.cwd,
     env: {
       ...process.env,
       SIDECO_PORT: "0",
@@ -67,25 +64,6 @@ function sideco(
 /** A bare start of the launcher on a quiet machine (T475): what the 1.5 s of Claude Code already holds of it. */
 const QUIET_START_MS = 150;
 
-/** Waits until a wait, or a parked hook, is listening on the companion, as `/health` says. */
-async function listened(): Promise<void> {
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const health = (await (await fetch(`${url}/health`)).json()) as { listening?: number };
-    if ((health.listening ?? 0) > 0) return;
-    await Bun.sleep(50);
-  }
-  throw new Error("nothing came to listen on the companion");
-}
-
-/** What the page does when the human edits: a batch posted as `human`. */
-async function human(...commands: object[]): Promise<Response> {
-  return fetch(`${url}/api/commands`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ actor: "human", commands }),
-  });
-}
-
 /**
  * A home of its own for a project: its own companion, as on another machine.
  * What a companion is started with (a browser, a language, a grace) is its own,
@@ -93,43 +71,124 @@ async function human(...commands: object[]): Promise<Response> {
  */
 const apartHome = (dir: string) => ({ SIDECO_HOME: join(dir, ".home") });
 
-function hook(payload: object, env: Record<string, string> = {}, rewake = false): Promise<Ran> {
-  return sideco(rewake ? ["hook", "--rewake"] : ["hook"], {
-    stdin: JSON.stringify({ session_id: "s1", cwd: root, ...payload }),
-    env,
-  });
-}
-
-const note = (): { url: string; pid: number } =>
-  JSON.parse(readFileSync(join(dataDir(root), "server.json"), "utf8"));
-
-function stopCompanion(): void {
-  if (!existsSync(join(dataDir(root), "server.json"))) return;
-  try {
-    process.kill(note().pid);
-  } catch {
-    // Already gone.
+/**
+ * Waits until `check` gives something, asking every 50 ms: the one way these
+ * tests wait (T476). A load makes it later, never wrong; past `ms`, it fails and says what it waited for.
+ */
+async function until<T>(check: () => T | Promise<T>, what: string, ms = 10_000): Promise<NonNullable<T>> {
+  for (const end = Date.now() + ms; ; await Bun.sleep(50)) {
+    const got = await check();
+    if (got) return got as NonNullable<T>;
+    if (Date.now() > end) throw new Error(`waited ${ms} ms for ${what}`);
   }
 }
 
-beforeAll(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), "sideco-cli-")));
-});
+/** The board most tests start from: an order placed, Client, Passer commande, Commande passée, Réserver le stock. */
+const COMMANDE = `board new "Passage de commande" --format event-storming
+add actor "Client" --col 1
+add command "Passer commande" --col 1
+add event "Commande passée" --col 1
+add policy "Réserver le stock" --col 2
+link C1 E1
+link E1 R1
+`;
 
-afterAll(() => {
-  stopCompanion();
-  rmSync(root, { recursive: true, force: true });
+/** One test's project: its folder, its journal, and the companion that serves it with the others. */
+interface Project {
+  cwd: string;
+  /** Where its journal is. */
+  data: string;
+  run(args: string[], options?: { stdin?: string; env?: Record<string, string> }): Promise<Ran>;
+  /** The page's address, read where the companion writes it: a restart may change it. */
+  url(): string;
+  /** What the page does when the human edits: a batch posted as `human`. */
+  human(...commands: object[]): Promise<Response>;
+  /**
+   * Its Claude Code session. A session speaks for one project on the companion they all share,
+   * and a real one has an id of its own: so has each test's.
+   */
+  session: string;
+  /** A hook of Claude Code, as it calls them: in `session` unless the payload names another. */
+  hook(payload: object, env?: Record<string, string>, rewake?: boolean): Promise<Ran>;
+  /** Until a wait, or a parked hook, is listening on the companion, as `/health` says. */
+  listened(): Promise<void>;
+}
+
+const made: string[] = [];
+
+/**
+ * A project of its own for one test, made with `script` (none: initialised only).
+ * Each test makes the state it reads: it passes alone, and no test spoils another (T476).
+ * The projects share this run's companion, as a machine's projects do: one more costs an init.
+ */
+async function project(script = ""): Promise<Project> {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "sideco-cli-")));
+  made.push(cwd);
+  const run: Project["run"] = (args, options = {}) => sideco(args, { ...options, cwd });
+  expect((await run(["init"])).code).toBe(0);
+  if (script) expect(await run(["apply"], { stdin: script })).toMatchObject({ code: 0, err: "" });
+  const url = (): string =>
+    (JSON.parse(readFileSync(join(dataDir(cwd), "server.json"), "utf8")) as { url: string }).url;
+  // Short enough that `status` and `sessions` print it whole; mkdtemp's random suffix keeps it apart.
+  const session = `s${basename(cwd).slice(-6)}`;
+  return {
+    cwd,
+    session,
+    data: dataDir(cwd),
+    run,
+    url,
+    human: (...commands) =>
+      fetch(`${url()}/api/commands`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ actor: "human", commands }),
+      }),
+    hook: (payload, env = {}, rewake = false) =>
+      run(rewake ? ["hook", "--rewake"] : ["hook"], {
+        stdin: JSON.stringify({ session_id: session, cwd, ...payload }),
+        env,
+      }),
+    listened: async () => {
+      await until(
+        async () =>
+          (((await (await fetch(`${url()}/health`)).json()) as { listening?: number }).listening ?? 0) > 0,
+        "something to listen on the companion",
+      );
+    },
+  };
+}
+
+/** A folder that is no workspace. */
+function bareFolder(): string {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "sideco-bare-")));
+  made.push(cwd);
+  return cwd;
+}
+
+afterAll(async () => {
+  // The companion this run started serves every project: one stop ends it.
+  // From a project it serves, not from a bare folder or one whose test closed it.
+  const served = made.find((dir) => existsSync(join(dataDir(dir), "server.json")));
+  if (served) await sideco(["stop"], { cwd: served });
+  for (const dir of made) rmSync(dir, { recursive: true, force: true });
 });
 
 describe("a workspace", () => {
   test("outside one, a command says how to make one", async () => {
-    const result = await sideco(["boards"]);
+    const result = await sideco(["boards"], { cwd: bareFolder() });
     expect(result.code).toBe(1);
     expect(result.err).toBe("sideco: no Sideco workspace here or above; run `sideco init` or `sideco open`");
   });
 
   test("a hook outside a workspace is silent and harmless", async () => {
-    expect(await hook({ hook_event_name: "UserPromptSubmit", prompt: "bonjour" })).toEqual({
+    const cwd = bareFolder();
+    const stdin = JSON.stringify({
+      session_id: "s1",
+      cwd,
+      hook_event_name: "UserPromptSubmit",
+      prompt: "bonjour",
+    });
+    expect(await sideco(["hook"], { cwd, stdin })).toEqual({
       code: 0,
       out: "",
       err: "",
@@ -137,24 +196,21 @@ describe("a workspace", () => {
   });
 
   test("init creates it under the home of Sideco, leaving the project's folder as it was", async () => {
-    const result = await sideco(["init"]);
-    expect(result).toEqual({ code: 0, out: `workspace ready: ${dataDir(root)}`, err: "" });
-    expect(dataDir(root).startsWith(process.env.SIDECO_HOME ?? "?")).toBe(true);
-    expect(existsSync(join(root, ".sideco"))).toBe(false);
-    expect((await sideco(["status"])).out).toContain("server     not running");
+    const cwd = bareFolder();
+    const result = await sideco(["init"], { cwd });
+    expect(result).toEqual({ code: 0, out: `workspace ready: ${dataDir(cwd)}`, err: "" });
+    expect(dataDir(cwd).startsWith(process.env.SIDECO_HOME ?? "?")).toBe(true);
+    expect(existsSync(join(cwd, ".sideco"))).toBe(false);
+    expect((await sideco(["status"], { cwd })).out).toContain("server     not running");
   });
 
   test("status says what the journal weighs and how long reading it took, which is what a start costs", async () => {
-    await sideco(["init"]);
-    expect((await sideco(["status"])).out).toMatch(
-      /journal {4}seq 0, 0 events, 0 kB, read in \d+ ms, 0 boards/,
-    );
+    const { run } = await project();
+    expect((await run(["status"])).out).toMatch(/journal {4}seq 0, 0 events, 0 kB, read in \d+ ms, 0 boards/);
   });
 
   test("status names the ids an older journal gave on several boards", async () => {
-    // A journal of its own: the other tests share `root`.
-    const cwd = realpathSync(mkdtempSync(join(tmpdir(), "sideco-ids-")));
-    await sideco(["init"], { cwd });
+    const { cwd } = await project();
     const line = (seq: number, event: object) =>
       `${JSON.stringify({ seq, ts: "2026-11-18T08:00:00.000Z", actor: "agent", ...event })}\n`;
     const task = { event: "ElementAdded", id: "T1", type: "task", label: "Un", col: 1, lane: "todo" };
@@ -166,41 +222,50 @@ describe("a workspace", () => {
         line(4, { ...task, board: "b" }),
     );
     expect((await sideco(["status"], { cwd })).out).toContain("ids        1 on several boards: T1 (a, b)");
-    try {
-      expect(await sideco(["renumber", "T1", "T7", "--board", "b"], { cwd })).toEqual({
-        code: 0,
-        out: "T7",
-        err: "",
-      });
-      expect((await sideco(["status"], { cwd })).out).not.toContain("on several boards");
-      expect((await sideco(["show", "T7", "--board", "b"], { cwd })).out).toContain(
-        '  T7 (formerly T1) task "Un"',
-      );
-      expect((await sideco(["find", "T1"], { cwd })).out).toBe('a T1 task "Un"\nb T7 task "Un"');
-      const taken = await sideco(["renumber", "T7", "T1", "--board", "b"], { cwd });
-      expect(taken.err).toBe('sideco: T1 was already used on "a"; ids are never reused (next: T8)');
-    } finally {
-      await sideco(["close"], { cwd });
-      rmSync(cwd, { recursive: true, force: true });
-    }
+    expect(await sideco(["renumber", "T1", "T7", "--board", "b"], { cwd })).toEqual({
+      code: 0,
+      out: "T7",
+      err: "",
+    });
+    expect((await sideco(["status"], { cwd })).out).not.toContain("on several boards");
+    expect((await sideco(["show", "T7", "--board", "b"], { cwd })).out).toContain(
+      '  T7 (formerly T1) task "Un"',
+    );
+    expect((await sideco(["find", "T1"], { cwd })).out).toBe('a T1 task "Un"\nb T7 task "Un"');
+    const taken = await sideco(["renumber", "T7", "T1", "--board", "b"], { cwd });
+    expect(taken.err).toBe('sideco: T1 was already used on "a"; ids are never reused (next: T8)');
   });
 });
 
 describe("the agent models from the terminal", () => {
   test("the first write starts the companion and prints where to look", async () => {
-    const result = await sideco(["board", "new", "Passage de commande", "--format", "event-storming"]);
-    expect(result.err).toBe("");
-    expect(result.out).toMatch(
-      // The link `sideco url` and the MCP tool give, which brings the page already open.
-      /^passage-de-commande \(http:\/\/127\.0\.0\.1:\d+\/w\/[\w.-]+\/go\/passage-de-commande\)$/,
-    );
-    url = note().url;
-    const health = (await (await fetch(`${url}/health`)).json()) as { name: string; workspace: string };
-    expect(health).toMatchObject({ name: "sideco", workspace: root });
+    // A home of its own: the companion the other tests share may already run, and this one must start.
+    const cwd = bareFolder();
+    const env = apartHome(cwd);
+    const run = (args: string[]) => sideco(args, { cwd, env });
+    try {
+      await run(["init"]);
+      expect((await run(["status"])).out).toContain("server     not running");
+      const result = await run(["board", "new", "Passage de commande", "--format", "event-storming"]);
+      expect(result.err).toBe("");
+      expect(result.out).toMatch(
+        // The link `sideco url` and the MCP tool give, which brings the page already open.
+        /^passage-de-commande \(http:\/\/127\.0\.0\.1:\d+\/w\/[\w.-]+\/go\/passage-de-commande\)$/,
+      );
+      const { url } = JSON.parse(
+        readFileSync(join(dataDir(cwd, env.SIDECO_HOME), "server.json"), "utf8"),
+      ) as {
+        url: string;
+      };
+      const health = (await (await fetch(`${url}/health`)).json()) as { name: string; workspace: string };
+      expect(health).toMatchObject({ name: "sideco", workspace: cwd });
+    } finally {
+      await run(["stop"]);
+    }
   });
 
   test("the page is one self-contained document", async () => {
-    const response = await fetch(url);
+    const response = await fetch((await project(COMMANDE)).url());
     const page = await response.text();
     expect(response.headers.get("content-type")).toContain("text/html");
     expect(page).toContain('<div id="app">');
@@ -208,12 +273,16 @@ describe("the agent models from the terminal", () => {
   });
 
   test("single commands print the id they minted", async () => {
-    expect((await sideco(["add", "actor", "Client", "--col", "1"])).out).toBe("P1");
-    expect((await sideco(["add", "command", "Passer commande", "--col", "1"])).out).toBe("C1");
+    const { run } = await project('board new "Passage de commande" --format event-storming');
+    expect((await run(["add", "actor", "Client", "--col", "1"])).out).toBe("P1");
+    expect((await run(["add", "command", "Passer commande", "--col", "1"])).out).toBe("C1");
   });
 
   test("a batch on stdin is applied whole and reports its ids", async () => {
-    const result = await sideco(["apply"], {
+    const { run } = await project(
+      'board new "Passage de commande" --format event-storming\nadd actor "Client" --col 1\nadd command "Passer commande" --col 1',
+    );
+    const result = await run(["apply"], {
       stdin:
         'add event "Commande passée" --col 1\nadd policy "Réserver le stock" --col 2\nlink C1 E1\nlink E1 R1\n',
     });
@@ -221,33 +290,27 @@ describe("the agent models from the terminal", () => {
   });
 
   test("show --lane reads a lane of a story map, its activities with it (T433)", async () => {
-    // A journal of its own: the other tests share `root`.
-    const cwd = realpathSync(mkdtempSync(join(tmpdir(), "sideco-lane-")));
-    await sideco(["init"], { cwd });
-    try {
-      expect((await sideco(["apply"], { cwd, stdin: LANED_MAP })).code).toBe(0);
-      const shown = await sideco(["show", "parcours", "--lane", "lane-1"], { cwd });
-      expect(shown.code).toBe(0);
-      expect(shown.out.split("\n")[0]).toEndWith("· part: lane lane-1");
-      expect(shown.out).toContain("Par carte");
-      expect(shown.out).toContain("Payer");
-      expect(shown.out).not.toContain("Filtrer");
-      expect((await sideco(["show", "parcours", "--col", "1"], { cwd })).out).toContain("Filtrer");
-    } finally {
-      await sideco(["close"], { cwd });
-      rmSync(cwd, { recursive: true, force: true });
-    }
+    const { run } = await project(LANED_MAP);
+    const shown = await run(["show", "parcours", "--lane", "lane-1"]);
+    expect(shown.code).toBe(0);
+    expect(shown.out.split("\n")[0]).toEndWith("· part: lane lane-1");
+    expect(shown.out).toContain("Par carte");
+    expect(shown.out).toContain("Payer");
+    expect(shown.out).not.toContain("Filtrer");
+    expect((await run(["show", "parcours", "--col", "1"])).out).toContain("Filtrer");
   });
 
   test("a batch with one bad line changes nothing and names the line", async () => {
-    const result = await sideco(["apply"], { stdin: 'add event "Payée" --col 3\nlink E2 Z9\n' });
+    const { run } = await project(COMMANDE);
+    const result = await run(["apply"], { stdin: 'add event "Payée" --col 3\nlink E2 Z9\n' });
     expect(result.code).toBe(1);
     expect(result.err).toStartWith("sideco: command 2: ");
-    expect((await sideco(["show"])).out).not.toContain("Payée");
+    expect((await run(["show"])).out).not.toContain("Payée");
   });
 
   test("a batch names the cards it adds and links them in the same round trip", async () => {
-    const result = await sideco(["apply"], {
+    const { run, data } = await project(COMMANDE);
+    const result = await run(["apply"], {
       stdin: `board new "Checkout" --id checkout
 add event "Order placed" --col 1 --alias placed
 add policy "Reserve stock" --col 2 --alias reserve
@@ -259,33 +322,29 @@ add command "Pay" --col 3 --from @placed
     });
     // An id is given once in the project: E1, R1 and C1 are on the board before.
     expect(result).toEqual({ code: 0, out: "applied 7 commands (seq 16): E2 R2 N1 C2", err: "" });
-    const shown = (await sideco(["show", "checkout"])).out;
+    const shown = (await run(["show", "checkout"])).out;
     for (const piece of ["E2 -> R2", "E2 -> C2", "Emitted by the checkout", "N1 by agent on R2"])
       expect(shown).toContain(piece);
-    expect(readFileSync(join(dataDir(root), "boards.jsonl"), "utf8")).not.toContain("@placed");
+    expect(readFileSync(join(data, "boards.jsonl"), "utf8")).not.toContain("@placed");
   });
 
   test("a batch that refers to a name it never gave changes nothing and names the line", async () => {
-    try {
-      const before = (await sideco(["show", "checkout"])).out;
-      const result = await sideco(["apply", "--board", "checkout"], {
-        stdin: 'add event "Shipped" --col 4 --alias shipped\nlink @shipped @nowhere\n',
-      });
-      expect(result).toEqual({
-        code: 1,
-        out: "",
-        err: "sideco: command 2: nothing is named @nowhere earlier in this batch (names so far: shipped)",
-      });
-      expect(before).toContain("Order placed");
-      expect((await sideco(["show", "checkout"])).out).toBe(before);
-    } finally {
-      // The tests below write to the only board there is.
-      await sideco(["board", "rm", "checkout"]);
-    }
+    const { run } = await project('board new "Checkout" --id checkout\nadd event "Order placed" --col 1');
+    const before = (await run(["show", "checkout"])).out;
+    const result = await run(["apply", "--board", "checkout"], {
+      stdin: 'add event "Shipped" --col 4 --alias shipped\nlink @shipped @nowhere\n',
+    });
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: "sideco: command 2: nothing is named @nowhere earlier in this batch (names so far: shipped)",
+    });
+    expect(before).toContain("Order placed");
+    expect((await run(["show", "checkout"])).out).toBe(before);
   });
 
   test("formats lists the workshops, and what each lane of impact / effort stands for", async () => {
-    const listed = (await sideco(["formats"])).out;
+    const listed = (await sideco(["formats"], { cwd: bareFolder() })).out;
     expect(listed).toContain("impact-effort — Impact / Effort: ");
     expect(listed).toContain("place with --lane quick|bet|fill|avoid");
     expect(listed).toContain("    quick      Quick wins: High impact · low effort");
@@ -295,22 +354,23 @@ add command "Pay" --col 3 --from @placed
   });
 
   test("show prints the board as the agent reads it", async () => {
-    const shown = (await sideco(["show"])).out;
+    const shown = (await (await project(COMMANDE)).run(["show"])).out;
     expect(shown).toContain("Passage de commande");
     for (const piece of ["P1", "C1", "E1", "R1", "C1 -> E1", "E1 -> R1"]) expect(shown).toContain(piece);
   });
 
   test("find prints the cards holding every word; with none, it says how to ask", async () => {
-    expect((await sideco(["find", "stock", "reserver"])).out).toBe(
+    const { run } = await project(COMMANDE);
+    expect((await run(["find", "stock", "reserver"])).out).toBe(
       'passage-de-commande R1 policy "Réserver le stock"',
     );
-    const bare = await sideco(["find"]);
+    const bare = await run(["find"]);
     expect(bare.code).toBe(1);
     expect(bare.err).toContain("sideco find WORDS");
   });
 
   test("a mistake is explained on stderr with exit code 1", async () => {
-    const result = await sideco(["add", "wizard", "Merlin"]);
+    const result = await (await project(COMMANDE)).run(["add", "wizard", "Merlin"]);
     expect(result.code).toBe(1);
     expect(result.err).toStartWith("sideco: ");
     expect(result.out).toBe("");
@@ -319,6 +379,7 @@ add command "Pay" --col 3 --from @placed
 
 describe("the human answers on the board", () => {
   test("their edits come back as a digest, once", async () => {
+    const { run, human } = await project(COMMANDE);
     const posted = await human(
       { kind: "rename", board: "passage-de-commande", id: "E1", label: "Commande validée" },
       {
@@ -331,29 +392,30 @@ describe("the human answers on the board", () => {
     );
     expect(posted.status).toBe(200);
 
-    const changes = (await sideco(["changes"])).out;
+    const changes = (await run(["changes"])).out;
     expect(changes).toContain("~ E1");
     expect(changes).toContain("Commande validée");
     expect(changes).toContain("+ H1");
-    expect((await sideco(["changes"])).out).toBe("no change from the human since you last asked");
+    expect((await run(["changes"])).out).toBe("no change from the human since you last asked");
   });
 
   test("wait blocks until the human hands the turn over, then prints what they did", async () => {
-    const waiting = sideco(["wait", "--timeout", "20"]);
+    const { run, human, listened } = await project(COMMANDE);
+    const waiting = run(["wait", "--timeout", "20"]);
     await listened();
 
     await human(
-      { kind: "move", board: "passage-de-commande", id: "H1", col: 1 },
+      { kind: "move", board: "passage-de-commande", id: "R1", col: 1 },
       { kind: "pass", board: "passage-de-commande", to: "agent", message: "à toi" },
     );
     const result = await waiting;
     expect(result.code).toBe(0);
-    expect(result.out).toContain("H1");
+    expect(result.out).toContain("R1");
     expect(result.out).toContain("à toi");
   });
 
   test("wait gives up politely at its timeout", async () => {
-    const result = await sideco(["wait", "--timeout", "0.3"]);
+    const result = await (await project(COMMANDE)).run(["wait", "--timeout", "0.3"]);
     expect(result.code).toBe(0);
     expect(result.out).toContain("no hand-over yet");
   });
@@ -361,18 +423,21 @@ describe("the human answers on the board", () => {
 
 describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
   test("SessionStart links the session, tells Claude where the board is and exports the session id", async () => {
-    const envFile = join(root, "claude-env");
+    const { cwd, hook, url, session } = await project(COMMANDE);
+    const envFile = join(cwd, "claude-env");
     const result = await hook(
       { hook_event_name: "SessionStart", source: "startup" },
       { CLAUDE_ENV_FILE: envFile },
     );
     expect(result.code).toBe(0);
-    expect(result.out).toContain(url);
+    expect(result.out).toContain(url());
     expect(result.out).toContain("passage-de-commande (event-storming)");
-    expect(readFileSync(envFile, "utf8")).toStartWith("export SIDECO_SESSION='s1'\nexport PATH='");
+    expect(readFileSync(envFile, "utf8")).toStartWith(`export SIDECO_SESSION='${session}'\nexport PATH='`);
   });
 
   test("UserPromptSubmit hands Claude the human's edits as additional context", async () => {
+    const { hook, human } = await project(COMMANDE);
+    await hook({ hook_event_name: "SessionStart", source: "startup" });
     await human({ kind: "note", board: "passage-de-commande", text: "Qui réserve ?", target: "R1" });
     const result = await hook({ hook_event_name: "UserPromptSubmit", prompt: "Continue le modèle" });
     expect(result.code).toBe(0);
@@ -384,33 +449,40 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
   });
 
   test("Claude answers a note in its thread, and reads the thread back", async () => {
-    // N1 went to the note on the checkout board: a note's id, too, is given once in the project.
-    const replied = await sideco(["reply", "N2", "L'entrepôt", "--board", "passage-de-commande"]);
+    // N1 goes to a note on another board: a note's id, too, is given once in the project.
+    const { run, human } = await project(`${COMMANDE}board new "Ailleurs" --id ailleurs\nnote "Ailleurs"\n`);
+    await human({ kind: "note", board: "passage-de-commande", text: "Qui réserve ?", target: "R1" });
+    const replied = await run(["reply", "N2", "L'entrepôt", "--board", "passage-de-commande"]);
     expect(replied.code).toBe(0);
     expect(replied.out.trim()).toBe("N3");
-    const shown = await sideco(["show", "passage-de-commande"]);
+    const shown = await run(["show", "passage-de-commande"]);
     expect(shown.out).toContain("  N2 by human on R1: Qui réserve ?\n    N3 by agent: L'entrepôt");
-    const refused = await sideco(["reply", "N9", "x", "--board", "passage-de-commande"]);
+    const refused = await run(["reply", "N9", "x", "--board", "passage-de-commande"]);
     expect(refused.code).not.toBe(0);
     expect(refused.err).toContain("no note N9");
   });
 
   test("a session names itself, and `sessions` lists it with what it follows", async () => {
-    const env = { SIDECO_SESSION: "s9" };
+    const { run: sideco, session, hook } = await project(COMMANDE);
+    // Another session started first: `status` has to tell which is the one named.
+    await hook({ session_id: `${session}-2`, hook_event_name: "SessionStart" });
+    const env = { SIDECO_SESSION: session };
     // With several boards, naming the session needs none of them.
     await sideco(["board", "new", "Second tableau", "--format", "kanban", "--id", "second"], { env });
     const named = await sideco(["session", "name", "atelier"], { env });
     expect(named.err).toBe("");
     expect(named.code).toBe(0);
+    // Gone, the board leaves the session: it follows only the one it is given next.
     await sideco(["board", "rm", "second"], { env });
     await sideco(["follow", "passage-de-commande"], { env });
     const listed = (await sideco(["sessions"], { env })).out;
-    expect(listed).toContain("atelier (s9)");
+    expect(listed).toContain(`atelier (${session})`);
     expect(listed).toContain("follows passage-de-commande  ← you");
     expect((await sideco(["status"])).out).toContain("session    atelier is");
   });
 
   test("the colour of a label's key is chosen from the terminal, with no board to name (S328)", async () => {
+    const { run: sideco } = await project(COMMANDE);
     // With several boards, the colour of a key needs none of them: it is the project's.
     await sideco(["board", "new", "Second tableau", "--format", "kanban", "--id", "second"]);
     const coloured = await sideco(["colour", "type", "teal"]);
@@ -428,10 +500,10 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect(refused.err).toContain("must be one of: blue, green");
     await sideco(["colour", "type", "auto"]);
     expect((await sideco(["labels"])).out).not.toContain("colours");
-    await sideco(["board", "rm", "second"]);
   });
 
   test("cards are copied to another board under new ids, and the terminal is told which (T398)", async () => {
+    const { run: sideco } = await project();
     await sideco(["board", "new", "Copie", "--format", "kanban", "--id", "copie"]);
     await sideco(["board", "new", "Source", "--format", "kanban", "--id", "source"]);
     const add = async (label: string) =>
@@ -445,11 +517,10 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
       new RegExp(`^copied ${one} → T\\d+, ${two} → T\\d+\n1 link to a card not copied was left$`),
     );
     expect((await sideco(["show", "source", "--brief"])).out).toContain(three);
-    await sideco(["board", "rm", "copie"]);
-    await sideco(["board", "rm", "source"]);
   });
 
   test("a label is renamed on every card of every board, and one undo a board takes it back (S328)", async () => {
+    const { run: sideco } = await project();
     // One batch, one process: each step of this file is a real process (T475).
     const made = await sideco(["apply"], {
       stdin: [
@@ -479,17 +550,18 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     const short = await sideco(["relabel", "type:bug"]);
     expect(short.code).not.toBe(0);
     expect(short.err).toContain("sideco relabel OLD NEW");
-    await sideco(["board", "rm", "troisieme"]);
   });
 
   test("tool calls and the end of the turn land in the session, visible in status", async () => {
+    const { run: sideco, hook, data, session } = await project(COMMANDE);
+    await hook({ hook_event_name: "SessionStart", source: "startup" });
     await hook({
       hook_event_name: "PreToolUse",
       tool_name: "Bash",
       tool_use_id: "t1",
       tool_input: { command: "bun test" },
     });
-    expect((await sideco(["status"])).out).toContain("session    s1 is running");
+    expect((await sideco(["status"])).out).toContain(`session    ${session} is running`);
     await hook({
       hook_event_name: "PostToolUse",
       tool_name: "Bash",
@@ -497,13 +569,15 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
       tool_response: "secret output",
     });
     await hook({ hook_event_name: "Stop", last_assistant_message: "Voilà." });
-    expect((await sideco(["status"])).out).toContain("session    s1 is idle");
-    expect(readFileSync(join(dataDir(root), "sessions.jsonl"), "utf8")).not.toContain("secret output");
+    expect((await sideco(["status"])).out).toContain(`session    ${session} is idle`);
+    expect(readFileSync(join(data, "sessions.jsonl"), "utf8")).not.toContain("secret output");
   });
 
   test("the Stop hook with --rewake wakes Claude (exit 2) when the human, page open, hands over", async () => {
+    const { hook, human, url, listened } = await project(COMMANDE);
+    await hook({ hook_event_name: "SessionStart", source: "startup" });
     const page = new AbortController();
-    const stream = await fetch(`${url}/api/events`, { signal: page.signal });
+    const stream = await fetch(`${url()}/api/events`, { signal: page.signal });
     const parked = hook({ hook_event_name: "Stop" }, {}, true);
     await listened();
     await human(
@@ -519,11 +593,13 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
   });
 
   test("the --rewake hook returns at once with no page open, and in an unattended session", async () => {
+    const { hook, url } = await project(COMMANDE);
+    await hook({ hook_event_name: "SessionStart", source: "startup" });
     const started = performance.now();
     expect(await hook({ hook_event_name: "Stop" }, {}, true)).toEqual({ code: 0, out: "", err: "" });
 
     const page = new AbortController();
-    const stream = await fetch(`${url}/api/events`, { signal: page.signal });
+    const stream = await fetch(`${url()}/api/events`, { signal: page.signal });
     const headless = { CLAUDE_CODE_SESSION_ATTENDED: "0", CLAUDE_CODE_ENTRYPOINT: "sdk-cli" };
     expect(await hook({ hook_event_name: "Stop" }, headless, true)).toEqual({ code: 0, out: "", err: "" });
     expect(performance.now() - started).toBeLessThan(3000);
@@ -532,8 +608,10 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
   });
 
   test("the SessionEnd hook frees a parked hook, within the 1.5 s Claude Code gives a plugin", async () => {
+    const { run: sideco, hook, url, listened, session } = await project(COMMANDE);
+    await hook({ hook_event_name: "SessionStart", source: "startup" });
     const page = new AbortController();
-    const stream = await fetch(`${url}/api/events`, { signal: page.signal });
+    const stream = await fetch(`${url()}/api/events`, { signal: page.signal });
     const parked = hook({ hook_event_name: "Stop" }, {}, true);
     await listened();
     // The 1.5 s is Claude Code's, launcher included: a bare start, measured here just before, is what
@@ -550,12 +628,13 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect(ended).toEqual({ code: 0, out: "", err: "" });
     expect(took).toBeLessThan(1500 + bare - QUIET_START_MS);
     expect(await parked).toEqual({ code: 0, out: "", err: "" });
-    expect((await sideco(["status"])).out).toContain("session    s1 is ended");
+    expect((await sideco(["status"])).out).toContain(`session    ${session} is ended`);
     page.abort();
     await stream.body?.cancel().catch(() => {});
   });
 
   test("garbage on stdin never breaks the session", async () => {
+    const { run: sideco } = await project(COMMANDE);
     expect(await sideco(["hook"], { stdin: "not json" })).toEqual({ code: 0, out: "", err: "" });
     expect(await sideco(["hook"], { stdin: "[]" })).toEqual({ code: 0, out: "", err: "" });
   });
@@ -563,6 +642,7 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
 
 describe("sharing", () => {
   test("export writes a design note, a diagram, an image, a model", async () => {
+    const { run: sideco } = await project(COMMANDE);
     const md = (await sideco(["export", "--format", "md"])).out;
     expect(md).toStartWith("# Passage de commande");
     expect(md).toContain("```mermaid");
@@ -573,10 +653,9 @@ describe("sharing", () => {
   });
 
   test("an export longer than a pipe holds is whole for a reader that is slow to read it (T302)", async () => {
-    const cwd = realpathSync(mkdtempSync(join(tmpdir(), "sideco-pipe-")));
+    const { cwd } = await project();
     const word = "Une règle de gestion assez longue pour peser. ".repeat(8);
     const adds = Array.from({ length: 300 }, (_, i) => `add event "Fait ${i}" --col 1 --detail "${word}"`);
-    await sideco(["init"], { cwd });
     const made = await sideco(["apply"], { cwd, stdin: `board new "Gros" --id gros\n${adds.join("\n")}\n` });
     expect(made.code).toBe(0);
     const whole = (await sideco(["export", "gros", "--format", "json"], { cwd })).out.length;
@@ -591,10 +670,10 @@ describe("sharing", () => {
     const read = Number((await new Response(child.stdout).text()).trim());
     await child.exited;
     expect(read).toBeGreaterThanOrEqual(whole);
-    await sideco(["close"], { cwd });
   });
 
   test("exports are in English unless --lang or SIDECO_LANG says otherwise", async () => {
+    const { run: sideco } = await project(COMMANDE);
     expect((await sideco(["export"])).out).toContain("## Cards\n");
     expect((await sideco(["export", "--lang", "fr"])).out).toContain("## Cartes\n");
     expect((await sideco(["export"], { env: { SIDECO_LANG: "fr_FR.UTF-8" } })).out).toContain("## Cartes\n");
@@ -608,12 +687,13 @@ describe("sharing", () => {
   });
 
   test("a file that cannot be written is one plain line on stderr, not a stack trace", async () => {
+    const { run: sideco, cwd } = await project(COMMANDE);
     const result = await sideco([
       "export",
       "--format",
       "md",
       "--out",
-      join(root, "no", "such", "dir", "note.md"),
+      join(cwd, "no", "such", "dir", "note.md"),
     ]);
     expect(result.code).toBe(1);
     expect(result.err.split("\n")).toHaveLength(1);
@@ -621,7 +701,8 @@ describe("sharing", () => {
   });
 
   test("an exported model imports as a new board with the same elements and links", async () => {
-    const file = join(root, "copie.model.json");
+    const { run: sideco, cwd } = await project(COMMANDE);
+    const file = join(cwd, "copie.model.json");
     await sideco(["export", "--format", "json", "--out", file]);
     const result = await sideco(["import", file, "--id", "copie"]);
     expect(result.out).toStartWith("imported as board copie");
@@ -636,6 +717,8 @@ describe("sharing", () => {
   });
 
   test("publish writes a static site that the companion serves", async () => {
+    const { run: sideco, data, url: address } = await project(COMMANDE);
+    const url = address();
     const result = await sideco(["publish"]);
     expect(result.out).toContain(`served at ${url}/pub/`);
     for (const file of [
@@ -644,7 +727,7 @@ describe("sharing", () => {
       "passage-de-commande.html",
       "passage-de-commande.svg",
     ])
-      expect(existsSync(join(dataDir(root), "site", file))).toBe(true);
+      expect(existsSync(join(data, "site", file))).toBe(true);
     const index = await (await fetch(`${url}/pub/`)).text();
     expect(index).toContain("Passage de commande");
     expect(index).toContain("<h1>Sideco boards</h1>");
@@ -658,13 +741,13 @@ describe("sharing", () => {
 
 describe("opening the page, by the agent as well as the human", () => {
   /** A stand-in browser: it writes the address it was asked to open into a file. */
-  const visits = (dir = root): string => join(dir, "visits.txt");
-  const recorder = (dir = root): Record<string, string> => {
+  const visits = (dir: string): string => join(dir, "visits.txt");
+  const recorder = (dir: string): Record<string, string> => {
     const script = join(dir, "browser.sh");
     writeFileSync(script, `#!/bin/sh\necho "$1" >> '${visits(dir)}'\n`, { mode: 0o755 });
     return { BROWSER: script };
   };
-  const visited = (dir = root): string[] =>
+  const visited = (dir: string): string[] =>
     existsSync(visits(dir)) ? readFileSync(visits(dir), "utf8").trim().split("\n") : [];
 
   /** Another project, with its own companion, stopped and removed afterwards. */
@@ -680,46 +763,46 @@ describe("opening the page, by the agent as well as the human", () => {
   }
 
   test("status says whether anyone is looking at the board", async () => {
-    expect((await sideco(["status"])).out).toContain("page       not open (open it with `sideco open`)");
+    expect((await (await project(COMMANDE)).run(["status"])).out).toContain(
+      "page       not open (open it with `sideco open`)",
+    );
   });
 
   test("with agy on the machine, open suggests `sideco setup agy` on its error stream (T351)", async () => {
-    const opened = await sideco(["open"], { env: { SIDECO_AGY: "/usr/local/bin/agy" } });
-    expect(opened.out).toContain(url);
+    const { run, url } = await project(COMMANDE);
+    const opened = await run(["open"], { env: { SIDECO_AGY: "/usr/local/bin/agy" } });
+    expect(opened.out).toContain(url());
     expect(opened.err).toBe("agy is installed: `sideco setup agy` lets it use this board too");
   });
 
   test("open shows the page once: with a page already open it only prints the address", async () => {
-    const first = await sideco(["open"], { env: recorder() });
+    const { run, cwd, url: address } = await project(COMMANDE);
+    const url = address();
+    const first = await run(["open"], { env: recorder(cwd) });
     expect(first).toEqual({ code: 0, out: `${url}\nopened in the browser`, err: "" });
-    expect(visited()).toEqual([url]);
+    expect(visited(cwd)).toEqual([url]);
 
     const page = new AbortController();
     const stream = await fetch(`${url}/api/events`, { signal: page.signal });
-    expect((await sideco(["status"])).out).toContain("page       open in 1 window");
-    const second = await sideco(["open"], { env: recorder() });
+    expect((await run(["status"])).out).toContain("page       open in 1 window");
+    const second = await run(["open"], { env: recorder(cwd) });
     expect(second).toEqual({ code: 0, out: `${url}\nalready open in the browser`, err: "" });
-    expect(visited()).toEqual([url]);
+    expect(visited(cwd)).toEqual([url]);
     page.abort();
     await stream.body?.cancel().catch(() => {});
   });
 
-  /** The address the companion of `dir` left for its clients, once it has started. */
-  async function addressOf(dir: string): Promise<string> {
+  /** The address the companion of `dir` left for its clients, once it answers there. */
+  function addressOf(dir: string): Promise<string> {
     const note = join(dataDir(dir), "server.json");
-    for (let attempt = 0; attempt < 100; attempt++) {
-      if (existsSync(note)) {
-        const { url: address } = JSON.parse(readFileSync(note, "utf8")) as { url: string };
-        if (
-          await fetch(`${address}/health`)
-            .then((r) => r.ok)
-            .catch(() => false)
-        )
-          return address;
-      }
-      await Bun.sleep(50);
-    }
-    throw new Error("the companion did not start");
+    return until(async () => {
+      if (!existsSync(note)) return undefined;
+      const { url: address } = JSON.parse(readFileSync(note, "utf8")) as { url: string };
+      const answers = await fetch(`${address}/health`)
+        .then((r) => r.ok)
+        .catch(() => false);
+      return answers ? address : undefined;
+    }, "the companion to start");
   }
 
   test("after a restart, open waits for the page left open to come back instead of opening another", () =>
@@ -779,7 +862,9 @@ describe("opening the page, by the agent as well as the human", () => {
 
 describe("the page's language", () => {
   test("the companion serves the page in English by default", async () => {
-    expect(await (await fetch(url)).text()).toStartWith('<!doctype html>\n<html lang="en">');
+    expect(await (await fetch((await project(COMMANDE)).url())).text()).toStartWith(
+      '<!doctype html>\n<html lang="en">',
+    );
   });
 
   test("a companion started with SIDECO_LANG=fr serves it in French", async () => {
@@ -797,6 +882,7 @@ describe("the page's language", () => {
 
 describe("reading a part of a board", () => {
   test("`sideco show` takes a column, the notes, or the cards without their details", async () => {
+    const { run: sideco } = await project(COMMANDE);
     const column = await sideco(["show", "passage-de-commande", "--col", "1"]);
     expect(column.out.split("\n")[0]).toEndWith("· part: col 1");
     expect(column.out).not.toContain("col 2");
@@ -807,6 +893,7 @@ describe("reading a part of a board", () => {
   });
 
   test("`sideco show ID` shows one card; a part the board does not have is refused in words", async () => {
+    const { run: sideco } = await project(COMMANDE);
     const card = await sideco(["show", "E1", "--board", "passage-de-commande"]);
     expect(card.out.split("\n")[0]).toEndWith("· part: card E1");
     expect(card.out).toContain("  in col ");
@@ -820,23 +907,25 @@ describe("the address of a board or a card in the page", () => {
   const BOARD = "passage-de-commande";
 
   test("`sideco url ID` is the card's, `sideco url BOARD` the board's, `sideco url` the companion's", async () => {
+    const { run: sideco, url } = await project(COMMANDE);
     const origin = (await sideco(["url"])).out;
-    expect(origin).toBe(note().url);
+    expect(origin).toBe(url());
     expect((await sideco(["url", "E1", "--board", BOARD])).out).toBe(`${origin}/go/${BOARD}/E1`);
     expect((await sideco(["url", BOARD])).out).toBe(`${origin}/go/${BOARD}`);
   });
 
   test("`sideco url ID` finds the board of a card that only one board holds (T325)", async () => {
+    const { run: sideco } = await project(COMMANDE);
     const origin = (await sideco(["url"])).out;
     await sideco(["board", "new", "Ailleurs", "--id", "ailleurs", "--format", "kanban"]);
     expect((await sideco(["url", "E1"])).out).toBe(`${origin}/go/${BOARD}/E1`);
     const nowhere = await sideco(["url", "E999"]);
     expect(nowhere.code).toBe(1);
     expect(nowhere.err).toContain("which board?");
-    await sideco(["board", "rm", "ailleurs"]);
   });
 
   test("an address is given only for what exists", async () => {
+    const { run: sideco } = await project(COMMANDE);
     const card = await sideco(["url", "E999", "--board", BOARD]);
     expect(card.code).toBe(1);
     expect(card.err).toContain(`no E999 on ${BOARD}`);
@@ -846,21 +935,19 @@ describe("the address of a board or a card in the page", () => {
   });
 
   test("`sideco show ID` gives the card's address under its first line", async () => {
-    const lines = (await sideco(["show", "E1", "--board", BOARD])).out.split("\n");
+    const { run, url } = await project(COMMANDE);
+    const lines = (await run(["show", "E1", "--board", BOARD])).out.split("\n");
     expect(lines[0]).toEndWith("· part: card E1");
-    expect(lines[1]).toBe(`  ${note().url}/go/${BOARD}/E1`);
+    expect(lines[1]).toBe(`  ${url()}/go/${BOARD}/E1`);
   });
 });
 
 describe("the status line of Claude Code", () => {
   test("`sideco statusline` reads the session on stdin and prints the companion's address, clickable", async () => {
-    const line = await sideco(["statusline"], {
-      stdin: JSON.stringify({ workspace: { current_dir: root } }),
-    });
+    const { run, cwd, url } = await project(COMMANDE);
+    const line = await run(["statusline"], { stdin: JSON.stringify({ workspace: { current_dir: cwd } }) });
     expect(line.code).toBe(0);
-    expect(line.out).toBe(
-      `\x1b]8;;${note().url}\x07sideco · ${note().url.replace("http://", "")}\x1b]8;;\x07`,
-    );
+    expect(line.out).toBe(`\x1b]8;;${url()}\x07sideco · ${url().replace("http://", "")}\x1b]8;;\x07`);
   });
 
   test("outside a workspace it prints nothing and still succeeds", async () => {
@@ -873,13 +960,13 @@ describe("the status line of Claude Code", () => {
     try {
       writeFileSync(join(config, "settings.json"), JSON.stringify({ model: "opus" }));
       const env = { CLAUDE_CONFIG_DIR: config };
-      const first = await sideco(["statusline", "--install"], { env });
+      const first = await sideco(["statusline", "--install"], { env, cwd: config });
       expect(first.code).toBe(0);
       expect(first.out).toContain("status line set in");
       const settings = JSON.parse(readFileSync(join(config, "settings.json"), "utf8"));
       expect(settings.model).toBe("opus");
       expect(settings.statusLine).toEqual({ type: "command", command: `${SIDECO} statusline` });
-      const again = await sideco(["statusline", "--install"], { env });
+      const again = await sideco(["statusline", "--install"], { env, cwd: config });
       expect(again.out).toContain("already shows Sideco");
     } finally {
       rmSync(config, { recursive: true, force: true });
@@ -922,11 +1009,11 @@ describe("Bun, the one thing Sideco needs", () => {
 
 describe("Claude takes back its own gestures", () => {
   const B = ["--board", "annuler-cli"];
-  let first = "";
+  /** A board of Claude's, with one event on it, E1. */
+  const ANNULER = 'board new "Annuler" --id annuler-cli\nadd event "Commande passée" --col 1';
 
   test("`sideco undo --dry-run` names the gesture and writes nothing; undo and redo name what they did", async () => {
-    await sideco(["board", "new", "Annuler", "--id", "annuler-cli"]);
-    first = (await sideco(["add", "event", "Commande passée", "--col", "1", ...B])).out;
+    const { run: sideco } = await project(ANNULER);
     await sideco(["add", "event", "Annulable", "--col", "3", ...B]);
     const preview = await sideco(["undo", "--dry-run", ...B]);
     expect(preview.out).toMatch(/^would undo seq \d+: add event "Annulable" \(E\d+\)$/);
@@ -940,6 +1027,10 @@ describe("Claude takes back its own gestures", () => {
   });
 
   test("a gesture the human changed since is refused, in words, with exit code 1", async () => {
+    const { run: sideco, human } = await project(ANNULER);
+    const first = "E1"; // the event ANNULER adds
+    // A gesture of Claude's the human leaves alone, under the one they change: the next undo takes it back.
+    await sideco(["add", "event", "Annulable", "--col", "3", ...B]);
     await sideco(["rename", first, "Par Claude", ...B]);
     expect((await human({ kind: "rename", board: "annuler-cli", id: first, label: "Par toi" })).status).toBe(
       200,
@@ -961,32 +1052,41 @@ describe("Claude takes back its own gestures", () => {
 });
 
 describe("two sessions in one project", () => {
-  const told = async (session: string): Promise<string> =>
-    (await hook({ session_id: session, hook_event_name: "UserPromptSubmit", prompt: "Continue" })).out;
+  /** A project where its session and a second one have started, and what each is told at its next prompt. */
+  async function twoSessions() {
+    const p = await project(COMMANDE);
+    const [s1, s2] = [p.session, `${p.session}-2`];
+    for (const session of [s1, s2]) await p.hook({ session_id: session, hook_event_name: "SessionStart" });
+    const told = async (session: string): Promise<string> =>
+      (await p.hook({ session_id: session, hook_event_name: "UserPromptSubmit", prompt: "Continue" })).out;
+    return { ...p, told, s1, s2 };
+  }
 
   test("each is told what the human changes on the boards it follows, and only there", async () => {
-    await hook({ session_id: "s2", hook_event_name: "SessionStart" });
-    const made = await sideco(["board", "new", "Autre chantier", "--id", "autre", "--session", "s2"]);
+    const { run: sideco, human, told, s1, s2 } = await twoSessions();
+    const made = await sideco(["board", "new", "Autre chantier", "--id", "autre", "--session", s2]);
     expect(made.code).toBe(0);
     await human({ kind: "note", board: "autre", text: "Pour la seconde session" });
-    expect(await told("s1")).not.toContain("Pour la seconde session");
-    expect(await told("s2")).toContain("Pour la seconde session");
+    expect(await told(s1)).not.toContain("Pour la seconde session");
+    expect(await told(s2)).toContain("Pour la seconde session");
   });
 
   test("reading a board with `sideco show` takes it; `sideco unfollow` lets go of it", async () => {
-    await sideco(["show", "passage-de-commande", "--session", "s2"]);
+    const { run: sideco, human, told, s2 } = await twoSessions();
+    await sideco(["show", "passage-de-commande", "--session", s2]);
     await human({ kind: "note", board: "passage-de-commande", text: "Lue par les deux" });
-    expect(await told("s2")).toContain("Lue par les deux");
-    const left = await sideco(["unfollow", "passage-de-commande", "--session", "s2"]);
+    expect(await told(s2)).toContain("Lue par les deux");
+    const left = await sideco(["unfollow", "passage-de-commande", "--session", s2]);
     expect(left.out.trim()).toBe("no longer following passage-de-commande");
     await human({ kind: "note", board: "passage-de-commande", text: "Plus pour la seconde" });
-    expect(await told("s2")).not.toContain("Plus pour la seconde");
-    expect((await sideco(["follow", "nulle-part", "--session", "s2"])).code).not.toBe(0);
+    expect(await told(s2)).not.toContain("Plus pour la seconde");
+    expect((await sideco(["follow", "nulle-part", "--session", s2])).code).not.toBe(0);
   });
 });
 
 describe("tidying up", () => {
   test("a board is removed by its id and leaves the list; the journal keeps its history", async () => {
+    const { run: sideco, data } = await project(COMMANDE);
     await sideco(["board", "new", "Brouillon", "--format", "kanban"]);
     await sideco(["add", "task", "À jeter", "--lane", "todo", "--board", "brouillon"]);
     expect((await sideco(["boards"])).out).toContain("brouillon");
@@ -997,7 +1097,7 @@ describe("tidying up", () => {
       err: "",
     });
     expect((await sideco(["boards"])).out).not.toContain("brouillon");
-    expect(readFileSync(join(dataDir(root), "boards.jsonl"), "utf8")).toContain('"label":"À jeter"');
+    expect(readFileSync(join(data, "boards.jsonl"), "utf8")).toContain('"label":"À jeter"');
 
     const again = await sideco(["board", "rm", "brouillon"]);
     expect(again.code).toBe(1);
@@ -1005,6 +1105,7 @@ describe("tidying up", () => {
   });
 
   test("`board rm` without an id removes nothing", async () => {
+    const { run: sideco } = await project(COMMANDE);
     const result = await sideco(["board", "rm"]);
     expect(result.code).toBe(1);
     expect(result.err).toContain("`board rm` needs the id of the board");
@@ -1014,33 +1115,48 @@ describe("tidying up", () => {
 
 describe("history", () => {
   test("the journal outlives the companion: same board, and the sequence goes on", async () => {
-    const before = (await sideco(["show", "passage-de-commande"])).out;
-    const seq = Number(/seq (\d+)/.exec((await sideco(["status"])).out)?.[1]);
-    expect(await sideco(["stop"])).toEqual({ code: 0, out: `stopped the companion at ${url}`, err: "" });
-    expect(existsSync(join(dataDir(root), "server.json"))).toBe(false);
-    expect((await sideco(["stop"])).out).toBe("no companion is running for this workspace");
-    expect((await sideco(["status"])).out).toContain("server     not running");
-    expect((await sideco(["show", "passage-de-commande"])).out).toBe(before);
+    // A home of its own: stopping its companion leaves the one the other tests share.
+    const cwd = bareFolder();
+    const env = apartHome(cwd);
+    const at = (args: string[], stdin?: string) => sideco(args, { cwd, env, stdin });
+    try {
+      await at(["init"]);
+      // Known once the project is written in its home.
+      const data = dataDir(cwd, env.SIDECO_HOME);
+      expect((await at(["apply"], COMMANDE)).code).toBe(0);
+      const url = (JSON.parse(readFileSync(join(data, "server.json"), "utf8")) as { url: string }).url;
+      const before = (await at(["show", "passage-de-commande"])).out;
+      const seq = Number(/seq (\d+)/.exec((await at(["status"])).out)?.[1]);
+      expect(await at(["stop"])).toEqual({ code: 0, out: `stopped the companion at ${url}`, err: "" });
+      expect(existsSync(join(data, "server.json"))).toBe(false);
+      expect((await at(["stop"])).out).toBe("no companion is running for this workspace");
+      expect((await at(["status"])).out).toContain("server     not running");
+      expect((await at(["show", "passage-de-commande"])).out).toBe(before);
 
-    const result = await sideco([
-      "add",
-      "event",
-      "Stock réservé",
-      "--col",
-      "3",
-      "--board",
-      "passage-de-commande",
-    ]);
-    expect(result.out).toMatch(/^E\d+$/);
-    url = note().url;
-    expect(Number(/seq (\d+)/.exec((await sideco(["status"])).out)?.[1])).toBe(seq + 1);
+      const result = await at([
+        "add",
+        "event",
+        "Stock réservé",
+        "--col",
+        "3",
+        "--board",
+        "passage-de-commande",
+      ]);
+      expect(result.out).toMatch(/^E\d+$/);
+      expect(Number(/seq (\d+)/.exec((await at(["status"])).out)?.[1])).toBe(seq + 1);
+    } finally {
+      await at(["stop"]);
+    }
   });
 
-  test("boards are committable, sessions are not mixed into them", () => {
-    const boards = readFileSync(join(dataDir(root), "boards.jsonl"), "utf8");
+  test("boards are committable, sessions are not mixed into them", async () => {
+    const { hook, data } = await project(COMMANDE);
+    await hook({ hook_event_name: "SessionStart", source: "startup" });
+    await hook({ hook_event_name: "UserPromptSubmit", prompt: "Continue" });
+    const boards = readFileSync(join(data, "boards.jsonl"), "utf8");
     expect(boards).toContain("BoardCreated");
     expect(boards).not.toContain("PromptSubmitted");
-    expect(readFileSync(join(dataDir(root), "sessions.jsonl"), "utf8")).toContain("PromptSubmitted");
+    expect(readFileSync(join(data, "sessions.jsonl"), "utf8")).toContain("PromptSubmitted");
   });
 });
 
@@ -1056,12 +1172,8 @@ describe("a companion nobody uses", () => {
     return { dir, run };
   }
   const running = (dir: string): boolean => existsSync(join(apartHome(dir).SIDECO_HOME, "server.json"));
-  const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-  /** Whether the companion stops within `ms`, asked every 50 ms: a load makes it later, never wrong (T475). */
-  const stops = async (dir: string, ms = 10_000): Promise<boolean> => {
-    for (const end = Date.now() + ms; running(dir); await pause(50)) if (Date.now() > end) return false;
-    return true;
-  };
+  /** Until the companion of `dir` has stopped: a load makes it later, never wrong (T475). */
+  const stopped = (dir: string) => until(() => !running(dir), "the companion to stop by itself");
   /** That it stays is only seen by waiting: three graces, so a check of the idle watch falls in it. */
   const PAST_GRACE_MS = GRACE_MS * 3;
 
@@ -1070,7 +1182,7 @@ describe("a companion nobody uses", () => {
     try {
       expect((await run(["url"])).code).toBe(0);
       expect(running(dir)).toBe(true);
-      expect(await stops(dir)).toBe(true);
+      await stopped(dir);
       expect((await run(["url"])).code).toBe(0);
       expect(running(dir)).toBe(true);
     } finally {
@@ -1086,10 +1198,10 @@ describe("a companion nobody uses", () => {
     try {
       await hookIn("SessionStart");
       expect(running(dir)).toBe(true);
-      await pause(PAST_GRACE_MS);
+      await Bun.sleep(PAST_GRACE_MS);
       expect(running(dir)).toBe(true);
       await hookIn("SessionEnd");
-      expect(await stops(dir)).toBe(true);
+      await stopped(dir);
     } finally {
       await run(["stop"]);
       rmSync(dir, { recursive: true, force: true });
