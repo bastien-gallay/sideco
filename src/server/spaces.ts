@@ -7,8 +7,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { Claims } from "./claims.ts";
 import { type CodeAge, staleNote } from "./code-age.ts";
+import { guard } from "./guard.ts";
 import { idOf, rootOf, workspaces } from "./home.ts";
-import { guard, type Handler, handler } from "./http.ts";
+import { type Handler, handler } from "./http.ts";
 import { Hub } from "./hub.ts";
 import { openJournal } from "./journal.ts";
 import { entries, lobby } from "./lobby.ts";

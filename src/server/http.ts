@@ -20,6 +20,7 @@ import { heldElsewhere } from "./claims.ts";
 import { type CodeAge, staleNote } from "./code-age.ts";
 import { keptImage, servedImage } from "./files.ts";
 import { going } from "./go.ts";
+import { guard } from "./guard.ts";
 import { atCommand, BatchError, type Hub } from "./hub.ts";
 import { mcp } from "./mcp.ts";
 import type { PageAt } from "./mcp-boards.ts";
@@ -196,22 +197,6 @@ export function listenWith(handle: Handler, port: number): ReturnType<typeof Bun
     port,
     fetch: (request, server) => handle(request, () => server.timeout(request, 0)),
   });
-}
-
-/** Refuses what a foreign web page could trigger: a rebound host name, or a cross-origin write. */
-export function guard(request: Request, url: URL): Response | undefined {
-  const allowed = new Set([`127.0.0.1:${url.port}`, `localhost:${url.port}`]);
-  if (!allowed.has(request.headers.get("host") ?? "")) return json({ error: "unexpected host" }, 403);
-  const origin = request.headers.get("origin");
-  if (origin !== null && !allowed.has(origin.replace(/^http:\/\//, "")))
-    return json({ error: "cross-origin request refused" }, 403);
-  if (
-    request.method === "POST" &&
-    !(request.headers.get("content-type") ?? "").startsWith("application/json")
-  ) {
-    return json({ error: "send JSON" }, 415);
-  }
-  return undefined;
 }
 
 /** Refuses a session another workspace holds (T314). */
