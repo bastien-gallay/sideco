@@ -43,6 +43,7 @@ const SAME: [string, string, string, Record<string, unknown>][] = [
   ["retype T1 story S9", "cards", "retype", { card: "T1", type: "story", new_id: "S9" }],
   ["gather Q1 Q2", "cards", "gather", { cards: ["Q1", "Q2"] }],
   ["ungather Q2", "cards", "ungather", { card: "Q2" }],
+  ["top Q2", "cards", "top", { card: "Q2" }],
   ['link E1 C1 "puis"', "links", "link", { src: "E1", dst: "C1", label: "puis" }],
   ["unlink E1 C1", "links", "unlink", { src: "E1", dst: "C1" }],
   ["reverse E1 C1", "links", "reverse", { src: "E1", dst: "C1" }],

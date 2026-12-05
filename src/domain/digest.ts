@@ -125,6 +125,7 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
     c.group === undefined
       ? `~ ${c.id} out of its group`
       : `~ ${c.id} gathered${c.with.length > 0 ? ` with ${c.with.join(", ")}` : ""}`,
+  topped: (c) => `~ ${c.id} put on top of ${c.over.join(", ")}`,
   // No card: the focus that was there is lifted.
   focused: (c) =>
     c.ids.length === 0 ? "focus lifted" : `focus on ${c.ids.join(", ")}${c.reason ? `: ${c.reason}` : ""}`,
@@ -179,6 +180,8 @@ function named(change: Change): { elements: string[]; thread?: string } {
       return { elements: [change.id, ...(change.parent ? [change.parent] : [])] };
     case "grouped":
       return { elements: [change.id, ...change.with] };
+    case "topped":
+      return { elements: [change.id, ...change.over] };
     case "focused":
       return { elements: change.ids };
     case "noted":

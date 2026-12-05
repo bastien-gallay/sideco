@@ -59,6 +59,7 @@ describe("the writing tools say what the command line says (T350)", () => {
         "retype",
         "gather",
         "ungather",
+        "top",
         "undo",
         "redo",
       ],
@@ -234,7 +235,7 @@ describe("sideco_batch: typed actions, all or nothing (T350)", () => {
     expect(
       (await call("sideco_batch", { action: "apply", actions: [{ tool: "cards", action: "fly" }] })).text,
     ).toBe(
-      'action 1: cards has no action "fly": add, rename, detail, move, copy, rm, done, undone, label, unlabel, move-col, attach, detach, retype, gather, ungather',
+      'action 1: cards has no action "fly": add, rename, detail, move, copy, rm, done, undone, label, unlabel, move-col, attach, detach, retype, gather, ungather, top',
     );
   });
 });

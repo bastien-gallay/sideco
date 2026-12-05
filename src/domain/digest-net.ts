@@ -57,6 +57,8 @@ export type Change =
   | { kind: "parented"; id: string; parent?: string; was?: string }
   /** The card's group now, by the cards already in it, and the group it was in when the reader last looked (T456). */
   | { kind: "grouped"; id: string; group?: string; with: string[]; was?: string }
+  /** The card now on top of its pile, over the others of it (T460). */
+  | { kind: "topped"; id: string; over: string[] }
   | { kind: "focused"; ids: string[]; reason?: string }
   | { kind: "noted"; id: string; text: string; target?: string; thread?: string; author?: string }
   | { kind: "resolved"; id: string }
@@ -302,6 +304,11 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
   ElementDetached: (c, e) => parented(c, e.id, undefined, e.parent),
   ElementGathered: (c, e) => grouped(c, e.id, e.group),
   ElementScattered: (c, e) => grouped(c, e.id, undefined),
+  // A pile is told by its top now: put on top again since, the last told wins.
+  ElementTopped: (c, e) => {
+    const over = (c.board ? membersOf(c.board, e.group) : []).filter((el) => el.id !== e.id);
+    c.put("top", e.group, { kind: "topped", id: e.id, over: over.map((el) => el.id) });
+  },
   FocusSet: (c, e) => c.put("focus", "", { kind: "focused", ids: e.ids, reason: e.reason }),
   // A focus set and lifted within what is told leaves nothing to tell; one set before is told as lifted.
   FocusCleared: (c) => {

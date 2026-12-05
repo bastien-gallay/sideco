@@ -71,7 +71,7 @@ export const CARDS: Writing = {
   tool: {
     name: "sideco_cards",
     description:
-      "Write the cards of a Sideco board, as the sideco command line does. add: a card of a type, placed by col, lane or from a card (linked, with an edge label); answers its id. rename, detail, move (col, lane, before), rm, done, undone, label, unlabel: one card, by its id. attach: the card becomes a part of parent, a task of its story, distinct from a link; detach lets it go. gather: the cards say the same, one group of a retro's points, the oldest seen; ungather takes card out. retype: the card takes another kind, and the next id of its letter. undo, redo: your own last gesture on the board, named; never the user's; dry_run first says which. move-col: a column of a timeline, or a run of count columns from col, to start at to_col, with their cards (T416). move with to_board: the cards go to another board under their ids; copy: copies of them go there, the cards stay, and it answers each copy. The board is the card's, or the only one; name it otherwise.",
+      "Write the cards of a Sideco board, as the sideco command line does. add: a card of a type, placed by col, lane or from a card (linked, with an edge label); answers its id. rename, detail, move (col, lane, before), rm, done, undone, label, unlabel: one card, by its id. attach: the card becomes a part of parent, a task of its story, distinct from a link; detach lets it go. gather: the cards say the same, one group of a retro's points, the oldest seen; ungather takes card out; top puts it on top of its pile, the one seen. retype: the card takes another kind, and the next id of its letter. undo, redo: your own last gesture on the board, named; never the user's; dry_run first says which. move-col: a column of a timeline, or a run of count columns from col, to start at to_col, with their cards (T416). move with to_board: the cards go to another board under their ids; copy: copies of them go there, the cards stay, and it answers each copy. The board is the card's, or the only one; name it otherwise.",
     inputSchema: {
       type: "object",
       properties: {
@@ -150,6 +150,7 @@ export const CARDS: Writing = {
     "retype",
     "gather",
     "ungather",
+    "top",
   ),
 };
 

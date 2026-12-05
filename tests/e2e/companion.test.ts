@@ -6497,6 +6497,31 @@ describe("a story and the tasks that split it (S323)", () => {
     await agent("board rm pile-t459");
   });
 
+  test("a card of a pile, chosen, is put on top from its Detail tab: the pile is seen by it, and Claude is told (T460)", async () => {
+    const [first, second, third] = await agent(
+      [
+        'board new "Dessus" --format retro --id pile-t460',
+        'add point "Trop de réunions" --lane went-badly --alias a',
+        'add point "Réunions trop longues" --lane went-badly --alias b',
+        'add point "Réunions : la synthèse" --lane went-badly --alias c',
+        "gather @a @b @c",
+      ].join("\n"),
+    );
+    await page.locator(".board-picker select").selectOption("pile-t460");
+    await card(first).click();
+    await card(third).click();
+    await page.getByRole("tab", { name: "Detail" }).click();
+    await page.locator(".card-panel").getByRole("button", { name: "Put on top of its pile" }).click();
+    await until(
+      "the synthesis on top",
+      async () => (await card(second).locator(".card-kin").textContent()) === `↳ ${third}`,
+    );
+    // On top, the button is gone; Claude is told the pile's new top.
+    await page.locator(".card-panel .pile-top").waitFor({ state: "detached" });
+    expect(await pending()).toContain(`~ ${third} put on top of ${first}, ${second}`);
+    await agent("board rm pile-t460");
+  });
+
   test("folded, a story's tasks come under it, a little in; Z gives the plain view back (T457)", async () => {
     const [story, first, second] = await agent(
       'board new "Replié" --format kanban --id replie-t457\nadd story "Payer en ligne" --alias s\nadd task "Brancher la banque" --from @s\nadd task "Écran de paiement" --from @s',

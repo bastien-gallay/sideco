@@ -1,7 +1,8 @@
 /**
  * A group of cards that say the same (T456, S451): a retro's points gathered as
  * one idea. A group has no direction: each card of it carries the group's id and
- * plays the same part. The oldest is the one seen, which counts the others.
+ * plays the same part. The one seen counts the others: the card put on top
+ * last (T460), else the oldest.
  *
  * The journal is not rewritten: a link from one point to another that an older
  * Sideco laid is read as a group, until the journal says its version (T464). The
@@ -28,16 +29,20 @@ export function gatherable(
 
 const oldestFirst = (a: Element, b: Element): number => a.addedSeq - b.addedSeq;
 
-/** The cards of a group on the board, the oldest first: it is the one seen. */
+/** The one seen first: the card put on top last (T460), else the oldest. */
+export const seenFirst = (a: Element, b: Element): number =>
+  (b.topped ?? 0) - (a.topped ?? 0) || oldestFirst(a, b);
+
+/** The cards of a group on the board, the one seen first: its top. */
 export function membersOf(board: Pick<Board, "elements">, group: string | undefined): Element[] {
   if (group === undefined) return [];
-  return board.elements.filter((el) => el.group === group).sort(oldestFirst);
+  return board.elements.filter((el) => el.group === group).sort(seenFirst);
 }
 
-/** The cards with the rest of their groups, once each and the oldest first: those a gather of them joins. */
+/** The cards with the rest of their groups, once each and the one seen first: those a gather of them joins. */
 export function withTheirGroups(board: Pick<Board, "elements">, cards: readonly Element[]): Element[] {
   const all = cards.flatMap((el) => (el.group === undefined ? [el] : membersOf(board, el.group)));
-  return [...new Set(all)].sort(oldestFirst);
+  return [...new Set(all)].sort(seenFirst);
 }
 
 /** An older journal's link from a point to another, read as one group: the cards it gathers, and in which group. */

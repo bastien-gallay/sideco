@@ -60,6 +60,7 @@ import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
 import { editFromPanel } from "./panel-keys.ts";
 import { pasteImages } from "./paste-image.ts";
+import { topButton, toTop } from "./pile-top.ts";
 import { readerNow } from "./reader.ts";
 import { meetUpdates } from "./reload.ts";
 import { readSeen, writeSeen } from "./seen-store.ts";
@@ -753,6 +754,8 @@ interface CardPanelModel extends LabelsModel {
   inFocus: boolean;
   /** Its links, each way, for the keyboard (S310). */
   links: LinkRow[];
+  /** In a pile, not on top: it can be put there (T460). */
+  toTop: boolean;
 }
 
 /** The detail being written in the panel: its card, and where the keyboard was when it was asked for. */
@@ -802,6 +805,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
     ),
   labelSection(m, speak),
   m.live && !m.editing && focusButton(m.id, m.inFocus),
+  m.live && !m.editing && m.toTop && topButton(m.id),
   ...(m.editing
     ? [
         detailField,
@@ -1286,6 +1290,7 @@ function render(): void {
       colours: shown().colours ?? {},
       inFocus: board.focus?.ids.includes(chosen.id) ?? false,
       links: linkRows(board, chosen.id),
+      toTop: toTop(board, chosen.id),
     });
   }
 

@@ -60,6 +60,8 @@ export function nameOf(board: Board, e: BoardEvent): string {
       return `gather ${e.id}`;
     case "ElementScattered":
       return `ungather ${e.id}`;
+    case "ElementTopped":
+      return `top ${e.id}`;
     case "ElementPlaced":
     case "BoardPlacing":
     case "BoardViewed":

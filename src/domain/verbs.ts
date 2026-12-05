@@ -124,6 +124,7 @@ export const VERBS = {
   // Points that say the same, one group (T456).
   gather: (args, board) => ({ kind: "gather", board, ids: cardsOf(args) }),
   ungather: (args, board) => ({ kind: "ungather", board, id: card(args) }),
+  top: (args, board) => ({ kind: "top", board, id: card(args) }),
   reverse: (args, board) => ({ kind: "reverse", board, ...ends(args) }),
   relink,
   note: (args, board) => ({

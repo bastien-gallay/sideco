@@ -110,6 +110,8 @@ export type Command =
   | { kind: "gather"; board: string; ids: string[] }
   /** The card leaves its group. */
   | { kind: "ungather"; board: string; id: string }
+  /** The card is put on top of its pile, the one seen (T460). */
+  | { kind: "top"; board: string; id: string }
   /** Turns the link round: its source becomes its target, its name kept (S349). */
   | { kind: "reverse"; board: string; src: string; dst: string }
   /** One end of the link src → dst goes to another card: its start (`end: "src"`) or its arrow. */
@@ -371,6 +373,7 @@ export function parseCommand(input: unknown): Command {
     case "unresolve":
     case "detach":
     case "ungather":
+    case "top":
       return { kind, board: boardId(f), id: idOrName(f, "id") };
     case "gather":
       return {

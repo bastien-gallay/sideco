@@ -1,9 +1,9 @@
 /**
- * A retro's cards that say the same, as one pile (T458, S455): the oldest of the group on top, the others under it,
+ * A retro's cards that say the same, as one pile (T458, S455): the card put on top (T460), else the oldest, on top, the others under it,
  * out of the lane. One of the group in another lane keeps its place there, and names the top. The top's +N counts
  * the whole group; its pile, the cards under it in its lane.
  */
-import { gatherable } from "../groups.ts";
+import { gatherable, seenFirst } from "../groups.ts";
 import { type Board, type Element, findElement } from "../workspace.ts";
 
 /** A card of a lane, and whether it stands under its story (T457); on top of a pile, how many are under it. */
@@ -24,7 +24,7 @@ function topsOf(board: Board): Map<Element, Element> {
       groups.set(e.group, [...(groups.get(e.group) ?? []), e]);
   const tops = new Map<Element, Element>();
   for (const members of groups.values()) {
-    const [top, ...rest] = members.sort((a, b) => a.addedSeq - b.addedSeq);
+    const [top, ...rest] = members.sort(seenFirst);
     for (const e of rest) if (top && e.lane === top.lane) tops.set(e, top);
   }
   return tops;

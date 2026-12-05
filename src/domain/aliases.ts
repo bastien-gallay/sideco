@@ -61,6 +61,7 @@ const ON_ONE: ReadonlySet<Command["kind"]> = new Set([
   "unresolve",
   "detach",
   "ungather",
+  "top",
 ]);
 
 /** The command with every card it names by `@name` under its id. */

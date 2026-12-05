@@ -176,6 +176,7 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
             ...(el.at ? { at: { ...el.at } } : {}),
             ...(el.parent ? { parent: el.parent } : {}),
             ...(el.group ? { group: el.group } : {}),
+            ...(el.topped ? { topped: el.topped } : {}),
             by: el.by,
             ...(el.author ? { addedBy: el.author } : {}),
             addedSeq: el.addedSeq,
@@ -224,6 +225,9 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
     case "ElementGathered":
     case "ElementScattered":
       return el && [groupAgain(b, el.id, el.group, e.group)];
+    // The card seen before goes back on top (T460).
+    case "ElementTopped":
+      return [{ event: "ElementTopped", board: b, id: e.was, group: e.group, was: e.id }];
     case "LinkNotesMoved":
       return [
         { event: "LinkNotesMoved", board: b, src: e.newSrc, dst: e.newDst, newSrc: e.src, newDst: e.dst },
@@ -393,6 +397,8 @@ function writes(e: BoardEvent): string[] {
     case "ElementGathered":
     case "ElementScattered":
       return [`${e.id}.group`];
+    case "ElementTopped":
+      return [`${e.group}.top`];
     case "BoardPlacing":
       return ["placing"];
     case "BoardViewed":

@@ -118,6 +118,7 @@ const NAMING: Readonly<Record<Verb, Naming>> = {
     return { cards: [...l.positional] };
   },
   ungather: one,
+  top: one,
   reverse: ends,
   relink,
   note: (l) => ({ text: l.need(0, "a text"), card: flag(l, "on"), alias: flag(l, "alias") }),

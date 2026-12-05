@@ -222,6 +222,8 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean, reader:
     case "ElementGathered":
     case "ElementScattered":
       return `${does(e.event === "ElementGathered" ? "gather" : "ungather")} ${e.id}`;
+    case "ElementTopped":
+      return `${does("put", "puts")} ${e.id} on top of its pile`;
     case "FocusSet":
       return `${does("put")} the focus on ${e.ids.join(", ")}${e.reason ? `: ${e.reason}` : ""}`;
     case "FocusCleared":
@@ -375,6 +377,8 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean, reader: 
       return e.event === "ElementGathered"
         ? `${verb("regroupes", "regroupe")} ${e.id}`
         : `${verb("sors", "sort")} ${e.id} de son groupe`;
+    case "ElementTopped":
+      return `${verb("mets", "met")} ${e.id} sur le dessus de sa pile`;
     case "FocusSet":
       return `${verb("mets", "met")} le focus sur ${e.ids.join(", ")}${e.reason ? ` : ${e.reason}` : ""}`;
     case "FocusCleared":

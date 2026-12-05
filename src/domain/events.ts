@@ -106,6 +106,8 @@ type BoardFact =
   | { event: "ElementGathered"; board: string; id: string; group: string }
   /** The card leaves `group`. */
   | { event: "ElementScattered"; board: string; id: string; group: string }
+  /** The card is put on top of the pile of `group` (T460); `was` the one seen there before. */
+  | { event: "ElementTopped"; board: string; id: string; group: string; was: string }
   /**
    * On a diagram, the card is put at this point of the scene; without one, it has no place of its own.
    * `drawn`: the place the links gave it, kept as the diagram went by hand; nobody moved it.
@@ -140,6 +142,8 @@ type BoardFact =
       parent?: string;
       /** The group it was in (T456). */
       group?: string;
+      /** When it was put on top of its pile (T460): it comes back there. */
+      topped?: number;
       by: Actor;
       /** Who added it through the public host (T477): it comes back theirs. The envelope's author restores it. */
       addedBy?: string;
@@ -288,6 +292,7 @@ const BOARD_EVENTS: ReadonlySet<string> = new Set<BoardEvent["event"]>([
   "ElementDetached",
   "ElementGathered",
   "ElementScattered",
+  "ElementTopped",
   "ElementPlaced",
   "BoardPlacing",
   "BoardViewed",

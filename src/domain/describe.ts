@@ -8,7 +8,7 @@
 
 import { CommandError } from "./commands.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
-import { kinOf } from "./kin.ts";
+import { type Kin, kinOf } from "./kin.ts";
 import { arrowOf, type Note, type Pair, pairKey, samePair } from "./model.ts";
 import {
   DEFAULT_LANE,
@@ -57,8 +57,14 @@ function cardLine(board: Board, e: Element, brief = false): string {
   const at = board.byHand && e.at ? ` at ${e.at.x},${e.at.y}` : "";
   // The card it is a part of, as the page shows it (T455).
   const kin = kinOf(board, e.id);
-  const of = kin.parent && !kin.gathered ? ` ↳ ${kin.parent}` : "";
+  const of = kin.gathered ? pileSaid(kin) : kin.parent ? ` ↳ ${kin.parent}` : "";
   return `  ${e.id}${former} ${e.type} ${quote(e.label)}${of}${at}${wearsDone(board, e) ? " ✓ done" : ""}${labels}${detail}`;
+}
+
+/** A point of a pile, as Claude reads it (T460): its top names the cards under it, each of them its top. */
+function pileSaid(kin: Kin): string {
+  if (kin.parent) return ` (under ${kin.parent})`;
+  return kin.children.length > 0 ? ` (on top of ${kin.children.join(", ")})` : "";
 }
 
 function linkLine(edge: { src: string; dst: string; label?: string; undirected?: true }): string {

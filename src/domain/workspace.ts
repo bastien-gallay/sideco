@@ -227,6 +227,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
         ...(e.at ? { at: { ...e.at } } : {}),
         ...(e.parent ? { parent: e.parent } : {}),
         ...(e.group ? { group: e.group } : {}),
+        ...(e.topped ? { topped: e.topped } : {}),
         by: e.by,
         ...(e.addedBy ? { author: e.addedBy } : {}),
         addedSeq: e.addedSeq,
@@ -283,9 +284,18 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
     case "ElementGathered":
     case "ElementScattered":
       touch(board, e.id, e.seq, (el) => {
+        // Out of its pile, or into another, it leaves its place on top (T460).
+        if (el.group !== e.group || e.event === "ElementScattered") delete el.topped;
         if (e.event === "ElementGathered") el.group = e.group;
         else delete el.group;
       });
+      break;
+    case "ElementTopped":
+      // Only on its pile: a card since gone to another one is left as it is (an undo, T460).
+      if (findElement(board, e.id)?.group === e.group)
+        touch(board, e.id, e.seq, (el) => {
+          el.topped = e.seq;
+        });
       break;
     case "ElementAttached":
       touch(board, e.id, e.seq, (el) => {
