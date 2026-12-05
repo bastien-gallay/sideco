@@ -71,7 +71,7 @@ interface BoardDecision {
 }
 
 function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDecision {
-  if (cmd.kind === "undo" || cmd.kind === "redo") return takeBack(ws, cmd, ctx.actor);
+  if (cmd.kind === "undo" || cmd.kind === "redo") return takeBack(ws, cmd, ctx);
   if (cmd.kind === "create-board") {
     if (findBoard(ws, cmd.board)) {
       throw new CommandError(`board "${cmd.board}" already exists; write to it, or choose another id`);

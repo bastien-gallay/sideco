@@ -6,11 +6,11 @@
  * gesture by the same author is that very half: the same cards, taken off one
  * board and laid on the other. Else it is refused as before.
  */
-import type { Actor, BoardEvent } from "./events.ts";
+import type { BoardEvent } from "./events.ts";
 import { noBoard } from "./guards.ts";
 import { type Reversal, reverse } from "./reverse.ts";
 import { heldElsewhere } from "./transfer.ts";
-import type { Gesture } from "./undo.ts";
+import { type Gesture, type Who, whoseTrail } from "./undo.ts";
 import { type Board, findBoard, findElement, type Workspace } from "./workspace.ts";
 
 type Way = { kind: "undo" | "redo"; board: string; ifChanged?: "overwrite" | "keep" };
@@ -31,9 +31,9 @@ interface Partner {
   takesHere: boolean;
 }
 
-/** The other board whose last gesture by `actor`, this way, is the other half of the one on `board`. */
-function partner(ws: Workspace, board: Board, way: Way, actor: Actor): Partner | undefined {
-  const top = (b: Board) => b.trails[actor]?.[way.kind].at(-1);
+/** The other board whose last gesture by `who`, this way, is the other half of the one on `board`. */
+function partner(ws: Workspace, board: Board, way: Way, who: Who): Partner | undefined {
+  const top = (b: Board) => b.trails[whoseTrail(who)]?.[way.kind].at(-1);
   const mine = top(board);
   if (!mine || mine.blocked) return undefined;
   const here = cardsOf(mine);
@@ -55,13 +55,13 @@ function partner(ws: Workspace, board: Board, way: Way, actor: Actor): Partner |
 }
 
 /** An undo or a redo on a board, the other half of a move to another board with it. */
-export function takeBack(ws: Workspace, way: Way, actor: Actor): Reversal {
+export function takeBack(ws: Workspace, way: Way, who: Who): Reversal {
   const live = findBoard(ws, way.board);
   const board = live ?? ws.removed.find((b) => b.id === way.board);
   if (!board) throw noBoard(ws, way.board);
-  const reversal = reverse(board, live !== undefined, way, actor);
-  const other = live && !reversal.refused ? partner(ws, board, way, actor) : undefined;
-  const theirs = other && reverse(other.board, true, way, actor);
+  const reversal = reverse(board, live !== undefined, way, who);
+  const other = live && !reversal.refused ? partner(ws, board, way, who) : undefined;
+  const theirs = other && reverse(other.board, true, way, who);
   // Their half refused (never, as partner() leaves a blocked gesture out): this board's alone, as before.
   if (!other || !theirs || theirs.refused) {
     heldElsewhere(ws, board.id, reversal.events);

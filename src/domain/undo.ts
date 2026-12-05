@@ -6,7 +6,7 @@
  * The trails are a projection like the rest of the board: replaying the journal
  * rebuilds them, so they survive a restart and a reload.
  */
-import type { Actor, BoardEvent, Recorded } from "./events.ts";
+import type { BoardEvent, Envelope, Recorded } from "./events.ts";
 import { lanesOf } from "./formats.ts";
 import { nameOf } from "./gesture-name.ts";
 import { scatteredByUnlink } from "./groups.ts";
@@ -28,19 +28,22 @@ export interface Gesture {
   blocked?: Blocker;
 }
 
+/** Who undoes, or wrote: the actor, and the person behind it through the public host (T471). */
+export type Who = Pick<Envelope, "actor" | "author">;
+
 /** The change, by another author, that stands in the way of a gesture. */
-export interface Blocker {
-  seq: number;
-  actor: Actor;
-  name: string;
-}
+export type Blocker = Who & { seq: number; name: string };
+
+/** Whose trail a gesture is filed on: its author's, through the public host; else its actor's (T471). */
+export const whoseTrail = (who: Who): string => who.author ?? who.actor;
 
 export interface Trail {
   undo: Gesture[];
   redo: Gesture[];
 }
 
-export type Trails = Partial<Record<Actor, Trail>>;
+/** The ways back of a board, by actor; a guest through the public host has one by e-mail (T471). */
+export type Trails = Record<string, Trail>;
 
 type Happened = Extract<Recorded, { board: string }>;
 
@@ -244,8 +247,9 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
 
 /** Files what would take `e` back on its author's trail. Call it once `e` is applied. */
 export function remember(board: Board, e: Happened, inverse: BoardEvent[]): void {
-  const trail = board.trails[e.actor] ?? { undo: [], redo: [] };
-  board.trails[e.actor] = trail;
+  const whose = whoseTrail(e);
+  const trail = board.trails[whose] ?? { undo: [], redo: [] };
+  board.trails[whose] = trail;
   // An undo moves a gesture from `undo` to `redo`; a redo moves it back; a new gesture closes the way forward.
   const [from, to] = e.undoes !== undefined ? [trail.undo, trail.redo] : [trail.redo, trail.undo];
   const answered = e.undoes ?? e.redoes;
@@ -293,9 +297,15 @@ export function supersede(board: Board, e: Happened): void {
     gesture.inverse.some((back) =>
       writes(back).some((mine) => written.some((theirs) => clash(mine, theirs))),
     );
-  const blocker: Blocker = { seq: e.seq, actor: e.actor, name: nameOf(board, e) };
-  for (const [actor, trail] of Object.entries(board.trails)) {
-    if (actor === e.actor) continue;
+  const blocker: Blocker = {
+    seq: e.seq,
+    actor: e.actor,
+    ...(e.author ? { author: e.author } : {}),
+    name: nameOf(board, e),
+  };
+  const mine = whoseTrail(e);
+  for (const [whose, trail] of Object.entries(board.trails)) {
+    if (whose === mine) continue;
     for (const gesture of [...trail.undo, ...trail.redo])
       if (!gesture.blocked && overwrites(gesture)) gesture.blocked = blocker;
   }
@@ -318,13 +328,8 @@ export function goneFrom(board: Board, gesture: Gesture): string | undefined {
 }
 
 /** The refused gestures leave their author's trail: the next undo takes the one under them. */
-export function leaveBehind(
-  board: Board,
-  actor: Actor,
-  way: "undo" | "redo",
-  gestures: readonly number[],
-): void {
-  const trail = board.trails[actor];
+export function leaveBehind(board: Board, who: Who, way: "undo" | "redo", gestures: readonly number[]): void {
+  const trail = board.trails[whoseTrail(who)];
   if (trail) trail[way] = trail[way].filter((gesture) => !gestures.includes(gesture.seq));
 }
 

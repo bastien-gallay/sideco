@@ -100,7 +100,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
   if (!board) return;
   // A refused undo says something about the trail, not about the board.
   if (e.event === "UndoRefused") {
-    leaveBehind(board, e.actor, e.way, e.gestures);
+    leaveBehind(board, e, e.way, e.gestures);
     return;
   }
   if (e.actor === "agent" && e.session) board.writer = e.session;

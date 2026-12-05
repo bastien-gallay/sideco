@@ -4,7 +4,7 @@
  */
 import { CommandError } from "./commands.ts";
 import type { Actor, BoardEvent } from "./events.ts";
-import { type Gesture, goneFrom } from "./undo.ts";
+import { type Gesture, goneFrom, type Who, whoseTrail } from "./undo.ts";
 import type { Board } from "./workspace.ts";
 
 /** The events an undo or a redo appends; `refused` when it is a refusal, said. */
@@ -21,15 +21,15 @@ export function reverse(
   board: Board,
   live: boolean,
   cmd: { kind: "undo" | "redo"; ifChanged?: "overwrite" | "keep" },
-  actor: Actor,
+  who: Who,
 ): Reversal {
-  const trail = board.trails[actor]?.[cmd.kind] ?? [];
+  const trail = board.trails[whoseTrail(who)]?.[cmd.kind] ?? [];
   const gesture = trail.at(-1);
   if (!gesture || (!live && gesture.inverse[0]?.event !== "BoardRestored")) {
     throw new CommandError(`nothing to ${cmd.kind} on "${board.id}"`);
   }
   const anyway = cmd.ifChanged === "overwrite";
-  if (anyway && actor !== "human") throw new CommandError("only the human undoes anyway");
+  if (anyway && who.actor !== "human") throw new CommandError("only the human undoes anyway");
   if (live && gesture.blocked && !anyway) {
     const refusal = refuseUndo(board, cmd.kind, trail);
     // Kept as the human chose: the refusal is written, and is no error to answer.
@@ -79,6 +79,6 @@ function refuseUndo(board: Board, way: "undo" | "redo", trail: readonly Gesture[
         at: blocker.seq,
       },
     ],
-    refused: `refused: ${whose} changed since by ${WHO[blocker.actor]} (seq ${blocker.seq}: ${blocker.name}); ${then}`,
+    refused: `refused: ${whose} changed since by ${blocker.author ?? WHO[blocker.actor]} (seq ${blocker.seq}: ${blocker.name}); ${then}`,
   };
 }
