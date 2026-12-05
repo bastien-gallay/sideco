@@ -48,25 +48,30 @@ export function resolveAliases(command: Command, aliases: Aliases): Command {
   return withIds(command, idOf(aliases, "board" in command ? command.board : undefined));
 }
 
+/** The commands that name one card, and only it, by `id`. */
+const ON_ONE: ReadonlySet<Command["kind"]> = new Set([
+  "rename",
+  "label",
+  "unlabel",
+  "annotate",
+  "mark",
+  "remove",
+  "renumber",
+  "resolve",
+  "unresolve",
+  "detach",
+  "ungather",
+]);
+
 /** The command with every card it names by `@name` under its id. */
 function withIds(command: Command, id: (given: string) => string): Command {
   const optional = (given: string | undefined): string | undefined =>
     given === undefined ? undefined : id(given);
+  if (ON_ONE.has(command.kind) && "id" in command && command.id !== undefined)
+    return { ...command, id: id(command.id) } as Command;
   switch (command.kind) {
     case "add":
       return { ...command, from: optional(command.from), before: optional(command.before) };
-    case "rename":
-    case "label":
-    case "unlabel":
-    case "annotate":
-    case "mark":
-    case "remove":
-    case "renumber":
-    case "resolve":
-    case "unresolve":
-    case "detach":
-    case "ungather":
-      return { ...command, id: id(command.id) };
     case "attach":
       return { ...command, id: id(command.id), parent: id(command.parent) };
     case "move":
