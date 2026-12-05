@@ -187,7 +187,7 @@ export function companion(spaces: Spaces): Handler {
     const refusal = guard(request, url, share?.host);
     if (refusal) return refusal;
     const barred = await throughShare(request, share, space, spaces.keys);
-    if (barred) return refused(barred);
+    if (barred) return "to" in barred ? redirect(barred.to, 302) : refused(barred);
     if (space) return inSpace(spaces, space.id, space.rest, request, keepOpen);
     return own(spaces, request, url);
   };

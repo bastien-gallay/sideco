@@ -17,6 +17,11 @@ export interface Refusal {
   status: number;
 }
 
+/** Where a public request goes instead: the shared space, for the host's root (T468). */
+export interface Sent {
+  to: string;
+}
+
 /** What only this machine may ask of a space: speak as its agent, open its windows, stop it, read its folder. */
 const LOCAL_ONLY: ReadonlySet<string> = new Set([
   "/mcp",
@@ -50,26 +55,36 @@ function tunnelled(request: Request): boolean {
 
 /**
  * What a public request may not reach: undefined to let it on, else the
- * refusal. Public is one for the shared host, or one the tunnel brought. `space` is the space its path names, if one.
+ * refusal, or where the host's root sends a guest past the door. Public is
+ * one for the shared host, or one the tunnel brought. `space` is the space its
+ * path names, if one.
  */
 export async function throughShare(
   request: Request,
   share: Share | undefined,
   space: { id: string; rest: string | undefined } | undefined,
   keys: KeysOf,
-): Promise<Refusal | undefined> {
+): Promise<Refusal | Sent | undefined> {
   const tunnel = tunnelled(request);
   if (!share) return tunnel ? { error: "nothing is shared", status: 403 } : undefined;
   if (!tunnel && request.headers.get("host") !== share.host) return undefined;
   // Access signs every request it lets through: one it did not sign went round the door.
   const signer = await signerOf(request.headers.get(ACCESS_TOKEN), share, keys);
   if (!signer) return { error: "sign in through the door", status: 401 };
-  if (!space) return { error: "only on this machine", status: 403 };
+  if (!space) return sharedRoot(request, share) ?? { error: "only on this machine", status: 403 };
   if (space.id !== share.space) return unknownSpace(space.id);
   if (space.rest !== undefined && LOCAL_ONLY.has(space.rest))
     return { error: "only on this machine", status: 403 };
   visitors.set(request, signer);
   return undefined;
+}
+
+/** A guest at the host's root goes on to the space it opens, the only one (T468). */
+function sharedRoot(request: Request, share: Share): Sent | undefined {
+  const url = new URL(request.url);
+  return url.pathname === "/" && request.method === "GET"
+    ? { to: `/w/${share.space}/${url.search}` }
+    : undefined;
 }
 
 /** The share a body of `POST /api/share` asks for: undefined to stop sharing, else a share or why not. */

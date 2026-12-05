@@ -141,10 +141,26 @@ describe("a space shared through a public host (T466)", () => {
     // The agent's routes too (T467): what changed, and the wait for a hand-over.
     for (const path of ["/api/changes?session=s1", "/api/wait?session=s1&timeout=1"])
       expect([path, (await remote(`/w/${ids.shop}${path}`)).status]).toEqual([path, 403]);
-    for (const path of ["/", "/health", "/api/spaces"])
+    for (const path of ["/health", "/api/spaces"])
       expect([path, (await remote(path)).status]).toEqual([path, 403]);
+    // The root sends a guest on (T468), but only to read it.
+    expect((await remote("/", { body: {} })).status).toBe(403);
     expect((await remote("/api/share", { body: {} })).status).toBe(403);
     expect((await remote("/api/stop", { body: {} })).status).toBe(403);
+  });
+
+  test("the host's root sends a guest on to the shared space (T468)", async () => {
+    const { ids, local, remote, tunnelled } = companionOf();
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
+    for (const root of [await remote("/"), await tunnelled("/")]) {
+      expect(root.status).toBe(302);
+      expect(root.headers.get("location")).toBe(`/w/${ids.shop}/`);
+    }
+    expect((await remote("/?lang=fr")).headers.get("location")).toBe(`/w/${ids.shop}/?lang=fr`);
+    // Only a guest the door let in learns where the space is.
+    expect((await remote("/", { headers: { "cf-access-jwt-assertion": "" } })).status).toBe(401);
+    // This machine's root stays its own.
+    expect((await local("/")).status).not.toBe(403);
   });
 
   test("another space is not found through the host", async () => {
