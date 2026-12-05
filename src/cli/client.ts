@@ -371,7 +371,8 @@ export async function listen(
   }
 }
 
-async function answer<T>(response: Response): Promise<T> {
+/** The body of a companion's answer; one that is not JSON says so. */
+export async function answer<T>(response: Response): Promise<T> {
   try {
     return (await response.json()) as T;
   } catch {

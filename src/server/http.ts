@@ -52,6 +52,8 @@ export interface Site {
   claim?: (session: string) => string | undefined;
   /** How old the code this companion runs is: a stale one says so (T394). */
   code?: CodeAge;
+  /** The public host this workspace is shared under, if it is (T466): the guard lets it in. */
+  publicHost?: () => string | undefined;
   /** How often an open stream hears a keepalive; KEEPALIVE_MS unless a test says otherwise. */
   keepaliveMs?: number;
 }
@@ -75,7 +77,7 @@ export function handler(site: Site): Handler {
   const { prefix = "" } = site;
   return async (request, keepOpen = () => {}) => {
     const url = new URL(request.url);
-    const refusal = guard(request, url);
+    const refusal = guard(request, url, site.publicHost?.());
     if (refusal) return refusal;
     if (url.pathname.startsWith(`${prefix}/`)) url.pathname = url.pathname.slice(prefix.length);
     const read = request.method === "GET" ? got(site, request, url, keepOpen) : undefined;

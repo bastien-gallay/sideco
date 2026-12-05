@@ -13,6 +13,8 @@ export const HELP = `sideco — a visual companion for Claude Code
                                       It also stops by itself 5 min after the last page and session leave
                                       ($SIDECO_IDLE_MS, or off)
   sideco close                        close this project alone; the companion goes on with the others
+  sideco share HOST [--space ID]      open this project (or ID) to a public host, a tunnel's behind Cloudflare
+                                      Access: its page and boards only; \`sideco share --stop\` ends it
   sideco init                         create a workspace here: its boards go under ~/.sideco ($SIDECO_HOME),
                                     or in the project's .sideco/ when it has one
   sideco data                         the projects whose boards are under ~/.sideco, their weight, a folder gone

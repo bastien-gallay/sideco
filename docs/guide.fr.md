@@ -368,6 +368,8 @@ Un seul compagnon sert tous les projets de la machine, chacun sous `/w/<id>/` av
 
 Le compagnon n'écoute que sur `127.0.0.1` et refuse les requêtes d'une autre origine.
 
+`sideco share HOST` ouvre ce projet, ou un autre avec `--space ID`, à un hôte public : celui d'un tunnel (Cloudflare Tunnel) vers le compagnon, derrière Cloudflare Access, qui décide qui entre. Par cet hôte, en https seulement, on lit et on écrit les tableaux de ce projet. Le reste demeure sur la machine : le MCP, l'ouverture du navigateur et des fichiers, l'arrêt, l'accueil et les autres projets. Une requête sans l'en-tête `Cf-Access-Authenticated-User-Email`, que pose Access, est refusée. `sideco share --stop` referme le projet ; un redémarrage du compagnon aussi.
+
 ### Venir de Vico
 
 Sideco s'appelait Vico jusqu'au 2026-11-19.

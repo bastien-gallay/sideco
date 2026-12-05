@@ -48,6 +48,7 @@ import { relabel } from "./relabel.ts";
 import { renumberAll } from "./renumber-all.ts";
 import { readSetting } from "./setting.ts";
 import { agyHint, setup } from "./setup-agy.ts";
+import { share } from "./share.ts";
 import { statusText, watchers } from "./status.ts";
 import { statusline } from "./statusline.ts";
 import { takeBack } from "./take-back.ts";
@@ -64,6 +65,7 @@ export const CLI_VERBS: ReadonlySet<string> = new Set([
   "serve",
   "stop",
   "close",
+  "share",
   "formats",
   "open",
   "url",
@@ -192,6 +194,9 @@ async function run(verb: string, rest: string[]): Promise<number> {
       );
       return 0;
     }
+    case "share":
+      console.log(await share(await ensureServer(root), root, args));
+      return 0;
     case "status":
       console.log(await statusText(root, readJournal(root)));
       return 0;

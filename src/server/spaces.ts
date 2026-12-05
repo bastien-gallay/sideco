@@ -15,6 +15,7 @@ import { openJournal } from "./journal.ts";
 import { entries, lobby } from "./lobby.ts";
 import type { Page } from "./page.ts";
 import { Refused } from "./refused.ts";
+import { type Refusal, type Share, shareOf, throughShare, unknownSpace } from "./share.ts";
 
 /**
  * What the companion and a command line must agree on to talk. A command line
@@ -50,12 +51,23 @@ export class Spaces {
   private readonly open = new Map<string, Space>();
   /** Which space each session speaks for (T314). */
   private readonly claims = new Claims();
+  /** The space opened through a public host, if one is (T466); never kept: a restart ends it. */
+  private shared: Share | undefined;
 
   constructor(private readonly options: SpacesOptions) {}
 
   /** How old the code of this companion is, for its own health note (T394). */
   get code(): CodeAge | undefined {
     return this.options.code;
+  }
+
+  get share(): Share | undefined {
+    return this.shared;
+  }
+
+  /** Opens a space through a public host, or with none, closes it to it again (T466). */
+  shareWith(share: Share | undefined): void {
+    this.shared = share;
   }
 
   /** The space of `root`, opened if need be. */
@@ -86,6 +98,7 @@ export class Spaces {
       prefix,
       claim,
       code,
+      publicHost: () => (this.shared?.space === id ? this.shared.host : undefined),
     });
     const url = `${base}${prefix}`;
     const port = Number(new URL(base).port);
@@ -113,6 +126,7 @@ export class Spaces {
     rmSync(noteOf(this.options.dataDir(space.root)), { force: true });
     this.open.delete(id);
     this.claims.release(id);
+    if (this.shared?.space === id) this.shared = undefined;
     if (this.open.size === 0) this.options.onEmpty?.();
     return true;
   }
@@ -159,16 +173,20 @@ const SPACE = /^\/w\/([\w.-]+)(\/.*)?$/;
 export function companion(spaces: Spaces): Handler {
   return async (request, keepOpen) => {
     const url = new URL(request.url);
-    const refusal = guard(request, url);
-    if (refusal) return refusal;
+    const { share } = spaces;
     const named = SPACE.exec(url.pathname);
-    if (named) return inSpace(spaces, named[1] ?? "", named[2], request, keepOpen);
+    const space = named ? { id: named[1] ?? "", rest: named[2] } : undefined;
+    const refusal = guard(request, url, share?.host);
+    if (refusal) return refusal;
+    const barred = share && throughShare(request, share, space);
+    if (barred) return refused(barred);
+    if (space) return inSpace(spaces, space.id, space.rest, request, keepOpen);
     return own(spaces, request, url);
   };
 }
 
 /** The companion's own routes, outside every space. */
-function own(spaces: Spaces, request: Request, url: URL): Response {
+function own(spaces: Spaces, request: Request, url: URL): Response | Promise<Response> {
   if (url.pathname === "/health")
     return json({
       ok: true,
@@ -182,8 +200,17 @@ function own(spaces: Spaces, request: Request, url: URL): Response {
     spaces.closeAll();
     return json({ stopped: true });
   }
+  if (url.pathname === "/api/share" && request.method === "POST") return sharing(spaces, request);
   if (url.pathname === "/") return home(spaces, url);
   return json({ error: "not found" }, 404);
+}
+
+/** `sideco share`: one space through a public host, or none (T466). */
+async function sharing(spaces: Spaces, request: Request): Promise<Response> {
+  const share = shareOf(await request.json().catch(() => ({})), (id) => rootOf(id) !== undefined);
+  if (share && "error" in share) return refused(share);
+  spaces.shareWith(share);
+  return json({ shared: share ?? null });
 }
 
 /** The companion's own address: the one project it serves, else the list of those it knows. */
@@ -212,7 +239,7 @@ async function inSpace(
     if (error instanceof Refused) return json({ error: error.message }, 409);
     throw error;
   }
-  return space ? space.handle(request, keepOpen) : json({ error: `no project has the id ${id}` }, 404);
+  return space ? space.handle(request, keepOpen) : refused(unknownSpace(id));
 }
 
 const redirect = (location: string, status: number): Response =>
@@ -223,3 +250,5 @@ const json = (body: unknown, status = 200): Response =>
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
+
+const refused = ({ error, status }: Refusal): Response => json({ error }, status);

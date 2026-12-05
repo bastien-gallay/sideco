@@ -4,13 +4,18 @@
  * made the browser send.
  */
 
-/** Refuses what a foreign web page could trigger: a rebound host name, or a cross-origin write. */
-export function guard(request: Request, url: URL): Response | undefined {
-  const allowed = new Set([`127.0.0.1:${url.port}`, `localhost:${url.port}`]);
-  if (!allowed.has(request.headers.get("host") ?? "")) return refusal("unexpected host", 403);
+/**
+ * Refuses what a foreign web page could trigger: a rebound host name, or a
+ * cross-origin write. `publicHost`, when a space is shared (T466), comes in too, over https.
+ */
+export function guard(request: Request, url: URL, publicHost?: string): Response | undefined {
+  const local = [`127.0.0.1:${url.port}`, `localhost:${url.port}`];
+  const origins = local.map((host) => `http://${host}`);
+  if (publicHost) origins.push(`https://${publicHost}`);
+  if (![...local, publicHost].includes(request.headers.get("host") ?? ""))
+    return refusal("unexpected host", 403);
   const origin = request.headers.get("origin");
-  if (origin !== null && !allowed.has(origin.replace(/^http:\/\//, "")))
-    return refusal("cross-origin request refused", 403);
+  if (origin !== null && !origins.includes(origin)) return refusal("cross-origin request refused", 403);
   if (
     request.method === "POST" &&
     !(request.headers.get("content-type") ?? "").startsWith("application/json")
