@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sideco: a live board beside your coding agent</title>
+<meta name="description" content="Turn your coding agent's walls of text into a conversation you can see and reshape: a live, structured board beside the terminal. Local and MIT.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="canonical" href="https://sideco.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sideco.dev/">
+<meta property="og:title" content="Sideco: a live board beside your coding agent">
+<meta property="og:description" content="The agent lays out a flow, a backlog or an event storming; you answer right on the card; one click hands the turn back.">
+<meta property="og:image" content="https://sideco.dev/img/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231A6FAE'/%3E%3Crect x='3' y='3' width='6' height='6' rx='1' fill='%23FF9F1C'/%3E%3Crect x='8' y='8' width='5' height='5' rx='1' fill='%23FCEFA1'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="main.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" class="sprite" aria-hidden="true">
+  <symbol id="i-mark" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#1A6FAE"/><rect x="3" y="3" width="6" height="6" rx="1" fill="#FF9F1C"/><rect x="8" y="8" width="5" height="5" rx="1" fill="#FCEFA1"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav__row">
+    <a class="brand" href="#top" aria-label="Sideco, home">
+      <svg class="brand__mark" aria-hidden="true"><use href="#i-mark"/></svg>
+      <span>sideco</span>
+    </a>
+    <nav aria-label="Sections">
+      <ul class="nav__links">
+        <li><a href="#loop">How it works</a></li>
+        <li><a href="#workshops">Workshops</a></li>
+        <li><a href="#local">On your machine</a></li>
+        <li><a href="https://github.com/bastien-gallay/sideco/blob/main/docs/guide.md">Docs</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn--ghost nav__gh" href="https://github.com/bastien-gallay/sideco">
+      <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span>
+    </a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="wrap">
+      <h1 class="hero__title">Turn your coding agent's walls of text into a conversation you can see and reshape.</h1>
+      <p class="hero__lede">A live board beside the terminal: you answer right on the card, and one click hands the turn back to the agent.</p>
+
+      <div class="hero__actions">
+        <div class="cmd" data-copy-root>
+          <span class="cmd__prompt" aria-hidden="true">$</span>
+          <code class="cmd__text" data-copy-text>claude plugin marketplace add bastien-gallay/sideco &amp;&amp; claude plugin install sideco@sideco</code>
+          <button class="cmd__copy" type="button" data-copy aria-label="Copy the install command">
+            <svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg>
+            <svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg>
+            <span class="cmd__label" data-copy-label>Copy</span>
+          </button>
+        </div>
+        <a class="link-arrow" href="https://github.com/bastien-gallay/sideco"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg> Read the source on GitHub <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <p class="hero__meta">Claude Code, and other agents through MCP · needs Bun 1.4+ · macOS and Linux · local, MIT · <span class="tag">v0.2.0, early</span> · <a href="#install">other ways to install</a></p>
+
+      <figure class="window window--hero">
+        <div class="window__bar">
+          <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="window__title">Claude Code + Sideco</span>
+          <button class="window__pause" type="button" data-pause>Pause</button>
+        </div>
+        <picture>
+          <source data-still media="(prefers-reduced-motion: reduce)" srcset="img/sideco-loop-dark-still.png">
+          <img src="img/sideco-loop-dark.gif" width="960" height="540" alt="A terminal, with its prompt field, beside the board. Claude has written four cards of an event storming; it adds two, asks who reserves the stock, and waits. In the page, one card is renamed and Send to Claude is clicked: the terminal shows the rename, and Claude adds a hotspot. A second prompt, typed in the terminal, asks for the work as a kanban: Claude creates the board and fills its three columns">
+        </picture>
+        <figcaption>Filmed with the real page and commands; the terminal is redrawn from what Claude receives.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="loop" aria-labelledby="loop-title">
+    <div class="wrap">
+      <header class="section__head">
+        <h2 id="loop-title">You answer on the board. One click hands the turn back.</h2>
+        <p>The conversation stays in the terminal; the page is where you model. No retyping in text what the board already shows.</p>
+      </header>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="step__n">1</span>
+          <h3>The agent lays it out</h3>
+          <p>Ask in plain words: <q>Let's model the checkout flow on the Sideco board.</q> The cards appear as Claude writes them.</p>
+        </li>
+        <li class="step">
+          <span class="step__n">2</span>
+          <h3>You reshape it</h3>
+          <p>Add, rename, drag, link, answer in a card's thread, undo. Every gesture is an event in one log.</p>
+        </li>
+        <li class="step">
+          <span class="step__n">3</span>
+          <h3>Send to Claude</h3>
+          <p>One click hands the turn back. The agent reads what you changed and carries on from there.</p>
+        </li>
+      </ol>
+
+      <div class="loop-detail">
+        <figure class="window window--flat marks-strip">
+          <img src="img/sideco-marks-dark.png" width="1760" height="344" loading="lazy" alt="Three cards, enlarged. A number in the corner: notes to answer. ≡ in the corner: a detail to read. A blue outline: Claude just changed it">
+        </figure>
+      </div>
+
+      <div class="send">
+        <h3 class="send__title">When you send, Claude reads your changes</h3>
+        <table class="send__table">
+          <thead><tr><th scope="col">If Claude</th><th scope="col">It reads your changes</th></tr></thead>
+          <tbody>
+            <tr><td>waits for you</td><td>at once: the click wakes it</td></tr>
+            <tr><td>is working</td><td>after its current action</td></tr>
+            <tr><td>had stopped before the page was open</td><td>at your next message in the terminal</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="workshops" aria-labelledby="ws-title">
+    <div class="wrap">
+      <header class="section__head">
+        <h2 id="ws-title">Nine workshops, each with the question it asks.</h2>
+        <p>Ask for one by its name, or let Claude choose from your question.</p>
+      </header>
+
+      <div class="ws">
+        <div class="ws__list" role="tablist" aria-label="Workshops">
+          <button class="ws__item" role="tab" type="button" aria-selected="true" aria-controls="ws-panel" data-src="img/sideco-two-workshops-dark.png" data-w="1280" data-h="544" data-title="Event storming, beside a flow" data-alt="Two boards cut by an oblique line: on the left an event storming of an ordering domain, the two cards Claude just changed outlined; on the right a flow, with Claude's question on a decision and your answer in its thread">
+            <span class="ws__name">Event storming</span><span class="ws__q">What happens in the domain, in what order?</span>
+          </button>
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-payment-dark.png" data-w="1440" data-h="820" data-alt="The whole page on a flow: the palette on the left, the board, the thread of notes on the right, and at the bottom the question Claude left you with the button that hands the turn back">
+            <span class="ws__name">Flow</span><span class="ws__q">Which way do we go, and where does the path split?</span>
+          </button>
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-sprint-dark.png" data-w="1090" data-h="540" data-alt="A kanban: a sprint in three columns, with a blocker in Doing">
+            <span class="ws__name">Kanban</span><span class="ws__q">Where is the work, and what blocks it?</span>
+          </button>
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-journey-dark.png" data-w="1090" data-h="540" data-alt="A story map: activities, steps and stories above the line of the first release">
+            <span class="ws__name">Story map</span><span class="ws__q">Which journey, and what do we ship first?</span>
+          </button>
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-retro-dark.png" data-w="1090" data-h="540" data-alt="A retrospective: five columns, Went well, Didn't go well, Keep, Stop and Try, with an action in Try linked to the point it answers">
+            <span class="ws__name">Retrospective</span><span class="ws__q">What do we keep, stop and try?</span>
+          </button>
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-next-dark.png" data-w="1090" data-h="720" data-alt="An Impact / Effort board: four quadrants, Quick wins, Big bets, Fill-ins and Avoid">
+            <span class="ws__name">Impact / Effort</span><span class="ws__q">What first, for what it brings and what it costs?</span>
+          </button>
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-shop-dark.png" data-w="700" data-h="740" data-alt="A C4 context diagram: a customer orders with the online shop, which charges through a bank and reserves stock in a warehouse">
+            <span class="ws__name">C4 context</span><span class="ws__q">Who uses the system, and what does it depend on?</span>
+          </button>
+        </div>
+
+        <figure class="window ws__stage" id="ws-panel" role="tabpanel" aria-live="polite">
+          <div class="window__bar">
+            <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="window__title" data-ws-title>Event storming, beside a flow</span>
+          </div>
+          <p class="ws__caption" data-ws-q>What happens in the domain, in what order?</p>
+          <div class="ws__frame">
+            <img data-ws-img src="img/sideco-two-workshops-dark.png" width="1280" height="544" alt="Two boards cut by an oblique line: on the left an event storming of an ordering domain, the two cards Claude just changed outlined; on the right a flow, with Claude's question on a decision and your answer in its thread">
+          </div>
+        </figure>
+      </div>
+
+      <p class="ws__more">Also <strong>C4 containers</strong> (what the system is made of, who talks to what) and <strong>Classes</strong> (which objects, with which properties).</p>
+      <p class="note">To show a board to your team, export it to Markdown, HTML, SVG, Mermaid or JSON, or let <code>sideco publish</code> turn every board into a static site.</p>
+    </div>
+  </section>
+
+  <section class="section" id="local" aria-labelledby="local-title">
+    <div class="wrap">
+      <header class="section__head">
+        <h2 id="local-title">It runs on your machine, and sends nothing anywhere.</h2>
+        <p>No telemetry. What Claude reads of a board goes where the rest of your Claude Code session goes.</p>
+      </header>
+      <dl class="facts">
+        <div class="fact">
+          <dt>What is installed</dt>
+          <dd>A skill, an MCP server that Claude Code starts, and hooks that run a local command on the events of a session. Outside a Sideco workspace they exit at once.</dd>
+        </div>
+        <div class="fact">
+          <dt>What keeps running</dt>
+          <dd>A server on <code>127.0.0.1</code> only, which refuses requests from another origin and stops by itself 5 minutes after the last page and session leave. One hook stays parked, for 12 hours at most, to wake Claude when you send.</dd>
+        </div>
+        <div class="fact">
+          <dt>Where it is kept</dt>
+          <dd>Every change is an event in an append-only log, <code>boards.jsonl</code>, under <code>~/.sideco</code>. Undo, redo and the board's history come from it.</dd>
+        </div>
+        <div class="fact">
+          <dt>With your code</dt>
+          <dd>Make a <code>.sideco/</code> folder in the project before its first board, or run <code>sideco data --move</code>: the project keeps its log there, ready to commit with the code.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section section--install" id="install" aria-labelledby="install-title">
+    <div class="wrap install">
+      <header class="section__head">
+        <h2 id="install-title">Install it, then ask for a board.</h2>
+        <p>Run the command in your terminal, not inside a session. Claude Code installs the plugin straight from GitHub, no clone needed.</p>
+      </header>
+
+      <div class="tabs" data-tabs>
+        <div class="tabs__list" role="tablist" aria-label="Ways to install">
+          <button role="tab" type="button" id="t-plugin" aria-selected="true" aria-controls="p-plugin">Plugin</button>
+          <button role="tab" type="button" id="t-binary" aria-selected="false" aria-controls="p-binary" tabindex="-1">Binary</button>
+          <button role="tab" type="button" id="t-mcp" aria-selected="false" aria-controls="p-mcp" tabindex="-1">Other agents</button>
+        </div>
+
+        <div class="tabs__panel" role="tabpanel" id="p-plugin" aria-labelledby="t-plugin">
+          <div class="term" data-copy-root>
+            <pre data-copy-text><span class="c-p">$ </span>claude plugin marketplace add bastien-gallay/sideco
+<span class="c-p">$ </span>claude plugin install sideco@sideco
+<span class="c-p">$ </span>claude plugin list</pre>
+            <button class="term__copy" type="button" data-copy aria-label="Copy the commands"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          </div>
+          <p>You need Claude Code and <a href="https://bun.sh">Bun</a> 1.4 or later, on macOS or Linux. <code>claude plugin list</code> then shows <code>sideco</code>.</p>
+        </div>
+
+        <div class="tabs__panel" role="tabpanel" id="p-binary" aria-labelledby="t-binary" hidden>
+          <div class="term" data-copy-root>
+            <pre data-copy-text><span class="c-p">$ </span>curl -fsSL -o sideco https://github.com/bastien-gallay/sideco/releases/latest/download/sideco-darwin-arm64
+<span class="c-p">$ </span>chmod +x sideco &amp;&amp; mv sideco ~/.local/bin/ &amp;&amp; sideco --version</pre>
+            <button class="term__copy" type="button" data-copy aria-label="Copy the commands"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          </div>
+          <p>No Bun needed for the command line and the page. Each <a href="https://github.com/bastien-gallay/sideco/releases">release</a> carries one file per system: <code>darwin-arm64</code>, <code>darwin-x64</code>, <code>linux-x64</code>, <code>linux-arm64</code>, <code>windows-x64.exe</code>, with their <code>SHA256SUMS</code>. The binary is not signed yet.</p>
+        </div>
+
+        <div class="tabs__panel" role="tabpanel" id="p-mcp" aria-labelledby="t-mcp" hidden>
+          <div class="term" data-copy-root>
+            <pre data-copy-text><span class="c-p">$ </span>sideco setup agy</pre>
+            <button class="term__copy" type="button" data-copy aria-label="Copy the command"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          </div>
+          <p>For agy, one command sets it up. Other agents reach the board through its MCP server, <code>sideco mcp</code>. The <a href="https://github.com/bastien-gallay/sideco/blob/main/docs/guide.md">guide</a> lists the other ways to install.</p>
+        </div>
+      </div>
+
+      <div class="first">
+        <h3>Your first board</h3>
+        <p>In any project, start Claude Code and ask:</p>
+        <div class="prompt">
+          <span class="prompt__caret" aria-hidden="true">&gt;</span>
+          <span>Let's model the checkout flow on the Sideco board</span>
+        </div>
+        <p>Claude creates the workspace, starts a local server and opens the board in your browser. There is nothing else to launch.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__row">
+    <a class="brand" href="#top" aria-label="Sideco, back to top">
+      <svg class="brand__mark" aria-hidden="true"><use href="#i-mark"/></svg>
+      <span>sideco</span>
+    </a>
+    <p class="footer__meta">Version 0.2.0, early: one person per workspace. MIT license.</p>
+    <ul class="footer__links">
+      <li><a href="https://github.com/bastien-gallay/sideco">GitHub</a></li>
+      <li><a href="https://github.com/bastien-gallay/sideco/blob/main/docs/guide.md">Guide</a></li>
+      <li><a href="https://github.com/bastien-gallay/sideco/blob/main/CHANGELOG.md">Changelog</a></li>
+      <li><a href="https://github.com/bastien-gallay/sideco/issues">Tell me what breaks</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

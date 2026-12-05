@@ -1,0 +1,122 @@
+// sideco.dev: copy buttons, the workshop switcher and the install tabs.
+
+const copyText = (root) => {
+  const source = root.querySelector("[data-copy-text]");
+  return source.textContent.replace(/^\$ /gm, "").trim();
+};
+
+const flash = (button) => {
+  const label = button.querySelector("[data-copy-label]");
+  button.dataset.copied = "true";
+  if (label) label.textContent = "Copied";
+  clearTimeout(button._copyTimer);
+  button._copyTimer = setTimeout(() => {
+    delete button.dataset.copied;
+    if (label) label.textContent = "Copy";
+  }, 1600);
+};
+
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", async () => {
+    const root = button.closest("[data-copy-root]");
+    try {
+      await navigator.clipboard.writeText(copyText(root));
+      flash(button);
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(root.querySelector("[data-copy-text]"));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    }
+  });
+}
+
+// Arrow keys move between the tabs of one list, as a tablist expects.
+const arrowNav = (tabs, onSelect, back, forth) => (event) => {
+  const index = tabs.indexOf(event.currentTarget);
+  const step = back.includes(event.key) ? -1 : forth.includes(event.key) ? 1 : 0;
+  let next;
+  if (step) next = tabs[(index + step + tabs.length) % tabs.length];
+  if (event.key === "Home") next = tabs[0];
+  if (event.key === "End") next = tabs.at(-1);
+  if (!next) return;
+  event.preventDefault();
+  onSelect(next);
+  next.focus();
+};
+
+const selectTab = (tabs, chosen) => {
+  for (const tab of tabs) {
+    const on = tab === chosen;
+    tab.setAttribute("aria-selected", String(on));
+    tab.tabIndex = on ? 0 : -1;
+  }
+};
+
+// Workshops: one list swaps the framed capture.
+const stage = document.getElementById("ws-panel");
+if (stage) {
+  const tabs = [...document.querySelectorAll(".ws__item")];
+  const img = stage.querySelector("[data-ws-img]");
+  const title = stage.querySelector("[data-ws-title]");
+  const question = stage.querySelector("[data-ws-q]");
+  let wanted;
+  const show = (tab) => {
+    if (tab.getAttribute("aria-selected") === "true") return;
+    selectTab(tabs, tab);
+    const { src, w, h, alt } = tab.dataset;
+    const name = tab.dataset.title ?? tab.querySelector(".ws__name").textContent;
+    const asks = tab.querySelector(".ws__q").textContent;
+    const swap = () => {
+      img.src = src;
+      img.width = Number(w);
+      img.height = Number(h);
+      img.alt = alt;
+      title.textContent = name;
+      question.textContent = asks;
+    };
+    wanted = tab;
+    const next = new Image();
+    next.src = src;
+    stage.dataset.swapping = "true";
+    next.decode().catch(() => {}).finally(() => {
+      if (wanted !== tab) return;
+      swap();
+      requestAnimationFrame(() => delete stage.dataset.swapping);
+    });
+  };
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => show(tab));
+    tab.addEventListener("keydown", arrowNav(tabs, show, ["ArrowUp", "ArrowLeft"], ["ArrowDown", "ArrowRight"]));
+  }
+}
+
+// Install tabs.
+for (const group of document.querySelectorAll("[data-tabs]")) {
+  const tabs = [...group.querySelectorAll('[role="tab"]')];
+  const show = (tab) => {
+    selectTab(tabs, tab);
+    for (const other of tabs) {
+      document.getElementById(other.getAttribute("aria-controls")).hidden = other !== tab;
+    }
+  };
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => show(tab));
+    tab.addEventListener("keydown", arrowNav(tabs, show, ["ArrowLeft"], ["ArrowRight"]));
+  }
+}
+
+// The hero recording loops; one button holds it on its first frame.
+const pause = document.querySelector("[data-pause]");
+const still = document.querySelector("[data-still]");
+if (pause && still) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let held = false;
+  const render = (paused) => {
+    held = paused;
+    still.media = paused ? "all" : "not all";
+    pause.textContent = paused ? "Play" : "Pause";
+  };
+  render(reduced.matches);
+  pause.addEventListener("click", () => render(!held));
+}

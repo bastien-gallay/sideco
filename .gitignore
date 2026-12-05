@@ -11,3 +11,5 @@ brainstorm/
 REPRISE*.md
 # Left by bun build --compile beside the folder it runs in
 *.bun-build
+# sideco.dev, assembled by scripts/build-site.sh
+_site/
