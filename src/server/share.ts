@@ -3,7 +3,7 @@
  * of people the user trusts to this machine, under a name of its own. The
  * tunnel's door (Cloudflare Access) decides who comes in; here, what they reach.
  */
-import { ACCESS_TOKEN, type Door, type KeysOf, signedIn } from "./access.ts";
+import { ACCESS_TOKEN, type Door, type KeysOf, type Signer, signerOf } from "./access.ts";
 
 /** The public host a space is shared under, and the door it is behind, as `sideco share` declares them. */
 export interface Share extends Door {
@@ -36,6 +36,12 @@ const OWN = /^(127\.0\.0\.1|localhost)(:\d+)?$/;
 const TEAM = /^[a-z0-9-]+$/;
 const AUD = /^[\w-]{8,128}$/;
 
+/** The requests that came through the door, and who Access says sent each (T315). */
+const visitors = new WeakMap<Request, Signer>();
+
+/** Who sent `request` through the public host; undefined for one made on this machine. */
+export const visitorOf = (request: Request): Signer | undefined => visitors.get(request);
+
 /** A request the tunnel brought: Cloudflare sets its Cf-* headers, whatever Host it says (T467). */
 function tunnelled(request: Request): boolean {
   for (const name of request.headers.keys()) if (name.startsWith("cf-")) return true;
@@ -56,12 +62,13 @@ export async function throughShare(
   if (!share) return tunnel ? { error: "nothing is shared", status: 403 } : undefined;
   if (!tunnel && request.headers.get("host") !== share.host) return undefined;
   // Access signs every request it lets through: one it did not sign went round the door.
-  if (!(await signedIn(request.headers.get(ACCESS_TOKEN), share, keys)))
-    return { error: "sign in through the door", status: 401 };
+  const signer = await signerOf(request.headers.get(ACCESS_TOKEN), share, keys);
+  if (!signer) return { error: "sign in through the door", status: 401 };
   if (!space) return { error: "only on this machine", status: 403 };
   if (space.id !== share.space) return unknownSpace(space.id);
   if (space.rest !== undefined && LOCAL_ONLY.has(space.rest))
     return { error: "only on this machine", status: 403 };
+  visitors.set(request, signer);
   return undefined;
 }
 

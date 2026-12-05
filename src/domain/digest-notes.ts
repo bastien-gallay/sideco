@@ -9,10 +9,11 @@ type NoteEvent = "NoteAdded" | "NoteResolved" | "NoteReopened" | "NoteWithdrawn"
 
 export const NOTES: { [K in NoteEvent]: On<K> } = {
   NoteAdded: (c, e) => {
-    c.put("note", e.id, { kind: "noted", id: e.id, text: e.text, target: e.target, thread: e.thread });
-    if (!e.thread) return;
-    const thread = c.k("thread", e.thread);
-    c.replies.set(thread, [...(c.replies.get(thread) ?? []), e.id]);
+    const { id, text, target, thread, author } = e;
+    c.put("note", id, { kind: "noted", id, text, target, thread, author });
+    if (!thread) return;
+    const key = c.k("thread", thread);
+    c.replies.set(key, [...(c.replies.get(key) ?? []), id]);
   },
   NoteResolved: (c, e) => {
     // A thread opened and closed before the reader looked never existed for them, replies included.
@@ -45,7 +46,7 @@ export const NOTES: { [K in NoteEvent]: On<K> } = {
   },
   NoteRestored: (c, { note }) => {
     if (c.entries.delete(c.k("withdraw", note.id))) return;
-    const { id, text, target, thread } = note;
-    c.put("note", id, { kind: "noted", id, text, target, thread });
+    const { id, text, target, thread, author } = note;
+    c.put("note", id, { kind: "noted", id, text, target, thread, author });
   },
 };

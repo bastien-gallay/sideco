@@ -76,6 +76,8 @@ export interface Note {
   /** The link the discussion is about, by its pair, rather than a card (T333). */
   link?: Pair;
   by: Actor;
+  /** The person who wrote it through the public host, by the e-mail Access signed for (T315). */
+  author?: string;
   seq: number;
   /** When it was written, as the journal recorded it (ISO 8601). */
   at: string;

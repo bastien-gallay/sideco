@@ -9,7 +9,7 @@
 import { CommandError } from "./commands.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
 import { kinOf } from "./kin.ts";
-import { arrowOf, type Pair, pairKey, samePair } from "./model.ts";
+import { arrowOf, type Note, type Pair, pairKey, samePair } from "./model.ts";
 import {
   DEFAULT_LANE,
   laneKind,
@@ -76,14 +76,17 @@ function onWhat(board: Board, note: { target?: string; link?: Pair } | undefined
 /** A link's thread, under the link: one step further in. */
 const underLink = (thread: Thread): string[] => threadLines(thread, false, "").map((line) => `  ${line}`);
 
+/** Who wrote a note: the person through the public host (T315), else human or agent. */
+const writer = (note: Note): string => note.author ?? note.by;
+
 /** A thread's lines; `on`, what its first note is on, said after its author: none under its link. */
 function threadLines(thread: Thread, sayClosed = false, on = thread.notes[0]?.target): string[] {
   const [first, ...replies] = thread.notes;
   if (!first) return [];
   const closed = sayClosed && thread.resolved ? " (resolved)" : "";
   return [
-    `  ${first.id} by ${first.by}${on ? ` on ${on}` : ""}: ${first.text}${closed}`,
-    ...replies.map((reply) => `    ${reply.id} by ${reply.by}: ${reply.text}`),
+    `  ${first.id} by ${writer(first)}${on ? ` on ${on}` : ""}: ${first.text}${closed}`,
+    ...replies.map((reply) => `    ${reply.id} by ${writer(reply)}: ${reply.text}`),
   ];
 }
 

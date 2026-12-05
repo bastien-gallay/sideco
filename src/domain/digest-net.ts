@@ -58,7 +58,7 @@ export type Change =
   /** The card's group now, by the cards already in it, and the group it was in when the reader last looked (T456). */
   | { kind: "grouped"; id: string; group?: string; with: string[]; was?: string }
   | { kind: "focused"; ids: string[]; reason?: string }
-  | { kind: "noted"; id: string; text: string; target?: string; thread?: string }
+  | { kind: "noted"; id: string; text: string; target?: string; thread?: string; author?: string }
   | { kind: "resolved"; id: string }
   | { kind: "reopened"; id: string }
   | { kind: "withdrawn"; id: string; thread?: string }

@@ -26,6 +26,7 @@ import { mcp } from "./mcp.ts";
 import type { PageAt } from "./mcp-boards.ts";
 import type { Page } from "./page.ts";
 import { repoFile } from "./repo-file.ts";
+import { visitorOf } from "./share.ts";
 import { LONGEST, writingOf } from "./typing.ts";
 
 /** Where this workspace's page is, and how to show it: `/api/open` and the MCP tools say it alike (T463). */
@@ -225,12 +226,16 @@ async function commands(site: Site, request: Request): Promise<Response> {
     typeof batch.session === "string" && batch.session !== "" ? batch.session.slice(0, 200) : undefined;
   const refusal = refused(site, session);
   if (refusal) return refusal;
+  // Through the door, a person writes, never as this machine's agent (T315); their e-mail is the author.
+  const visitor = visitorOf(request);
+  if (visitor && actor !== "human")
+    return json({ error: "through the public host, only a person writes" }, 403);
 
   let parsed: Command[];
   try {
     parsed = batch.commands.map((raw, index) => atCommand(index, () => parseCommand(raw)));
     const together = batch.together === true;
-    const done = hub.dispatch(parsed, { actor: actor as Actor, session, together });
+    const done = hub.dispatch(parsed, { actor: actor as Actor, session, together, author: visitor?.email });
     const { warnings } = done;
     return json({
       seq: hub.workspace.seq,

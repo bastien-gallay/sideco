@@ -244,6 +244,8 @@ export interface Envelope {
   ts: string;
   actor: Actor;
   session?: string;
+  /** The person who made a human gesture through the public host: the e-mail Access signed for (T315). None here: the owner's. */
+  author?: string;
 }
 
 export type Recorded = Envelope & SidecoEvent;

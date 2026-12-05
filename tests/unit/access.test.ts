@@ -4,10 +4,13 @@
  * application's aud, from its team, and not expired.
  */
 import { describe, expect, test } from "bun:test";
-import { accessKeys, signedIn } from "../../src/server/access.ts";
+import { accessKeys, type KeysOf, signerOf } from "../../src/server/access.ts";
 import { AUD, accessKey, accessToken, TEAM } from "../access.ts";
 
 const DOOR = { team: TEAM, aud: AUD };
+/** Whether the door let the token in, whoever it names. */
+const signedIn = async (token: string | null, door: typeof DOOR, keys: KeysOf, now?: number) =>
+  (await signerOf(token, door, keys, now)) !== undefined;
 
 describe("a token from Cloudflare Access (T467)", async () => {
   const key = await accessKey("k1");
@@ -15,6 +18,12 @@ describe("a token from Cloudflare Access (T467)", async () => {
 
   test("signed by the team, for the aud, in time: in", async () => {
     expect(await signedIn(await accessToken(key), DOOR, keys)).toBe(true);
+  });
+
+  test("the token names who signed in: its e-mail, when it has one (T315)", async () => {
+    expect(await signerOf(await accessToken(key), DOOR, keys)).toEqual({ email: "ami@example.org" });
+    expect(await signerOf(await accessToken(key, { email: undefined }), DOOR, keys)).toEqual({});
+    expect(await signerOf(await accessToken(key, { email: 42 }), DOOR, keys)).toEqual({});
   });
 
   test("absent, malformed, signed by another key, expired, for another aud or team: out", async () => {
@@ -81,6 +90,19 @@ describe("a token from Cloudflare Access (T467)", async () => {
     // A stranger's unknown key makes it ask again, and the answer is an error.
     expect(await signedIn(await accessToken(await accessKey("k9")), DOOR, cached)).toBe(false);
     expect(await signedIn(await accessToken(key), DOOR, cached)).toBe(true);
+  });
+
+  test("a team that gave no keys is asked again at once, once set right (T315)", async () => {
+    let asked = 0;
+    const fetcher = async () => {
+      asked += 1;
+      return asked === 1
+        ? Response.json({ error: "no such team" }, { status: 404 })
+        : Response.json({ keys: [key.jwk] });
+    };
+    const keysOf = accessKeys(fetcher as unknown as typeof fetch, () => 0);
+    expect(await keysOf(TEAM, true)).toEqual([]);
+    expect(await keysOf(TEAM, true)).toEqual([key.jwk]);
   });
 
   test("certs that cannot be fetched let nobody in", async () => {

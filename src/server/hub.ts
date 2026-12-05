@@ -147,7 +147,8 @@ export class Hub {
   }
 
   private stamp(event: SidecoEvent, ctx: Context, ts: string, seq: number): Recorded {
-    return { seq, ts, actor: ctx.actor, ...(ctx.session ? { session: ctx.session } : {}), ...event };
+    const { actor, session, author } = ctx;
+    return { seq, ts, actor, ...(session ? { session } : {}), ...(author ? { author } : {}), ...event };
   }
 
   private announce(events: readonly Recorded[]): void {

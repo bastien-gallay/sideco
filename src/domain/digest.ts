@@ -130,7 +130,11 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
     c.ids.length === 0 ? "focus lifted" : `focus on ${c.ids.join(", ")}${c.reason ? `: ${c.reason}` : ""}`,
   noted: (c) => {
     const on = c.target ? ` on ${c.target}` : "";
-    return c.thread ? `reply ${c.id} to ${c.thread}${on}: ${c.text}` : `note ${c.id}${on}: ${c.text}`;
+    // Written through the public host, a note names its author (T315).
+    const by = c.author ? ` by ${c.author}` : "";
+    return c.thread
+      ? `reply ${c.id}${by} to ${c.thread}${on}: ${c.text}`
+      : `note ${c.id}${by}${on}: ${c.text}`;
   },
   resolved: (c) => `✓ note ${c.id} resolved`,
   reopened: (c) => `↺ note ${c.id} reopened`,

@@ -34,7 +34,7 @@ function companionOf() {
     page: PAGE,
     base: BASE,
     dataDir: (root) => join(root, ".sideco"),
-    accessKeys: async () => [KEY.jwk],
+    accessKeys: async (team) => (team === TEAM ? [KEY.jwk] : []),
   });
   const handle = companion(spaces);
   const ids = { shop: workspaces()[shop] ?? "", blog: workspaces()[blog] ?? "" };
@@ -103,6 +103,34 @@ describe("a space shared through a public host (T466)", () => {
       },
     });
     expect(wrote.status).toBe(200);
+  });
+
+  test("a gesture through the door carries the e-mail Access signed for; one here, none (T315)", async () => {
+    const { ids, local, remote } = companionOf();
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
+    const commands = [
+      { kind: "create-board", board: "b", title: "B", format: "kanban" },
+      { kind: "note", board: "b", text: "Qui réserve ?" },
+    ];
+    expect((await remote(`/w/${ids.shop}/api/commands`, { body: { actor: "human", commands } })).status).toBe(
+      200,
+    );
+    const read = async () =>
+      ((await (await local(`/w/${ids.shop}/api/workspace`)).json()) as { boards: { notes: object[] }[] })
+        .boards[0]?.notes;
+    expect((await read())?.[0]).toMatchObject({ author: "ami@example.org" });
+    const here = { actor: "human", commands: [{ kind: "note", board: "b", text: "Le stock" }] };
+    await local(`/w/${ids.shop}/api/commands`, here);
+    expect((await read())?.[1]).not.toHaveProperty("author");
+  });
+
+  test("through the door, only a person writes: never as the agent nor the system (T315)", async () => {
+    const { ids, local, remote } = companionOf();
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
+    for (const actor of ["agent", "system"]) {
+      const body = { actor, commands: [{ kind: "create-board", board: "b", title: "B", format: "kanban" }] };
+      expect([actor, (await remote(`/w/${ids.shop}/api/commands`, { body })).status]).toEqual([actor, 403]);
+    }
   });
 
   test("the routes that act on this machine stay on it", async () => {
@@ -175,11 +203,17 @@ describe("a space shared through a public host (T466)", () => {
     expect((await remote(`/w/${ids.shop}/api/workspace`)).status).toBe(403);
   });
 
-  test("a space no project has, or a host that is not one, is not shared", async () => {
-    const { local } = companionOf();
+  test("a space no project has, a host that is not one, or a door that is not there, is not shared", async () => {
+    const { ids, local } = companionOf();
     expect((await local("/api/share", { host: HOST, space: "nobody-000000", ...DOOR })).status).toBe(404);
     expect((await local("/api/share", { host: "a b/c", space: "x", ...DOOR })).status).toBe(400);
     expect((await local("/api/share", { host: "localhost", space: "x", ...DOOR })).status).toBe(400);
+    // The door is asked for its keys at once: a team Access does not know is no door (T315).
+    const unknown = await local("/api/share", { host: HOST, space: ids.shop, team: "personne", aud: AUD });
+    expect(unknown.status).toBe(400);
+    expect(await unknown.json()).toEqual({
+      error: "no Access team answers at personne.cloudflareaccess.com",
+    });
   });
 
   test("`sideco share HOST` shares this project, `--space ID` another; `--stop` ends it", async () => {

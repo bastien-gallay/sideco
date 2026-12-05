@@ -30,6 +30,10 @@ export function accessKeys(fetcher: typeof fetch = fetch, clock: () => number = 
     // Certs out of reach keep the keys known, else let nobody in; asked again once a minute at most.
     const keys = certs(fetcher, team).catch(() => known?.keys ?? []);
     kept.set(team, { keys, at: clock() });
+    // No keys at all are not kept: a team set right after a wrong one is asked again at once.
+    void keys.then((list) => {
+      if (list.length === 0 && kept.get(team)?.keys === keys) kept.delete(team);
+    });
     return keys;
   };
 }
@@ -43,31 +47,50 @@ async function certs(fetcher: typeof fetch, team: string): Promise<readonly Json
   return keys as JsonWebKey[];
 }
 
-/** Whether `token` is one the door's team signed, for its aud, and still in time. */
-export async function signedIn(
+/** Who signed in through the door: what Access says of them. */
+export interface Signer {
+  /** The person's e-mail; a service token has none. */
+  email?: string;
+}
+
+/** The person `token` names, if the door's team signed it, for its aud, and it is still in time; else undefined (T315). */
+export async function signerOf(
   token: string | null,
   door: Door,
   keys: KeysOf,
   now = Date.now(),
-): Promise<boolean> {
+): Promise<Signer | undefined> {
+  const claims = await verified(token, door, keys, now);
+  if (!claims) return undefined;
+  return typeof claims.email === "string" ? { email: claims.email } : {};
+}
+
+/** The claims of `token`, when the door's team signed it, for its aud, and it is still in time. */
+async function verified(
+  token: string | null,
+  door: Door,
+  keys: KeysOf,
+  now: number,
+): Promise<Record<string, unknown> | undefined> {
   const [head, body, signature] = token?.split(".") ?? [];
-  if (!head || !body || !signature) return false;
+  if (!head || !body || !signature) return undefined;
   const header = decoded(head);
   const claims = decoded(body);
-  if (header?.alg !== "RS256" || typeof header.kid !== "string" || !claims) return false;
-  if (!inTime(claims, now) || !forDoor(claims, door)) return false;
+  if (header?.alg !== "RS256" || typeof header.kid !== "string" || !claims) return undefined;
+  if (!inTime(claims, now) || !forDoor(claims, door)) return undefined;
   const key = await keyOf(door.team, header.kid, keys);
-  if (!key) return false;
+  if (!key) return undefined;
   try {
     const imported = await crypto.subtle.importKey("jwk", key, RS256, false, ["verify"]);
-    return await crypto.subtle.verify(
+    const signed = await crypto.subtle.verify(
       RS256.name,
       imported,
       Buffer.from(signature, "base64url"),
       new TextEncoder().encode(`${head}.${body}`),
     );
+    return signed ? claims : undefined;
   } catch {
-    return false;
+    return undefined;
   }
 }
 

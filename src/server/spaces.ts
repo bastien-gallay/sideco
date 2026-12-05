@@ -217,6 +217,9 @@ function own(spaces: Spaces, request: Request, url: URL): Response | Promise<Res
 async function sharing(spaces: Spaces, request: Request): Promise<Response> {
   const share = shareOf(await request.json().catch(() => ({})), (id) => rootOf(id) !== undefined);
   if (share && "error" in share) return refused(share);
+  // The door is asked for its keys at once: a team that does not answer is no door (T315).
+  if (share && (await spaces.keys(share.team, true)).length === 0)
+    return json({ error: `no Access team answers at ${share.team}.cloudflareaccess.com` }, 400);
   spaces.shareWith(share);
   return json({ shared: share ?? null });
 }
