@@ -8,12 +8,13 @@
 
 import { columnAfterMove } from "./columns.ts";
 import type { Recorded } from "./events.ts";
-import { kindNow, LANE_PREFIX, lanesOf } from "./formats.ts";
+import { kindNow } from "./formats.ts";
 import { gatheredByLink, scatteredByUnlink } from "./groups.ts";
 import { handledAll } from "./handled-all.ts";
 import { applyVersion, readsOlderLinks } from "./journal-version.ts";
 import { applyToProject } from "./label-colour.ts";
 import { hasLabel, sameLabel } from "./labels.ts";
+import { applyToLanes } from "./lanes-apply.ts";
 import { moveLinkNotes } from "./link-notes.ts";
 import { remember } from "./minting.ts";
 import { type Board, type Element, kindOf, type Workspace } from "./model.ts";
@@ -123,55 +124,13 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       else delete board.purpose;
       break;
     case "LaneNamed":
-      if (e.label) board.lanes[e.lane] = e.label;
-      else delete board.lanes[e.lane];
-      break;
-    case "LaneHinted": {
-      const hints = { ...board.hints };
-      if (e.hint) hints[e.lane] = e.hint;
-      else delete hints[e.lane];
-      board.hints = hints;
-      break;
-    }
-    case "AxisNamed": {
-      const axes = { ...board.axes };
-      if (e.label)
-        axes[e.axis] = {
-          label: e.label,
-          ...(e.low ? { low: e.low } : {}),
-          ...(e.high ? { high: e.high } : {}),
-        };
-      else delete axes[e.axis];
-      board.axes = axes;
-      break;
-    }
-    case "LaneAdded": {
-      const order = lanesOf(board).filter((lane) => lane !== e.lane);
-      const at = e.before === undefined ? -1 : order.indexOf(e.before);
-      order.splice(at === -1 ? order.length : at, 0, e.lane);
-      board.laneOrder = order;
-      if (e.label) board.lanes[e.lane] = e.label;
-      else delete board.lanes[e.lane];
-      const n = /^lane-(\d+)$/.exec(e.lane)?.[1];
-      if (n) board.minted[LANE_PREFIX] = Math.max(board.minted[LANE_PREFIX] ?? 0, Number(n));
-      break;
-    }
+    case "LaneHinted":
+    case "AxisNamed":
+    case "LaneAdded":
     case "LaneRemoved":
-      board.laneOrder = lanesOf(board).filter((lane) => lane !== e.lane);
-      delete board.lanes[e.lane];
-      if (board.hints?.[e.lane] !== undefined) {
-        const { [e.lane]: _gone, ...hints } = board.hints;
-        board.hints = hints;
-      }
+    case "LaneMoved":
+      applyToLanes(board, e);
       break;
-    case "LaneMoved": {
-      const order = lanesOf(board).filter((lane) => lane !== e.lane);
-      if (order.length === lanesOf(board).length) break;
-      const at = e.before === undefined ? -1 : order.indexOf(e.before);
-      order.splice(at === -1 ? order.length : at, 0, e.lane);
-      board.laneOrder = order;
-      break;
-    }
     case "ElementAdded": {
       remember(board, e.id);
       board.elements.push({
