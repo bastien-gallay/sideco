@@ -53,6 +53,23 @@ describe("an author per person (T315)", () => {
     expect(text).toContain(`reply N2 by ${AMI} to N1 on E1: L'entrepôt`);
   });
 
+  test("`sideco changes` names the author of a card's gesture; one made here, none (T469)", () => {
+    const { hub, run } = setup();
+    const gestures =
+      'add event "Payée" --col 2\nmove E1 --col 3\nrename C1 "Valider"\ndetail P1 "Le stock"\nrm C2';
+    run(gestures, { actor: "human", author: AMI });
+    const told = hub
+      .changesFor("s1", true)
+      .text.split("\n")
+      .filter((line) => /^\s+[+~−→] /.test(line));
+    expect(told.length).toBe(5);
+    for (const line of told) expect(line).toEndWith(` (by ${AMI})`);
+    run('rename C1 "Valider la commande"', { actor: "human" });
+    const here = hub.changesFor("s1", true).text;
+    expect(here).toContain("Valider la commande");
+    expect(here).not.toContain("(by ");
+  });
+
   test("a journal with no author replays as before", () => {
     const { hub, journal, run } = setup();
     run('note "Le stock" --on E1', { actor: "human" });

@@ -60,7 +60,7 @@ export function describeChanges(
   const net = netChanges(read, after, by);
   const told = net.entries.flatMap((entry) => {
     const line = word(net.ws, entry.board, entry.change);
-    return line === undefined ? [] : [{ ...entry, line }];
+    return line === undefined ? [] : [{ ...entry, line: `${line}${byWhom(entry)}` }];
   });
   return {
     text: render(net, told),
@@ -141,6 +141,28 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
   withdrawn: (c) => `− note ${c.id} taken back`,
 };
 
+/** The gestures on one card: each line names that card, and the person who made it through the public host (T469). */
+const CARD_GESTURES = new Set([
+  "added",
+  "renamed",
+  "moved",
+  "placed",
+  "annotated",
+  "labeled",
+  "marked",
+  "removed",
+  "renumbered",
+] as const);
+
+type CardGesture = Extract<Change, { kind: typeof CARD_GESTURES extends Set<infer K> ? K : never }>;
+
+const isCardGesture = (change: Change): change is CardGesture =>
+  (CARD_GESTURES as ReadonlySet<string>).has(change.kind);
+
+/** A note says its author itself (T315): only a card's gesture is followed by it. */
+const byWhom = ({ change, author }: Entry): string =>
+  author && isCardGesture(change) ? ` (by ${author})` : "";
+
 /** One change as a line for the reader; undefined for a move that ended where it started. */
 function word(ws: Workspace, boardId: string, change: Change): string | undefined {
   return (SAID[change.kind] as Said<Change["kind"]>)(change, ws, boardId);
@@ -148,18 +170,8 @@ function word(ws: Workspace, boardId: string, change: Change): string | undefine
 
 /** The cards a change is about, and the discussion it belongs to: what its line names. */
 function named(change: Change): { elements: string[]; thread?: string } {
+  if (isCardGesture(change)) return { elements: [change.kind === "renumbered" ? change.to : change.id] };
   switch (change.kind) {
-    case "added":
-    case "renamed":
-    case "moved":
-    case "placed":
-    case "annotated":
-    case "labeled":
-    case "marked":
-    case "removed":
-      return { elements: [change.id] };
-    case "renumbered":
-      return { elements: [change.to] };
     case "linked":
     case "unlinked":
       return { elements: [change.src, change.dst] };

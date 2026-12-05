@@ -69,6 +69,8 @@ export type Added = Extract<Change, { kind: "added" }>;
 export interface Entry {
   board: string;
   change: Change;
+  /** The person whose gesture made it, through the public host (T469). */
+  author?: string;
 }
 
 /** Where an element was, and what it said, when the reader last saw it. */
@@ -353,7 +355,7 @@ function tell(
     at,
     k: (kind, id) => `${e.board}/${kind}/${id}`,
     put: (kind, id, change) => {
-      p.entries.set(`${e.board}/${kind}/${id}`, { board: e.board, change });
+      p.entries.set(`${e.board}/${kind}/${id}`, { board: e.board, change, author: e.author });
     },
   };
   (TELL[e.event] as ((c: Telling, e: Recorded) => void) | undefined)?.(telling, e);
