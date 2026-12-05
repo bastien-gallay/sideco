@@ -7,11 +7,11 @@ import { describe, expect, test } from "bun:test";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { type Command, parseCommand } from "../../src/domain/commands.ts";
 import { layoutBoard } from "../../src/domain/layout/index.ts";
-import { findBoard } from "../../src/domain/workspace.ts";
+import { type Board, findBoard } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
 import { toEnd } from "../../src/web/cell-ends.ts";
-import { foldDrop } from "../../src/web/fold-attach.ts";
+import { foldDrop, foldDrops, inPlace, outAtFoot } from "../../src/web/fold-attach.ts";
 import { keyMove } from "../../src/web/view.ts";
 import { T0, table } from "../support.ts";
 
@@ -33,6 +33,8 @@ const move = (id: string, lane: string, before?: string): Command => ({
   lane,
   ...(before ? { before } : {}),
 });
+/** What Shift and ↓ ask for on a folded kanban, as card-drop.ts's keyCommand puts it together. */
+const shiftDown = (board: Board, id: string) => keyMove(board, id, "down") ?? outAtFoot(board, id);
 const attach = (id: string, parent: string): Command => ({ kind: "attach", board: "sprint", id, parent });
 const detach = (id: string): Command => ({ kind: "detach", board: "sprint", id });
 
@@ -65,7 +67,7 @@ describe("a card put inside a block is attached to its story (T480)", () => {
 
 describe("a task taken out of its block is detached (T480)", () => {
   test("put after the cards that follow the block", () => {
-    expect(foldDrop(sprint(), move("T3", "todo"))).toEqual([move("T3", "todo"), detach("T3")]);
+    expect(foldDrop(sprint(), move("T3", "todo", "S2"))).toEqual([move("T3", "todo", "S2"), detach("T3")]);
   });
 
   test("Shift+↑ on the block's first task takes it above its story", () => {
@@ -80,7 +82,84 @@ view folded`);
   });
 });
 
+describe("a story with no task yet receives its first one (T481)", () => {
+  test("a task of the block sent to the foot of its lane, right under such a story, becomes its task", () => {
+    expect(foldDrop(sprint(), move("T3", "todo"))).toEqual([move("T3", "todo"), attach("T3", "S2")]);
+  });
+
+  test("a story whose tasks are all in another lane is no empty one", () => {
+    const board = sprint(`board new "Sprint" --format kanban --id sprint
+add task "Libre"
+add story "Livrer"
+add task "Ailleurs" --from S1 --lane doing
+view folded`);
+    expect(foldDrop(board, move("T1", "todo"))).toEqual([move("T1", "todo")]);
+  });
+
+  test("a card put right under it, the lane's last story, becomes its task", () => {
+    expect(foldDrop(sprint(), move("T1", "todo"))).toEqual([move("T1", "todo"), attach("T1", "S2")]);
+  });
+
+  test("Shift+↓ from right above it takes the card in", () => {
+    const board = sprint(`board new "Sprint" --format kanban --id sprint
+add task "Libre"
+add story "Livrer"
+add task "Après"
+view folded`);
+    const command = keyMove(board, "T1", "down");
+    expect(command).toEqual(move("T1", "todo", "T2"));
+    if (command) expect(foldDrop(board, command)).toEqual([command, attach("T1", "S1")]);
+  });
+});
+
+describe("Shift+↓ on the last task of a lane's last block takes it out at the foot (T481)", () => {
+  const LAST = `board new "Sprint" --format kanban --id sprint
+add task "Libre"
+add story "Payer en ligne"
+add task "Brancher la banque" --from S1
+add task "Écran de paiement" --from S1
+view folded`;
+
+  test("it goes to the foot of the lane, no longer the story's", () => {
+    const board = sprint(LAST);
+    const command = shiftDown(board, "T3");
+    expect(command).toEqual(move("T3", "todo"));
+    if (command) expect(foldDrop(board, command)).toEqual([command, detach("T3")]);
+  });
+
+  test("a free card last in its lane has nowhere lower to go", () => {
+    const board = sprint(`${LAST}\nadd task "En bas"`);
+    expect(shiftDown(board, "T4")).toBeUndefined();
+  });
+});
+
+describe("cards chosen and carried together into a block (T481)", () => {
+  test("are each the story's, in one gesture", () => {
+    const board = sprint(`${SPRINT}\nadd task "Préparer" --lane doing`);
+    const carried = [move("T4", "todo", "T3"), move("T5", "todo", "T3")];
+    expect(foldDrops(board, carried)).toEqual([
+      move("T4", "todo", "T3"),
+      move("T5", "todo", "T3"),
+      attach("T5", "S1"),
+    ]);
+  });
+});
+
 describe("what stays a move alone (T480)", () => {
+  test("a task carried to the foot of another lane, the lane ending with an empty story (T481)", () => {
+    const board = sprint(`${SPRINT}\nadd story "Plus tard" --lane doing`);
+    expect(foldDrop(board, move("T2", "doing"))).toEqual([move("T2", "doing")]);
+  });
+
+  test("the block's last task, at the foot of its lane, let go where it is (T481)", () => {
+    const board = sprint(`board new "Sprint" --format kanban --id sprint
+add story "Payer en ligne"
+add task "Brancher la banque" --from S1
+view folded`);
+    expect(inPlace(board, move("T1", "todo"))).toBe(true);
+    expect(inPlace(board, move("T1", "todo", "S1"))).toBe(false);
+  });
+
   test("a card sent to the top goes above the first card shown, not inside a block the board's order starts with", () => {
     // Stored, the task comes before its story; shown, the story comes first.
     const board = sprint(`board new "Sprint" --format kanban --id sprint
@@ -106,9 +185,22 @@ view folded`);
     expect(foldDrop(sprint(), move("T2", "doing"))).toEqual([move("T2", "doing")]);
   });
 
-  test("a card put right after a block, or at the end of a lane, joins no block", () => {
+  test("a card put right after a block joins no block", () => {
     expect(foldDrop(sprint(), move("T4", "todo", "T1"))).toEqual([move("T4", "todo", "T1")]);
-    expect(foldDrop(sprint(), move("T4", "todo"))).toEqual([move("T4", "todo")]);
+  });
+
+  test("nor does one put at the end of a lane that ends with a free card", () => {
+    expect(foldDrop(sprint(), move("T4", "doing"))).toEqual([move("T4", "doing")]);
+  });
+
+  test("a task of the block put lower in it, its story's last task shown, stays the story's", () => {
+    const board = sprint(`board new "Sprint" --format kanban --id sprint
+add story "Payer en ligne"
+add task "Brancher la banque" --from S1
+add task "Écran de paiement" --from S1
+view folded`);
+    expect(shiftDown(board, "T1")).toEqual(move("T1", "todo"));
+    expect(foldDrop(board, move("T1", "todo"))).toEqual([move("T1", "todo")]);
   });
 
   test("a story is no task of another", () => {
@@ -141,5 +233,24 @@ describe("one gesture, one undo (T480)", () => {
     hub.dispatch([{ kind: "undo", board: "sprint" }], { actor: "human" });
     expect(shown()).toEqual(before);
     expect(board()?.elements.find((e) => e.id === "T1")?.parent).toBeUndefined();
+  });
+
+  test("cards carried together into a block: one Undo takes all of them back, free (T481)", () => {
+    const hub = new Hub(memoryJournal(), () => new Date(T0));
+    const script = `${SPRINT}\nadd task "Préparer" --lane doing\nadd task "Tester" --lane doing`;
+    hub.dispatch(parseBatch(script, undefined).map(parseCommand), { actor: "agent" });
+    const board = () => findBoard(hub.workspace, "sprint");
+    const parents = () => ["T5", "T6"].map((id) => board()?.elements.find((e) => e.id === id)?.parent);
+    const live = board();
+    if (!live) throw new Error("no board");
+    const carried = foldDrops(live, [move("T5", "todo", "T3"), move("T6", "todo", "T3")]);
+    hub.dispatch(carried, { actor: "human", together: true });
+    expect(parents()).toEqual(["S1", "S1"]);
+    hub.dispatch([{ kind: "undo", board: "sprint" }], { actor: "human" });
+    expect(parents()).toEqual([undefined, undefined]);
+    expect(["T5", "T6"].map((id) => board()?.elements.find((e) => e.id === id)?.lane)).toEqual([
+      "doing",
+      "doing",
+    ]);
   });
 });

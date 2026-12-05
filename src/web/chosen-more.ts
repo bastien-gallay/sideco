@@ -14,6 +14,7 @@ import { type Board, findElement } from "../domain/workspace.ts";
 import { cardOf } from "./card-key.ts";
 import { type Act, WORDS } from "./chosen-words.ts";
 import { h, region } from "./dom.ts";
+import { foldDrops } from "./fold-attach.ts";
 import { keptByFilter } from "./label-filter.ts";
 import { foldedOn } from "./lane-fold.ts";
 import { laneOptions, toBoard } from "./lane-options.ts";
@@ -434,8 +435,10 @@ function moveChosen(board: Board, lane: string, name: string, before?: string): 
   // Only the cards that are elsewhere: what is said and what Undo takes back are the same.
   const ids = chosenCards(board).filter((id) => board.elements.find((e) => e.id === id)?.lane !== lane);
   if (ids.length === 0) return;
-  const commands = ids.map(
-    (id): Command => ({ kind: "move", board: board.id, id, lane, ...(before ? { before } : {}) }),
+  // Into a block of a folded kanban, each is attached to its story too (T481).
+  const commands = foldDrops(
+    board,
+    ids.map((id): Command => ({ kind: "move", board: board.id, id, lane, ...(before ? { before } : {}) })),
   );
   void sendTogether(commands).then((answer) => {
     if (answer !== undefined) speak(w.moved(name, ids.length));

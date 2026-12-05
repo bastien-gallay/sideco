@@ -6575,6 +6575,22 @@ describe("a story and the tasks that split it (S323)", () => {
     await agent("board rm bloc-t480");
   });
 
+  test("folded, Shift+↓ takes the last task of a lane's last block out at its foot; one Undo puts it back (T481)", async () => {
+    const [, story, , last] = await agent(
+      'board new "Pied" --format kanban --id pied-t481\nadd task "Libre"\nadd story "Payer en ligne" --alias s\nadd task "Brancher la banque" --from @s\nadd task "Écran de paiement" --from @s\nview folded',
+    );
+    await page.locator(".board-picker select").selectOption("pied-t481");
+    await card(last).waitFor();
+    const kin = card(last).locator(".card-kin");
+    await until("the task is the story's", async () => (await kin.textContent()) === `↳ ${story}`);
+    await card(last).focus();
+    await page.keyboard.press("Shift+ArrowDown");
+    await until("out of the block", async () => (await kin.count()) === 0);
+    await page.keyboard.press("Control+z");
+    await until("the story's again", async () => (await kin.count()) === 1);
+    await agent("board rm pied-t481");
+  });
+
   test("the story counts its tasks done, the task names its story, on the card and in the Detail tab", async () => {
     const [pay, bank, screen] = await agent(
       [

@@ -13,7 +13,7 @@ import { storyMapDrop, storyMapKey } from "../domain/story-gestures.ts";
 import { cellDrop } from "../domain/story-moves.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 import { carryChosen } from "./chosen-more.ts";
-import { foldDrop } from "./fold-attach.ts";
+import { foldDrop, inPlace, outAtFoot } from "./fold-attach.ts";
 import { t } from "./locale.ts";
 import { send, sendTogether } from "./store.ts";
 import { type Direction, keyMove } from "./view.ts";
@@ -55,7 +55,7 @@ export function sendDrop(
 ) {
   if (target.kind === "slot" && carryChosen(board, id, target.lane, target.before)) return;
   const command = dropCommand(board, id, target, to);
-  if (command) void sendMoved(board, command);
+  if (command && !inPlace(board, command)) void sendMoved(board, command);
 }
 
 /**
@@ -81,7 +81,9 @@ export function keyCommand(board: Board, scene: Scene, id: string, direction: Di
   const el = findElement(board, id);
   const story = el && storyMapKey(board, el, direction);
   if (story) return story.command;
-  if (findFormat(board.format)?.layout !== "graph") return keyMove(board, id, direction);
+  // Folded, the last task of a lane's last block goes out at its foot (T481).
+  if (findFormat(board.format)?.layout !== "graph")
+    return keyMove(board, id, direction) ?? (direction === "down" ? outAtFoot(board, id) : undefined);
   return keyPlace(board, scene, id, direction, span);
 }
 
