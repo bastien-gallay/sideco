@@ -44,6 +44,7 @@ import { clock, h, region, stepShown } from "./dom.ts";
 import { describeMoment, sessionName } from "./event-words.ts";
 import { mountFind } from "./find-bar.ts";
 import { focusBar, focusButton, focusShown, paintFocusBar, pointAtChosen } from "./focus-bar.ts";
+import { handsOver } from "./hand-over-right.ts";
 import { keysSheet, openKeys } from "./keys-sheet.ts";
 import { filterBar, mountLabelFilter, paintLabelFilter } from "./label-filter.ts";
 import { paintUnseen } from "./lane-unseen.ts";
@@ -333,6 +334,8 @@ const passName = h("span", { class: "pass-name", hidden: true });
 const passButton = h("button", { type: "submit", class: "primary" }, t.handOver, passName);
 /** The board the turn is handed over on: the one on screen. */
 let passOn: string | undefined;
+/** Through a public host, the owner alone sends the turn (T470): the companion says so once. */
+let mayHandOver = true;
 /** ⌘↵ in a field of the Notes tab: once its words are saved, the turn goes to Claude with them (T208); with none, at once (T407). */
 function handOverAfter(sending: boolean): void {
   // With nothing to send, any count will do: the turn goes at once.
@@ -349,7 +352,7 @@ const turnBar = h(
       class: "pass",
       onsubmit: (event: Event) => {
         event.preventDefault();
-        if (!passOn) return;
+        if (!passOn || !mayHandOver) return;
         // The turn goes to the session the page tells about: the one chosen at the foot, else the board's.
         const to = shownSession(state.live, passOn, state.sessionId ?? undefined);
         void send({
@@ -369,6 +372,10 @@ const turnBar = h(
     passButton,
   ),
 );
+void handsOver().then((may) => {
+  mayHandOver = may;
+  render();
+});
 /** The first stop of the keyboard: straight to the board, past the header and the palette. */
 const skip = h(
   "a",
@@ -901,7 +908,7 @@ const paintTurnSays = region(turnSays, (m: TurnModel) => {
         ...linked(m.theirs, m.known),
       ),
     // When Claude has read everything, when it will read is beside the point.
-    h("p", { class: "pending" }, h("strong", {}, count), m.pending > 0 ? ` · ${m.hint}` : ""),
+    h("p", { class: "pending" }, h("strong", {}, count), m.pending > 0 && mayHandOver ? ` · ${m.hint}` : ""),
   ];
 });
 
@@ -939,7 +946,8 @@ function goTo(id: string): void {
 function paintTurn(m: TurnModel): void {
   paintTurnSays(m);
   passOn = m.board;
-  passMessage.disabled = passButton.disabled = !m.live || !m.board;
+  passMessage.disabled = passButton.disabled = !m.live || !m.board || !mayHandOver;
+  if (passButton.form) passButton.form.hidden = !mayHandOver;
   const to = m.to !== undefined ? ` · ${t.handOverTo} ${m.to}` : "";
   passButton.title = `${t.withKey(t.handOver, SHORTCUTS.send)}${to}`;
   passName.textContent = m.several && m.to !== undefined ? ` · ${m.to}` : "";

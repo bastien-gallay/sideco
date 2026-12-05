@@ -3,12 +3,15 @@
  * of people the user trusts to this machine, under a name of its own. The
  * tunnel's door (Cloudflare Access) decides who comes in; here, what they reach.
  */
+import type { Command } from "../domain/commands.ts";
 import { ACCESS_TOKEN, type Door, type KeysOf, type Signer, signerOf } from "./access.ts";
 
 /** The public host a space is shared under, and the door it is behind, as `sideco share` declares them. */
 export interface Share extends Door {
   host: string;
   space: string;
+  /** The e-mail of the one person who hands over to Claude through the host (T470); none, nobody does. */
+  owner?: string;
 }
 
 /** Why a request or a share is refused, and with which HTTP status: the server says it in JSON. */
@@ -40,12 +43,22 @@ const OWN = /^(127\.0\.0\.1|localhost)(:\d+)?$/;
 /** An Access team's name, the first label of `<team>.cloudflareaccess.com`; an aud is its tag. */
 const TEAM = /^[a-z0-9-]+$/;
 const AUD = /^[\w-]{8,128}$/;
+/** An e-mail as Access says it, enough to tell one from a mistyped flag. */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Someone Access let through, and whether they are the share's owner (T470). */
+export interface Visitor extends Signer {
+  owns: boolean;
+}
 
 /** The requests that came through the door, and who Access says sent each (T315). */
-const visitors = new WeakMap<Request, Signer>();
+const visitors = new WeakMap<Request, Visitor>();
 
 /** Who sent `request` through the public host; undefined for one made on this machine. */
-export const visitorOf = (request: Request): Signer | undefined => visitors.get(request);
+export const visitorOf = (request: Request): Visitor | undefined => visitors.get(request);
+
+/** Whether a visitor hands over to Claude: on this machine, always; through the door, the owner alone (T470). */
+export const handsOver = (visitor: Visitor | undefined): boolean => visitor?.owns ?? true;
 
 /** A request the tunnel brought: Cloudflare sets its Cf-* headers, whatever Host it says (T467). */
 function tunnelled(request: Request): boolean {
@@ -75,7 +88,10 @@ export async function throughShare(
   if (space.id !== share.space) return unknownSpace(space.id);
   if (space.rest !== undefined && LOCAL_ONLY.has(space.rest))
     return { error: "only on this machine", status: 403 };
-  visitors.set(request, signer);
+  visitors.set(request, {
+    ...signer,
+    owns: share.owner !== undefined && signer.email?.toLowerCase() === share.owner,
+  });
   return undefined;
 }
 
@@ -87,14 +103,25 @@ function sharedRoot(request: Request, share: Share): Sent | undefined {
     : undefined;
 }
 
-/** Why a visitor's batch is refused, if it is: through the door, a person writes, never this machine's agent (T315). */
-export function visitorBarred(actor: string): string | undefined {
-  return actor === "human" ? undefined : "through the public host, only a person writes";
+/**
+ * Why a visitor's batch is refused, if it is: through the door, a person
+ * writes, never this machine's agent (T315), and hands over to Claude only
+ * if they own the share (T470).
+ */
+export function visitorBarred(
+  visitor: Visitor,
+  actor: string,
+  commands: readonly Command[],
+): string | undefined {
+  if (actor !== "human") return "through the public host, only a person writes";
+  if (!handsOver(visitor) && commands.some((command) => command.kind === "pass" && command.to === "agent"))
+    return "through the public host, only the owner hands over to Claude";
+  return undefined;
 }
 
 /** The share a body of `POST /api/share` asks for: undefined to stop sharing, else a share or why not. */
 export function shareOf(body: unknown, known: (space: string) => boolean): Share | Refusal | undefined {
-  const { host, space, team, aud } = (typeof body === "object" && body !== null ? body : {}) as Record<
+  const { host, space, team, aud, owner } = (typeof body === "object" && body !== null ? body : {}) as Record<
     string,
     unknown
   >;
@@ -106,8 +133,17 @@ export function shareOf(body: unknown, known: (space: string) => boolean): Share
     return { error: `${String(team)} is not a team of Cloudflare Access`, status: 400 };
   if (typeof aud !== "string" || !AUD.test(aud))
     return { error: `${String(aud)} is not the aud of an Access application`, status: 400 };
+  const owns = ownerOf(owner);
+  if (typeof owns === "object") return owns;
   if (typeof space !== "string" || !known(space)) return unknownSpace(String(space));
-  return { host: name, space, team, aud };
+  return { host: name, space, team, aud, owner: owns };
+}
+
+/** The owner `--owner` names, as Access writes e-mails; undefined for none, a refusal for no e-mail (T470). */
+function ownerOf(owner: unknown): string | Refusal | undefined {
+  if (owner === undefined) return undefined;
+  if (typeof owner === "string" && EMAIL.test(owner)) return owner.toLowerCase();
+  return { error: `${String(owner)} is not an e-mail`, status: 400 };
 }
 
 /** A space no project has, or one the public host does not open: the same answer, so nothing tells them apart. */

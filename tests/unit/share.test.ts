@@ -232,6 +232,42 @@ describe("a space shared through a public host (T466)", () => {
     });
   });
 
+  test("through the host, only the owner hands over to Claude (T470)", async () => {
+    const { ids, local, remote } = companionOf();
+    const pass = { actor: "human", commands: [{ kind: "pass", board: "b", to: "agent" }] };
+    const board = {
+      actor: "human",
+      commands: [{ kind: "create-board", board: "b", title: "B", format: "kanban" }],
+    };
+    const reader = async (headers: Record<string, string> = {}) =>
+      (await (await remote(`/w/${ids.shop}/api/reader`, { headers })).json()) as { handsOver: boolean };
+    // Without an owner, nobody hands over through the host; a guest still writes.
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
+    expect((await remote(`/w/${ids.shop}/api/commands`, { body: board })).status).toBe(200);
+    expect((await remote(`/w/${ids.shop}/api/commands`, { body: pass })).status).toBe(403);
+    expect(await reader()).toEqual({ handsOver: false });
+    await local("/api/share", { host: HOST, space: ids.shop, ...DOOR, owner: "Moi@Example.org" });
+    const guest = { "cf-access-jwt-assertion": await accessToken(KEY, { email: "ami@example.org" }) };
+    const owner = { "cf-access-jwt-assertion": await accessToken(KEY, { email: "moi@example.org" }) };
+    const refused = await remote(`/w/${ids.shop}/api/commands`, { body: pass, headers: guest });
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toEqual({
+      error: "through the public host, only the owner hands over to Claude",
+    });
+    expect(await reader(guest)).toEqual({ handsOver: false });
+    // The rule is Claude's turn: a guest may still hand the turn back to a person.
+    const back = { actor: "human", commands: [{ kind: "pass", board: "b", to: "human" }] };
+    expect((await remote(`/w/${ids.shop}/api/commands`, { body: back, headers: guest })).status).toBe(200);
+    expect((await remote(`/w/${ids.shop}/api/commands`, { body: pass, headers: owner })).status).toBe(200);
+    expect(await reader(owner)).toEqual({ handsOver: true });
+    // On this machine, nothing changes.
+    expect((await local(`/w/${ids.shop}/api/commands`, pass)).status).toBe(200);
+    expect(await (await local(`/w/${ids.shop}/api/reader`)).json()).toEqual({ handsOver: true });
+    expect((await local("/api/share", { host: HOST, space: ids.shop, ...DOOR, owner: "moi" })).status).toBe(
+      400,
+    );
+  });
+
   test("`sideco share HOST` shares this project, `--space ID` another; `--stop` ends it", async () => {
     const { ids, remote, server, shop } = companionOf();
     const door = ["--team", TEAM, "--aud", AUD];
@@ -249,6 +285,10 @@ describe("a space shared through a public host (T466)", () => {
     expect(share(server, shop, parseArgs([HOST]))).rejects.toThrow("--team TEAM --aud AUD");
     expect(share(server, shop, parseArgs([HOST, "--team", "a b", "--aud", AUD]))).rejects.toThrow(
       "not a team",
+    );
+    // `--owner EMAIL`: the one person who hands over to Claude through the host (T470).
+    expect(await share(server, shop, parseArgs([HOST, ...door, "--owner", "moi@example.org"]))).toBe(
+      `shared at https://${HOST}/w/${ids.shop}/, moi@example.org alone sends to Claude (Cloudflare Access lets people in; sideco share --stop ends it)`,
     );
   });
 });

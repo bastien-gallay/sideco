@@ -15,7 +15,7 @@ export const HELP = `sideco — a visual companion for Claude Code
   sideco close                        close this project alone; the companion goes on with the others
   sideco share HOST --team T --aud A  open this project (or --space ID) to a tunnel's public host, behind
                                       Cloudflare Access (team T, application aud A): its page and boards only;
-                                      \`sideco share --stop\` ends it
+                                      --owner EMAIL alone sends to Claude through it; \`sideco share --stop\` ends it
   sideco init                         create a workspace here: its boards go under ~/.sideco ($SIDECO_HOME),
                                     or in the project's .sideco/ when it has one
   sideco data                         the projects whose boards are under ~/.sideco, their weight, a folder gone

@@ -26,7 +26,7 @@ import { mcp } from "./mcp.ts";
 import type { PageAt } from "./mcp-boards.ts";
 import type { Page } from "./page.ts";
 import { repoFile } from "./repo-file.ts";
-import { visitorBarred, visitorOf } from "./share.ts";
+import { handsOver, visitorBarred, visitorOf } from "./share.ts";
 import { LONGEST, writingOf } from "./typing.ts";
 
 /** Where this workspace's page is, and how to show it: `/api/open` and the MCP tools say it alike (T463). */
@@ -119,6 +119,8 @@ function got(
       });
     case "/api/workspace":
       return json(hub.workspace);
+    case "/api/reader":
+      return json({ handsOver: handsOver(visitorOf(request)) });
     case "/api/events":
       keepOpen();
       return stream(site, request, url);
@@ -228,12 +230,12 @@ async function commands(site: Site, request: Request): Promise<Response> {
   if (refusal) return refusal;
   // Through the door, a person writes, never as this machine's agent (T315); their e-mail is the author.
   const visitor = visitorOf(request);
-  const barred = visitor && visitorBarred(actor);
-  if (barred) return json({ error: barred }, 403);
 
   let parsed: Command[];
   try {
     parsed = batch.commands.map((raw, index) => atCommand(index, () => parseCommand(raw)));
+    const barred = visitor && visitorBarred(visitor, actor, parsed);
+    if (barred) return json({ error: barred }, 403);
     const together = batch.together === true;
     const done = hub.dispatch(parsed, { actor: actor as Actor, session, together, author: visitor?.email });
     const { warnings } = done;
