@@ -7,8 +7,12 @@
  * Only the companions this run started count: another worktree, or another run in this one,
  * may be running its own tests at the same time (T478). This run's serve projects under its
  * own folder, which tests/home.ts makes and gives as TMPDIR.
+ *
+ * Once the run is over its folder goes, unless a companion was left: then it stays, named,
+ * for whoever looks into what that companion was serving (T479).
  */
 import { afterAll } from "bun:test";
+import { rmSync } from "node:fs";
 import { join, sep } from "node:path";
 import { RUN } from "./home.ts";
 
@@ -62,10 +66,26 @@ export async function survivors(graceMs = GRACE_MS): Promise<Map<number, string>
   }
 }
 
+/**
+ * What a run leaves of its folder once it is over, `left` the companions it left: with none, the
+ * folder goes through `remove`; with some, it stays, and the words returned name them and it.
+ */
+export function endOfRun(
+  left: ReadonlyMap<number, string>,
+  run: string,
+  remove: (dir: string) => void,
+): string | undefined {
+  if (left.size === 0) {
+    remove(run);
+    return undefined;
+  }
+  const roots = [...left].map(([pid, root]) => `  ${pid} serving ${root}`).join("\n");
+  return `${left.size} companion(s) outlived the tests that started them (now stopped):\n${roots}\nthe run's folder is kept: ${run}`;
+}
+
 afterAll(async () => {
   const left = await survivors();
-  if (left.size === 0) return;
   for (const pid of left.keys()) process.kill(pid, "SIGTERM");
-  const roots = [...left].map(([pid, root]) => `  ${pid} serving ${root}`).join("\n");
-  throw new Error(`${left.size} companion(s) outlived the tests that started them (now stopped):\n${roots}`);
+  const said = endOfRun(left, RUN, (dir) => rmSync(dir, { recursive: true, force: true }));
+  if (said) throw new Error(said);
 });

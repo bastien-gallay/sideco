@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { companionsIn } from "../companions.ts";
+import { companionsIn, endOfRun } from "../companions.ts";
 
 const MAIN = "/repo/src/cli/main.ts";
 const RUN = "/tmp/sideco-run-a";
@@ -32,5 +32,22 @@ describe("the companions a run of the tests counts as its own (T478)", () => {
       "  4247 /bin/zsh",
     ].join("\n");
     expect(companionsIn(listing, MAIN, RUN).size).toBe(0);
+  });
+});
+
+describe("what a run leaves when it ends (T479)", () => {
+  test("with no companion left, its folder goes and nothing is said", () => {
+    const removed: string[] = [];
+    expect(endOfRun(new Map(), RUN, (dir) => removed.push(dir))).toBeUndefined();
+    expect(removed).toEqual([RUN]);
+  });
+
+  test("with a companion left, the folder stays, named with the companion, for whoever looks into it", () => {
+    const removed: string[] = [];
+    const said = endOfRun(new Map([[4242, `${RUN}/sideco-cli-x`]]), RUN, (dir) => removed.push(dir));
+    expect(removed).toEqual([]);
+    expect(said).toBe(
+      `1 companion(s) outlived the tests that started them (now stopped):\n  4242 serving ${RUN}/sideco-cli-x\nthe run's folder is kept: ${RUN}`,
+    );
   });
 });
