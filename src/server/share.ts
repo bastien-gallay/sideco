@@ -4,6 +4,7 @@
  * tunnel's door (Cloudflare Access) decides who comes in; here, what they reach.
  */
 import type { Command } from "../domain/commands.ts";
+import { personOf } from "../domain/person.ts";
 import { whoseTrail } from "../domain/undo.ts";
 import { ACCESS_TOKEN, type Door, type KeysOf, type Signer, signerOf } from "./access.ts";
 
@@ -50,6 +51,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Someone Access let through, and whether they are the share's owner (T470). */
 export interface Visitor extends Signer {
   owns: boolean;
+  /** The share's owner, by the part of their e-mail before its @: all a guest may read of it (T474). */
+  ownerName?: string;
 }
 
 /** The requests that came through the door, and who Access says sent each (T315). */
@@ -61,10 +64,16 @@ export const visitorOf = (request: Request): Visitor | undefined => visitors.get
 /** Whether a visitor hands over to Claude: on this machine, always; through the door, the owner alone (T470). */
 export const handsOver = (visitor: Visitor | undefined): boolean => visitor?.owns ?? true;
 
-/** What api/reader tells the page of its reader: whether they hand over (T470), and whose undo trail is theirs (T473). */
-export const reader = (visitor: Visitor | undefined): { handsOver: boolean; trail: string } => ({
+/**
+ * What api/reader tells the page of its reader: whether they hand over (T470),
+ * whose undo trail is theirs (T473), and, through the door, the owner's name (T474).
+ */
+export const reader = (
+  visitor: Visitor | undefined,
+): { handsOver: boolean; trail: string; owner?: string } => ({
   handsOver: handsOver(visitor),
   trail: whoseTrail({ actor: "human", author: visitor?.email }),
+  ...(visitor?.ownerName ? { owner: visitor.ownerName } : {}),
 });
 
 /** A request the tunnel brought: Cloudflare sets its Cf-* headers, whatever Host it says (T467). */
@@ -98,6 +107,7 @@ export async function throughShare(
   visitors.set(request, {
     ...signer,
     owns: share.owner !== undefined && signer.email?.toLowerCase() === share.owner,
+    ...(share.owner ? { ownerName: personOf(share.owner) } : {}),
   });
   return undefined;
 }

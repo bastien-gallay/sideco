@@ -76,6 +76,7 @@ function refuseUndo(board: Board, way: "undo" | "redo", trail: readonly Gesture[
         way,
         gestures: refused.map((g) => g.seq),
         by: blocker.actor,
+        ...(blocker.author ? { byAuthor: blocker.author } : {}),
         at: blocker.seq,
       },
     ],

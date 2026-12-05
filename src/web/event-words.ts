@@ -13,7 +13,8 @@ import { LABEL_COLOUR_NAMES, NOMS_DES_COULEURS } from "../domain/render/labels.t
 import type { Session } from "../domain/sessions.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { findSession, type Workspace } from "../domain/workspace.ts";
-import { personOf } from "./person.ts";
+import { type Names, nameOf } from "./person.ts";
+import { type Reader, readerNow } from "./reader.ts";
 
 const MAX_LINE = 90;
 
@@ -35,7 +36,12 @@ function kindName(type: string, locale: Locale): string {
 const noteOn = (e: { target?: string; link?: { src: string; dst: string } }): string | undefined =>
   e.link ? `${e.link.src} → ${e.link.dst}` : e.target;
 
-export function describeEvent(e: Said, locale: Locale = DEFAULT_LOCALE, ws?: Workspace): string {
+export function describeEvent(
+  e: Said,
+  locale: Locale = DEFAULT_LOCALE,
+  ws?: Workspace,
+  reader: Reader = readerNow(),
+): string {
   const session = e.event === "TurnPassed" && e.target && ws ? findSession(ws, e.target) : undefined;
   return clip(
     WORDING[locale](
@@ -43,6 +49,7 @@ export function describeEvent(e: Said, locale: Locale = DEFAULT_LOCALE, ws?: Wor
       session ? ` (${sessionName(session)})` : "",
       laneCalled(e, locale, ws),
       across(e, ws),
+      reader,
     ) + answered(e, locale),
   );
 }
@@ -99,7 +106,16 @@ export function sessionName(session: Session): string {
 }
 
 /** `to` is said after Claude in a hand-over: the session it went to, or nothing. */
-const WORDING: Record<Locale, (e: Said, to: string, lane: LaneCalled, across: boolean) => string> = {
+/** Who does, and who changed since, as each language names them (T474). */
+const EN_DOES: Names = { human: "You", agent: "Claude", system: "Sideco", owner: "The owner" };
+const EN_BY: Names = { ...EN_DOES, human: "you", owner: "the owner" };
+const FR_DOES: Names = { human: "Tu", agent: "Claude", system: "Sideco", owner: "Le propriétaire" };
+const FR_BY: Names = { ...FR_DOES, human: "toi", owner: "le propriétaire" };
+
+const WORDING: Record<
+  Locale,
+  (e: Said, to: string, lane: LaneCalled, across: boolean, reader: Reader) => string
+> = {
   en: english,
   fr: french,
 };
@@ -118,14 +134,9 @@ function answered(e: Recorded, locale: Locale): string {
 
 const noteId = (e: { id: string } | { note: { id: string } }): string => ("id" in e ? e.id : e.note.id);
 
-/** Who speaks a line: "you" for the owner, else Claude, Sideco, or a person by name (T472). */
-function speaker(e: Said, names: Record<Said["actor"], string>): { you: boolean; who: string } {
-  return { you: e.actor === "human" && !e.author, who: e.author ? personOf(e.author) : names[e.actor] };
-}
-
-function english(e: Said, to: string, lane: LaneCalled, across: boolean): string {
+function english(e: Said, to: string, lane: LaneCalled, across: boolean, reader: Reader): string {
   const col = across ? "lane" : "column";
-  const { you, who } = speaker(e, { human: "You", agent: "Claude", system: "Sideco" });
+  const { you, who } = nameOf(e.actor, e.author, EN_DOES, reader);
   /** `You add`, `Claude adds`. */
   const does = (verb: string, third = `${verb}s`): string => `${who} ${you ? verb : third}`;
   switch (e.event) {
@@ -240,7 +251,7 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
       return you ? `You keep the turn${message}` : `${who} passes you the turn${message}`;
     }
     case "UndoRefused": {
-      const by = { human: "you", agent: "Claude", system: "Sideco" }[e.by];
+      const by = nameOf(e.by, e.byAuthor, EN_BY, reader).who;
       return `${you ? "Your" : `${who}'s`} ${e.way} is refused: changed since by ${by}`;
     }
     case "SessionStarted":
@@ -276,9 +287,9 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
   }
 }
 
-function french(e: Said, to: string, lane: LaneCalled, across: boolean): string {
+function french(e: Said, to: string, lane: LaneCalled, across: boolean, reader: Reader): string {
   const [la, àLa] = across ? ["le couloir", "au couloir"] : ["la colonne", "à la colonne"];
-  const { you, who } = speaker(e, { human: "Tu", agent: "Claude", system: "Sideco" });
+  const { you, who, unnamed } = nameOf(e.actor, e.author, FR_DOES, reader);
   /** `Tu ajoutes`, `Claude ajoute`. */
   const verb = (second: string, third: string): string => `${who} ${you ? second : third}`;
   switch (e.event) {
@@ -393,12 +404,12 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
       return you ? `Tu gardes la main${message}` : `${who} te rend la main${message}`;
     }
     case "UndoRefused": {
-      const by = { human: "toi", agent: "Claude", system: "Sideco" }[e.by];
+      const by = nameOf(e.by, e.byAuthor, FR_BY, reader).who;
       const what =
         e.way === "undo"
           ? ["Ton annulation", "L'annulation", "refusée"]
           : ["Ton rétablissement", "Le rétablissement", "refusé"];
-      return `${you ? what[0] : `${what[1]} de ${who}`} est ${what[2]} : changé depuis par ${by}`;
+      return `${you ? what[0] : `${what[1]} ${unnamed ? "du propriétaire" : `de ${who}`}`} est ${what[2]} : changé depuis par ${by}`;
     }
     case "SessionStarted":
       return "Session démarrée";

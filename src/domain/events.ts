@@ -199,7 +199,16 @@ type BoardFact =
    * were changed since by `by`, at `at`. They leave the trail, and the next undo
    * takes the one under them. Said, not drawn: the board does not change.
    */
-  | { event: "UndoRefused"; board: string; way: "undo" | "redo"; gestures: number[]; by: Actor; at: number };
+  | {
+      event: "UndoRefused";
+      board: string;
+      way: "undo" | "redo";
+      gestures: number[];
+      by: Actor;
+      /** The person who made the change through the public host, by their e-mail (T474). */
+      byAuthor?: string;
+      at: number;
+    };
 
 /** What happened in the terminal session. The session id travels on the envelope. */
 export type SessionEvent =

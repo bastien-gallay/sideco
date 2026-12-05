@@ -7,12 +7,12 @@ import { describe, expect, test } from "bun:test";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { type Command, parseCommand } from "../../src/domain/commands.ts";
 import type { Recorded } from "../../src/domain/events.ts";
+import { personOf } from "../../src/domain/person.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
 import { discussions } from "../../src/web/discussions.ts";
 import { describeEvent } from "../../src/web/event-words.ts";
-import { personOf } from "../../src/web/person.ts";
 import { T0 } from "../support.ts";
 
 const AMI = "ami@example.org";
@@ -61,5 +61,45 @@ describe("who wrote, in the page (T472)", () => {
     hub.dispatch(batch('pass --to human "À toi"'), { actor: "human", author: AMI });
     expect(describeEvent(last(hub), "en")).toBe("ami passes you the turn: À toi");
     expect(describeEvent(last(hub), "fr")).toBe("ami te rend la main : À toi");
+  });
+
+  test("each reader reads « Tu » for their own gestures, the others by name (T474)", () => {
+    const hub = setup();
+    hub.dispatch(batch('rename T1 "Relire"'), { actor: "human", author: AMI });
+    const guests = last(hub);
+    hub.dispatch(batch('rename T1 "Publier"'), { actor: "human" });
+    const owners = last(hub);
+    const guest = { trail: AMI, owner: "moi" };
+    expect(describeEvent(guests, "en", undefined, guest)).toBe("You rename T1 to “Relire”");
+    expect(describeEvent(guests, "fr", undefined, guest)).toBe("Tu renommes T1 en « Relire »");
+    expect(describeEvent(owners, "en", undefined, guest)).toBe("moi renames T1 to “Publier”");
+    // Shared without --owner, the owner has no name the guest may read.
+    expect(describeEvent(owners, "fr", undefined, { trail: AMI })).toBe(
+      "Le propriétaire renomme T1 en « Publier »",
+    );
+    // The owner come through the door reads what they did on this machine as theirs.
+    const away = { trail: "moi@example.org", owner: "moi", owns: true };
+    expect(describeEvent(owners, "fr", undefined, away)).toBe("Tu renommes T1 en « Publier »");
+    expect(describeEvent(guests, "fr", undefined, away)).toBe("ami renomme T1 en « Relire »");
+    // The owner reads as before.
+    expect(describeEvent(owners, "fr", undefined, { trail: "human" })).toBe("Tu renommes T1 en « Publier »");
+  });
+
+  test("a refused undo names the person who changed the gesture since (T474)", () => {
+    const hub = setup();
+    hub.dispatch(batch('rename T1 "Relire"'), { actor: "human" });
+    hub.dispatch(batch('rename T1 "Publier"'), { actor: "human", author: AMI });
+    // The undo is refused, and journaled as refused.
+    expect(() => hub.dispatch([parseCommand({ kind: "undo", board: "sprint" })], { actor: "human" })).toThrow(
+      "changed since by ami@example.org",
+    );
+    const refused = last(hub);
+    expect(refused.event).toBe("UndoRefused");
+    expect(describeEvent(refused, "en", undefined, { trail: "human" })).toBe(
+      "Your undo is refused: changed since by ami",
+    );
+    expect(describeEvent(refused, "fr", undefined, { trail: AMI, owner: "moi" })).toBe(
+      "L'annulation de moi est refusée : changé depuis par toi",
+    );
   });
 });

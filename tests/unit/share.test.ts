@@ -243,6 +243,7 @@ describe("a space shared through a public host (T466)", () => {
       (await (await remote(`/w/${ids.shop}/api/reader`, { headers })).json()) as {
         handsOver: boolean;
         trail: string;
+        owner?: string;
       };
     // Without an owner, nobody hands over through the host; a guest still writes.
     await local("/api/share", { host: HOST, space: ids.shop, ...DOOR });
@@ -258,12 +259,13 @@ describe("a space shared through a public host (T466)", () => {
     expect(await refused.json()).toEqual({
       error: "through the public host, only the owner hands over to Claude",
     });
-    expect(await reader(guest)).toEqual({ handsOver: false, trail: "ami@example.org" });
+    // The owner by the part of their e-mail before its @, never the whole of it (T474).
+    expect(await reader(guest)).toEqual({ handsOver: false, trail: "ami@example.org", owner: "moi" });
     // The rule is Claude's turn: a guest may still hand the turn back to a person.
     const back = { actor: "human", commands: [{ kind: "pass", board: "b", to: "human" }] };
     expect((await remote(`/w/${ids.shop}/api/commands`, { body: back, headers: guest })).status).toBe(200);
     expect((await remote(`/w/${ids.shop}/api/commands`, { body: pass, headers: owner })).status).toBe(200);
-    expect(await reader(owner)).toEqual({ handsOver: true, trail: "moi@example.org" });
+    expect(await reader(owner)).toEqual({ handsOver: true, trail: "moi@example.org", owner: "moi" });
     // On this machine, nothing changes.
     expect((await local(`/w/${ids.shop}/api/commands`, pass)).status).toBe(200);
     expect(await (await local(`/w/${ids.shop}/api/reader`)).json()).toEqual({
