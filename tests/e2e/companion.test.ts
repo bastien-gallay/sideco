@@ -6530,6 +6530,26 @@ describe("a story and the tasks that split it (S323)", () => {
     await agent("board rm replie-t457");
   });
 
+  test("folded, a card moved into a block becomes a task of its story; one Undo frees it (T480)", async () => {
+    const [story, , free] = await agent(
+      'board new "Bloc" --format kanban --id bloc-t480\nadd story "Payer en ligne" --alias s\nadd task "Brancher la banque" --from @s\nadd task "Relire le contrat"\nview folded',
+    );
+    await page.locator(".board-picker select").selectOption("bloc-t480");
+    await card(free).waitFor();
+    const kin = card(free).locator(".card-kin");
+    expect(await kin.count()).toBe(0);
+    // Under the block's last task: Shift and ↑ put it inside, so it becomes the story's.
+    await card(free).focus();
+    await page.keyboard.press("Shift+ArrowUp");
+    await until(
+      "the card is the story's",
+      async () => (await kin.count()) === 1 && (await kin.textContent()) === `↳ ${story}`,
+    );
+    await page.keyboard.press("Control+z");
+    await until("free again", async () => (await kin.count()) === 0);
+    await agent("board rm bloc-t480");
+  });
+
   test("the story counts its tasks done, the task names its story, on the card and in the Detail tab", async () => {
     const [pay, bank, screen] = await agent(
       [

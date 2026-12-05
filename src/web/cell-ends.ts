@@ -6,6 +6,7 @@
 import type { Command } from "../domain/commands.ts";
 import { findFormat } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
+import { laneStack } from "../domain/layout/folded.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 
 /** The names of the two gestures, in the list under ⋯ of a card. */
@@ -26,9 +27,13 @@ export function toEnd(board: Board, id: string, top: boolean): Command | undefin
   const el = findElement(board, id);
   if (!format || !el || format.layout === "graph") return undefined;
   const timeline = format.layout === "timeline";
-  const cell = board.elements.filter((other) =>
-    timeline ? other.col === el.col && other.type === el.type : other.lane === el.lane,
-  );
+  // Folded, a lane's ends are the cards it shows first and last, its tasks under their story (T480).
+  const cell =
+    board.view === "folded" && el.lane !== undefined
+      ? laneStack(board, el.lane).map(({ e }) => e)
+      : board.elements.filter((other) =>
+          timeline ? other.col === el.col && other.type === el.type : other.lane === el.lane,
+        );
   const first = cell[0];
   if (!first || (top ? first : cell.at(-1)) === el) return undefined;
   const place = timeline ? { col: el.col } : { lane: el.lane };

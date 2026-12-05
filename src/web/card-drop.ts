@@ -13,8 +13,9 @@ import { storyMapDrop, storyMapKey } from "../domain/story-gestures.ts";
 import { cellDrop } from "../domain/story-moves.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 import { carryChosen } from "./chosen-more.ts";
+import { foldDrop } from "./fold-attach.ts";
 import { t } from "./locale.ts";
-import { send } from "./store.ts";
+import { send, sendTogether } from "./store.ts";
 import { type Direction, keyMove } from "./view.ts";
 
 export function dropCommand(
@@ -54,7 +55,16 @@ export function sendDrop(
 ) {
   if (target.kind === "slot" && carryChosen(board, id, target.lane, target.before)) return;
   const command = dropCommand(board, id, target, to);
-  if (command) void send(command);
+  if (command) void sendMoved(board, command);
+}
+
+/**
+ * Sends a move, with what it changes in a folded kanban: put inside a block, the card is attached to its
+ * story, taken out, detached (T480). One gesture, one Undo.
+ */
+export function sendMoved(board: Board | undefined, command: Command): ReturnType<typeof send> {
+  const commands = board ? foldDrop(board, command) : [command];
+  return commands.length > 1 ? sendTogether(commands) : send(command);
 }
 
 /** How far Shift and an arrow carry a card of a diagram: half the gap between two cards. */

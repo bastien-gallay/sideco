@@ -4,9 +4,10 @@
  */
 import type { Command } from "../domain/commands.ts";
 import type { Scene } from "../domain/layout/index.ts";
-import { whereTo } from "./card-drop.ts";
+import { findBoard } from "../domain/workspace.ts";
+import { sendMoved, whereTo } from "./card-drop.ts";
 import { t } from "./locale.ts";
-import { send } from "./store.ts";
+import { shown } from "./store.ts";
 
 /** What a move needs of the board's view. */
 export interface MoveHooks {
@@ -21,7 +22,8 @@ export interface MoveHooks {
 export function moveBy(hooks: MoveHooks, id: string, command: Command | undefined): void {
   if (!command || !["move", "place", "move-column"].includes(command.kind)) return;
   const place = whereTo(command, hooks.scene());
-  void send(command).then((done) => {
+  const board = "board" in command ? findBoard(shown(), command.board) : undefined;
+  void sendMoved(board, command).then((done) => {
     if (done === undefined) return;
     hooks.landed(id);
     if (place) hooks.announce(t.moved(id, place));
