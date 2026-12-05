@@ -2,7 +2,7 @@
  * The agent's day, through the real binary and a real companion on a real port:
  * what `tests/unit` cannot see (process start-up, the server note, stdin, exit codes).
  */
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import {
   existsSync,
   mkdirSync,
@@ -26,6 +26,16 @@ let url: string;
 
 /** Longer than the longest wait a test asks for (20 s): past it, the command is stopped and named (T396). */
 const DEADLINE_MS = 25_000;
+
+/**
+ * Each step here is a real process of the real binary, 0.15 s on a quiet machine
+ * and up to a second under load (T475: load 10 to 22, the longest test took 8.4 s).
+ * Bun's 5 s, meant for work in one process, cut tests that were only slow, and a
+ * test cut goes on running and spoils the ones after it. A test is given just
+ * past the deadline of the command it runs: one that hangs is stopped and named
+ * by that deadline first, never cut short in silence.
+ */
+setDefaultTimeout(DEADLINE_MS + 5_000);
 
 function sideco(
   args: string[],
@@ -52,6 +62,19 @@ function sideco(
     stdin: options.stdin,
     deadlineMs: DEADLINE_MS,
   });
+}
+
+/** A bare start of the launcher on a quiet machine (T475): what the 1.5 s of Claude Code already holds of it. */
+const QUIET_START_MS = 150;
+
+/** Waits until a wait, or a parked hook, is listening on the companion, as `/health` says. */
+async function listened(): Promise<void> {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const health = (await (await fetch(`${url}/health`)).json()) as { listening?: number };
+    if ((health.listening ?? 0) > 0) return;
+    await Bun.sleep(50);
+  }
+  throw new Error("nothing came to listen on the companion");
 }
 
 /** What the page does when the human edits: a batch posted as `human`. */
@@ -317,12 +340,7 @@ describe("the human answers on the board", () => {
 
   test("wait blocks until the human hands the turn over, then prints what they did", async () => {
     const waiting = sideco(["wait", "--timeout", "20"]);
-    let listening = 0;
-    for (let attempt = 0; attempt < 50 && listening === 0; attempt++) {
-      await Bun.sleep(100);
-      listening = ((await (await fetch(`${url}/health`)).json()) as { listening?: number }).listening ?? 0;
-    }
-    expect(listening).toBe(1);
+    await listened();
 
     await human(
       { kind: "move", board: "passage-de-commande", id: "H1", col: 1 },
@@ -332,7 +350,7 @@ describe("the human answers on the board", () => {
     expect(result.code).toBe(0);
     expect(result.out).toContain("H1");
     expect(result.out).toContain("à toi");
-  }, 30_000);
+  });
 
   test("wait gives up politely at its timeout", async () => {
     const result = await sideco(["wait", "--timeout", "0.3"]);
@@ -432,22 +450,29 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
   });
 
   test("a label is renamed on every card of every board, and one undo a board takes it back (S328)", async () => {
-    await sideco(["board", "new", "Troisième", "--format", "kanban", "--id", "troisieme"]);
-    const add = async (label: string) =>
-      (await sideco(["add", "task", label, "--lane", "todo", "--board", "troisieme"])).out.trim();
-    const [one, two] = [await add("Un"), await add("Deux")];
-    await sideco(["label", one, "type:bug", "--board", "troisieme"]);
-    await sideco(["label", two, "type:bug", "ui", "--board", "troisieme"]);
+    // One batch, one process: each step of this file is a real process (T475).
+    const made = await sideco(["apply"], {
+      stdin: [
+        'board new "Troisième" --format kanban --id troisieme',
+        'add task "Un" --lane todo --alias un',
+        'add task "Deux" --lane todo --alias deux',
+        "label @un type:bug",
+        "label @deux type:bug ui",
+      ].join("\n"),
+    });
+    expect(made.code).toBe(0);
     const renamed = await sideco(["relabel", "type:bug", "type:issue"]);
     expect(renamed.err).toBe("");
     expect(renamed.out.trim()).toBe("type:bug is now type:issue on 2 cards of 1 board");
     const labels = async () => (await sideco(["labels", "type"])).out;
-    expect(await labels()).toContain("type:issue");
-    expect(await labels()).not.toContain("type:bug");
+    const after = await labels();
+    expect(after).toContain("type:issue");
+    expect(after).not.toContain("type:bug");
     // One gesture a board: a single undo brings the old name back on both cards.
     await sideco(["undo", "--board", "troisieme"]);
-    expect(await labels()).toContain("type:bug");
-    expect(await labels()).not.toContain("type:issue");
+    const back = await labels();
+    expect(back).toContain("type:bug");
+    expect(back).not.toContain("type:issue");
     expect((await sideco(["relabel", "type:none", "type:issue"])).out.trim()).toBe("no card wears type:none");
     expect((await sideco(["relabel", "ui", "ui"])).out.trim()).toBe("ui is its name already");
     expect((await sideco(["relabel", "", "x"])).code).not.toBe(0);
@@ -480,7 +505,7 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     const page = new AbortController();
     const stream = await fetch(`${url}/api/events`, { signal: page.signal });
     const parked = hook({ hook_event_name: "Stop" }, {}, true);
-    await Bun.sleep(600);
+    await listened();
     await human(
       { kind: "rename", board: "passage-de-commande", id: "R1", label: "Réserver le stock sous 5 min" },
       { kind: "pass", board: "passage-de-commande", to: "agent" },
@@ -510,13 +535,20 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     const page = new AbortController();
     const stream = await fetch(`${url}/api/events`, { signal: page.signal });
     const parked = hook({ hook_event_name: "Stop" }, {}, true);
-    await Bun.sleep(600);
+    await listened();
+    // The 1.5 s is Claude Code's, launcher included: a bare start, measured here just before, is what
+    // a load adds to every process (T475); what is compared is what the hook takes past it.
+    const quiet = performance.now();
+    await sideco(["--version"]);
     const started = performance.now();
     const ended = await hook({ hook_event_name: "SessionEnd", reason: "prompt_input_exit" });
     const took = performance.now() - started;
-    console.log(`SessionEnd hook, through the launcher: ${Math.round(took)} ms`);
+    const bare = started - quiet;
+    console.log(
+      `SessionEnd hook, through the launcher: ${Math.round(took)} ms (a bare start: ${Math.round(bare)} ms)`,
+    );
     expect(ended).toEqual({ code: 0, out: "", err: "" });
-    expect(took).toBeLessThan(1500);
+    expect(took).toBeLessThan(1500 + bare - QUIET_START_MS);
     expect(await parked).toEqual({ code: 0, out: "", err: "" });
     expect((await sideco(["status"])).out).toContain("session    s1 is ended");
     page.abort();
@@ -1013,24 +1045,32 @@ describe("history", () => {
 });
 
 describe("a companion nobody uses", () => {
+  /** How long a companion nobody uses waits before it stops, here. */
+  const GRACE_MS = 400;
   /** A workspace of its own, so stopping its companion leaves the others alone. */
   async function apart(): Promise<{ dir: string; run: (args: string[], stdin?: string) => Promise<Ran> }> {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), "sideco-idle-")));
-    const env = { SIDECO_IDLE_MS: "400", ...apartHome(dir) };
+    const env = { SIDECO_IDLE_MS: String(GRACE_MS), ...apartHome(dir) };
     const run = (args: string[], stdin?: string) => sideco(args, { cwd: dir, env, stdin });
     await run(["init"]);
     return { dir, run };
   }
   const running = (dir: string): boolean => existsSync(join(apartHome(dir).SIDECO_HOME, "server.json"));
   const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  /** Whether the companion stops within `ms`, asked every 50 ms: a load makes it later, never wrong (T475). */
+  const stops = async (dir: string, ms = 10_000): Promise<boolean> => {
+    for (const end = Date.now() + ms; running(dir); await pause(50)) if (Date.now() > end) return false;
+    return true;
+  };
+  /** That it stays is only seen by waiting: three graces, so a check of the idle watch falls in it. */
+  const PAST_GRACE_MS = GRACE_MS * 3;
 
   test("stops by itself once the grace is over, and the next command starts it again", async () => {
     const { dir, run } = await apart();
     try {
       expect((await run(["url"])).code).toBe(0);
       expect(running(dir)).toBe(true);
-      await pause(1500);
-      expect(running(dir)).toBe(false);
+      expect(await stops(dir)).toBe(true);
       expect((await run(["url"])).code).toBe(0);
       expect(running(dir)).toBe(true);
     } finally {
@@ -1046,11 +1086,10 @@ describe("a companion nobody uses", () => {
     try {
       await hookIn("SessionStart");
       expect(running(dir)).toBe(true);
-      await pause(1500);
+      await pause(PAST_GRACE_MS);
       expect(running(dir)).toBe(true);
       await hookIn("SessionEnd");
-      await pause(1500);
-      expect(running(dir)).toBe(false);
+      expect(await stops(dir)).toBe(true);
     } finally {
       await run(["stop"]);
       rmSync(dir, { recursive: true, force: true });
