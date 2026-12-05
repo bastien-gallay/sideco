@@ -4,11 +4,13 @@
  * time out before its first test. The run fails naming the project it served, and the
  * companion is stopped.
  *
- * Only the companions this checkout's code runs count: another worktree may be running
- * its own suite at the same time.
+ * Only the companions this run started count: another worktree, or another run in this one,
+ * may be running its own tests at the same time (T478). This run's serve projects under its
+ * own folder, which tests/home.ts makes and gives as TMPDIR.
  */
 import { afterAll } from "bun:test";
-import { join } from "node:path";
+import { join, sep } from "node:path";
+import { RUN } from "./home.ts";
 
 const MAIN = join(import.meta.dir, "..", "src", "cli", "main.ts");
 const GRACE_MS = 2000;
@@ -34,34 +36,34 @@ function processes(): string {
   }
 }
 
-/** The companions of this checkout that run now, by process id, with the project each serves. */
-export function companions(): Map<number, string> {
+/**
+ * The companions in a `ps` listing that `main` runs for a project under `run`, by process id,
+ * with the project each serves.
+ */
+export function companionsIn(listing: string, main: string, run: string): Map<number, string> {
   const running = new Map<number, string>();
-  for (const line of processes().split("\n")) {
-    const match = /^\s*(\d+)\s+\S+\s+(\S+)\s+serve\b(.*)$/.exec(line);
-    if (!match || match[2] !== MAIN) continue;
-    running.set(Number(match[1]), /--root\s+(\S+)/.exec(match[3] ?? "")?.[1] ?? "(no root)");
+  for (const line of listing.split("\n")) {
+    const match = /^\s*(\d+)\s+\S+\s+(\S+)\s+serve\b.*--root\s+(\S+)/.exec(line);
+    if (match?.[2] === main && match[3]?.startsWith(run + sep)) running.set(Number(match[1]), match[3]);
   }
   return running;
 }
 
-/** The companions that started after `before` and still run, waiting a little for those that are stopping. */
-export async function survivors(
-  before: ReadonlySet<number>,
-  graceMs = GRACE_MS,
-): Promise<Map<number, string>> {
+/** The companions this run started that run now. */
+export const companions = (): Map<number, string> => companionsIn(processes(), MAIN, RUN);
+
+/** The companions of this run that still run, waiting a little for those that are stopping. */
+export async function survivors(graceMs = GRACE_MS): Promise<Map<number, string>> {
   const started = Date.now();
   for (;;) {
-    const left = new Map([...companions()].filter(([pid]) => !before.has(pid)));
+    const left = companions();
     if (left.size === 0 || Date.now() - started >= graceMs) return left;
     await Bun.sleep(100);
   }
 }
 
-const before = new Set(companions().keys());
-
 afterAll(async () => {
-  const left = await survivors(before);
+  const left = await survivors();
   if (left.size === 0) return;
   for (const pid of left.keys()) process.kill(pid, "SIGTERM");
   const roots = [...left].map(([pid, root]) => `  ${pid} serving ${root}`).join("\n");
