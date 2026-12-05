@@ -14,6 +14,7 @@ import {
   type LabelColourName,
   labelColours,
   labelKey,
+  NOMS_DES_COULEURS,
 } from "../domain/render/labels.ts";
 import { h } from "./dom.ts";
 import { focusNext } from "./keep-focus.ts";
@@ -49,7 +50,7 @@ const WORDS: Record<
     everywhere: (key) => `Couleur des étiquettes « ${key} », sur tous les tableaux`,
     auto: "Auto",
     autoTitle: "La couleur que le hasard donne à cette clé",
-    names: ["bleu", "vert", "violet", "orange", "sarcelle", "rose", "olive", "gris"],
+    names: NOMS_DES_COULEURS,
     rename: (label) => `Nouveau nom de « ${label} », sur toutes les cartes de tous les tableaux`,
     renameDo: "Renommer partout",
     renamed: (from, to, cards) =>

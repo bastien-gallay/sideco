@@ -9,12 +9,17 @@ import type { Recorded } from "../domain/events.ts";
 import { FORMATS, findFormat, laneName, laneWord } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
 import { glyph } from "../domain/model.ts";
+import { LABEL_COLOUR_NAMES, NOMS_DES_COULEURS } from "../domain/render/labels.ts";
 import type { Session } from "../domain/sessions.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { findSession, type Workspace } from "../domain/workspace.ts";
 import { personOf } from "./person.ts";
 
 const MAX_LINE = 90;
+
+/** A label's colour as French says it. */
+const couleur = (name: string): string =>
+  NOMS_DES_COULEURS[(LABEL_COLOUR_NAMES as readonly string[]).indexOf(name)] ?? name;
 
 /**
  * One line of history, in the reader's language. With the workspace, a
@@ -271,18 +276,6 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean): string
   }
 }
 
-/** The eight colours of a label, as French says them. */
-const COULEURS: Record<string, string> = {
-  blue: "bleu",
-  green: "vert",
-  purple: "violet",
-  orange: "orange",
-  teal: "sarcelle",
-  pink: "rose",
-  olive: "olive",
-  grey: "gris",
-};
-
 function french(e: Said, to: string, lane: LaneCalled, across: boolean): string {
   const [la, àLa] = across ? ["le couloir", "au couloir"] : ["la colonne", "à la colonne"];
   const { you, who } = speaker(e, { human: "Tu", agent: "Claude", system: "Sideco" });
@@ -435,7 +428,7 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean): string 
       return `Journal au format ${e.version}`;
     case "LabelColoured":
       return e.colour
-        ? `${verb("colores", "colore")} les étiquettes « ${e.key} » en ${COULEURS[e.colour] ?? e.colour}`
+        ? `${verb("colores", "colore")} les étiquettes « ${e.key} » en ${couleur(e.colour)}`
         : `${verb("rends", "rend")} leur couleur aux étiquettes « ${e.key} »`;
   }
 }

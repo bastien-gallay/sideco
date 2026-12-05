@@ -36,6 +36,17 @@ export const LABEL_COLOUR_NAMES = [
   "grey",
 ] as const;
 export type LabelColourName = (typeof LABEL_COLOUR_NAMES)[number];
+/** The same colours as French says them, in the same order. */
+export const NOMS_DES_COULEURS = [
+  "bleu",
+  "vert",
+  "violet",
+  "orange",
+  "sarcelle",
+  "rose",
+  "olive",
+  "gris",
+] as const;
 /** Per key, the colour chosen for it, by name. */
 export type Chosen = Readonly<Record<string, string>>;
 
