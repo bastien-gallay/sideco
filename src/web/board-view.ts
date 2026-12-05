@@ -25,7 +25,7 @@ import type { BoardHooks, BoardView } from "./board-api.ts";
 import { dressHost } from "./board-classes.ts";
 import { type CardKey, cardKey } from "./board-keys.ts";
 import * as links from "./board-links.ts";
-import { keyCommand, sendDrop, snapCommand, whereTo } from "./card-drop.ts";
+import { keyCommand, sendDrop, snapCommand } from "./card-drop.ts";
 import { mountEditor } from "./card-editor.ts";
 import { type CardNode, drawCard, dropNodes, keptOnBoard, newCardNode, sayCard } from "./card-node.ts";
 import { readDetail } from "./card-read.ts";
@@ -41,6 +41,7 @@ import { linkEnds } from "./link-ends.ts";
 import { linkHandle } from "./link-handle.ts";
 import { linkChosen, linkFrom } from "./link-hint.ts";
 import { locale, t } from "./locale.ts";
+import { type MoveHooks, moveBy as sendMove } from "./move-by.ts";
 import { type NoteWriting, writeNoteOn, writeNoteOnLink } from "./note-writer.ts";
 import { arrange } from "./reading-order.ts";
 import { changed, isLive, send, state } from "./store.ts";
@@ -942,22 +943,18 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     }
   }
 
-  /** Where it goes, said once it got there: the eye sees the move, the ear hears it. */
-  const moveByKey = (on: Board, id: string, direction: Direction): void =>
-    moveBy(id, keyCommand(on, scene, id, direction, span));
-
-  /** Sends a move asked by a key or a list, then follows the card and says where it went. */
-  function moveBy(id: string, command: Command | undefined): void {
-    if (!command || !["move", "place", "move-column"].includes(command.kind)) return;
-    const place = whereTo(command, scene);
-    void send(command).then((done) => {
-      if (done === undefined) return;
+  const moves: MoveHooks = {
+    scene: () => scene,
+    landed: (id) => {
       follow(id);
       // Asked from the list under ⋯, which closes: the card moved has the keyboard, as when a key moved it.
       nodes.get(id)?.g.focus({ preventScroll: true });
-      if (place) hooks.announce(t.moved(id, place));
-    });
-  }
+    },
+    announce: (text) => hooks.announce(text),
+  };
+  const moveBy = (id: string, command: Command | undefined): void => sendMove(moves, id, command);
+  const moveByKey = (on: Board, id: string, direction: Direction): void =>
+    moveBy(id, keyCommand(on, scene, id, direction, span));
 
   /** The keyboard goes on to the next card, and the page offers to take this one back. */
   function removeByKey(on: Board, id: string): void {
