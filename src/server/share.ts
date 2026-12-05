@@ -87,6 +87,11 @@ function sharedRoot(request: Request, share: Share): Sent | undefined {
     : undefined;
 }
 
+/** Why a visitor's batch is refused, if it is: through the door, a person writes, never this machine's agent (T315). */
+export function visitorBarred(actor: string): string | undefined {
+  return actor === "human" ? undefined : "through the public host, only a person writes";
+}
+
 /** The share a body of `POST /api/share` asks for: undefined to stop sharing, else a share or why not. */
 export function shareOf(body: unknown, known: (space: string) => boolean): Share | Refusal | undefined {
   const { host, space, team, aud } = (typeof body === "object" && body !== null ? body : {}) as Record<
