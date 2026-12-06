@@ -2,7 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { closeProject, findServer, initRoot, stopServer } from "../../src/cli/client.ts";
+import { findServer, initRoot } from "../../src/cli/client.ts";
+import { closeProject, stopServer } from "../../src/cli/stop.ts";
 import { dataDir, PROTOCOL, type Running, start, workspaces } from "../../src/server/start.ts";
 
 const project = (name: string): string =>

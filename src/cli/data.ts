@@ -17,7 +17,8 @@ import { join, resolve } from "node:path";
 import { dataDir, homeDir, journalBytes, register, rekey, rootOf, workspaces } from "../server/start.ts";
 import type { Args } from "./args.ts";
 import { UsageError } from "./argv.ts";
-import { closeProject, findRoot, keepTracesOut } from "./client.ts";
+import { findRoot, keepTracesOut } from "./client.ts";
+import { closeProject } from "./stop.ts";
 
 /** `sideco data`, `sideco data --relink ID FOLDER`, `sideco data --move`. */
 export async function data(args: Args, cwd: string): Promise<string> {

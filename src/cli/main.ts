@@ -24,7 +24,6 @@ import { openBrowser } from "./browser.ts";
 import { chooseBoard, defaultBoard, named } from "./choose.ts";
 import {
   ClientError,
-  closeProject,
   ensureServer,
   findRoot,
   findServer,
@@ -35,7 +34,6 @@ import {
   Refused,
   type Server,
   showPage,
-  stopServer,
 } from "./client.ts";
 import { data } from "./data.ts";
 import { exportOne, publish } from "./export.ts";
@@ -51,6 +49,7 @@ import { agyHint, setup } from "./setup-agy.ts";
 import { share } from "./share.ts";
 import { statusText, watchers } from "./status.ts";
 import { statusline } from "./statusline.ts";
+import { closeProject, stopServer } from "./stop.ts";
 import { takeBack } from "./take-back.ts";
 
 /** Every verb that is not a board command; with `BOARD_VERBS`, the whole CLI. */
