@@ -14,7 +14,7 @@ A live, structured board beside the terminal: the agent lays out a flow, a backl
 <sub>Filmed: you prompt in the terminal as before and answer on the board. The page and the commands are the real ones; the terminal is redrawn from what Claude receives.</sub>
 
 > [!NOTE]
-> Early: version 0.2.0, for one person per workspace, with one or more Claude Code sessions. [Tell me what breaks](https://github.com/bastien-gallay/sideco/issues).
+> Early: version 0.3.0, for one person per workspace, with one or more Claude Code sessions. [Tell me what breaks](https://github.com/bastien-gallay/sideco/issues).
 
 ## Install
 

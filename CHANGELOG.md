@@ -6,6 +6,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
 ### Added
 
 - Two design workshops, drawn as outlined boxes beside the C4 context:
@@ -323,5 +325,6 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.3.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.3.0
 [0.2.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.2.0
 [0.1.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.1.0
