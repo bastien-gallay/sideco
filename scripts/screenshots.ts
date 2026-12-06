@@ -3,7 +3,7 @@
  * the page as it is today: a companion on a throwaway workspace, boards written
  * through the CLI grammar, one photo per board.
  *
- *   bun scripts/screenshots.ts [OUT_DIR]   (default docs/img; needs Chrome and a local port)
+ *   bun scripts/screenshots.ts [OUT_DIR] [SITE_DIR]   (default docs/img and site/img; needs Chrome and a local port)
  */
 import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,8 +13,11 @@ import { parseBatch } from "../src/cli/argv.ts";
 import { initRoot } from "../src/cli/client.ts";
 import { runHook } from "../src/cli/hook.ts";
 import { start } from "../src/server/start.ts";
+import { sitePictures } from "./site-pictures.ts";
 
 const OUT = process.argv[2] ?? "docs/img";
+/** sideco.dev's own pictures, cut to its stage (T506). */
+const SITE_OUT = process.argv[3] ?? "site/img";
 /** Every picture is taken twice: GitHub shows the dark one to who reads in the dark. */
 const SCHEMES = ["light", "dark"] as const;
 type Scheme = (typeof SCHEMES)[number];
@@ -318,6 +321,7 @@ try {
   await narrow.close();
   for (const board of BOARDS) if (board.shot === "page") await photo(wide, board);
   for (const scheme of SCHEMES) await twoWorkshops(scheme);
+  await sitePictures(browser, running.url, SITE_OUT);
 } finally {
   await browser.close();
   running.stop();

@@ -79,8 +79,9 @@
           <button class="window__pause" type="button" data-pause>Pause</button>
         </div>
         <picture>
+          <source media="(max-width: 40rem)" srcset="img/sideco-card-thread-dark.png" width="360" height="469">
           <source data-still media="(prefers-reduced-motion: reduce)" srcset="img/sideco-loop-dark-still.png">
-          <img src="img/sideco-loop-dark.gif" width="960" height="540" alt="A terminal, with its prompt field, beside the board. Claude has written four cards of an event storming; it adds two, asks who reserves the stock, and waits. In the page, one card is renamed and Send to Claude is clicked: the terminal shows the rename, and Claude adds a hotspot. A second prompt, typed in the terminal, asks for the work as a kanban: Claude creates the board and fills its three columns">
+          <img src="img/sideco-loop-dark.gif" width="960" height="540" alt="A terminal, with its prompt field, beside the board. Claude has written four cards of an event storming; it adds two, asks who reserves the stock, and waits. In the page, one card is renamed and Send to Claude is clicked: the terminal shows the rename, and Claude adds a hotspot. A second prompt, typed in the terminal, asks for the work as a kanban: Claude creates the board and fills its three columns" data-alt-phone="One card of a flow, Bank agrees?, with its thread: Claude asks how many attempts before the card is blocked, and you answered three, then an hour. Under it, Send to Claude hands the turn back">
         </picture>
         <figcaption>Filmed with the real page and commands; the terminal is redrawn from what Claude receives.</figcaption>
       </figure>
@@ -141,25 +142,25 @@
 
       <div class="ws">
         <div class="ws__list" role="tablist" aria-label="Workshops">
-          <button class="ws__item" role="tab" type="button" aria-selected="true" aria-controls="ws-panel" data-src="img/sideco-two-workshops-dark.png" data-w="1280" data-h="544" data-title="Event storming, beside a flow" data-alt="Two boards cut by an oblique line: on the left an event storming of an ordering domain, the two cards Claude just changed outlined; on the right a flow, with Claude's question on a decision and your answer in its thread">
+          <button class="ws__item" role="tab" type="button" aria-selected="true" aria-controls="ws-panel" data-src="img/ws-ordering-dark.png" data-w="670" data-h="413" data-alt="An event storming of an ordering domain: the customer places an order in a cart, the order is placed and a policy reserves the stock; a note waits on Order placed">
             <span class="ws__name">Event storming</span><span class="ws__q">What happens in the domain, in what order?</span>
           </button>
-          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-payment-dark.png" data-w="1440" data-h="820" data-alt="The whole page on a flow: the palette on the left, the board, the thread of notes on the right, and at the bottom the question Claude left you with the button that hands the turn back">
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/ws-payment-dark.png" data-w="393" data-h="426" data-alt="A flow: the customer pays and the bank agrees or not; yes confirms the order, no offers another method. Claude's question waits on the decision">
             <span class="ws__name">Flow</span><span class="ws__q">Which way do we go, and where does the path split?</span>
           </button>
-          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-sprint-dark.png" data-w="1090" data-h="540" data-alt="A kanban: a sprint in three columns, with a blocker in Doing">
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/ws-sprint-dark.png" data-w="678" data-h="277" data-alt="A kanban: To do and Doing, with a blocker in Doing">
             <span class="ws__name">Kanban</span><span class="ws__q">Where is the work, and what blocks it?</span>
           </button>
-          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-journey-dark.png" data-w="1090" data-h="540" data-alt="A story map: activities, steps and stories above the line of the first release">
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/ws-journey-dark.png" data-w="670" data-h="329" data-alt="A story map: the activities Find and Buy, their steps, and the stories under the line of the first release">
             <span class="ws__name">Story map</span><span class="ws__q">Which journey, and what do we ship first?</span>
           </button>
-          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-retro-dark.png" data-w="1090" data-h="540" data-alt="A retrospective: five columns, Went well, Didn't go well, Keep, Stop and Try, with an action in Try linked to the point it answers">
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/ws-retro-dark.png" data-w="614" data-h="235" data-alt="A retrospective: Went well, Didn't go well and Keep, a point in each">
             <span class="ws__name">Retrospective</span><span class="ws__q">What do we keep, stop and try?</span>
           </button>
-          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-next-dark.png" data-w="1090" data-h="720" data-alt="An Impact / Effort board: four quadrants, Quick wins, Big bets, Fill-ins and Avoid">
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/ws-next-dark.png" data-w="602" data-h="429" data-alt="An Impact / Effort board: Quick wins, Big bets, Fill-ins and Avoid">
             <span class="ws__name">Impact / Effort</span><span class="ws__q">What first, for what it brings and what it costs?</span>
           </button>
-          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/sideco-shop-dark.png" data-w="700" data-h="740" data-alt="A C4 context diagram: a customer orders with the online shop, which charges through a bank and reserves stock in a warehouse">
+          <button class="ws__item" role="tab" type="button" aria-selected="false" aria-controls="ws-panel" tabindex="-1" data-src="img/ws-shop-dark.png" data-w="489" data-h="421" data-alt="A C4 context diagram: a customer orders with the online shop">
             <span class="ws__name">C4 context</span><span class="ws__q">Who uses the system, and what does it depend on?</span>
           </button>
         </div>
@@ -167,11 +168,11 @@
         <figure class="window ws__stage" id="ws-panel" role="tabpanel" aria-live="polite">
           <div class="window__bar">
             <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="window__title" data-ws-title>Event storming, beside a flow</span>
+            <span class="window__title" data-ws-title>Event storming</span>
           </div>
           <p class="ws__caption" data-ws-q>What happens in the domain, in what order?</p>
           <div class="ws__frame">
-            <img data-ws-img src="img/sideco-two-workshops-dark.png" width="1280" height="544" alt="Two boards cut by an oblique line: on the left an event storming of an ordering domain, the two cards Claude just changed outlined; on the right a flow, with Claude's question on a decision and your answer in its thread">
+            <img data-ws-img src="img/ws-ordering-dark.png" width="670" height="413" alt="An event storming of an ordering domain: the customer places an order in a cart, the order is placed and a policy reserves the stock; a note waits on Order placed">
           </div>
         </figure>
       </div>

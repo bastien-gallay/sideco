@@ -743,17 +743,19 @@ p {
   top: 5.5rem;
 }
 
+/* Each board at the size of the page, cut to the stage: 440 is STAGE.height in scripts/site-pictures.ts. */
 .ws__frame {
   display: grid;
-  place-items: center;
-  aspect-ratio: 2 / 1.08;
+  place-items: safe center;
+  overflow-x: auto;
+  min-height: calc(440px + 2 * clamp(0.75rem, 2vw, 1.5rem));
   padding: clamp(0.75rem, 2vw, 1.5rem);
 }
 
+/* Never shrunk: a frame narrower than the board pans it, as the strip of marks does. */
 .ws__frame img {
-  max-height: 100%;
-  width: auto;
-  object-fit: contain;
+  max-width: none;
+  height: auto;
   border-radius: 6px;
   transition: opacity 0.35s var(--ease), filter 0.35s var(--ease), transform 0.35s var(--ease);
 }
@@ -1099,6 +1101,15 @@ p {
 
   .marks-strip img {
     min-width: 52rem;
+  }
+
+  .ws__frame {
+    min-height: 0;
+  }
+
+  /* On a phone the hero is a still: nothing to pause. */
+  .window__pause {
+    display: none;
   }
 
   .cmd__label {

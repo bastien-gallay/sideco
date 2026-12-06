@@ -75,7 +75,7 @@ if (stage) {
     if (tab.getAttribute("aria-selected") === "true") return;
     selectTab(tabs, tab);
     const { src, w, h, alt } = tab.dataset;
-    const name = tab.dataset.title ?? tab.querySelector(".ws__name").textContent;
+    const name = tab.querySelector(".ws__name").textContent;
     const asks = tab.querySelector(".ws__q").textContent;
     const swap = () => {
       img.src = src;
@@ -114,6 +114,18 @@ for (const group of document.querySelectorAll("[data-tabs]")) {
     tab.addEventListener("click", () => show(tab));
     tab.addEventListener("keydown", arrowNav(tabs, show, ["ArrowLeft"], ["ArrowRight"]));
   }
+}
+
+// On a phone the hero is a still of one card and its thread: its words say so.
+const hero = document.querySelector("[data-alt-phone]");
+if (hero) {
+  const phone = matchMedia("(max-width: 40rem)");
+  const film = hero.alt;
+  const describe = () => {
+    hero.alt = phone.matches ? hero.dataset.altPhone : film;
+  };
+  describe();
+  phone.addEventListener("change", describe);
 }
 
 // The hero recording loops; one button holds it on its first frame.

@@ -305,6 +305,12 @@ Pause / Play control at the right of the bar: a small hairline control
 lighter hairline for supporting strips. The hero window rises 24px out of
 a 6px blur over 1.1s on load.
 
+A capture is shown 1:1, never shrunk: a card reads as it does in the
+page. Each is cut from the board at twice its size, to at most the
+740×440 stage, without cutting a card (`scripts/site-pictures.ts`). A
+window narrower than its capture pans it. On a phone the hero shows a
+still of one card, its thread and Send to Claude, with no Pause control.
+
 ### Workshop tabs
 
 A vertical tablist: each item is a name over its question. At rest,
@@ -340,6 +346,8 @@ of the recording.
 
 - **Do** frame every product capture in the window component, with a
   title naming what it shows.
+- **Do** show a capture at the size of the page: crop it, never scale it
+  down.
 - **Do** keep a single filled blue control per viewport; everything else
   is ghost, link or tab.
 - **Do** separate content with 1px hairlines and surface steps before

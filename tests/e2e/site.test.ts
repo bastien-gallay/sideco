@@ -92,3 +92,34 @@ test("a copy the browser refuses selects the command and says so under it, above
   expect(said.top).toBeGreaterThanOrEqual(cmd.bottom);
   expect(link.top).toBeGreaterThanOrEqual(said.bottom);
 });
+
+// Each workshop at the size of the page, twice as sharp: a card reads as in Sideco (T506).
+const shownAt = () =>
+  page.evaluate(async () => {
+    const sizes: string[] = [];
+    for (const tab of document.querySelectorAll<HTMLElement>(".ws__item")) {
+      tab.click();
+      const img = document.querySelector<HTMLImageElement>("[data-ws-img]");
+      if (!img) return ["no stage"];
+      while (!img.src.endsWith(tab.dataset.src ?? "") || img.closest("[data-swapping]"))
+        await new Promise((done) => requestAnimationFrame(done));
+      await img.decode();
+      sizes.push(`${img.naturalWidth / img.clientWidth}`);
+    }
+    return sizes;
+  });
+
+test("every workshop shows its board 1:1, on a wide screen as on a phone", async () => {
+  for (const width of [1440, 1120, 700, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect({ width, scale: await shownAt() }).toEqual({ width, scale: Array(7).fill("2") });
+  }
+});
+
+test("on a phone the hero shows one card, its thread and Send to Claude, still", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const src = await page.$eval(".window--hero img", (img) => (img as HTMLImageElement).currentSrc);
+  expect(src).toEndWith("/img/sideco-card-thread-dark.png");
+  expect(await page.locator(".window--hero img").getAttribute("alt")).toStartWith("One card of a flow");
+  expect(await page.locator(".window__pause").isVisible()).toBe(false);
+});
