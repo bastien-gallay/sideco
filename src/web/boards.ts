@@ -15,7 +15,7 @@ import { locale, t } from "./locale.ts";
 import "./file-links.ts";
 import "./space-picker.ts";
 import { discussions } from "./discussions.ts";
-import { openNotes } from "./picker-label.ts";
+import { openNotes, pickerLabel } from "./picker-label.ts";
 import { isLive, openBoard, send, state } from "./store.ts";
 
 interface Words {
@@ -74,7 +74,8 @@ export function boardTiles(ws: Workspace, waitingOn: string | undefined): BoardT
 export const brand = h("a", { class: "brand", href: HOME_LINK, title: words.all }, "Sideco");
 
 export interface BoardPickerModel {
-  boards: { id: string; title: string }[];
+  /** Each board, and how many open notes wait on it (T515). */
+  boards: { id: string; title: string; notes: number }[];
   current: string | undefined;
   live: boolean;
 }
@@ -104,7 +105,9 @@ export const paintBoardPicker = region(boardPicker, (m: BoardPickerModel) => {
           },
         },
         h("option", { value: "", selected: m.current === undefined }, words.all),
-        ...m.boards.map((b) => h("option", { value: b.id, selected: b.id === m.current }, b.title)),
+        ...m.boards.map((b) =>
+          h("option", { value: b.id, selected: b.id === m.current }, pickerLabel(b.title, b.notes, locale)),
+        ),
       ),
     // No board yet: creating one is the only thing to do, so it stays in sight.
     m.boards.length === 0 &&
