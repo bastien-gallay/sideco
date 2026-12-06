@@ -12,16 +12,37 @@ import { type Board, type Element, samePair } from "./model.ts";
 
 type Kinds = Pick<Element, "type">;
 
-/** Whether a card of the kind of `child` is a part of one of the kind of `parent`: a task of a story. */
+/** Whether a card of the kind of `child` is a part of one of the kind of `parent`: a task of a story, a container in its system. */
 export function holds(
   board: Pick<Board, "format">,
   parent: Kinds | undefined,
   child: Kinds | undefined,
 ): boolean {
+  return splits(board, parent, child) || frames(board, parent, child);
+}
+
+const typeOf = (board: Pick<Board, "format">, card: Kinds | undefined) => {
   const format = findFormat(board.format);
-  if (!format || !parent || !child) return false;
-  const leads = findType(format, parent.type)?.leadsTo;
-  return leads?.splits === true && leads.type === child.type;
+  return format && card ? findType(format, card.type) : undefined;
+};
+
+/** A part counted done among the parts of its parent: a task of a story (S323). */
+export function splits(
+  board: Pick<Board, "format">,
+  parent: Kinds | undefined,
+  child: Kinds | undefined,
+): boolean {
+  const leads = typeOf(board, parent)?.leadsTo;
+  return child !== undefined && leads?.splits === true && leads.type === child.type;
+}
+
+/** A part drawn inside its parent, as a frame round it: a container in its system (S456). */
+export function frames(
+  board: Pick<Board, "format">,
+  parent: Kinds | undefined,
+  child: Kinds | undefined,
+): boolean {
+  return child !== undefined && typeOf(board, parent)?.frames?.includes(child.type) === true;
 }
 
 const find = (board: Pick<Board, "elements">, id: string): Element | undefined =>

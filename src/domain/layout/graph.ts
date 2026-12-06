@@ -75,6 +75,7 @@ export function layoutGraph(
   card: (e: Element, x: number, y: number) => Card,
   span?: number,
   relations = false,
+  sizes?: Sizes,
 ): Scene {
   if (board.elements.length === 0)
     return { width: 2 * MARGIN, height: 2 * MARGIN, bands: [], cards: [], connectors: [] };
@@ -93,17 +94,18 @@ export function layoutGraph(
   const x = new Map<string, number>();
   // As wide as the format draws its cards: a C4 card is wider than a sticky.
   const width = board.elements[0] ? card(board.elements[0], 0, 0).w : CARD_W;
-  placeLayer(layers[0] ?? [], x, () => 0, width);
-  const centre = (id: string): number => (x.get(id) ?? 0) + width / 2;
+  const widthOf = (id: string): number => sizes?.get(id)?.w ?? width;
+  placeLayer(layers[0] ?? [], x, () => 0, widthOf);
+  const centre = (id: string): number => (x.get(id) ?? 0) + widthOf(id) / 2;
   // Each node under the mean of all its parents, those a few layers up included: a link from
   // far above then comes down on the side its parent stands, not across the other links.
   const wanted = (id: string): number => mean((parents.get(id) ?? []).map(centre));
   for (const layer of layers.slice(1)) {
     layer.sort((a, b) => wanted(a) - wanted(b));
-    placeLayer(layer, x, wanted, width);
+    placeLayer(layer, x, wanted, widthOf);
   }
 
-  const graph: Graph = { board, card, rank, back, layers, x, relations };
+  const graph: Graph = { board, card, rank, back, layers, x, relations, sizes };
   const whole = draw(graph, [[0, depth]]);
   if (span === undefined) return whole;
   // As many columns as the flow allows, each at least BAND_LAYERS deep; fewer while they overflow the window.
@@ -126,6 +128,22 @@ interface Graph {
   x: Map<string, number>;
   /** Links are relations: one back along another is its answer. */
   relations: boolean;
+  /** The nodes of a size of their own: a frame, as big as the cards it holds (S456). */
+  sizes?: Sizes;
+}
+
+/** Per node, a size of its own; the others are as wide as the format's cards, and as tall as the tallest. */
+export type Sizes = ReadonlyMap<string, { w: number; h: number }>;
+
+/** Where each layer starts, down from the first: a layer is as tall as its tallest node. */
+function layerTops(graph: Graph, nodeH: number, gap: number): number[] {
+  const tops: number[] = [];
+  let at = 0;
+  for (const layer of graph.layers) {
+    tops.push(at);
+    at += Math.max(nodeH, ...layer.map((id) => graph.sizes?.get(id)?.h ?? nodeH)) + gap;
+  }
+  return tops;
 }
 
 /** A run of layers drawn as one column: the first and last ranks it holds. */
@@ -167,7 +185,8 @@ function draw(graph: Graph, bands: readonly Range[]): Scene {
   const folded = bands.length > 1;
   // A folded flow leaves room above for the arrow coming in at the top of a column.
   const gap = gapOf(relations);
-  const rows: Rows = { top: MARGIN + (folded ? gap / 2 : 0), nodeH: nodeHeight(board, card), gap };
+  const nodeH = nodeHeight(board, card);
+  const rows: Rows = { top: MARGIN + (folded ? gap / 2 : 0), nodeH, tops: layerTops(graph, nodeH, gap) };
   const cards = new Map<string, Card>();
   const band = new Map<string, number>();
   const drawn = new Map<string, Connector>();
@@ -203,11 +222,11 @@ function draw(graph: Graph, bands: readonly Range[]): Scene {
   };
 }
 
-/** Where the layers go down a column: from its top, each as tall as a node, a gap between them. */
+/** Where the layers go down a column: from its top, a layer as tall as its tallest node. */
 interface Rows {
   top: number;
   nodeH: number;
-  gap: number;
+  tops: readonly number[];
 }
 
 /** The cards of the layers of one column, its left at `origin`. */
@@ -215,11 +234,11 @@ function column(graph: Graph, [from, to]: Range, origin: number, rows: Rows): Ma
   const { board, card, rank, layers, x } = graph;
   const ids = layers.slice(from, to + 1).flat();
   const left = Math.min(...ids.map((id) => x.get(id) ?? 0));
-  const down = (id: string): number => ((rank.get(id) ?? 0) - from) * (rows.nodeH + rows.gap);
+  const down = (id: string): number => (rows.tops[rank.get(id) ?? 0] ?? 0) - (rows.tops[from] ?? 0);
   const own = new Map<string, Card>();
   for (const e of board.elements.filter((e) => ids.includes(e.id))) {
     const placed = card(e, r((x.get(e.id) ?? 0) - left + origin), rows.top + down(e.id));
-    own.set(e.id, { ...placed, h: rows.nodeH });
+    own.set(e.id, { ...placed, h: rows.nodeH, ...graph.sizes?.get(e.id) });
   }
   return own;
 }
@@ -245,17 +264,17 @@ function placeLayer(
   layer: readonly string[],
   x: Map<string, number>,
   want: (id: string) => number,
-  width: number,
+  widthOf: (id: string) => number,
 ): void {
   if (layer.length === 0) return;
   const lefts: number[] = [];
   let right = Number.NEGATIVE_INFINITY;
   for (const id of layer) {
-    const at = Math.max(want(id) - width / 2, right + GAP_X);
+    const at = Math.max(want(id) - widthOf(id) / 2, right + GAP_X);
     lefts.push(at);
-    right = at + width;
+    right = at + widthOf(id);
   }
-  const shift = mean(layer.map((id, k) => want(id) - ((lefts[k] ?? 0) + width / 2)));
+  const shift = mean(layer.map((id, k) => want(id) - ((lefts[k] ?? 0) + widthOf(id) / 2)));
   layer.forEach((id, k) => {
     x.set(id, (lefts[k] ?? 0) + shift);
   });

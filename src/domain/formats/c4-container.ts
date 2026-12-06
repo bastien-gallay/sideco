@@ -17,7 +17,7 @@ const fromContext = (id: string): ElementType => {
  * deployed on its own, and its databases, with the people and the systems around
  * it. A container and a database share C4's colour and differ by the kind in
  * brackets; their technology is a tech: label. Drawn as level 1, top-down on the
- * graph of a flow. The system detailed has no frame yet (S12).
+ * graph of a flow. The system detailed is a frame round its containers (S456).
  */
 export const C4_CONTAINER: Format = {
   ...C4_CONTEXT,
@@ -56,7 +56,8 @@ export const C4_CONTAINER: Format = {
         "Une base de données ou un stockage ; sa technologie en étiquette tech:",
       ),
     },
-    fromContext("system"),
+    // The system detailed: its containers and databases attached to it are drawn inside it (S456).
+    { ...fromContext("system"), frames: ["container", "database"] },
     fromContext("external"),
   ],
 };

@@ -19,6 +19,7 @@ import {
   roomOnLaneEdge,
 } from "./columns.ts";
 import { placeConnectorLabels } from "./connector-labels.ts";
+import { layoutFramed } from "./frames.ts";
 import { layoutGraph, NODE_LINES } from "./graph.ts";
 import { layoutByHand } from "./hand.ts";
 import {
@@ -64,8 +65,12 @@ export function layoutBoard(board: Board, locale: Locale = DEFAULT_LOCALE, seen?
   if (!format) return EMPTY;
   const card = cardMaker(board, format, locale, typeof seen === "object" ? seen.colours : undefined);
   if (format.layout === "graph" && board.byHand) return placeConnectorLabels(layoutByHand(board, card));
-  if (format.layout === "graph")
-    return placeConnectorLabels(layoutGraph(board, card, spanOf(seen), format.relations === true));
+  if (format.layout === "graph") {
+    const relations = format.relations === true;
+    // A board with frames stays one column: a frame is not cut across columns (S456).
+    const graph = layoutFramed(board, card, relations) ?? layoutGraph(board, card, spanOf(seen), relations);
+    return placeConnectorLabels(graph);
+  }
 
   const scene =
     format.layout === "timeline"

@@ -47,7 +47,15 @@ export interface Card {
   kin?: string;
   /** Open notes pinned to this card. */
   notes: number;
+  /** Drawn round the cards it holds, open inside: its name at its head (S456). */
+  frame?: true;
 }
+
+/** The head of a frame, over the cards it holds: its id, its name and its kind. */
+export const FRAME_HEAD = 48;
+
+/** What of a card covers the board: all of it, or a frame's head alone, as its inside is open. */
+export const solid = (c: Card): Card => (c.frame ? { ...c, h: FRAME_HEAD } : c);
 
 /**
  * A labelled region behind the cards: a type row, a step column, a lane, the name of an

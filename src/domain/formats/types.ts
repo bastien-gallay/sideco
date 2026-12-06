@@ -36,6 +36,8 @@ export interface ElementType {
     /** The card made is a part of this one, counted done among its parts: a kanban's task of a story (S323). */
     splits?: true;
   };
+  /** The kinds a card of this one holds: attached to it, they are drawn inside it, as a frame round them (S456). */
+  frames?: string[];
   /** A card of this kind linked to another of it says the same: a retro's observations, gathered as one idea (S327). */
   gathers?: true;
   /**

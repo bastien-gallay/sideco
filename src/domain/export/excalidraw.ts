@@ -91,13 +91,16 @@ function cardElements(card: Card, arrows: readonly string[], frameId: string | n
   const words = `${card.id}-text`;
   const shape: Element = {
     ...base(card.id, card.shape === "diamond" ? "diamond" : "rectangle", card.x, card.y, card.w, card.h),
-    strokeColor: card.ink,
-    backgroundColor: card.fill,
+    strokeColor: card.frame ? card.fill : card.ink,
+    // A frame round its cards (S456) is open inside, its outline dashed, its name at its head.
+    backgroundColor: card.frame ? "transparent" : card.fill,
+    ...(card.frame ? { strokeStyle: "dashed" } : {}),
     roundness: card.shape === "sharp" || card.shape === "diamond" ? null : { type: 3 },
     boundElements: [{ id: words, type: "text" }, ...arrows.map((id) => ({ id, type: "arrow" }))],
   };
   const height = Math.round(card.lines.length * CARD_FONT * LINE_HEIGHT);
-  const inside = { x: card.x + 8, y: card.y + (card.h - height) / 2, width: card.w - 16, size: CARD_FONT };
+  const top = card.frame ? 8 : (card.h - height) / 2;
+  const inside = { x: card.x + 8, y: card.y + top, width: card.w - 16, size: CARD_FONT };
   return [shape, text(words, card.id, card.lines, card.label, inside, card.ink)].map((e) => ({
     ...e,
     frameId,

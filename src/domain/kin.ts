@@ -9,7 +9,7 @@
 import { isDone } from "./formats.ts";
 import { gatherable, membersOf, withTheirGroups } from "./groups.ts";
 import { DEFAULT_LOCALE, type Locale, WORDS } from "./i18n.ts";
-import { holds, parentOf } from "./parent.ts";
+import { holds, parentOf, splits } from "./parent.ts";
 import { type Board, type Element, findElement } from "./workspace.ts";
 
 export interface Kin {
@@ -35,9 +35,10 @@ export function kinOf(board: Board, id: string): Kin {
   const el = findElement(board, id);
   if (gathers(board, el)) return gatheredOf(board, id, el);
   // A part names its parent; a parent gone, or no longer of the kind it is a part of, is not said (T455).
-  const children = board.elements.filter((child) => child.parent === id && holds(board, el, child));
+  const children = board.elements.filter((child) => child.parent === id && splits(board, el, child));
+  const parent = el && parentOf(board, el);
   return {
-    parent: el && parentOf(board, el)?.id,
+    parent: parent && splits(board, parent, el) ? parent.id : undefined,
     others: 0,
     children: children.map((child) => child.id),
     done: children.filter((child) => isDone(board, child)).length,

@@ -1910,6 +1910,48 @@ describe("other workshops", () => {
     await leftBoard("formes-c4");
   });
 
+  test("c4: a system goes round its containers, chosen and noted by its head, open inside (T485)", async () => {
+    const [, shop, siteId] = await agent(
+      [
+        'board new "Cadre" --format c4-container --id cadre-c4',
+        'add person "Client" --alias client',
+        'add system "Boutique" --alias shop',
+        'add container "Site" --alias site --from @client --edge "visite"',
+        'add container "API" --alias api --from @site --edge "appelle"',
+        "attach @site @shop",
+        "attach @api @shop",
+        'note "Qui l\'héberge ?" --on @shop',
+      ].join("\n"),
+    );
+    await page.locator(".board-picker select").selectOption("cadre-c4");
+    await card(shop).locator(".card-frame").waitFor();
+    expect(await card(shop).locator(".card-notes").count()).toBe(1);
+    const frame = await card(shop).locator(".card-frame").boundingBox();
+    const site = await card(siteId).boundingBox();
+    if (!frame || !site) throw new Error("the frame or its card is not drawn");
+    expect(site.y).toBeGreaterThan(frame.y);
+    expect(site.y + site.height).toBeLessThan(frame.y + frame.height);
+    // Inside, between its cards, the frame takes no pointer: what is under it does.
+    const under = await page.evaluate(
+      ([x, y]) =>
+        document
+          .elementFromPoint(x ?? 0, y ?? 0)
+          ?.closest("g.card")
+          ?.getAttribute("data-id") ?? "",
+      [frame.x + 6, frame.y + frame.height - 6],
+    );
+    expect(under).not.toBe(shop);
+    await card(shop)
+      .locator(".card-frame-head")
+      .click({ position: { x: 60, y: 30 } });
+    await until(
+      "the frame is chosen",
+      async () => (await card(shop).getAttribute("class"))?.includes("is-selected") === true,
+    );
+    await agent("board rm cadre-c4");
+    await leftBoard("cadre-c4");
+  });
+
   test("impact / effort: four lanes say the impact and the effort they stand for, and a drag re-sorts", async () => {
     const [insert, , canvas] = await agent(
       [

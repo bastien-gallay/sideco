@@ -5,7 +5,7 @@
  * with nowhere free is not written: it would hide a card, so the link says it
  * on hover instead.
  */
-import { type Connector, r, type Scene, wrap } from "./scene.ts";
+import { type Connector, r, type Scene, solid, wrap } from "./scene.ts";
 
 /** The width of one character of a link's name, at its 11px. */
 export const LABEL_CHAR_W = 6.2;
@@ -93,7 +93,7 @@ function spotFor(
   const free = (at: Point): boolean => {
     const box = labelBox(label, at[0], at[1]);
     return (
-      !scene.cards.some((k) => overlap(box, k) > 0) &&
+      !scene.cards.some((k) => overlap(box, solid(k)) > 0) &&
       !placed.some((b) => overlap(box, b) > 0) &&
       !lines.some(([x, y]) => x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h)
     );

@@ -13,6 +13,7 @@ import {
   type Connector,
   cardName,
   drawnShort,
+  FRAME_HEAD,
   headOf,
   KIND_H,
   LINE_H,
@@ -186,17 +187,34 @@ function connectorName(label: string, x: number, y: number): string {
 /** A card drawn at the origin; the caller positions it. In outline, it wears the tones of its kind. */
 export function cardMarkup(c: Card): string {
   const head = headOf(c.shape);
-  const parts = [
-    sheetsMarkup(c),
-    `<title>${esc(tooltip(c))}</title>`,
-    shapeMarkup(c),
-    stripMarkup(c, head),
-    wordsMarkup(c, head),
-    labelsMarkup(c),
-    pileCountMarkup(c),
-  ].join("");
+  const parts = c.frame
+    ? frameCardMarkup(c)
+    : [
+        sheetsMarkup(c),
+        `<title>${esc(tooltip(c))}</title>`,
+        shapeMarkup(c),
+        stripMarkup(c, head),
+        wordsMarkup(c, head),
+        labelsMarkup(c),
+        pileCountMarkup(c),
+      ].join("");
   if (!c.tone) return parts;
   return `<g class="card-outline" style="--tone-light:${esc(c.tone.light)};--tone-dark:${esc(c.tone.dark)}">${parts}</g>`;
+}
+
+/**
+ * A frame round the cards it holds (S456): open inside, so that they and the links show through. Its
+ * head takes the pointer, as a card does: its id and its marks, then its name and its kind.
+ */
+function frameCardMarkup(c: Card): string {
+  const kind = c.kind ? ` <tspan class="card-kind">${esc(c.kind)}</tspan>` : "";
+  return [
+    `<title>${esc(tooltip(c))}</title>`,
+    `<rect class="card-frame" width="${c.w}" height="${c.h}" rx="8" fill="none" stroke="${esc(c.fill)}"/>`,
+    `<rect class="card-frame-head" width="${c.w}" height="${FRAME_HEAD}" fill="transparent"/>`,
+    stripMarkup(c, 0),
+    `<text class="card-frame-name" x="${8 + inset(c)}" y="${FRAME_HEAD - 14}" fill="${esc(c.ink)}">${esc(c.label)}${kind}</text>`,
+  ].join("");
 }
 
 /** Behind the top of a pile (T458), a sheet for each card under it, a few at most, each a step further down and right. */

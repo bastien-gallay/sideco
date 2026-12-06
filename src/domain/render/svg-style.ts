@@ -52,4 +52,8 @@ export const SVG_STYLE = `
 .card-outline > text, .card-outline .card-strip > text { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
 .card-outline .card-shape.is-shaded { fill: color-mix(in srgb, light-dark(var(--tone-light), var(--tone-dark)) 12%, var(--sideco-bg, #FFFFFF)); }
 .card-outline .card-label { font-weight: 600; }
+.card-frame { stroke-width: 2; stroke-dasharray: 8 4; }
+.card-outline .card-frame { stroke: light-dark(var(--tone-light), var(--tone-dark)); }
+.card-frame-name { font-size: 13px; font-weight: 700; }
+.card-frame-name .card-kind { font-weight: 400; text-anchor: start; }
 `;
