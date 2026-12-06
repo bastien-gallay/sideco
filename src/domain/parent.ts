@@ -62,15 +62,21 @@ export function parentOf(
 
 /**
  * The frames of a board, each with the cards it holds, in the board's order (T486, S456): a card's parent
- * as long as it holds it. One level: a frame inside another is not one, its cards stand as they are.
+ * as long as it frames it (a C4 system its containers), not a story its tasks. One level: a frame inside another is not one, its cards stand as they are.
  */
 export function framesOf(board: Pick<Board, "format" | "elements">): Map<Element, Element[]> {
-  const frames = new Map<Element, Element[]>();
+  // Once each by its id: a Snap diagram reads them on every paint.
+  const byId = new Map(board.elements.map((e) => [e.id, e]));
+  const parent = (el: Element): Element | undefined => {
+    const p = el.parent === undefined ? undefined : byId.get(el.parent);
+    return frames(board, p, el) ? p : undefined;
+  };
+  const held = new Map<Element, Element[]>();
   for (const e of board.elements) {
-    const frame = parentOf(board, e);
-    if (frame && !parentOf(board, frame)) frames.set(frame, [...(frames.get(frame) ?? []), e]);
+    const frame = parent(e);
+    if (frame && !parent(frame)) held.set(frame, [...(held.get(frame) ?? []), e]);
   }
-  return frames;
+  return held;
 }
 
 /** An older journal's link from a card to its part, read as the part's parent: the first such link only. */

@@ -7,6 +7,7 @@
 import { expect, test } from "bun:test";
 import { exportBoard } from "../../src/domain/export/index.ts";
 import { FLOW } from "../../src/domain/formats/flow.ts";
+import { framesOf } from "../../src/domain/parent.ts";
 import { table } from "../support.ts";
 
 const SHOP = `
@@ -60,8 +61,8 @@ test("on a board drawn as a flowchart, a frame is a subgraph, its cards in it, w
   // No such board holds cards yet: a flow's action is made to, for this test alone.
   const action = FLOW.types.find((type) => type.id === "action");
   if (!action) throw new Error("flow has no action");
-  const was = action.leadsTo;
-  action.leadsTo = { type: "action", label: { en: "Part", fr: "Partie" }, splits: true };
+  const was = action.frames;
+  action.frames = ["action"];
   try {
     const out = mermaid(`board new "Parcours" --format flow --id parcours
 add action "Payer"
@@ -77,7 +78,7 @@ add outcome "Payé" --from F1`);
     expect(out).toContain("  F2 --> F3");
     expect(out).toContain("  F1 --> O1");
   } finally {
-    action.leadsTo = was;
+    action.frames = was;
   }
 });
 
@@ -90,4 +91,14 @@ test("a link to the frame itself, which Mermaid's C4 cannot draw, is left out an
 test("a database in the frame is written inside it too", () => {
   const out = mermaid(`${SHOP}\nadd database "Commandes" --from CT1\nattach DB1 Y1`);
   expect(out).toContain('    ContainerDb(DB1, "Commandes")\n  }');
+});
+
+test("a story that splits into tasks is no frame", () => {
+  const t = table(`board new "Sprint" --format kanban --id sprint
+add story "Payer"
+add task "Saisir" --from S1`);
+  expect(framesOf(t.board()).size).toBe(0);
+  expect(exportBoard(t.board(), "mermaid", { exportedAt: "2026-12-06T10:00:00.000Z" })).not.toContain(
+    "subgraph",
+  );
 });
