@@ -5,7 +5,7 @@
  */
 import { type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../i18n.ts";
-import { parentOf } from "../parent.ts";
+import { framesOf, parentOf } from "../parent.ts";
 import { techSaid } from "../render/labels.ts";
 import { storiesByLane, storyLaneName } from "../story-lanes.ts";
 import type { Board, Element } from "../workspace.ts";
@@ -37,9 +37,7 @@ function flowchart(board: Board, format: Format, locale: Locale): string {
       lines.push(...stepLines(board, format, col, locale));
       lines.push("  end");
     }
-  } else {
-    for (const e of board.elements) lines.push(`  ${node(e, format)}`);
-  }
+  } else lines.push(...graphLines(board, format));
   lines.push(...board.edges.map(flowLink));
   for (const type of format.types) {
     const ids = board.elements.filter((e) => e.type === type.id).map((e) => e.id);
@@ -48,6 +46,35 @@ function flowchart(board: Board, format: Format, locale: Locale): string {
     lines.push(`  class ${ids.join(",")} ${type.id}`);
   }
   return lines.join("\n");
+}
+
+/** The cards of a graph; a frame a subgraph, its cards in it (T486). */
+function graphLines(board: Board, format: Format): string[] {
+  return framedLines(
+    board,
+    framesOf(board),
+    (frame) => [`  subgraph ${frame.id}["${text(frame.label)}"]`, "  end"],
+    (e) => node(e, format),
+  );
+}
+
+/**
+ * The cards of a diagram in the board's order, a frame's inside it, one level deep (T486): `frame`
+ * gives the lines that open and close a frame, `card` a card's line.
+ */
+function framedLines(
+  board: Board,
+  held: Map<Element, Element[]>,
+  frame: (e: Element) => [string, string],
+  card: (e: Element, inFrame: boolean) => string,
+): string[] {
+  const inside = new Set([...held.values()].flat());
+  return board.elements.flatMap((e) => {
+    const cards = held.get(e);
+    if (!cards) return inside.has(e) ? [] : [`  ${card(e, false)}`];
+    const [open, close] = frame(e);
+    return [open, ...cards.map((c) => `    ${card(c, true)}`), close];
+  });
 }
 
 /**
@@ -89,24 +116,58 @@ const C4_MACROS: Record<string, { macro: string; tech?: true }> = {
  * container's tech: labels its technology, a link's label what it does.
  */
 function c4Diagram(board: Board, diagram: (typeof C4_DIAGRAMS)[keyof typeof C4_DIAGRAMS]): string {
-  const lines = [diagram, `  title ${c4(board.title)}`];
-  for (const e of board.elements) {
-    const { macro, tech } = C4_MACROS[e.type] ?? { macro: "System" };
-    const args = [labelSaid(board, e), ...(tech ? [techSaid(e.labels)] : []), e.detail ?? ""];
-    while (args.length > 1 && !args.at(-1)) args.pop();
-    lines.push(`  ${macro}(${e.id}, ${args.map((arg) => `"${c4(arg)}"`).join(", ")})`);
-  }
-  lines.push(...c4Relations(board));
+  const held = framesOf(board);
+  const lost = [...held.keys()].filter((e) => e.detail);
+  const lines = [
+    ...(lost.length > 0
+      ? [`%% lossy: a frame's description is not kept: ${lost.map((e) => e.id).join(", ")}`]
+      : []),
+    diagram,
+    `  title ${c4(board.title)}`,
+  ];
+  // A frame is a boundary, its cards in it (T486).
+  lines.push(
+    ...framedLines(
+      board,
+      held,
+      (frame) => [`  ${boundary(frame)}(${frame.id}, "${c4(frame.label)}") {`, "  }"],
+      (e, inFrame) => c4Element(board, e, inFrame),
+    ),
+    ...c4Relations(board, new Set(held.keys())),
+  );
   return lines.join("\n");
 }
 
-/** The links of a C4 diagram. C4 has no relation without a direction: BiRel draws one with an arrow at each end, and says so (T332). */
-function c4Relations(board: Board): string[] {
-  const lines = board.edges.map(
+/** A C4 card as its macro writes it, its description last; in a frame, without the ↳ the boundary says. */
+function c4Element(board: Board, e: Element, inFrame: boolean): string {
+  const { macro, tech } = C4_MACROS[e.type] ?? { macro: "System" };
+  // Without the board's cards, labelSaid names no parent.
+  const label = labelSaid(inFrame ? { format: board.format } : board, e);
+  const args = [label, ...(tech ? [techSaid(e.labels)] : []), e.detail ?? ""];
+  while (args.length > 1 && !args.at(-1)) args.pop();
+  return `${macro}(${e.id}, ${args.map((arg) => `"${c4(arg)}"`).join(", ")})`;
+}
+
+/** The boundary a frame is written as: a system's, else Mermaid's plain one. */
+const boundary = (e: Element): string => (e.type === "system" ? "System_Boundary" : "Boundary");
+
+/**
+ * The links of a C4 diagram. C4 has no relation without a direction: BiRel draws one with an arrow at each end,
+ * and says so (T332). A link to a frame cannot be drawn by Mermaid, which fails on it: left out, and said (T486).
+ */
+function c4Relations(board: Board, frames: ReadonlySet<Element>): string[] {
+  const ids = new Set([...frames].map((e) => e.id));
+  const [kept, lost] = [[], []] as [Board["edges"], Board["edges"]];
+  for (const e of board.edges) (ids.has(e.src) || ids.has(e.dst) ? lost : kept).push(e);
+  const lines = kept.map(
     (e) => `  ${e.undirected ? "BiRel" : "Rel"}(${e.src}, ${e.dst}, "${c4(e.label ?? "")}")`,
   );
-  if (board.edges.some((e) => e.undirected))
+  if (kept.some((e) => e.undirected))
     lines.push("%% approximate: a link without a direction is written BiRel, an arrow at each end");
+  if (lost.length > 0)
+    lines.push(
+      `%% lossy: a link to a frame is not kept: ${lost.map((e) => `${e.src} -> ${e.dst}`).join(", ")}`,
+    );
   return lines;
 }
 
