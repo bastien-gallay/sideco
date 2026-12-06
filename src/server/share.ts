@@ -9,6 +9,7 @@ import { whoseTrail } from "../domain/undo.ts";
 import { ACCESS_TOKEN, type Door, type KeysOf, type Signer, signerOf } from "./access.ts";
 import { demoBatch, overDemo } from "./demo.ts";
 import type { Within } from "./hub.ts";
+import { Refused } from "./refused.ts";
 
 /** The public host a space is shared under, and the door it is behind, as `sideco share` declares them. */
 export type Share = SharedHost & (Door | Demo);
@@ -202,6 +203,13 @@ function doorOf({ team, aud, owner }: Record<string, unknown>): (Door & { owner?
     return { error: `${String(aud)} is not the aud of an Access application`, status: 400 };
   const owns = ownerOf(owner);
   return typeof owns === "object" ? owns : { team, aud, owner: owns };
+}
+
+/** The demo a companion starts as (`sideco serve --demo HOST`): `space` open to anyone at `host`, or why not. */
+export function demoAt(host: string, space: string): Share {
+  const share = shareOf({ host, space, demo: true }, () => true);
+  if (share === undefined || "error" in share) throw new Refused(share?.error ?? "a demo needs a host");
+  return share;
 }
 
 /** A demo: no door, and nobody who hands over to Claude (T497). */

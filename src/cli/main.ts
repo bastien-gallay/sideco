@@ -375,6 +375,10 @@ async function serveForeground(given: string, args: Args): Promise<number> {
   const root = initRoot(given);
   const port = Number(args.flags.get("port") ?? setting("SIDECO_PORT") ?? DEFAULT_PORT);
   const graceMs = idleGraceMs();
+  // As share's: `sideco serve --demo HOST`; a container says it once, in SIDECO_DEMO_HOST (T497).
+  const demo = args.flags.has("demo") ? args.positional[0] : setting("SIDECO_DEMO_HOST");
+  if (args.flags.has("demo") && demo === undefined)
+    throw new UsageError("serve --demo needs the demo's host");
   const running = await start(root, port, {
     show: openBrowser,
     // The system's opener, never $BROWSER: the file opens in the app it belongs to.
@@ -383,8 +387,13 @@ async function serveForeground(given: string, args: Args): Promise<number> {
     idle: graceMs === undefined ? undefined : { graceMs, onIdle: () => stop() },
     onEmpty: () => stop(),
     hostname: setting("SIDECO_HOST"),
+    demo,
   });
   console.log(`sideco is serving ${root}\n  ${running.url}`);
+  if (demo)
+    console.log(
+      `  as a demo at https://${demo}${new URL(running.url).pathname}/: anyone writes, nobody hands over to Claude`,
+    );
   const stop = (): void => {
     running.stop();
     process.exit(0);

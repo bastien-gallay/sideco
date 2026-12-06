@@ -641,6 +641,17 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
 });
 
 describe("sharing", () => {
+  test("serve --demo names the demo's host, a public one (T497)", async () => {
+    const { cwd } = await project();
+    const env = apartHome(cwd);
+    const bare = await sideco(["serve", "--demo"], { cwd, env });
+    expect(bare.code).not.toBe(0);
+    expect(bare.err).toContain("serve --demo needs the demo's host");
+    const local = await sideco(["serve"], { cwd, env: { ...env, SIDECO_DEMO_HOST: "localhost" } });
+    expect(local.code).not.toBe(0);
+    expect(local.err).toContain("localhost is not a public host");
+  });
+
   test("export writes a design note, a diagram, an image, a model", async () => {
     const { run: sideco } = await project(COMMANDE);
     const md = (await sideco(["export", "--format", "md"])).out;

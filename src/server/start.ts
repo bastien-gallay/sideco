@@ -17,6 +17,7 @@ import { IDLE_CHECK_MS, IdleWatch, STALE_SESSION_MS } from "./idle.ts";
 import { journalBytes, openJournal } from "./journal.ts";
 import { releaseLock, takeLock } from "./lock.ts";
 import { buildPage } from "./page.ts";
+import { demoAt } from "./share.ts";
 import { companion, PROTOCOL, type Space, Spaces } from "./spaces.ts";
 
 export { homeDir, idOf, register, rekey, rootOf, workspaces } from "./home.ts";
@@ -104,6 +105,8 @@ export interface StartOptions {
   onEmpty?: () => void;
   /** Where it listens: the loopback unless SIDECO_HOST says otherwise, for a container (T497). */
   hostname?: string;
+  /** The public host the project it serves is the demo at, from the start: a container comes back as one (T497). */
+  demo?: string;
 }
 
 /**
@@ -129,7 +132,7 @@ export async function start(
 async function serve(
   root: string,
   preferredPort: number,
-  { show, openFile, locale, idle, onEmpty, hostname }: StartOptions,
+  { show, openFile, locale, idle, onEmpty, hostname, demo }: StartOptions,
   lock: string,
 ): Promise<Running> {
   const page = await buildPage(locale);
@@ -154,6 +157,7 @@ async function serve(
   let space: Space | undefined;
   try {
     space = spaces.of(root);
+    if (space && demo) spaces.shareWith(demoAt(demo, space.id));
   } catch (error) {
     server.stop(true);
     throw error;
