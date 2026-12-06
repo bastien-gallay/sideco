@@ -13,19 +13,43 @@ const GAP_Y = 64;
 const RELATION_GAP_Y = 112;
 export const gapOf = (relations: boolean): number => (relations ? RELATION_GAP_Y : GAP_Y);
 export const LANE = 16;
-const STUB = 4;
+export const STUB = 4;
 const LABEL_GAP = 4;
-const CLEARANCE = 6;
+export const CLEARANCE = 6;
 /** Between a link and the one that answers it, drawn side by side. */
 const PAIR = 12;
 /** From a rail down to a name's baseline: the text clears the rail and the arrow's head. */
-const LABEL_BELOW_RAIL = 16;
+export const LABEL_BELOW_RAIL = 16;
 
 export const key = (a: string, b: string): string => `${a}>${b}`;
 
-/** Two links that meet on one vertical, as they are drawn here: the first's arrow let go, the second carried on from it. */
-export const carryOn = (a: string, b: string): string =>
-  `${a.replace(/ V-?[\d.]+$/, "")} ${b.replace(/^M-?[\d.]+ (-?[\d.]+)/, "V$1")}`;
+/**
+ * Two links that meet, as they are drawn here: the first's arrow let go, the second carried on from
+ * where it starts, along the first's last leg, down or across.
+ */
+export function carryOn(a: string, b: string): string {
+  const [x, y] = firstPoint(b);
+  const rest = b.replace(/^M\S+ \S+/, "");
+  return / H-?[\d.]+$/.test(a)
+    ? `${a.replace(/ H-?[\d.]+$/, "")} H${x}${rest}`
+    : `${a.replace(/ V-?[\d.]+$/, "")} V${y}${rest}`;
+}
+
+/** Where a path drawn here starts. */
+export function firstPoint(d: string): [number, number] {
+  const [, x, y] = d.match(/^M(-?[\d.]+) (-?[\d.]+)/) ?? [];
+  return [Number(x ?? 0), Number(y ?? 0)];
+}
+
+/** Where a path drawn here ends: M, H and V, absolute. */
+export function lastPoint(d: string): [number, number] {
+  let [x, y] = firstPoint(d);
+  for (const [, cmd, at] of d.matchAll(/ ([HV])(-?[\d.]+)/g)) {
+    if (cmd === "H") x = Number(at);
+    else y = Number(at);
+  }
+  return [x, y];
+}
 
 /** The links of one column; a loop, or a link that would cross a box, in a lane to its right. */
 export function route(

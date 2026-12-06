@@ -7,12 +7,25 @@
  * A link that crosses a frame goes on to its card (T487): it comes in through a port in the middle
  * of the frame's top, and goes out through one at its foot. Inside, a port is routed as one more
  * card, above the frame's cards or under them, so a card in the way is gone round in a lane of the
- * frame's own; outside, the frame is the end of the link, each link keeping its own name.
+ * frame's own; outside, the frame is the end of the link, each link keeping its own name. A link
+ * that climbs back outside reaches the frame's side or its other end, and runs inside in a lane of its
+ * own in the frame's right margin (T489).
  */
 import { frames, parentOf } from "../parent.ts";
 import type { Board, Element } from "../workspace.ts";
 import { layoutGraph, rankNodes, type Sizes } from "./graph.ts";
-import { carryOn, gapOf, key, LANE, route } from "./graph-routes.ts";
+import {
+  CLEARANCE,
+  carryOn,
+  firstPoint,
+  gapOf,
+  key,
+  LABEL_BELOW_RAIL,
+  LANE,
+  lastPoint,
+  route,
+  STUB,
+} from "./graph-routes.ts";
 import { type Card, type Connector, FRAME_HEAD, MARGIN, type Scene } from "./scene.ts";
 
 type Make = (e: Element, x: number, y: number) => Card;
@@ -21,6 +34,8 @@ type Up = (id: string) => string;
 
 /** Room under the rail of a link that goes out, for its name, above the frame's foot. */
 const NAME_ROOM = 24;
+/** Between two lanes of links that climb back across a frame, and from a rail to the middle of its row. */
+const CLIMB_STEP = 6;
 
 /** One frame's inside: its cards laid out alone, and the links that cross its edge, in and out. */
 interface Inside {
@@ -32,6 +47,9 @@ interface Inside {
   /** The links that go through its top onto a card inside, and through its foot from one. */
   ins: Edge[];
   outs: Edge[];
+  /** The links that climb back into it, or out of it, outside: they reach its side or its other end (T489). */
+  climbIns: Edge[];
+  climbOuts: Edge[];
   /** Between the head and the first cards, room for the rail of a link that comes in. */
   top: number;
   /** Under the last cards, room for the rail of a link that goes out. */
@@ -60,7 +78,7 @@ export function layoutFramed(board: Board, card: Make, relations: boolean): Scen
     edges: byFrame(crossing, up),
   };
   // Outside, a link down reaches a frame on the middle of its top, or leaves it from the middle of its foot;
-  // one that climbs back reaches its side, and stops on the frame.
+  // one that climbs back reaches its side or its other end, and goes on in the frame's margin (T489).
   const { back } = rankNodes(
     outer.elements.map((e) => e.id),
     outer.edges.map((e) => [e.src, e.dst] as const),
@@ -90,16 +108,14 @@ function insideFrame(board: Board, frame: string, { inside, down, card, relation
     elements.map((e) => e.id),
     edges.map((e) => [e.src, e.dst] as const),
   );
-  const ins = board.edges.filter(
-    (e) => inside.get(e.dst) === frame && inside.get(e.src) !== frame && down(e),
-  );
-  const outs = board.edges.filter(
-    (e) => inside.get(e.src) === frame && inside.get(e.dst) !== frame && down(e),
-  );
+  const into = board.edges.filter((e) => inside.get(e.dst) === frame && inside.get(e.src) !== frame);
+  const outOf = board.edges.filter((e) => inside.get(e.src) === frame && inside.get(e.dst) !== frame);
+  const [ins, climbIns] = [into.filter(down), into.filter((e) => !down(e))];
+  const [outs, climbOuts] = [outOf.filter(down), outOf.filter((e) => !down(e))];
   const gap = gapOf(relations);
-  const top = ins.length > 0 ? Math.max(0, gap - FRAME_HEAD) : 0;
-  const bottom = outs.length > 0 ? Math.max(0, gap / 2 + NAME_ROOM - MARGIN - LANE) : 0;
-  return { scene, edges, rank, back, ins, outs, top, bottom };
+  const top = into.length > 0 ? Math.max(0, gap - FRAME_HEAD) : 0;
+  const bottom = outOf.length > 0 ? Math.max(0, gap / 2 + NAME_ROOM - MARGIN - LANE) : 0;
+  return { scene, edges, rank, back, ins, outs, climbIns, climbOuts, top, bottom };
 }
 
 /** As wide as its cards and the lanes of its links, as tall as its head, its cards and their rails. */
@@ -240,12 +256,71 @@ function putInside(
     frames.push({ ...c, frame: true });
     const routed = routeInside(c.id, inside, c, relations);
     cards.push(...inside.scene.cards.flatMap((k) => routed.cards.get(k.id) ?? []));
-    for (const { edge, side, connector } of routed.parts)
+    const climbs = climbing(c, inside, routed.cards, parts, gapOf(relations));
+    for (const { edge, side, connector } of [...routed.parts, ...climbs])
       parts.set(edge, { ...parts.get(edge), [side]: connector });
   }
   const connectors = board.edges.flatMap((e) => joined(e, parts.get(e) ?? {}));
   return { ...scene, cards: [...frames, ...cards], connectors };
 }
+
+/**
+ * The links that climb back across a frame (T489): outside, one reaches the frame's side (a loop) or
+ * its other end (the answer to a link the other way). Inside, it runs in the frame's own lane, in its
+ * right margin clear of its cards and their lanes, then on the rail between two layers, to its card.
+ */
+function climbing(
+  frame: Card,
+  inside: Inside,
+  cards: ReadonlyMap<string, Card>,
+  parts: ReadonlyMap<Edge, Parts>,
+  gap: number,
+): Part[] {
+  const right = Math.round(frame.x + frame.w);
+  // A lane each, in the right margin, so that two never run on one line; the last ones share the innermost.
+  const laneOf = (k: number): number => right - Math.min(MARGIN - STUB, CLIMB_STEP * (k + 1));
+  const foot = Math.round(frame.y + frame.h);
+  const into = inside.climbIns.flatMap((edge, k): Part[] => {
+    const lane = laneOf(k);
+    const t = cards.get(edge.dst);
+    const between = parts.get(edge)?.between;
+    if (!t || !between) return [];
+    const [ex, ey] = lastPoint(between.d);
+    const start = ex >= right ? `M${right} ${ey}` : `M${ex} ${foot} V${foot - MARGIN / 2}`;
+    const tx = Math.round(t.x + t.w / 2);
+    // Its rail a little under the middle of the row, apart from that of a link climbing out of the row's top.
+    const rail = Math.round(t.y - gap / 2 + CLIMB_STEP);
+    const d = `${start} H${lane} V${rail} H${tx} V${Math.round(t.y - STUB)}`;
+    return [climb(edge, "in", between, d, [tx + CLEARANCE, rail + LABEL_BELOW_RAIL])];
+  });
+  const out = inside.climbOuts.flatMap((edge, k): Part[] => {
+    const lane = laneOf(inside.climbIns.length + k);
+    const s = cards.get(edge.src);
+    const between = parts.get(edge)?.between;
+    if (!s || !between) return [];
+    const [ex, ey] = firstPoint(between.d);
+    const head = Math.round(frame.y + FRAME_HEAD - CLEARANCE);
+    const end = ex >= right ? ` V${ey} H${right}` : ` V${head} H${ex} V${Math.round(frame.y)}`;
+    const sx = Math.round(s.x + s.w / 2);
+    const y1 = Math.round(s.y + s.h);
+    const d = `M${sx} ${y1} V${Math.round(y1 + gap / 2 - CLIMB_STEP)} H${lane}${end}`;
+    return [climb(edge, "out", between, d, [sx + CLEARANCE, y1 + LABEL_BELOW_RAIL])];
+  });
+  return [...into, ...out];
+}
+
+/** A link's part inside a frame, drawn on `d`, named at `at`. */
+const climb = (
+  edge: Edge,
+  side: Part["side"],
+  between: Connector,
+  d: string,
+  [x, y]: [number, number],
+): Part => ({
+  edge,
+  side,
+  connector: { ...between, src: edge.src, dst: edge.dst, d, labelX: x, labelY: y },
+});
 
 /** A link from its card to its card: its parts joined where they meet, named where it is its own. */
 function joined(e: Edge, { out, between, in: into }: Parts): Connector[] {

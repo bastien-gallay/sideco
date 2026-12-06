@@ -123,3 +123,40 @@ describe("a link that crosses a frame", () => {
     expect(["P1", "X1"].map((id) => inFrame(card(scene, id)))).toEqual([false, false]);
   });
 });
+
+describe("a link that climbs back across a frame (T489)", () => {
+  // X2 is two layers under the frame: its link up is a loop, beside the cards.
+  const UNDER = `${SHOP}add external "Banque" --from X1 --edge "règle"\n`;
+
+  test("from a card under the frame, it goes on to the card inside, round the others", () => {
+    const scene = layoutBoard(table(`${UNDER}link X2 DB1 "notifie"`).board());
+    const notify = link(scene, "X2", "DB1");
+    expect(arrivesOn(notify, card(scene, "DB1"))).toBe(true);
+    expect(crosses(notify, scene)).toEqual([]);
+    expect(notify.label).toBe("notifie");
+  });
+
+  test("the answer to a link out of the frame goes on to its card inside", () => {
+    const scene = layoutBoard(table(`${SHOP}link X1 CT2 "confirme"`).board());
+    const confirm = link(scene, "X1", "CT2");
+    expect(arrivesOn(confirm, card(scene, "CT2"))).toBe(true);
+    expect(crosses(confirm, scene)).toEqual([]);
+  });
+
+  test("to a card above the frame, it leaves its card inside, round the others", () => {
+    // The frame is two layers under P1, through X2: the link up is a loop, beside the cards.
+    const scene = layoutBoard(
+      table(`${SHOP}add external "Portail" --from P1\nlink X2 CT1\nlink DB1 P1 "alerte"`).board(),
+    );
+    const alert = link(scene, "DB1", "P1");
+    expect(leaves(alert, card(scene, "DB1"))).toBe(true);
+    expect(crosses(alert, scene)).toEqual([]);
+  });
+
+  test("the answer to a link into the frame leaves its card inside", () => {
+    const scene = layoutBoard(table(`${SHOP}link CT1 P1 "répond"`).board());
+    const reply = link(scene, "CT1", "P1");
+    expect(leaves(reply, card(scene, "CT1"))).toBe(true);
+    expect(crosses(reply, scene)).toEqual([]);
+  });
+});
