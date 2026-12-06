@@ -45,7 +45,7 @@ tableau. Quand tu envoies, Claude :
 
 Demande-le par son nom, ou laisse Claude le choisir d'après ta question :
 event storming, flow, kanban, story map, rétrospective, impact / effort, C4
-context. Chacun a son image dans [le guide](guide.fr.md#les-ateliers).
+context, C4 conteneurs, classes. Chacun a son image dans [le guide](guide.fr.md#les-ateliers).
 
 ## Et ensuite
 

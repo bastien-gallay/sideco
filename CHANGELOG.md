@@ -16,20 +16,26 @@ A pre-release: the first image of Sideco, for a public demo.
   the companion as a demo anyone writes in with no identity (T497); `sideco
   share HOST --demo` does the same for a running companion. The agent's routes
   stay on the machine, nobody sends to Claude, and a pasted image is refused.
-  A demo holds 12 boards, 150 cards, 300 links and 150 notes per board, and 100
-  commands per batch: a batch past a limit is refused whole, naming the limit.
+  Through the public host, a demo holds 12 boards and keeps 50 removed ones,
+  each board 150 cards, 300 links and 150 notes, and a batch 100 commands: a
+  batch past a limit is refused whole, naming the limit. The machine's own
+  writes, the agent's and the reset's, are not bounded.
 - `sideco reset SEED` empties the demo and replays a `sideco apply` batch in
   it, the companion running; a bad line leaves the demo whole, and the ids are
-  the same at each reset (T498).
+  the same at each reset. It is refused on the machine's other spaces, and
+  from the public host (T498).
 - A seed for the demo, `demo/seed.sideco`, in English: a kanban, an event
-  storming, a story map and a C4, each with a note that says what to try
+  storming, a story map and a C4 container diagram, each with notes that say
+  what to try
   (T499).
 - An image for linux/amd64, `ghcr.io/bastien-gallay/sideco`, made of the
-  Linux binary: distroless, nonroot, a read-only root, everything it writes
-  under the `/data` volume, the seed at `/app/demo/seed.sideco` (T496, T502).
+  Linux binary: distroless, nonroot, everything it writes under the `/data`
+  volume, so that `docker run --read-only` runs it, the seed at
+  `/app/demo/seed.sideco` (T496, T502). Its tag is the version without the
+  `v`.
   A release pushes it and writes its digest in the release notes.
-- `/health`, the companion's and each space's, says the running version
-  (T495).
+- `/health`, the companion's and each space's, says the running version; it
+  answers on the machine only (T495).
 - `SIDECO_HOST` sets the address the companion listens on, 127.0.0.1 unless
   set (T497).
 
@@ -50,14 +56,18 @@ A pre-release: the first image of Sideco, for a public demo.
   that crosses it goes on to the card inside, coming in or climbing back
   (T487, T489); dragging the frame, or Shift and an arrow, carries its cards
   (T488, T492), and an emptied frame stays where it was (T493). Mermaid writes
-  it as a C4 boundary, or a subgraph in a flowchart (T486, T490).
-- `sideco share HOST --space ID --owner EMAIL --team TEAM --aud AUD` opens one
-  space to trusted people through a public host behind Cloudflare Access;
-  `--stop` ends it (T466). The companion believes only Access's signed token
+  it as a C4 boundary (T486, T490). Frames hold on a C4 container diagram
+  only.
+- `sideco share HOST --team TEAM --aud AUD [--space ID] [--owner EMAIL]` opens
+  one space, this project's unless `--space` names another, to trusted people
+  through a public host behind Cloudflare Access; `--stop`, or a restart of
+  the companion, ends it (T466). The companion believes only Access's signed token
   (T467), and the agent's routes stay closed from outside. Each gesture names
   the person behind it, in the page and in what Claude is told (T315, T469,
   T472, T474); each guest undoes their own (T471, T473), and only the owner
-  sends to Claude (T470). A guest's address stays off public pages (T477).
+  sends to Claude, and with no `--owner` nobody does through the host (T470).
+  Through the public host, a person is named by the part of their e-mail
+  before the @, never by the whole address (T477).
 - A link without a direction, drawn without a head, on every workshop; a
   captured Mermaid `A --- B` is one (T332, T435).
 - A note on a link, by its pair (T333); the notes of a removed link are listed
@@ -67,11 +77,16 @@ A pre-release: the first image of Sideco, for a public demo.
 - In a retro, points that say the same form a group with no direction (T456);
   `sideco top` puts a card on top of its pile (T460, T482).
 - In a kanban viewed folded, a card dropped in a block becomes its story's
-  task, several at once, and a free card enters an empty story it goes by
-  (T480, T481, T483).
-- The MCP tools take the actions of an agent's main path (T463).
-- The images of the details go along in `publish`, in the exports, and in an
-  html page exported from the page (T395, T440).
+  task, and so do several cards chosen and carried into a block of another
+  lane; a free card enters an empty story it goes by, and a task dragged out
+  of its block leaves its story (T480, T481, T483).
+- The MCP tools take the actions of an agent's main path: `sideco_boards`
+  gains `new`, `rm`, `retitle`, `url` and `open`, `sideco_cards` gains
+  `retype`, `undo` and `redo`, with `dry_run` (T463).
+- The images cited in the details and the notes go along in `publish`, in
+  the html export, which holds them, in the Markdown export written with `-o`,
+  beside it under `files/`, and in the html page exported from the page
+  (T395, T440).
 - A shut pile of five cards or more is drawn short: its last sheet dotted,
   a token at its foot saying how many cards it holds; open, it shows every
   card (T461).
@@ -80,9 +95,9 @@ A pre-release: the first image of Sideco, for a public demo.
   top keeping its count. Another card chosen shuts it. The opening is the
   reader's: the journal and Claude know nothing of it (T459).
 - In a retro, the points of a group are drawn as one pile: the oldest on
-  top, keeping its count, a sheet behind it for each other point, three at
-  most. A point of the group in another lane keeps its place there and
-  names the top (T458).
+  top until `sideco top` puts another there, keeping its count, a sheet
+  behind it for each other point of its lane, three at most. A point of the
+  group in another lane keeps its place there and names the top (T458).
 - A kanban viewed folded: each story with its tasks right under it, a
   little in from the left. The Folded switch in the palette, or
   `sideco view folded|plain`; the plain view stays the default, undo takes
@@ -92,8 +107,9 @@ A pre-release: the first image of Sideco, for a public demo.
   included), take back a gesture on the notes: a note or a reply added, a
   thread closed or opened again, and an answer that opened a closed thread,
   in one step, as Reply and resolve is (T454). Each takes back their own; a reply taken back leaves its
-  thread, the journal keeps it, and Claude is told `− note N5 taken back`
-  (T453).
+  thread, the journal keeps it, and Claude is told `− note N5 taken back`.
+  When someone else has replied in the thread or closed it since, the page
+  asks first, and offers to undo anyway (T453).
 - `sideco unresolve N1` opens a closed thread again; in the page, a reply
   sent to a thread closed while it was typed reopens it, the reply in it.
   Told to Claude as `↺ note N1 reopened` (T448).
@@ -110,8 +126,9 @@ A pre-release: the first image of Sideco, for a public demo.
 - `sideco archive [--board B] --to ARCHIVE [--dry-run]` passes a board's
   done cards to its archive in one gesture; a done card linked to a card
   still open stays, and the command says which and why (T442). In the
-  page, the done column's heading offers the same gesture, Archive…: it
-  shows what goes and what stays before anything moves (T443).
+  page, the ⤓ button of a kanban's done column, « Archive the done cards… »,
+  offers the same gesture: it shows what goes and what stays before anything
+  moves (T443).
 - `sideco export BOARD --format excalidraw` writes a board as an Excalidraw
   drawing: each card a shape where the page draws it, each link an arrow
   bound to its two cards, with its name; a plain link has no head. The
@@ -143,8 +160,8 @@ A pre-release: the first image of Sideco, for a public demo.
   `sideco stop` stops every companion that holds a project (T494).
 - A new board prints its `/go/` link, as `sideco url` does, and the guide says
   that `/go/` is the link to share (T462, T465).
-- The page says, once, when the companion runs older code than the project's
-  (T430).
+- The page says, once per run of the companion, when it runs older code than
+  Sideco's own, with the command that starts it again (T430).
 - The keys sheet of a kanban and a story map holds on a 1440 by 900 screen
   (T318).
 - A C4 diagram, level 1 or 2, draws its own shapes: a person is a

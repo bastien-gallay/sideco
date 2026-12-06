@@ -87,7 +87,7 @@ Ask for one by its name, or let Claude choose from your question.
 
 <sub>An event storming and a flow, cut side by side. On the flow, Claude asked a question on a card and the answer sits in its thread.</sub>
 
-To show a board to your team, export it to Markdown, HTML, SVG, Mermaid or JSON, or let `sideco publish` turn every board into a static site. [Each workshop has its picture in the guide](docs/guide.md#workshops).
+To show a board to your team, export it to Markdown, HTML, SVG, Mermaid, JSON or an Excalidraw drawing, or let `sideco publish` turn every board into a static site. To let them write on it, [share it](docs/guide.md#share-a-board) behind Cloudflare Access. [Each workshop has its picture in the guide](docs/guide.md#workshops), and [how a task joins its story, a container its system and a point its pile](docs/guide.md#tasks-frames-and-piles).
 
 ## On your machine
 

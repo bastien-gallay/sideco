@@ -8,9 +8,12 @@ What the [README](../README.md) leaves out. The [guide détaillé](guide.fr.md),
 - [How a turn travels](#how-a-turn-travels)
 - [In the page](#in-the-page)
 - [Workshops](#workshops)
+- [Tasks, frames and piles](#tasks-frames-and-piles)
 - [The commands](#the-commands)
 - [With Claude Code's sandbox](#with-claude-codes-sandbox)
 - [With agy](#with-agy)
+- [Share a board](#share-a-board)
+- [A public demo](#a-public-demo)
 - [Known limits](#known-limits)
 
 ## Other ways to install
@@ -71,10 +74,11 @@ What Claude receives is net of back-and-forth: a card added then renamed reads a
 | `E` on a card, or in its panel | Writes its detail in the right panel; typed in a field of the panel, `e` is a letter |
 | A path in the detail, such as `src/web/markdown.ts:26` (in backticks, the name alone does) or `[words](docs/guide.md)` | Opens the file with its app on your machine, if git tracks it in the project; one that would run, or that git leaves out, is refused and the link says why |
 | `Shift` + `Home` or `End` on a card | Sends it to the top of its cell, or to its foot |
+| Click a link | Opens its bar: Name, Reverse, No direction, Note, Remove. **No direction** makes it a plain relation, drawn without a head, on every workshop; pressed again, it gives the arrow back. **Note** writes a note on the link; **Notes · n** opens its threads. A link's notes follow it when it is reversed; removed, they stay in the Notes tab, marked « (removed) » |
 | An image pasted (`⌘` / `Ctrl` + V) in the detail being written, a note, a reply, or the message to Claude | Kept beside the journal, in `.sideco/files/`, and cited where the caret was as `![](files/…)`, then shown where it is read, and Claude is given its path to read it; a PNG, JPEG, GIF or WebP of 5 MB at most, anything else is refused and nothing is written. Undo takes the citation back, the file stays |
 | A card cited as `#T12` in a detail or a note | Leads to the card on its board; a card its board removed is a link struck through to that board, its bubble saying so; an id no board holds stays words, and a bare `T12` is never a link. A note cited as `#N253` leads to its discussion, struck through once its board is removed. Typing `#` there offers the project's cards, the board's first, then its open discussions, filtered as you type by id or title: `↑` `↓` choose, Enter or Tab writes `#ID`, Esc puts the list away |
 | Reply in the Notes tab | Answers Claude in the thread of the card, in the small markdown of a detail; `⌘` / `Ctrl` + Enter sends the reply and hands the turn back. A reply being typed is kept through a reload of the tab; a thread Claude closes meanwhile keeps it, says so, and sending it opens the thread again (`sideco unresolve N1` does so from the terminal). While you write a reply, a note, a card's detail or its title, Claude is told so: it does not close a thread you are replying in |
-| Undo and Redo, or `⌘Z` / `Ctrl+Z` | Takes back your last gesture, never one of Claude's: a card, a link, and a note, a reply, a thread closed or opened again (an answer that opened a closed thread, or Reply and resolve, goes in one step) |
+| Undo and Redo, or `⌘Z` / `Ctrl+Z` | Takes back your last gesture, never one of Claude's: a card, a link, and a note, a reply, a thread closed or opened again (an answer that opened a closed thread, or Reply and resolve, goes in one step). When someone else has replied in that thread or closed it since, the page asks first, and offers to undo anyway |
 | `X` on a card, then an arrow; or `Shift` and a click | Chooses several cards: `X` keeps the card chosen while the arrow goes to the next, chosen in its turn. On a kanban or a retro, `⌘A` or `Ctrl+A`, or `C` then `A`, chooses the whole column of a card, and `⌘A` once more every card of the board but those of a folded column or faded by the label filter. `D` and `Delete` are then for them all |
 | `A` on a card | Adds a card linked from it: of the kind it leads to when it leads to one (a story to a task), else of its own, then just under it in its cell (a card of another kind goes where the board keeps that kind: the task of a story to the first lane, the action of a point of a retro to Try); on a diagram, the next card |
 | `B` then `B`, `S` | Out of a text being typed, `B` then `B` gives the keyboard to the list of boards and `S` to the list of Claude's sessions, where there are several. An arrow or a letter opens the list; Escape leaves it |
@@ -136,28 +140,45 @@ Event storming and flow are in the README's first picture; the others follow.
 
 <sub>Source: `bun scripts/screenshots.ts docs/img`, which photographs the page as it is.</sub>
 
+## Tasks, frames and piles
+
+Three ways a card belongs to another, none of them a link.
+
+**A task and its story**, on a `kanban`. `sideco add task "…" --from S1` makes a task of S1; `sideco attach T2 S1` attaches one already there, `sideco detach T2` takes it out. In the page, choose the story and its tasks (`Shift` and a click, or `X`), then **Attach to S1** in the bar; the **Detach** button is on the « part of S1 » row of the Detail tab. The story counts its tasks done (`1/2`), the task names its story (`↳ S1`), and `sideco show`, the exports and Claude say it. Undo takes each back. `sideco move --to-board` keeps the story when it goes along or is there already, and says when it falls.
+
+A kanban also shows **folded**: each story with its tasks right under it. The **Folded** switch of the palette, or `sideco view folded` and `sideco view plain`, changes the view, which undo takes back. Folded, a card dropped in a story's block becomes its task, a free card dropped right under a story with none becomes its first, and a task dragged out of its block leaves its story. Several cards chosen and carried into a block of another column all become its tasks.
+
+**A container and its system**, on a `c4-container`. The system is drawn as a frame round its containers and databases: `sideco attach CT1 Y1`, or drop the card with its centre on the system, even an empty one; drag it out, or `sideco detach CT1`, to take it out. Dragging the frame, or `Shift` and an arrow, carries its cards, and the diagram goes Snap. A frame holds one level: a frame in a frame is not one. A link that crosses it goes on to the card inside. Mermaid writes it as a `System_Boundary`. A `c4-context` has no frames.
+
+**A pile of points**, in a `retro`. Points that say the same form a group: `sideco gather Q1 Q2 Q3`, or choose them and press **Gather on Q1**. The group is drawn as one pile, the oldest on top until `sideco top Q2`, or **Put on top of its pile** in the Detail tab, puts another there; the top counts the others (`+2`), with a sheet behind it for each other point of its column, three at most. From five cards, the shut pile is drawn short, a token `×5` at its foot. It opens while one of its cards is chosen and shuts when another is; that is yours alone, Claude and the journal know nothing of it. `sideco ungather Q2` takes a point out.
+
 ## The commands
 
 Claude runs `sideco` for you: in a session, the plugin puts it on the path of the commands Claude runs. Ask in plain words (*"export this board to Markdown"*) or name the command.
 
 | Command | What it does |
 | --- | --- |
-| `sideco url` | Prints the address of the page, starting the server if it is not running; `sideco url T152`, a card's; `sideco url N253`, a note's, which opens its discussion in the Notes tab |
-| `sideco status` | Lists the boards, the sessions and the server: the output to join to an issue |
-| `sideco stop` | Stops the companion, whichever projects it serves, and any other left holding a project; the logs stay, and the next command starts it again |
+| `sideco url` | Prints the address of the page, starting the server if it is not running; `sideco url T152`, a card's; `sideco url N253`, a note's, which opens its discussion in the Notes tab. Its `/go/` link is the one to share: clicked, it brings the page already open to the board, the card or the note. A new board prints it too |
+| `sideco status`, `sideco --version` | List the boards, the sessions and the server, and say the version: the output to join to an issue |
+| `sideco stop` | Stops the companion, whichever projects it serves, and any other left holding a project; the logs stay, and the next command starts it again. One companion runs per home (`~/.sideco`): a second start meets the one running |
 | `sideco close` | Closes this project alone; the companion goes on serving the others, and stops with the last |
-| `sideco export BOARD --format md` | Writes one board as Markdown; also `html`, `svg`, `mermaid`, `json`, `excalidraw` (to open and retouch in Excalidraw), and `-o FILE`. The images of the details go along: beside a Markdown file under `files/`, inside an HTML page |
+| `sideco export BOARD --format md` | Writes one board as Markdown; also `html`, `svg`, `mermaid`, `json`, `excalidraw`, and `-o FILE`. The images cited in the details and the notes go along in `md` written with `-o`, beside it under `files/`, and inside an `html` page. The page's `⋯` menu, Export, offers the same |
 | `sideco publish` | Writes every board as a static site under the `site/` folder of the workspace, with the images its cards cite |
 | `sideco retitle "Title"`, `sideco purpose "Question?"` | Give the board another title, or its own question; the page does both from the `⋯` menu |
 | `sideco move ID... --to-board B [--lane L]`, or the bar's "Move to…" menu with several cards chosen | Pass the cards to another board of the project under their ids, with their detail, labels and the links between them; done cards to an archive, say. One undo, on either board, takes it back on both |
 | `sideco archive [--board B] --to ARCHIVE [--dry-run]` | Pass the board's done cards to its archive in one gesture, as `move --to-board` does. A done card a link ties to a card still open on the board stays, an open story's task as a linked card; a `#ID` cited does not count. The command names those that stay and why; one undo takes it all back. In the page, the ⤓ button of the done column's heading, Archive…, shows the same before anything moves |
 | `sideco copy ID... --to-board B [--lane L]`, or the bar's "Move to…" menu under "A copy on another board, new ids" | Copy the cards to another board of the project: each copy is a new card under a new id, with the detail, labels and the links between the cards copied. The terminal pairs each card with its copy and says how many links to cards not copied were left. The cards stay, with their notes. One undo on the receiving board takes the copies back |
+| `sideco attach T1 S1`, `sideco detach T1` | Make a task a part of its story, or a container a part of its system's frame, and take it out; see [Tasks, frames and piles](#tasks-frames-and-piles) |
+| `sideco gather Q1 Q2`, `sideco ungather Q2`, `sideco top Q2` | In a retro, group the points that say the same into a pile, take one out, put one on top |
+| `sideco view folded`, `sideco view plain` | Show a kanban with each story's tasks under it, or flat again |
+| `sideco link SRC DST --undirected`, `--directed` | A link without a head, or with one again |
+| `sideco note "Text" --on 'SRC>DST'` | A note on a link, by its pair; quote the pair, or the shell reads `>` as a redirection |
 | `sideco renumber ID`, `sideco retype ID TYPE` | Give a card another id, or another type; Claude only, the page has no gesture for them |
 | `sideco help` | Lists every command, those Claude uses to write a board included |
 
 To type them in your own terminal, work from a clone and link its launcher: `ln -s ~/sideco/bin/sideco ~/.local/bin/sideco`. The [guide détaillé](guide.fr.md#la-ligne-de-commande), in French, describes the whole command line.
 
-<sub>Source: `sideco help`, read on 2026-11-22 and on 2026-11-25.</sub>
+<sub>Source: `sideco help`, read on 2026-11-22 and on 2026-11-25; the 0.4 commands checked against the code on 2026-12-06.</sub>
 
 ## With Claude Code's sandbox
 
@@ -196,9 +217,21 @@ one entry per tool.
 <sub>Source: trial of agy on 2026-12-03 (T349). ⚠️ Not tried: a project
 without git, and a `*` in place of the tool's name.</sub>
 
+## Share a board
+
+`sideco share HOST --team TEAM --aud AUD [--owner EMAIL]` opens this project's boards, or another's with `--space ID`, to the people a [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/) application lets in. You need a tunnel that brings `HOST` to the companion's port, and that Access application: `TEAM` is the name in `TEAM.cloudflareaccess.com`, `AUD` its tag. The companion believes only the token Access signs; without it, it answers 401.
+
+Through the host, people read and write the boards, each gesture named by the part of their e-mail before the @, and each undoes their own. Only `--owner` sends to Claude; with no owner, nobody does from outside. Claude's routes, the MCP server, the files and the other projects stay on the machine. `sideco share --stop`, or a restart of the companion, ends it. One share at a time. The [guide détaillé](guide.fr.md#les-données) says more.
+
+## A public demo
+
+`sideco serve --demo HOST`, or `SIDECO_DEMO_HOST=HOST`, starts the companion as a demo anyone writes in with no account; `sideco share HOST --demo` does the same for a companion already running. Nobody sends to Claude, a pasted image is refused, and a demo holds 12 boards, each with 150 cards, 300 links and 150 notes at most, a batch 100 commands; a batch past a limit is refused whole. These limits bound the visitors only, not the machine.
+
+`sideco reset SEED` empties the demo and replays a `sideco apply` batch in it, the companion running, the ids the same each time; a bad line leaves the demo as it was. The repository's seed is `demo/seed.sideco`. A release also publishes an image, `ghcr.io/bastien-gallay/sideco`, for linux/amd64, which keeps everything under its `/data` volume and runs with `docker run --read-only`.
+
 ## Known limits
 
-- One person per workspace. Several Claude Code sessions may share it, each following the boards it writes or reads. Two people who edit `boards.jsonl` each on their side get a merge conflict: Sideco then names the line of the conflict and stops until one side is kept.
+- One person per workspace on the machine. Several Claude Code sessions may share it, each following the boards it writes or reads; to let others in, [share a board](#share-a-board). Two people who edit `boards.jsonl` each on their side get a merge conflict: Sideco then names the line of the conflict and stops until one side is kept.
 - The companion stops by itself 5 minutes after the last page and the last session left it; Claude starts it again at the next session.
 - A Claude that waited more than 12 hours is no longer woken by a send: the page says so, and it reads your changes at your next message in the terminal.
 - A session without an interface (`claude -p`) is never woken by a send.

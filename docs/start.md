@@ -44,7 +44,7 @@ board. When you send, Claude:
 
 Ask for one by its name, or let Claude choose from your question: event
 storming, flow, kanban, story map, retrospective, impact / effort, C4
-context. Each has its picture in [the guide](guide.md#workshops).
+context, C4 containers, classes. Each has its picture in [the guide](guide.md#workshops).
 
 ## Where next
 
