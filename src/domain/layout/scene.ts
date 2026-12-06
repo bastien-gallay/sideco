@@ -105,6 +105,8 @@ export interface Connector {
   unwritten?: true;
   /** A plain relation: drawn with no arrow (T332). */
   undirected?: true;
+  /** SPIKE T503: a lifeline, or a return, drawn dashed. */
+  dashed?: true;
 }
 
 export interface Scene {

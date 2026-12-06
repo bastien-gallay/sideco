@@ -126,6 +126,8 @@ export interface Format {
    * along another is its answer, drawn beside it, not a loop round the board.
    */
   relations?: true;
+  /** SPIKE T503: a sequence: participants in columns, messages in rows, each a card linked to both. */
+  sequence?: true;
   /** Only for `graph` layouts: cards drawn other than as stickies. */
   look?: Look;
   /**

@@ -11,6 +11,7 @@ import { FLOW } from "./formats/flow.ts";
 import { IMPACT_EFFORT } from "./formats/impact-effort.ts";
 import { KANBAN } from "./formats/kanban.ts";
 import { RETRO } from "./formats/retro.ts";
+import { SEQUENCE } from "./formats/sequence.ts";
 import { STORY_MAP } from "./formats/story-map.ts";
 import type { ElementType, Format } from "./formats/types.ts";
 import type { Locale } from "./i18n.ts";
@@ -28,6 +29,7 @@ export const FORMATS: readonly Format[] = [
   C4_CONTEXT,
   C4_CONTAINER,
   CLASS_DIAGRAM,
+  SEQUENCE,
 ];
 
 /** The prefix reserved for notes, on every board. */

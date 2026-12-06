@@ -42,6 +42,7 @@ import {
   WRAP_LINES,
   wrap,
 } from "./scene.ts";
+import { layoutSequence } from "./sequence.ts";
 import {
   dropStep,
   layoutTimeline,
@@ -64,6 +65,7 @@ export function layoutBoard(board: Board, locale: Locale = DEFAULT_LOCALE, seen?
   const format = findFormat(board.format);
   if (!format) return EMPTY;
   const card = cardMaker(board, format, locale, typeof seen === "object" ? seen.colours : undefined);
+  if (format.sequence) return layoutSequence(board, card);
   if (format.layout === "graph" && board.byHand) return placeConnectorLabels(layoutByHand(board, card));
   if (format.layout === "graph") {
     const relations = format.relations === true;
