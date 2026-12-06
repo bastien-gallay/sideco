@@ -643,8 +643,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
 
   const carry = new CardCarry({
     root,
-    hint,
-    line: dropLine,
+    drop: { hint, line: dropLine },
     toScene,
     scene: () => scene,
     board: () => board,

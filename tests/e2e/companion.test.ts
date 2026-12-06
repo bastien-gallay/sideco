@@ -1981,6 +1981,11 @@ describe("other workshops", () => {
     await page.mouse.move(head.x + 40, head.y + head.height / 2);
     await page.mouse.down();
     await page.mouse.move(head.x + 160, head.y + head.height / 2 + 30, { steps: 12 });
+    // Still in the hand, its cards already go with it (T492).
+    const carrying = await card(siteId).boundingBox();
+    expect(
+      carrying && Math.abs(carrying.x - before.x - 120) < 4 && Math.abs(carrying.y - before.y - 30) < 4,
+    ).toBe(true);
     await page.mouse.up();
     await until("the site went with its frame", async () => {
       const now = await card(siteId).boundingBox();

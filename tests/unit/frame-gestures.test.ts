@@ -5,7 +5,7 @@
  * round its cards, wherever they were put.
  */
 import { expect, test } from "bun:test";
-import { framedDrop } from "../../src/domain/frame-drop.ts";
+import { carried, framedDrop } from "../../src/domain/frame-drop.ts";
 import { layoutBoard } from "../../src/domain/layout/index.ts";
 import { FRAME_HEAD, MARGIN } from "../../src/domain/layout/scene.ts";
 import { table } from "../support.ts";
@@ -168,4 +168,15 @@ test("by hand, a card of a frame with no place grows it, and the next card with 
     ops.y < frame.y + frame.h &&
     frame.y < ops.y + ops.h;
   expect(overlaps).toBe(false);
+});
+
+test("a frame taken in hand carries its cards where they are drawn; a card that is no frame, none (T492)", () => {
+  const t = byHand("place CT1 400 300\nplace CT2 700 500");
+  const scene = layoutBoard(t.board());
+  expect(carried(t.board(), scene, "Y1")).toEqual([
+    { id: "CT1", x: 400, y: 300 },
+    { id: "CT2", x: 700, y: 500 },
+  ]);
+  expect(carried(t.board(), scene, "CT1")).toEqual([]);
+  expect(carried(t.board(), scene, "P1")).toEqual([]);
 });

@@ -3,6 +3,7 @@
  * the pointer while the board shows where it would land, and let go where the pointer let it go.
  * Not moved, it is chosen instead.
  */
+import { carried, type Spot } from "../domain/frame-drop.ts";
 import { locate, type Scene, type Target } from "../domain/layout/index.ts";
 import type { Board } from "../domain/workspace.ts";
 import { sendDrop } from "./card-drop.ts";
@@ -17,8 +18,7 @@ export const DRAG_THRESHOLD = 4;
 export interface CarryHooks {
   root: SVGSVGElement;
   /** Where the card would land: a cell, or a line between two cards. */
-  hint: SVGRectElement;
-  line: SVGRectElement;
+  drop: { hint: SVGRectElement; line: SVGRectElement };
   toScene(event: { clientX: number; clientY: number }): { x: number; y: number };
   scene(): Scene;
   board(): Board | undefined;
@@ -30,16 +30,15 @@ export interface CarryHooks {
   choose(id: string): void;
   /** Let go after a carry: the click that follows is not a choice. */
   dropped(): void;
-  /** Puts away the line a carry draws, and lets the pointer go. */
+  /** Hides the hint of where the card would land, and lets the pointer go. */
   letGo(event: PointerEvent): void;
 }
 
 interface Carry {
-  id: string;
-  startX: number;
-  startY: number;
-  dx: number;
-  dy: number;
+  /** Where the pointer pressed. */
+  start: { x: number; y: number };
+  /** The card pressed, then a frame's cards with it (T492), each from where it was drawn. */
+  hand: readonly [Spot, ...Spot[]];
   moving: boolean;
   target: Target;
 }
@@ -62,20 +61,17 @@ export class CardCarry {
 
   /** The card is in the hand: what arrives meanwhile leaves it there. */
   holds(id: string): boolean {
-    return this.drag?.moving === true && this.drag.id === id;
+    return this.drag?.moving === true && this.drag.hand.some((c) => c.id === id);
   }
 
   /** A card pressed: held, not yet lifted. */
   grab(id: string, event: PointerEvent): void {
-    const start = this.hooks.toScene(event);
-    const card = this.hooks.scene().cards.find((c) => c.id === id);
-    if (!card) return;
+    const [scene, board] = [this.hooks.scene(), this.hooks.board()];
+    const card = scene.cards.find((c) => c.id === id);
+    if (!card || !board) return;
     this.drag = {
-      id,
-      startX: start.x,
-      startY: start.y,
-      dx: start.x - card.x,
-      dy: start.y - card.y,
+      start: this.hooks.toScene(event),
+      hand: [{ id, x: card.x, y: card.y }, ...carried(board, scene, id)],
       moving: false,
       target: { kind: "none" },
     };
@@ -86,34 +82,40 @@ export class CardCarry {
     const [hooks, drag, board] = [this.hooks, this.drag, this.hooks.board()];
     if (!drag || !board) return;
     const at = hooks.toScene(event);
-    const movable = isLive() && !state.linking;
-    if (!drag.moving && movable && Math.hypot(at.x - drag.startX, at.y - drag.startY) > DRAG_THRESHOLD) {
+    const [dx, dy] = [at.x - drag.start.x, at.y - drag.start.y];
+    if (!drag.moving && isLive() && !state.linking && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
       drag.moving = true;
       hooks.lifted();
-      hooks.node(drag.id)?.classList.add("is-dragging");
+      for (const c of drag.hand) hooks.node(c.id)?.classList.add("is-dragging");
     }
     if (!drag.moving) return;
-    const g = hooks.node(drag.id);
-    if (g) g.style.transform = `translate(${at.x - drag.dx}px, ${at.y - drag.dy}px)`;
-    drag.target = locate(board, at.x, at.y, drag.id, seen(board, hooks.span()));
-    showDrop({ hint: hooks.hint, line: hooks.line }, hooks.scene(), board, drag.target, drag.id);
+    // A frame's cards go with it as it goes: it has no place but theirs.
+    for (const c of drag.hand) {
+      const g = hooks.node(c.id);
+      if (g) g.style.transform = `translate(${c.x + dx}px, ${c.y + dy}px)`;
+    }
+    const id = drag.hand[0].id;
+    drag.target = locate(board, at.x, at.y, id, seen(board, hooks.span()));
+    showDrop(hooks.drop, hooks.scene(), board, drag.target, id);
   }
 
   /** The pointer let go: the card lands, or is chosen. */
   release(event: PointerEvent): void {
     const [hooks, done, board] = [this.hooks, this.drag, this.hooks.board()];
     this.drag = undefined;
-    hooks.line.setAttribute("visibility", "hidden");
+    hooks.drop.line.setAttribute("visibility", "hidden");
     hooks.letGo(event);
     if (!done || !board) return;
-    hooks.node(done.id)?.classList.remove("is-dragging");
+    for (const c of done.hand) hooks.node(c.id)?.classList.remove("is-dragging");
+    const card = done.hand[0];
     if (!done.moving) {
-      hooks.choose(done.id);
+      hooks.choose(card.id);
       return;
     }
     hooks.dropped();
     const at = hooks.toScene(event);
-    sendDrop(board, done.id, done.target, { x: at.x - done.dx, y: at.y - done.dy, span: hooks.span() });
+    const to = { x: card.x + at.x - done.start.x, y: card.y + at.y - done.start.y, span: hooks.span() };
+    sendDrop(board, card.id, done.target, to);
     changed();
   }
 }

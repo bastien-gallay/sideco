@@ -12,7 +12,8 @@ import type { Card, Scene } from "./layout/scene.ts";
 import { frames, framesOf } from "./parent.ts";
 import { type Board, findElement } from "./workspace.ts";
 
-type Spot = { id: string; x: number; y: number };
+/** A card's top left corner on a diagram. */
+export type Spot = { id: string; x: number; y: number };
 
 /** A place on a diagram: each card's top left corner, whole and on the board; `span` the width it was seen at. */
 export function placeCommand(board: Board, spots: readonly Spot[], span?: number): Command {
@@ -36,15 +37,11 @@ export function framedDrop(
 ): Command[] {
   const el = findElement(board, id);
   const drawn = scene.cards.find((c) => c.id === id);
-  const held = framesOf(board);
-  const inside = el && held.get(el);
+  const inside = carried(board, scene, id);
   // A frame carries its cards by as much: it has no place but theirs.
-  if (drawn && inside && drawn.frame) {
+  if (drawn && inside.length > 0) {
     const [dx, dy] = [to.x - drawn.x, to.y - drawn.y];
-    const cards = inside.flatMap((e) => {
-      const c = scene.cards.find((k) => k.id === e.id && !k.frame);
-      return c ? [{ id: e.id, x: c.x + dx, y: c.y + dy }] : [];
-    });
+    const cards = inside.map((c) => ({ id: c.id, x: c.x + dx, y: c.y + dy }));
     return [placeCommand(board, [{ ...to, id }, ...cards], to.span)];
   }
   const place = placeCommand(board, [{ ...to, id }], to.span);
@@ -54,7 +51,7 @@ export function framedDrop(
   const into = scene.cards.find(
     (c) => c.id !== id && contains(c, centre) && frames(board, findElement(board, c.id), el),
   );
-  const own = [...held].find(([, cards]) => cards.includes(el))?.[0];
+  const own = [...framesOf(board)].find(([, cards]) => cards.includes(el))?.[0];
   const parent: Command | undefined =
     into && into.id !== own?.id
       ? { kind: "attach", board: board.id, id, parent: into.id }
@@ -69,6 +66,16 @@ export function framedDrop(
   if (board.byHand) return [parent, place];
   const span = to.span === undefined ? {} : { span: Math.round(to.span) };
   return [{ kind: "placing", board: board.id, byHand: true, ...span }, parent, place];
+}
+
+/** The cards a frame carries, where the scene draws them; none for a card that is no frame (T488, T492). */
+export function carried(board: Board, scene: Scene, id: string): Spot[] {
+  const el = findElement(board, id);
+  const inside = el && scene.cards.find((c) => c.id === id)?.frame ? framesOf(board).get(el) : undefined;
+  return (inside ?? []).flatMap((e) => {
+    const c = scene.cards.find((k) => k.id === e.id && !k.frame);
+    return c ? [{ id: e.id, x: c.x, y: c.y }] : [];
+  });
 }
 
 /** Whether a point is inside a card's box. */
