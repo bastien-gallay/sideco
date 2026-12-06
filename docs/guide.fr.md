@@ -364,7 +364,7 @@ Les fichiers d'un projet sont rangés dans `~/.sideco/<id>/` (`$SIDECO_HOME` pou
 | `server.json` | L'adresse du compagnon en cours | ❌ ignoré |
 | `site/` | Le site publié | ❌ ignoré |
 
-Un seul compagnon sert tous les projets de la machine, chacun sous `/w/<id>/` avec son propre journal ; `http://127.0.0.1:4747` mène au seul projet ouvert, ou les liste. `sideco stop` arrête le compagnon, quels que soient les projets qu'il sert ; `sideco close` ferme seulement le projet où il est lancé, et le compagnon s'arrête avec le dernier. Une ligne de commande refuse un compagnon d'un autre protocole.
+Un seul compagnon sert tous les projets de la machine, chacun sous `/w/<id>/` avec son propre journal ; `http://127.0.0.1:4747` mène au seul projet ouvert, ou les liste. Deux commandes qui le démarrent au même moment obtiennent le même. `sideco stop` arrête le compagnon, quels que soient les projets qu'il sert, et tout autre qu'un Sideco plus ancien aurait laissé tenir un projet ; `sideco close` ferme seulement le projet où il est lancé, et le compagnon s'arrête avec le dernier. Une ligne de commande refuse un compagnon d'un autre protocole.
 
 Le compagnon n'écoute que sur `127.0.0.1` et refuse les requêtes d'une autre origine.
 

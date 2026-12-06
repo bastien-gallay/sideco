@@ -14,6 +14,7 @@ import { type Handler, handler } from "./http.ts";
 import { Hub } from "./hub.ts";
 import { openJournal } from "./journal.ts";
 import { entries, lobby } from "./lobby.ts";
+import { alive } from "./lock.ts";
 import type { Page } from "./page.ts";
 import { Refused } from "./refused.ts";
 import { type Refusal, type Share, shareOf, throughShare, unknownSpace } from "./share.ts";
@@ -166,13 +167,7 @@ function heldElsewhere(note: string): boolean {
   } catch {
     return false;
   }
-  if (typeof pid !== "number" || pid === process.pid) return false;
-  try {
-    process.kill(pid, 0);
-    return true; // ponytail: a pid the system gave again to another program reads as held; sideco stop clears it
-  } catch {
-    return false;
-  }
+  return typeof pid === "number" && pid !== process.pid && alive(pid);
 }
 
 const SPACE = /^\/w\/([\w.-]+)(\/.*)?$/;

@@ -12,7 +12,8 @@
  * for whoever looks into what that companion was serving (T479).
  */
 import { afterAll } from "bun:test";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, sep } from "node:path";
 import { RUN } from "./home.ts";
 
@@ -83,9 +84,28 @@ export function endOfRun(
   return `${left.size} companion(s) outlived the tests that started them (now stopped):\n${roots}\nthe run's folder is kept: ${run}`;
 }
 
+/**
+ * The process of the user's own companion, outside the run's home, when it answers: a run must
+ * leave it running (T494). A note in a test project once named its address, and `sideco stop` stopped it.
+ */
+async function ownCompanion(): Promise<number | undefined> {
+  try {
+    const { url, pid } = JSON.parse(readFileSync(join(homedir(), ".sideco", "server.json"), "utf8"));
+    const health = await (await fetch(`${url}/health`, { signal: AbortSignal.timeout(500) })).json();
+    return health.name === "sideco" && health.pid === pid ? pid : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const ownAtStart = ownCompanion();
+
 afterAll(async () => {
   const left = await survivors();
   for (const pid of left.keys()) process.kill(pid, "SIGTERM");
   const said = endOfRun(left, RUN, (dir) => rmSync(dir, { recursive: true, force: true }));
   if (said) throw new Error(said);
+  const own = await ownAtStart;
+  if (own !== undefined && (await ownCompanion()) !== own)
+    throw new Error(`the run stopped the user's own companion (pid ${own}): a test reached outside its home`);
 });

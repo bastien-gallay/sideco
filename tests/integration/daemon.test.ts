@@ -1,10 +1,26 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findServer, initRoot } from "../../src/cli/client.ts";
 import { closeProject, stopServer } from "../../src/cli/stop.ts";
-import { dataDir, PROTOCOL, type Running, start, workspaces } from "../../src/server/start.ts";
+import {
+  dataDir,
+  Elsewhere,
+  homeDir,
+  PROTOCOL,
+  type Running,
+  start,
+  workspaces,
+} from "../../src/server/start.ts";
 
 const project = (name: string): string =>
   initRoot(join(realpathSync(mkdtempSync(join(tmpdir(), "sideco-daemon-"))), name));
@@ -144,6 +160,49 @@ test("`sideco stop` stops the companion, whichever projects it serves (T326)", a
   await expect(fetch(`${base}/health`)).rejects.toThrow();
   expect(existsSync(join(dataDir(shop), "server.json"))).toBe(false);
   running = undefined;
+});
+
+test("`sideco stop` stops a companion that holds a project, though the home's note names another (T494)", async () => {
+  const shop = project("shop");
+  const blog = project("blog");
+  running = await start(shop, 0);
+  const base = running.base;
+  writeFileSync(
+    join(homeDir(), "server.json"),
+    JSON.stringify({ url: "http://127.0.0.1:1", port: 1, pid: 1 }),
+  );
+  expect(await stopServer(blog)).toBe(`${base}/w/${workspaces()[shop]}`);
+  await expect(fetch(`${base}/health`)).rejects.toThrow();
+  running = undefined;
+});
+
+test("`sideco stop` leaves a companion alone whose address a note names with another process (T494)", async () => {
+  const shop = project("shop");
+  const ghost = project("ghost");
+  running = await start(shop, 0);
+  // A note as a page built in memory leaves: the address of a real companion, the pid of another live process.
+  mkdirSync(dataDir(ghost), { recursive: true });
+  writeFileSync(join(dataDir(ghost), "server.json"), JSON.stringify({ url: running.url, pid: process.ppid }));
+  writeFileSync(
+    join(homeDir(), "server.json"),
+    JSON.stringify({ url: "http://127.0.0.1:1", port: 1, pid: 1 }),
+  );
+  rmSync(join(dataDir(shop), "server.json"));
+  expect(await stopServer(project("blog"))).toBeUndefined();
+  expect((await fetch(`${running.base}/health`)).status).toBe(200);
+});
+
+test("a companion starts only where none runs or starts: the lock is taken before it listens (T494)", async () => {
+  const shop = project("shop");
+  const lock = join(homeDir(), "companion.lock");
+  writeFileSync(lock, `${process.ppid}\n`);
+  await expect(start(shop, 0)).rejects.toBeInstanceOf(Elsewhere);
+  writeFileSync(lock, "999999999\n");
+  running = await start(shop, 0);
+  expect(readFileSync(lock, "utf8").trim()).toBe(String(process.pid));
+  running.stop();
+  running = undefined;
+  expect(existsSync(lock)).toBe(false);
 });
 
 test("`sideco close` closes one project; the companion goes on with the others (T326)", async () => {
