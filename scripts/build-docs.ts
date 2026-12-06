@@ -8,6 +8,9 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { chromeOf, GUIDES, guidePage, renderGuide } from "./docs-site.ts";
 
+if (typeof Bun.markdown?.html !== "function")
+  throw new Error(`the guides need Bun.markdown, which Bun ${Bun.version} lacks: build with Bun 1.4 or later`);
+
 const out = process.argv[2] ?? "_site";
 const chrome = chromeOf(readFileSync(join(out, "index.html"), "utf8"));
 const images = new Set<string>();

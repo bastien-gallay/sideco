@@ -14,6 +14,7 @@ import {
   onGitHub,
   renderGuide,
   rewriteLinks,
+  scrollingTables,
   unpicture,
   withIds,
 } from "../../scripts/docs-site.ts";
@@ -137,5 +138,23 @@ describe("the guides on the site", () => {
     expect(page).toContain('<a href="/docs/" aria-current="page">Start</a>');
     expect(page).toContain('href="/docs/fr/"');
     expect(page).not.toContain(">Démarrer</a>");
+    expect(page).toContain('hreflang="en" href="https://sideco.dev/docs/"');
+    expect(page).toContain('hreflang="fr" href="https://sideco.dev/docs/fr/"');
+    expect(page).toContain('hreflang="x-default" href="https://sideco.dev/docs/"');
+  });
+
+  test("a French page keeps its chrome in English, for a screen reader to read it so", () => {
+    const french = GUIDES.find((guide) => guide.lang === "fr");
+    if (!french) throw new Error("no French guide");
+    const page = guidePage(french, "<h1>Démarrer</h1>", chromeOf(home));
+    expect(page).toContain('<header lang="en" class="nav">');
+    expect(page).toContain('<footer lang="en" class="footer">');
+    expect(page).toContain("Aller au contenu");
+  });
+
+  test("a table is wrapped in a box that scrolls, the table itself left a table", () => {
+    expect(scrollingTables("<p>a</p><table><tr><td>1</td></tr></table>")).toBe(
+      '<p>a</p><div class="docs__table"><table><tr><td>1</td></tr></table></div>',
+    );
   });
 });

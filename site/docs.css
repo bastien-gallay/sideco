@@ -152,11 +152,13 @@
   font-size: 0.9rem;
 }
 
-/* A table may be wider than the column: it scrolls on its own, the page does not. */
+/* A table may be wider than the column: its box scrolls, the page does not. */
+
+.docs__table {
+  overflow-x: auto;
+}
 
 .docs__body table {
-  display: block;
-  overflow-x: auto;
   border-collapse: collapse;
   font-size: 0.9rem;
 }

@@ -45,8 +45,18 @@ export const GUIDES: readonly Guide[] = [
 ];
 
 const WORDS = {
-  en: { other: "En français", edit: "Edit on GitHub", diagram: "The diagram is drawn in the guide on GitHub" },
-  fr: { other: "In English", edit: "Modifier sur GitHub", diagram: "Le schéma est dessiné dans le guide sur GitHub" },
+  en: {
+    other: "En français",
+    edit: "Edit on GitHub",
+    diagram: "The diagram is drawn in the guide on GitHub",
+    skip: "Skip to content",
+  },
+  fr: {
+    other: "In English",
+    edit: "Modifier sur GitHub",
+    diagram: "Le schéma est dessiné dans le guide sur GitHub",
+    skip: "Aller au contenu",
+  },
 } as const;
 
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
@@ -60,7 +70,7 @@ export function anchorOf(text: string): string {
   return text
     .trim()
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+    .replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, "")
     .replace(/\s/g, "-");
 }
 
@@ -125,9 +135,14 @@ export function rewriteLinks(
   return { html: out, images };
 }
 
+/** A table scrolls in its own box when wider than the column, keeping its semantics for screen readers. */
+export function scrollingTables(html: string): string {
+  return html.replace(/<table>[\s\S]*?<\/table>/g, (table) => `<div class="docs__table">${table}</div>`);
+}
+
 /** A guide rendered: its html as the site serves it, and the images it needs. */
 export function renderGuide(of: Guide): { html: string; images: string[] } {
-  const html = withIds(unpicture(Bun.markdown.html(readFileSync(of.source, "utf8"))));
+  const html = scrollingTables(withIds(unpicture(Bun.markdown.html(readFileSync(of.source, "utf8")))));
   return rewriteLinks(mermaidAway(html, of), of.source);
 }
 
@@ -154,9 +169,24 @@ export function chromeOf(home: string): Chrome {
   };
 }
 
+/** The page in each language, itself included, English by default: what a search engine needs to pair them. */
+function alternates(of: Guide): string {
+  const pair = GUIDES.filter((one) => one === of || one.source === of.other);
+  const english = pair.find((one) => one.lang === "en");
+  return [
+    ...pair.map((one) => `<link rel="alternate" hreflang="${one.lang}" href="https://sideco.dev${one.url}">`),
+    english ? `<link rel="alternate" hreflang="x-default" href="https://sideco.dev${english.url}">` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 /** A guide's whole page: the home page's chrome round the guide, with the guides of its language beside it. */
 export function guidePage(of: Guide, body: string, chrome: Chrome): string {
   const w = WORDS[of.lang];
+  // The chrome is in English: a French page says so, for a screen reader to read it in English.
+  const english = (html: string): string =>
+    of.lang === "en" ? html : html.replace(/^<(header|footer)\b/, '<$1 lang="en"');
   const title = textOf(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(body)?.[1] ?? of.name);
   const other = GUIDES.find((one) => one.source === of.other);
   const list = GUIDES.filter((one) => one.lang === of.lang)
@@ -177,16 +207,17 @@ export function guidePage(of: Guide, body: string, chrome: Chrome): string {
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0c0e">
 <link rel="canonical" href="https://sideco.dev${of.url}">
-${other ? `<link rel="alternate" hreflang="${other.lang}" href="https://sideco.dev${other.url}">\n` : ""}${chrome.icon}
+${alternates(of)}
+${chrome.icon}
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/docs.css">
 </head>
 <body>
 ${chrome.sprite}
 
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">${w.skip}</a>
 
-${chrome.header}
+${english(chrome.header)}
 
 <div class="wrap docs">
   <nav class="docs__side" aria-label="Guides">
@@ -202,7 +233,7 @@ ${body}
   </main>
 </div>
 
-${chrome.footer}
+${english(chrome.footer)}
 </body>
 </html>
 `;
