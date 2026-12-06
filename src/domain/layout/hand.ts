@@ -27,14 +27,15 @@ export function layoutByHand(board: Board, drawn: CardMaker): Scene {
   const held = framesOf(board);
   const placed: Card[] = [];
   for (const e of board.elements) if (e.at && !held.has(e)) placed.push(card(e, e.at.x, e.at.y));
-  for (const e of board.elements) if (!e.at && !held.has(e)) placed.push(freePlace(board, e, placed, card));
+  // A card with no place keeps out of the frames as the cards placed so far draw them, but for its own (T491).
+  const frameOf = new Map([...held].flatMap(([frame, cards]) => cards.map((c) => [c, frame.id] as const)));
+  for (const e of board.elements)
+    if (!e.at && !held.has(e)) {
+      const standing = frameBoxes(held, new Map(placed.map((c) => [c.id, c])), drawn);
+      placed.push(freePlace(board, e, [...placed, ...standing.filter((f) => f.id !== frameOf.get(e))], card));
+    }
   const byId = new Map(placed.map((c) => [c.id, c]));
-  const frames = [...held].map(([frame, inside]) =>
-    boxRound(
-      drawn(frame, 0, 0),
-      inside.flatMap((e) => byId.get(e.id) ?? []),
-    ),
-  );
+  const frames = frameBoxes(held, byId, drawn);
   for (const frame of frames) byId.set(frame.id, frame);
   // The frames first, under their cards.
   const cards = [...frames, ...board.elements.flatMap((e) => (held.has(e) ? [] : (byId.get(e.id) ?? [])))];
@@ -46,6 +47,18 @@ export function layoutByHand(board: Board, drawn: CardMaker): Scene {
   const width = Math.max(MARGIN, ...cards.map((c) => c.x + c.w)) + MARGIN;
   const height = Math.max(MARGIN, ...cards.map((c) => c.y + c.h)) + MARGIN;
   return { width, height, bands: [], cards, connectors };
+}
+
+/** The frames round their cards placed so far: a frame none of whose cards is placed yet has no box. */
+function frameBoxes(
+  held: Map<Element, Element[]>,
+  byId: ReadonlyMap<string, Card>,
+  drawn: CardMaker,
+): Card[] {
+  return [...held].flatMap(([frame, inside]) => {
+    const cards = inside.flatMap((e) => byId.get(e.id) ?? []);
+    return cards.length > 0 ? [boxRound(drawn(frame, 0, 0), cards)] : [];
+  });
 }
 
 /** A frame drawn round its cards: its head above them, a margin on the other sides (frames.ts lays it so). */

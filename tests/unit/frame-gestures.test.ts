@@ -133,3 +133,39 @@ place CT1 600 100`);
     { kind: "attach", board: "vide", id: "CT1", parent: "Y1" },
   ]);
 });
+
+test("by hand, a card added under one of a frame's lands out of the frame, not in it unasked (T491)", () => {
+  const t = byHand("place CT1 400 300\nplace CT2 800 600\nplace DB1 100 100");
+  t.script('add container "Cache" --from CT1');
+  const frame = cardOf(t, "Y1");
+  const added = cardOf(t, "CT3");
+  const overlaps =
+    added.x < frame.x + frame.w &&
+    frame.x < added.x + added.w &&
+    added.y < frame.y + frame.h &&
+    frame.y < added.y + added.h;
+  expect(overlaps).toBe(false);
+  expect(t.board().elements.find((e) => e.id === "CT3")?.parent).toBeUndefined();
+});
+
+test("by hand, a card of a frame with no place yet is put in its own frame's reach, which grows round it", () => {
+  const t = byHand("place CT1 400 300\nplace CT2 400 500");
+  t.script('add container "Cache"\nattach CT3 Y1');
+  const frame = cardOf(t, "Y1");
+  const added = cardOf(t, "CT3");
+  expect(added.x).toBeGreaterThanOrEqual(frame.x);
+  expect(added.y + added.h).toBeLessThanOrEqual(frame.y + frame.h);
+});
+
+test("by hand, a card of a frame with no place grows it, and the next card with none keeps out of it grown", () => {
+  const t = byHand("place CT1 400 300\nplace CT2 800 300");
+  t.script('add container "Cache"\nattach CT3 Y1\nadd person "Ops"');
+  const frame = cardOf(t, "Y1");
+  const ops = cardOf(t, "P2");
+  const overlaps =
+    ops.x < frame.x + frame.w &&
+    frame.x < ops.x + ops.w &&
+    ops.y < frame.y + frame.h &&
+    frame.y < ops.y + ops.h;
+  expect(overlaps).toBe(false);
+});
