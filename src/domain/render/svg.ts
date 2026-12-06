@@ -110,11 +110,14 @@ export function bandMarkup(b: Band): string {
 function storyLaneMarkup(b: Band, mid: number): string {
   // On the line of its name.
   const fold = b.folded === undefined ? "" : foldButton(b, HEADER_W - 10, mid + 4);
-  const name = b.folded ? `${b.label} · ${b.count ?? 0}` : b.label;
+  const name = b.folded ? `${b.label} · ${b.tally ?? b.count ?? 0}` : b.label;
+  // Open, on the line under its name: how far the lane has come (T523).
+  const tally =
+    b.tally && !b.folded ? `<text class="slice-tally" x="12" y="${mid + 20}">${esc(b.tally)}</text>` : "";
   const strip = b.folded
     ? `<rect class="lane-bg" data-fold="${esc(b.id)}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`
     : "";
-  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="12" y="${mid + 4}" data-lane="${esc(b.id)}">${esc(name)}</text>${fold}</g>`;
+  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="12" y="${mid + 4}" data-lane="${esc(b.id)}">${esc(name)}</text>${tally}${fold}</g>`;
 }
 
 /**
@@ -126,7 +129,11 @@ function activityMarkup(b: Band): string {
     return `<g class="band band-activity is-folded"><rect class="lane-bg" data-fold="${esc(b.id)}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"/>${foldedHeading(b)}</g>`;
   // In the gap after its last column, clear of the card there.
   const fold = b.folded === false ? foldButton(b, b.x + b.w + 3, b.y + 18) : "";
-  return `<g class="band band-activity"><rect class="activity-span" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><title>${esc(b.label)}</title>${fold}</g>`;
+  // Under its cards, in the room its row keeps for it (T523).
+  const tally = b.tally
+    ? `<text class="activity-tally" x="${b.x + 8}" y="${b.y + b.h - 6}">${esc(b.tally)}</text>`
+    : "";
+  return `<g class="band band-activity"><rect class="activity-span" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><title>${esc(b.label)}</title>${tally}${fold}</g>`;
 }
 
 /** The button that folds a lane, or opens it folded: a chevron that says which way, reached by the keyboard. */

@@ -40,6 +40,8 @@ export interface Words {
   /** A lane of a story map's stories (T400). */
   foldStoryLane: (name: string) => string;
   openStoryLane: (name: string, stories: number) => string;
+  /** A story map's progress (T523): the stories still open, out of all. */
+  openOfAll: (open: number, all: number) => string;
   /** An author, in a table cell. */
   who: Record<Actor, string>;
   column: string;
@@ -89,6 +91,7 @@ export const WORDS: Record<Locale, Words> = {
     openActivity: (name, cards) => `Open the activity ${name}, ${cards} card${cards > 1 ? "s" : ""}`,
     foldStoryLane: (name) => `Fold the lane ${name}`,
     openStoryLane: (name, stories) => `Open the lane ${name}, ${stories} stor${stories > 1 ? "ies" : "y"}`,
+    openOfAll: (open, all) => `${open} open / ${all}`,
     who: { human: "human", agent: "agent", system: "system" },
     column: "Column",
     lane: "Lane",
@@ -131,6 +134,7 @@ export const WORDS: Record<Locale, Words> = {
     foldStoryLane: (name) => `Replier le couloir ${name}`,
     openStoryLane: (name, stories) =>
       `Ouvrir le couloir ${name}, ${stories} stor${stories > 1 ? "ies" : "y"}`,
+    openOfAll: (open, all) => `${open} ouverte${open > 1 ? "s" : ""} / ${all}`,
     who: { human: "humain", agent: "agent", system: "système" },
     column: "Colonne",
     lane: "Couloir",

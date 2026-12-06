@@ -10,6 +10,7 @@ import type { Format } from "../formats.ts";
 import { type Locale, WORDS } from "../i18n.ts";
 import { laneOfStory, storiesByLane, storyLaneName } from "../story-lanes.ts";
 import type { Board, Element } from "../workspace.ts";
+import { laneTally, spanTally, TALLY_H, tallies } from "./progress.ts";
 import {
   type Band,
   CARD_W,
@@ -59,10 +60,13 @@ export interface TimelineGrid {
 
 export function timelineGrid(board: Board, format: Format, folds = foldsOf(board)): TimelineGrid {
   let y = TOP_H;
+  const counted = tallies(board, format);
   const rowOf = (type: string, cards: Element[], lane?: string): Row => {
     const tallest = Math.max(0, ...cellHeights(cards));
     const shut = lane !== undefined && folds.lanes.has(lane);
-    const h = shut ? FOLDED_LANE_H : tallest === 0 ? EMPTY_ROW_H : 2 * ROW_PAD + tallest;
+    // The activities' row keeps room under its cards for their tally (T523).
+    const room = type === format.backbone?.[0] && counted ? TALLY_H : 0;
+    const h = shut ? FOLDED_LANE_H : (tallest === 0 ? EMPTY_ROW_H : 2 * ROW_PAD + tallest) + room;
     const row = {
       type,
       y,
@@ -117,7 +121,7 @@ export function layoutTimeline(
     ...stepBands(folds, grid.columns, captionsOf(board, format, grid.columns), bottom),
     ...rowBands(grid.rows, format, width, locale),
     ...activityBands(board, format, grid.rows, folds, bottom, locale),
-    ...laneBands(board, grid.rows, width, locale, folds),
+    ...laneBands(board, format, grid.rows, width, locale, folds),
   ];
   const first = grid.rows.find((row) => row.type === format.backbone?.[0]);
   return {
@@ -210,7 +214,7 @@ function activityBands(
     const w = steps.x(span.to + 1) - steps.x(span.from) - 2 * SPAN_INSET;
     // Where a reader folds, its button says so.
     const fold = folds.ids ? { folded: false, foldSaid: words.foldActivity(span.label) } : {};
-    return [{ ...common, x, y: row.y, w, h: row.h, ...fold }];
+    return [{ ...common, x, y: row.y, w, h: row.h, ...fold, ...spanTally(board, format, span, locale) }];
   });
 }
 
@@ -225,7 +229,14 @@ function foldedSpan(board: Board, span: ActivitySpan, steps: StepColumns, bottom
  * One band per lane of a story map, the whole width, its stories in it, named in the
  * reader's language. The page knows it as a band of kind "slice" (S376).
  */
-function laneBands(board: Board, rows: readonly Row[], width: number, locale: Locale, folds: Folds): Band[] {
+function laneBands(
+  board: Board,
+  format: Format,
+  rows: readonly Row[],
+  width: number,
+  locale: Locale,
+  folds: Folds,
+): Band[] {
   const words = WORDS[locale];
   return rows.flatMap((row) => {
     if (row.lane === undefined) return [];
@@ -241,6 +252,7 @@ function laneBands(board: Board, rows: readonly Row[], width: number, locale: Lo
         id: row.lane,
         label,
         count: row.count,
+        ...laneTally(board, format, row.lane, locale),
         x: 0,
         y: row.y,
         w: width,

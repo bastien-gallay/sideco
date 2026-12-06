@@ -72,6 +72,8 @@ export interface Band {
   /** The colour of the stickies this band holds, when it holds one kind. */
   swatch?: string;
   count?: number;
+  /** On a story map, its stories still open out of all, in the reader's words (T523). */
+  tally?: string;
   /** What a lane stands for, when its name alone does not say it. */
   hint?: string;
   /**

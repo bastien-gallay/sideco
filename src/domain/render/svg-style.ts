@@ -14,6 +14,7 @@ export const SVG_STYLE = `
 .activity-span { fill-opacity: 0.14; stroke: none; }
 .slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
 .slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
+.slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
 .lane-bg { fill: var(--sideco-lane, #F3F4F6); }
 .lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
 .lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
