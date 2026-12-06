@@ -59,13 +59,15 @@
       <div class="hero__actions">
         <div class="cmd" data-copy-root>
           <span class="cmd__prompt" aria-hidden="true">$</span>
-          <code class="cmd__text" data-copy-text>claude plugin marketplace add bastien-gallay/sideco &amp;&amp; claude plugin install sideco@sideco</code>
+          <code class="cmd__text" data-copy-text><span class="cmd__line">claude plugin marketplace add bastien-gallay/sideco &amp;&amp;</span> <span class="cmd__line">claude plugin install sideco@sideco</span></code>
           <button class="cmd__copy" type="button" data-copy aria-label="Copy the install command">
             <svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg>
             <svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg>
             <span class="cmd__label" data-copy-label>Copy</span>
           </button>
         </div>
+        <p class="cmd__note">Run it in your terminal, not inside a session.</p>
+        <p class="copy-status" role="status"></p>
         <a class="link-arrow" href="https://github.com/bastien-gallay/sideco"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg> Read the source on GitHub <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <p class="hero__meta">Claude Code, and other agents through MCP · needs Bun 1.4+ · macOS and Linux · local, MIT · <span class="tag">v__VERSION__, early</span> · <a href="#install">other ways to install</a></p>
@@ -222,28 +224,31 @@
 
         <div class="tabs__panel" role="tabpanel" id="p-plugin" aria-labelledby="t-plugin">
           <div class="term" data-copy-root>
-            <pre data-copy-text><span class="c-p">$ </span>claude plugin marketplace add bastien-gallay/sideco
-<span class="c-p">$ </span>claude plugin install sideco@sideco
-<span class="c-p">$ </span>claude plugin list</pre>
+            <pre data-copy-text><span class="t-l"><span class="c-p">$ </span>claude plugin marketplace add bastien-gallay/sideco
+</span><span class="t-l"><span class="c-p">$ </span>claude plugin install sideco@sideco
+</span><span class="t-l"><span class="c-p">$ </span>claude plugin list</span></pre>
             <button class="term__copy" type="button" data-copy aria-label="Copy the commands"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
           </div>
+          <p class="copy-status" role="status"></p>
           <p>You need Claude Code and <a href="https://bun.sh">Bun</a> 1.4 or later, on macOS or Linux. <code>claude plugin list</code> then shows <code>sideco</code>.</p>
         </div>
 
         <div class="tabs__panel" role="tabpanel" id="p-binary" aria-labelledby="t-binary" hidden>
           <div class="term" data-copy-root>
-            <pre data-copy-text><span class="c-p">$ </span>curl -fsSL -o sideco https://github.com/bastien-gallay/sideco/releases/latest/download/sideco-darwin-arm64
-<span class="c-p">$ </span>chmod +x sideco &amp;&amp; mv sideco ~/.local/bin/ &amp;&amp; sideco --version</pre>
+            <pre data-copy-text><span class="t-l"><span class="c-p">$ </span>curl -fsSL -o sideco https://github.com/bastien-gallay/sideco/releases/latest/download/sideco-darwin-arm64
+</span><span class="t-l"><span class="c-p">$ </span>chmod +x sideco &amp;&amp; mv sideco ~/.local/bin/ &amp;&amp; sideco --version</span></pre>
             <button class="term__copy" type="button" data-copy aria-label="Copy the commands"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
           </div>
+          <p class="copy-status" role="status"></p>
           <p>No Bun needed for the command line and the page. Each <a href="https://github.com/bastien-gallay/sideco/releases">release</a> carries one file per system: <code>darwin-arm64</code>, <code>darwin-x64</code>, <code>linux-x64</code>, <code>linux-arm64</code>, <code>windows-x64.exe</code>, with their <code>SHA256SUMS</code>. The binary is not signed yet.</p>
         </div>
 
         <div class="tabs__panel" role="tabpanel" id="p-mcp" aria-labelledby="t-mcp" hidden>
           <div class="term" data-copy-root>
-            <pre data-copy-text><span class="c-p">$ </span>sideco setup agy</pre>
+            <pre data-copy-text><span class="t-l"><span class="c-p">$ </span>sideco setup agy</span></pre>
             <button class="term__copy" type="button" data-copy aria-label="Copy the command"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
           </div>
+          <p class="copy-status" role="status"></p>
           <p>For agy, one command sets it up. Other agents reach the board through its MCP server, <code>sideco mcp</code>. The <a href="https://github.com/bastien-gallay/sideco/blob/main/docs/guide.md">guide</a> lists the other ways to install.</p>
         </div>
       </div>

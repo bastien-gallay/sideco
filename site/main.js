@@ -5,14 +5,23 @@ const copyText = (root) => {
   return source.textContent.replace(/^\$ /gm, "").trim();
 };
 
-const flash = (button) => {
+// What the copy came to, said under its command: aloud to a screen reader, and
+// in plain sight when the browser refused it.
+const say = (root, text) => {
+  const status = root.parentElement.querySelector(".copy-status");
+  if (status) status.textContent = text;
+};
+
+const flash = (button, root) => {
   const label = button.querySelector("[data-copy-label]");
   button.dataset.copied = "true";
   if (label) label.textContent = "Copied";
+  say(root, label ? "" : "Copied.");
   clearTimeout(button._copyTimer);
   button._copyTimer = setTimeout(() => {
     delete button.dataset.copied;
     if (label) label.textContent = "Copy";
+    say(root, "");
   }, 1600);
 };
 
@@ -21,12 +30,13 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     const root = button.closest("[data-copy-root]");
     try {
       await navigator.clipboard.writeText(copyText(root));
-      flash(button);
+      flash(button, root);
     } catch {
       const range = document.createRange();
       range.selectNodeContents(root.querySelector("[data-copy-text]"));
       getSelection().removeAllRanges();
       getSelection().addRange(range);
+      say(root, "Your browser refused the copy: the text is selected, copy it from there.");
     }
   });
 }

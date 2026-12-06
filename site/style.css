@@ -299,12 +299,34 @@ p {
   line-height: 1.55;
 }
 
+/* The command, what to know under it, and the source beside it. */
 .hero__actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  grid-template-areas:
+    "cmd link"
+    "note ."
+    "status .";
+  justify-content: start;
   align-items: center;
-  gap: 1rem 1.75rem;
+  column-gap: 1.75rem;
   margin-top: 2.25rem;
+}
+
+.hero__actions .cmd {
+  grid-area: cmd;
+}
+
+.hero__actions .link-arrow {
+  grid-area: link;
+}
+
+.hero__actions .cmd__note {
+  grid-area: note;
+}
+
+.hero__actions .copy-status {
+  grid-area: status;
 }
 
 .cmd {
@@ -321,17 +343,35 @@ p {
 }
 
 .cmd__prompt {
+  align-self: flex-start;
+  padding-top: 0.45rem;
   color: var(--accent);
   font-family: var(--mono);
   font-size: 0.9rem;
 }
 
+/* Its two commands share a line while they fit, then go one under the other. */
 .cmd__text {
-  overflow-x: auto;
+  flex: 1;
+  min-width: 0;
   color: var(--text);
   font-size: 0.85rem;
-  white-space: nowrap;
-  scrollbar-width: none;
+  white-space: normal;
+}
+
+.cmd__line {
+  display: inline-block;
+}
+
+.cmd__note,
+.copy-status {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.copy-status:empty {
+  margin: 0;
 }
 
 .cmd__copy,
@@ -835,10 +875,22 @@ p {
   min-width: 0;
   margin: 0;
   padding: 1.1rem 0.5rem 1.1rem 1.1rem;
-  overflow-x: auto;
   color: var(--text);
   font-size: 0.825rem;
   line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.t-l {
+  display: block;
+}
+
+/* A command too long for its line goes on under itself, past its prompt. */
+.t-l,
+.cmd__line {
+  padding-left: 2ch;
+  text-indent: -2ch;
 }
 
 .c-p {
@@ -941,6 +993,19 @@ p {
 /* Smaller screens */
 
 @media (max-width: 60rem) {
+  .hero__actions {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "cmd"
+      "note"
+      "status"
+      "link";
+  }
+
+  .hero__actions .link-arrow {
+    margin-top: 1rem;
+  }
+
   .nav__links {
     display: none;
   }
@@ -1020,10 +1085,6 @@ p {
   .fact:nth-child(even) {
     padding: 1.5rem 0;
     border-left: 0;
-  }
-
-  .cmd {
-    width: 100%;
   }
 
   .window--hero {
