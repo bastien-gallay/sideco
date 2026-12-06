@@ -2,7 +2,7 @@
  * sideco.dev on a phone (T505, S465): the install commands fit a 390 px screen,
  * the hero says where to run its command, and a copy the browser refuses says so.
  */
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +14,9 @@ let out: string;
 let server: ReturnType<typeof Bun.serve>;
 let browser: Browser;
 let page: Page;
+
+// Building the site and starting Chrome take more than bun's 5 s under a loaded CI.
+setDefaultTimeout(30_000);
 
 beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), "site-e2e-"));
