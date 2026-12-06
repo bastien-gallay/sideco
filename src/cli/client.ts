@@ -173,25 +173,23 @@ export async function findCompanion(fetcher: Fetch = fetch, timeoutMs = 400): Pr
   return url;
 }
 
-/** The server of `root`: its own, or the companion that runs asked to open it; undefined when none runs. */
-async function served(root: string, fetcher: Fetch): Promise<Server | undefined> {
-  const running = await findServer(root, undefined, fetcher);
-  if (running) return running;
-  const companion = await findCompanion(fetcher);
-  if (!companion) return undefined;
-  const opened = await fetcher(`${companion}/w/${idOf(root)}/health`, { signal: AbortSignal.timeout(2000) });
-  if (opened.status === 409) throw new ClientError(((await opened.json()) as { error: string }).error);
-  return findServer(root, undefined, fetcher);
-}
-
 /** The running server, started in the background first if none answers. */
 export async function ensureServer(
   root: string,
   fetcher: Fetch = fetch,
   canListen: () => boolean = mayListen,
 ): Promise<Server> {
-  const running = await served(root, fetcher);
+  const running = await findServer(root, undefined, fetcher);
   if (running) return running;
+  const companion = await findCompanion(fetcher);
+  if (companion) {
+    const opened = await fetcher(`${companion}/w/${idOf(root)}/health`, {
+      signal: AbortSignal.timeout(2000),
+    });
+    if (opened.status === 409) throw new ClientError(((await opened.json()) as { error: string }).error);
+    const served = await findServer(root, undefined, fetcher);
+    if (served) return served;
+  }
   if (!canListen()) throw new Blocked("start the companion: a sandbox blocks local ports");
   const child = Bun.spawn(selfCommand(["serve", "--root", root]), {
     stdio: ["ignore", "ignore", "ignore"],
@@ -201,10 +199,10 @@ export async function ensureServer(
   let checked = false;
   for (let attempt = 0; attempt < 40; attempt++) {
     await Bun.sleep(100);
-    const server = await served(root, fetcher);
+    const server = await findServer(root, undefined, fetcher);
     if (server) return server;
     // Gone already: a journal it cannot read says why at once, naming the line (T358). Else it may only have
-    // lost a race to another one starting (T494): that one is waited for, and asked for this project.
+    // lost a race to another one starting: that one is waited for.
     if (!checked && child.exitCode !== null) {
       checked = true;
       checkJournal(root);
