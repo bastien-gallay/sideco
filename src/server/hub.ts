@@ -88,6 +88,9 @@ export class Hub {
   private readonly listeners = new Set<Listener>();
   private readonly presenceListeners = new Set<(listening: number) => void>();
   private readonly waiters = new Map<string, (outcome: WaitOutcome) => void>();
+  private readonly closers = new Set<() => void>();
+  /** Put aside by a reset: its journal is no longer the space's, it writes nothing more (T498). */
+  private closed = false;
 
   constructor(
     private readonly journal: Journal,
@@ -102,6 +105,7 @@ export class Hub {
    * `within` says why the workspace the batch leads to is refused, if it is: then nothing is written (T497).
    */
   dispatch(commands: readonly Command[], ctx: Context, within?: Within): Dispatched {
+    if (this.closed) throw new BatchError("this space was reopened meanwhile: send it again", 0);
     // Weighed whole, a batch of one is drafted too.
     const single = commands.length === 1 && !within;
     const draft = single ? this.workspace : structuredClone(this.workspace);
@@ -178,6 +182,20 @@ export class Hub {
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** Calls `closer` once this hub is closed, another put in its place (T498). */
+  whenClosed(closer: () => void): () => void {
+    this.closers.add(closer);
+    return () => this.closers.delete(closer);
+  }
+
+  /** Lets go of whoever follows this hub: its streams end, its waits are released (T498). */
+  close(): void {
+    this.closed = true;
+    for (const session of [...this.waiters.keys()]) this.settle(session, "released");
+    for (const closer of [...this.closers]) closer();
+    this.closers.clear();
   }
 
   /** How many pages follow the journal right now: the humans who could hand a turn over. */

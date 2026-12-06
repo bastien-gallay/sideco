@@ -641,6 +641,16 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
 });
 
 describe("sharing", () => {
+  test("reset empties the demo alone, never a project's own boards (T498)", async () => {
+    const { cwd, run } = await project('board new "Mine" --id mine');
+    writeFileSync(join(cwd, "seed.sideco"), 'board new "Ideas" --id ideas --format kanban\n');
+    expect((await run(["reset"])).err).toContain("reset needs the seed");
+    const refused = await run(["reset", "seed.sideco"]);
+    expect(refused.code).not.toBe(0);
+    expect(refused.err).toContain("reset empties the demo alone: start it with sideco serve --demo HOST");
+    expect((await run(["boards"])).out).toContain("mine");
+  });
+
   test("serve --demo names the demo's host, a public one (T497)", async () => {
     const { cwd } = await project();
     const env = apartHome(cwd);

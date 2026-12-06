@@ -10,6 +10,8 @@ export const HELP = `sideco — a visual companion for Claude Code
   sideco serve [--port N] [--lang L]  run it in the foreground; it listens on 127.0.0.1, or on $SIDECO_HOST
                                       (0.0.0.0 in a container whose port is published on the machine's loopback);
                                       --demo HOST, or $SIDECO_DEMO_HOST: start as the demo of share --demo
+  sideco reset SEED [--as human]      empty the demo's space and apply SEED there, a batch as apply reads it:
+                                      the ids are the same at each reset, the open pages start over
   sideco --version                    the version of this Sideco
   sideco stop                         stop the companion, whichever projects it serves; the journals stay.
                                       It also stops by itself 5 min after the last page and session leave

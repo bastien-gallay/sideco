@@ -44,6 +44,7 @@ import { mcpFromStdin } from "./mcp.ts";
 import { outcome } from "./outcome.ts";
 import { relabel } from "./relabel.ts";
 import { renumberAll } from "./renumber-all.ts";
+import { resetFrom } from "./reset.ts";
 import { serveForeground } from "./serve.ts";
 import { readSetting } from "./setting.ts";
 import { agyHint, setup } from "./setup-agy.ts";
@@ -66,6 +67,7 @@ export const CLI_VERBS: ReadonlySet<string> = new Set([
   "stop",
   "close",
   "share",
+  "reset",
   "formats",
   "open",
   "url",
@@ -196,6 +198,10 @@ async function run(verb: string, rest: string[]): Promise<number> {
     }
     case "share":
       console.log(await share(await ensureServer(root), root, args));
+      return 0;
+    // The demo's seed, by infra's timer (T498): the file is read here, the companion applies it whole.
+    case "reset":
+      console.log(await resetFrom(await ensureServer(root), args.positional[0], args.flags.get("as")));
       return 0;
     case "status":
       console.log(await statusText(root, readJournal(root)));

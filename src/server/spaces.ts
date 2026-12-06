@@ -3,8 +3,11 @@
  * its own hub on its own journal, opened the first time a request names it.
  * The companion's own address says who it is and leads to the spaces.
  */
+
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { type Command, parseCommand } from "../domain/commands.ts";
+import { ACTORS, type Actor } from "../domain/events.ts";
 import { VERSION } from "../version.ts";
 import { accessKeys, type KeysOf } from "./access.ts";
 import { Claims } from "./claims.ts";
@@ -12,12 +15,13 @@ import { type CodeAge, staleNote } from "./code-age.ts";
 import { guard } from "./guard.ts";
 import { idOf, rootOf, workspaces } from "./home.ts";
 import { type Handler, handler } from "./http.ts";
-import { Hub } from "./hub.ts";
+import { atCommand, BatchError, Hub } from "./hub.ts";
 import { openJournal } from "./journal.ts";
 import { entries, lobby } from "./lobby.ts";
 import { alive } from "./lock.ts";
 import type { Page } from "./page.ts";
 import { Refused } from "./refused.ts";
+import { seedJournal } from "./reset.ts";
 import { isDemo, type Refusal, type Share, shareOf, throughShare, unknownSpace } from "./share.ts";
 
 /**
@@ -119,6 +123,22 @@ export class Spaces {
     const space = { id, root, hub, handle };
     this.open.set(id, space);
     return space;
+  }
+
+  /**
+   * Empties the demo's space and replays `seed` there, the companion running
+   * (T498): the hub put aside lets its pages go, and they come back to the new one.
+   */
+  reset(id: string, seed: readonly Command[], actor: Actor): Space | undefined {
+    const shared = this.shared;
+    if (!shared || shared.space !== id || !isDemo(shared))
+      throw new Refused("reset empties the demo alone: start it with sideco serve --demo HOST");
+    const root = rootOf(id);
+    if (root === undefined) return undefined;
+    seedJournal(this.options.dataDir(root), seed, actor);
+    this.open.get(id)?.hub.close();
+    this.open.delete(id);
+    return this.byId(id);
   }
 
   all(): Space[] {
@@ -239,6 +259,7 @@ async function inSpace(
   const url = new URL(request.url);
   if (rest === undefined) return redirect(`${url.pathname}/${url.search}`, 308);
   if (rest === "/api/stop" && request.method === "POST") return json({ stopped: spaces.closeOne(id) });
+  if (rest === "/api/reset" && request.method === "POST") return resetting(spaces, id, request);
   let space: Space | undefined;
   try {
     space = spaces.byId(id);
@@ -248,6 +269,25 @@ async function inSpace(
     throw error;
   }
   return space ? space.handle(request, keepOpen) : refused(unknownSpace(id));
+}
+
+/** `sideco reset SEED`: the demo's space made again from its seed (T498); a bad line names its command. */
+async function resetting(spaces: Spaces, id: string, request: Request): Promise<Response> {
+  const body = (await request.json().catch(() => ({}))) as { actor?: unknown; commands?: unknown };
+  if (!Array.isArray(body.commands)) return json({ error: "`commands` must be a list" }, 400);
+  const actor = body.actor === undefined ? "agent" : ACTORS.find((one) => one === body.actor);
+  if (!actor) return json({ error: "`actor` must be human, agent or system" }, 400);
+  try {
+    const seed = body.commands.map((raw, index) => atCommand(index, () => parseCommand(raw)));
+    const space = spaces.reset(id, seed, actor);
+    if (!space) return refused(unknownSpace(id));
+    const { seq, boards } = space.hub.workspace;
+    return json({ seq, boards: boards.length });
+  } catch (error) {
+    if (error instanceof BatchError) return json({ error: error.message, index: error.index }, 400);
+    if (error instanceof Refused) return json({ error: error.message }, 409);
+    throw error;
+  }
 }
 
 const redirect = (location: string, status: number): Response =>

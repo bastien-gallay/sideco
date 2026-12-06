@@ -46,6 +46,8 @@ const LOCAL_ONLY: ReadonlySet<string> = new Set([
   "/api/open",
   "/api/open-file",
   "/api/stop",
+  // The demo's reset, by infra's timer on the machine (T498).
+  "/api/reset",
   "/health",
   // The agent's: what changed since its turn, and the wait for the next (T467).
   "/api/changes",

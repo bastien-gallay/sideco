@@ -8,6 +8,9 @@ import { isDesignEvent, isKnownEvent, type Recorded } from "../domain/events.ts"
 import type { Journal } from "./hub.ts";
 import { Refused } from "./refused.ts";
 
+/** The files of a journal, in its folder. */
+export const JOURNAL_FILES = ["boards.jsonl", "sessions.jsonl"] as const;
+
 /**
  * Two files, one order. Board events, and what is true of the whole project (the
  * colour of a label's key), go to `boards.jsonl`, which is meant to be
@@ -15,8 +18,8 @@ import { Refused } from "./refused.ts";
  * to `sessions.jsonl`, which stays on this machine. `seq` orders them together.
  */
 export function openJournal(dir: string): Journal {
-  const boards = join(dir, "boards.jsonl");
-  const sessions = join(dir, "sessions.jsonl");
+  const boards = join(dir, JOURNAL_FILES[0]);
+  const sessions = join(dir, JOURNAL_FILES[1]);
   return {
     dir,
     load() {

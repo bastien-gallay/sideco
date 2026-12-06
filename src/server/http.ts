@@ -286,7 +286,11 @@ function stream(site: Site, request: Request, url: URL): Response {
         const opening = hub.opening();
         send(`event: snapshot\n${frame(opening.workspace.seq, say(opening))}`);
       } else for (const event of hub.pageEventsAfter(after)) send(frame(event.seq, say([event])));
-      close = listen(site, send, say);
+      // A reset puts another hub in this one's place (T498): the page comes back to it.
+      close = listen(site, send, say, () => {
+        close();
+        controller.close();
+      });
       request.signal.addEventListener("abort", close);
     },
     cancel() {
@@ -299,7 +303,12 @@ function stream(site: Site, request: Request, url: URL): Response {
 }
 
 /** What a page hears once caught up: who listens, each batch, where a link sends it; and a keepalive. */
-function listen(site: Site, send: (text: string) => void, say: (value: unknown) => string): () => void {
+function listen(
+  site: Site,
+  send: (text: string) => void,
+  say: (value: unknown) => string,
+  end: () => void,
+): () => void {
   const { hub, page, code } = site;
   let toldStale = false;
   const presence = (listening: number): void => {
@@ -316,6 +325,7 @@ function listen(site: Site, send: (text: string) => void, say: (value: unknown) 
   const stopPresence = hub.onPresence(presence);
   // Where a link sends the page (T378): no journal event, so never kept nor replayed.
   const stopGo = hub.guide.follow((go) => send(named("go", go)));
+  const stopClosed = hub.whenClosed(end);
   const keepalive = setInterval(() => {
     send(": keepalive\n\n");
     // A page left open hears once that the code changed under the companion (T394).
@@ -325,6 +335,7 @@ function listen(site: Site, send: (text: string) => void, say: (value: unknown) 
     stopEvents();
     stopPresence();
     stopGo();
+    stopClosed();
     clearInterval(keepalive);
   };
 }
