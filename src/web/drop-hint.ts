@@ -61,3 +61,20 @@ function showDropLine(
   dropLine.setAttribute("width", String(at.w));
   dropLine.setAttribute("visibility", "visible");
 }
+
+/** Where a step dragged by its heading would land: a bar on the side of the step it would take the place of. */
+export function showStepDrop(hint: SVGRectElement, scene: Scene, from: number, to: number | undefined): void {
+  const band = scene.bands.find((b) => b.kind === "step" && b.id === String(to));
+  if (to === undefined || !band) {
+    hint.setAttribute("visibility", "hidden");
+    return;
+  }
+  // The bar stands on the side of the step it would take the place of, the side it comes from.
+  const edge = to > from ? band.x + band.w : band.x;
+  hint.classList.add("is-lane-drop");
+  hint.setAttribute("x", String(edge - 3));
+  hint.setAttribute("y", String(band.y));
+  hint.setAttribute("width", "6");
+  hint.setAttribute("height", String(band.h));
+  hint.setAttribute("visibility", "visible");
+}

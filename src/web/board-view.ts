@@ -33,6 +33,7 @@ import { readDetail } from "./card-read.ts";
 import * as cardTools from "./card-tools.ts";
 import { toEnd } from "./cell-ends.ts";
 import { h, svg } from "./dom.ts";
+import { showStepDrop } from "./drop-hint.ts";
 import { type Held, headingsDrop, holdInView, liftHeadings } from "./headings.ts";
 import { focusNext, keepingFocus } from "./keep-focus.ts";
 import { mountLaneFold, seen } from "./lane-fold.ts";
@@ -747,20 +748,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     stepDrag.dx = x - stepDrag.startX;
     holdHeadings();
     stepDrag.to = stepDrop(board, x, stepDrag.from, seen(board, span));
-    const to = stepDrag.to;
-    const band = scene.bands.find((b) => b.kind === "step" && b.id === String(to));
-    if (to === undefined || !band) {
-      hint.setAttribute("visibility", "hidden");
-      return;
-    }
-    // The bar stands on the side of the step it would take the place of, the side it comes from.
-    const edge = to > stepDrag.from ? band.x + band.w : band.x;
-    hint.classList.add("is-lane-drop");
-    hint.setAttribute("x", String(edge - 3));
-    hint.setAttribute("y", String(band.y));
-    hint.setAttribute("width", "6");
-    hint.setAttribute("height", String(band.h));
-    hint.setAttribute("visibility", "visible");
+    showStepDrop(hint, scene, stepDrag.from, stepDrag.to);
   });
 
   /** Puts away the line a carry draws, and lets the pointer go. */
