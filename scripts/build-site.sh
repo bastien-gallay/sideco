@@ -1,11 +1,13 @@
 #!/bin/sh
-# Assemble sideco.dev into _site/: the page from site/, its captures from docs/img.
+# Assemble sideco.dev into _site/, or the folder given: the page from site/,
+# its captures from docs/img.
 set -eu
 cd "$(dirname "$0")/.."
-rm -rf _site
-cp -R site _site
-mkdir -p _site/img
-cp docs/img/*-dark.png docs/img/*-dark.gif docs/img/social-preview.png _site/img/
-rm -f _site/DESIGN.md
-touch _site/.nojekyll
-echo "built _site/"
+out="${1:-_site}"
+rm -rf "$out"
+cp -R site "$out"
+mkdir -p "$out/img"
+cp docs/img/*-dark.png docs/img/*-dark.gif docs/img/social-preview.png "$out/img/"
+rm -f "$out/DESIGN.md"
+touch "$out/.nojekyll"
+echo "built $out/"
