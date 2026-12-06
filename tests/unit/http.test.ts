@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import pkg from "../../package.json";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { type Handler, handler } from "../../src/server/http.ts";
 import { Hub } from "../../src/server/hub.ts";
@@ -57,6 +58,8 @@ describe("reading", () => {
       listening: 0,
       watching: 0,
       links: "go",
+      // The version that runs, to tell the digest deployed (T495).
+      version: pkg.version,
     });
     // A page following the journal is a watcher: `sideco open` need not open another.
     const stream = frames(await get("/api/events"));

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import pkg from "../../package.json";
 import type { CodeAge } from "../../src/server/code-age.ts";
 import { handler } from "../../src/server/http.ts";
 import { Hub } from "../../src/server/hub.ts";
@@ -86,6 +87,7 @@ describe("a companion older than its code (T394)", () => {
     );
     expect(await response.json()).toMatchObject({
       name: "sideco",
+      version: pkg.version,
       stale: true,
       started: STARTED.toISOString(),
     });

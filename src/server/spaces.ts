@@ -5,6 +5,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { VERSION } from "../version.ts";
 import { accessKeys, type KeysOf } from "./access.ts";
 import { Claims } from "./claims.ts";
 import { type CodeAge, staleNote } from "./code-age.ts";
@@ -196,6 +197,7 @@ function own(spaces: Spaces, request: Request, url: URL): Response | Promise<Res
       name: "sideco",
       protocol: PROTOCOL,
       pid: process.pid,
+      version: VERSION,
       ...staleNote(spaces.code),
     });
   if (url.pathname === "/api/spaces") return json({ spaces: entries(spaces.all(), workspaces()) });

@@ -16,6 +16,7 @@ import { type Command, parseCommand } from "../domain/commands.ts";
 import { ACTORS, type Actor } from "../domain/events.ts";
 import { DEFAULT_LOCALE } from "../domain/i18n.ts";
 import type { Presence } from "../domain/presence.ts";
+import { VERSION } from "../version.ts";
 import { heldElsewhere } from "./claims.ts";
 import { type CodeAge, staleNote } from "./code-age.ts";
 import { keptImage, servedImage } from "./files.ts";
@@ -115,6 +116,7 @@ function got(
         watching: hub.watching,
         // The links it serves: a CLI that meets a companion without /go/ gives the page's own (T393).
         links: "go",
+        version: VERSION,
         ...staleNote(site.code),
       });
     case "/api/workspace":
