@@ -8,13 +8,15 @@
 
 import type { Command } from "../domain/commands.ts";
 import { findFormat } from "../domain/formats.ts";
-import type { Scene, Target } from "../domain/layout/index.ts";
+import { framedDrop, placeCommand } from "../domain/frame-drop.ts";
+import { layoutBoard, type Scene, type Target } from "../domain/layout/index.ts";
 import { storyMapDrop, storyMapKey } from "../domain/story-gestures.ts";
 import { cellDrop } from "../domain/story-moves.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 import { carryChosen } from "./chosen-more.ts";
 import { foldDrop, inPlace, outAtFoot } from "./fold-attach.ts";
-import { t } from "./locale.ts";
+import { seen } from "./lane-fold.ts";
+import { locale, t } from "./locale.ts";
 import { send, sendTogether } from "./store.ts";
 import { type Direction, keyMove } from "./view.ts";
 
@@ -25,15 +27,8 @@ export function dropCommand(
   to: { x: number; y: number; span?: number },
 ): Command | undefined {
   const element = board.elements.find((e) => e.id === id);
-  if (element && findFormat(board.format)?.layout === "graph") {
-    const spot = { id, x: Math.max(0, Math.round(to.x)), y: Math.max(0, Math.round(to.y)) };
-    return {
-      kind: "place",
-      board: board.id,
-      cards: [spot],
-      ...(to.span ? { span: Math.round(to.span) } : {}),
-    };
-  }
+  if (element && findFormat(board.format)?.layout === "graph")
+    return placeCommand(board, [{ id, ...to }], to.span);
   const story = element && storyMapDrop(board, element, target);
   if (story) return story.command;
   // Into another step, or to another place in its own cell, or into another lane of a story map (T363).
@@ -63,8 +58,20 @@ export function sendDrop(
  * story, taken out, detached (T480). One gesture, one Undo.
  */
 export function sendMoved(board: Board | undefined, command: Command): ReturnType<typeof send> {
-  const commands = board ? foldDrop(board, command) : [command];
-  return commands.length > 1 ? sendTogether(commands) : send(command);
+  const commands = board ? [...foldDrop(board, command)].flatMap((c) => framedPlace(board, c)) : [command];
+  // One command may be another than the one asked: a frame's place carries its cards (T488).
+  return commands.length > 1 ? sendTogether(commands) : send(commands[0] ?? command);
+}
+
+/**
+ * A card put on a diagram, by the mouse or the keyboard: the frame it was put in, or out of, says its
+ * parent, and a frame carries its cards (T488); read on the scene the reader saw.
+ */
+function framedPlace(board: Board, command: Command): Command[] {
+  const [spot] = command.kind === "place" && command.cards.length === 1 ? command.cards : [];
+  if (!spot || command.kind !== "place") return [command];
+  const scene = layoutBoard(board, locale, seen(board, command.span));
+  return framedDrop(board, scene, spot.id, { x: spot.x, y: spot.y, span: command.span });
 }
 
 /** How far Shift and an arrow carry a card of a diagram: half the gap between two cards. */

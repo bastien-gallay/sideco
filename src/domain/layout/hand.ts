@@ -2,12 +2,15 @@
  * A diagram placed by hand (S344): each card stands where it was put, and a
  * link is a curve from card to card, since there are no layers left to route
  * along. A card with no place of its own goes under the card it comes from, at
- * the first free place, or under the lowest card when it comes from none.
+ * the first free place, or under the lowest card when it comes from none. A
+ * frame (S456, T488) is the box round its cards, wherever they were put: it has
+ * no place of its own.
  */
 import { kindOf } from "../model.ts";
+import { framesOf } from "../parent.ts";
 import type { Board, Element } from "../workspace.ts";
 import { nodeHeight } from "./graph.ts";
-import { type Card, curve, MARGIN, type Scene } from "./scene.ts";
+import { type Card, curve, FRAME_HEAD, MARGIN, type Scene } from "./scene.ts";
 
 const GAP_X = 32;
 const GAP_Y = 64;
@@ -21,11 +24,20 @@ export function layoutByHand(board: Board, drawn: CardMaker): Scene {
   // As tall as the links draw every node of the diagram, so that no card changes size going by hand.
   const h = nodeHeight(board, drawn);
   const card: CardMaker = (e, x, y) => ({ ...drawn(e, x, y), h });
+  const held = framesOf(board);
   const placed: Card[] = [];
-  for (const e of board.elements) if (e.at) placed.push(card(e, e.at.x, e.at.y));
-  for (const e of board.elements) if (!e.at) placed.push(freePlace(board, e, placed, card));
+  for (const e of board.elements) if (e.at && !held.has(e)) placed.push(card(e, e.at.x, e.at.y));
+  for (const e of board.elements) if (!e.at && !held.has(e)) placed.push(freePlace(board, e, placed, card));
   const byId = new Map(placed.map((c) => [c.id, c]));
-  const cards = board.elements.flatMap((e) => byId.get(e.id) ?? []);
+  const frames = [...held].map(([frame, inside]) =>
+    boxRound(
+      drawn(frame, 0, 0),
+      inside.flatMap((e) => byId.get(e.id) ?? []),
+    ),
+  );
+  for (const frame of frames) byId.set(frame.id, frame);
+  // The frames first, under their cards.
+  const cards = [...frames, ...board.elements.flatMap((e) => (held.has(e) ? [] : (byId.get(e.id) ?? [])))];
   const connectors = board.edges.flatMap((edge) => {
     const a = byId.get(edge.src);
     const b = byId.get(edge.dst);
@@ -34,6 +46,15 @@ export function layoutByHand(board: Board, drawn: CardMaker): Scene {
   const width = Math.max(MARGIN, ...cards.map((c) => c.x + c.w)) + MARGIN;
   const height = Math.max(MARGIN, ...cards.map((c) => c.y + c.h)) + MARGIN;
   return { width, height, bands: [], cards, connectors };
+}
+
+/** A frame drawn round its cards: its head above them, a margin on the other sides (frames.ts lays it so). */
+function boxRound(frame: Card, inside: readonly Card[]): Card {
+  const left = Math.min(...inside.map((c) => c.x)) - MARGIN;
+  const top = Math.min(...inside.map((c) => c.y)) - FRAME_HEAD;
+  const right = Math.max(...inside.map((c) => c.x + c.w)) + MARGIN;
+  const bottom = Math.max(...inside.map((c) => c.y + c.h)) + MARGIN;
+  return { ...frame, x: left, y: top, w: right - left, h: bottom - top, frame: true };
 }
 
 /** Under the card `e` comes from, then on to the right in that row, then the row below: never on a card. */

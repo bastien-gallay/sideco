@@ -1952,6 +1952,57 @@ describe("other workshops", () => {
     await leftBoard("cadre-c4");
   });
 
+  test("c4: a card let go in a frame is attached to it; the frame dragged by its head carries its cards (T488)", async () => {
+    const [, shop, siteId, , dbId] = await agent(
+      [
+        'board new "Gestes" --format c4-container --id cadre-t488',
+        'add person "Client" --alias client',
+        'add system "Boutique" --alias shop',
+        'add container "Site" --alias site --from @client --edge "visite"',
+        'add container "API" --alias api --from @site --edge "appelle"',
+        'add database "Commandes" --alias db',
+        "attach @site @shop",
+        "attach @api @shop",
+      ].join("\n"),
+    );
+    await page.locator(".board-picker select").selectOption("cadre-t488");
+    await card(shop).locator(".card-frame").waitFor();
+    const parentOf = async (id: string) =>
+      (await workspace()).boards.find((b) => b.id === "cadre-t488")?.elements.find((e) => e.id === id)
+        ?.parent;
+    // The database let go inside the frame, under its site: attached, in one gesture.
+    const site = await settled(siteId);
+    await dragTo(dbId, site.x + site.width / 2, site.y + site.height + 40);
+    await until("the database is in the frame", async () => (await parentOf(dbId)) === shop);
+    // The frame carried by its head: its cards go with it.
+    const before = await settled(siteId);
+    const head = await card(shop).locator(".card-frame-head").boundingBox();
+    if (!head) throw new Error("no head");
+    await page.mouse.move(head.x + 40, head.y + head.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(head.x + 160, head.y + head.height / 2 + 30, { steps: 12 });
+    await page.mouse.up();
+    await until("the site went with its frame", async () => {
+      const now = await card(siteId).boundingBox();
+      return now !== null && Math.abs(now.x - before.x - 120) < 4 && Math.abs(now.y - before.y - 30) < 4;
+    });
+    // Chosen by its head, Shift and an arrow carry the frame with its cards, as the mouse does.
+    const moved = await settled(siteId);
+    await card(shop)
+      .locator(".card-frame-head")
+      .click({ position: { x: 40, y: 20 } });
+    await page.keyboard.press("Shift+ArrowRight");
+    await until("the site went right with its frame", async () => {
+      const now = await card(siteId).boundingBox();
+      return now !== null && now.x > moved.x + 8;
+    });
+    // Let go out of the frame, a card is detached.
+    await dragTo(dbId, 40, 40);
+    await until("the database is out", async () => (await parentOf(dbId)) === undefined);
+    await agent("board rm cadre-t488");
+    await leftBoard("cadre-t488");
+  });
+
   test("impact / effort: four lanes say the impact and the effort they stand for, and a drag re-sorts", async () => {
     const [insert, , canvas] = await agent(
       [
