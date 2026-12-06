@@ -123,7 +123,8 @@ function foldSwitch(on: boolean, live: boolean, acts: PaletteActs): Child {
     "button",
     {
       type: "button",
-      class: "snap fold",
+      // Not `fold`: that is the folding button of a panel, too narrow for a word (T501).
+      class: "snap fold-switch",
       "aria-pressed": String(on),
       disabled: !live,
       title: words.tip,

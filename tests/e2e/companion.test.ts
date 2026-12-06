@@ -6631,8 +6631,10 @@ describe("a story and the tasks that split it (S323)", () => {
       if (!b) throw new Error(`no box for ${id}`);
       return b;
     };
-    const fold = page.locator(".palette button.fold");
+    const fold = page.locator(".palette button.fold-switch");
     expect(await fold.getAttribute("aria-pressed")).toBe("false");
+    // The switch holds its word whole: it does not run into « Keys and gestures » beside it (T501).
+    expect(await fold.evaluate((b) => b.scrollWidth <= b.clientWidth)).toBe(true);
     expect((await box(first)).x).toBe((await box(story)).x);
     await fold.click();
     await until("folded", async () => (await fold.getAttribute("aria-pressed")) === "true");
