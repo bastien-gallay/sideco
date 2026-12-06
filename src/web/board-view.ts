@@ -4,6 +4,7 @@
  * command, and the board changes when the event comes back.
  */
 
+import { columnMove } from "../domain/activity-moves.ts";
 import type { Command } from "../domain/commands.ts";
 import { type Format, findFormat, findType, isDone, lanesOf } from "../domain/formats.ts";
 import {
@@ -753,6 +754,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
 
   /** Puts away the line a carry draws, and lets the pointer go. */
   function letGo(event: PointerEvent): void {
+    hint.classList.remove("is-lane-drop");
     hint.setAttribute("visibility", "hidden");
     if (root.hasPointerCapture(event.pointerId)) root.releasePointerCapture(event.pointerId);
   }
@@ -760,18 +762,16 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   /** The heading of a step let go: its column goes where the line said. */
   function dropStep(step: NonNullable<typeof stepDrag>, event: PointerEvent): void {
     root.classList.remove("is-grabbing");
-    hint.classList.remove("is-lane-drop");
     letGo(event);
     if (!step.moving || !board) return;
     dropped = true;
     holdHeadings();
-    if (step.to !== undefined)
-      void send({ kind: "move-column", board: board.id, from: step.from, to: step.to });
+    const move = columnMove(board, step.from, step.to);
+    if (move) void send(move);
   }
 
   /** The heading of a lane let go: the lane goes before the one the line said. */
   function dropLane(lane: NonNullable<typeof laneDrag>, event: PointerEvent): void {
-    hint.classList.remove("is-lane-drop");
     letGo(event);
     if (!lane.moving || !board) return;
     dropped = true;

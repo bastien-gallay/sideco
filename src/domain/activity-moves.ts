@@ -45,3 +45,8 @@ export function activityDrop(board: Board, el: Element, col: number): Command | 
   const other = spans.find((s) => holds(s, col));
   return own && other && other !== own ? pastSpan(board, own, other) : undefined;
 }
+
+/** A column of a timeline dragged by its heading, let go to take the number `to`; undefined where it stays. */
+export function columnMove(board: Board, from: number, to: number | undefined): Command | undefined {
+  return to === undefined ? undefined : { kind: "move-column", board: board.id, from, to };
+}
