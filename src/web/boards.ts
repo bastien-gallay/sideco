@@ -15,6 +15,7 @@ import { locale, t } from "./locale.ts";
 import "./file-links.ts";
 import "./space-picker.ts";
 import { discussions } from "./discussions.ts";
+import { openNotes } from "./picker-label.ts";
 import { isLive, openBoard, send, state } from "./store.ts";
 
 interface Words {
@@ -22,7 +23,6 @@ interface Words {
   boards: string;
   create: string;
   cards: (n: number) => string;
-  notes: (n: number) => string;
   waits: string;
 }
 
@@ -32,7 +32,6 @@ const WORDS: Record<Locale, Words> = {
     boards: "Boards",
     create: "Start another",
     cards: (n) => `${n} ${n === 1 ? "card" : "cards"}`,
-    notes: (n) => `${n} open ${n === 1 ? "note" : "notes"}`,
     waits: "Claude waits for you here",
   },
   fr: {
@@ -40,7 +39,6 @@ const WORDS: Record<Locale, Words> = {
     boards: "Tableaux",
     create: "En commencer un autre",
     cards: (n) => `${n} ${n === 1 ? "carte" : "cartes"}`,
-    notes: (n) => `${n} ${n === 1 ? "note ouverte" : "notes ouvertes"}`,
     waits: "Claude t'attend ici",
   },
 };
@@ -131,7 +129,7 @@ export const paintHome = region(home, (m: HomeModel) => {
 
 function boardTile(b: BoardTile): HTMLElement {
   const format = findFormat(b.format);
-  const counts = [words.cards(b.cards), ...(b.notes > 0 ? [words.notes(b.notes)] : [])].join(" · ");
+  const counts = [words.cards(b.cards), ...(b.notes > 0 ? [openNotes(b.notes, locale)] : [])].join(" · ");
   return h(
     "a",
     { class: "board-tile", href: isBoardId(b.id) ? boardLink(b.id) : undefined },
