@@ -65,13 +65,20 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
           OWNER: ${{ github.repository_owner }}
           ACTOR: ${{ github.actor }}
+        # bash, not the default: with pipefail, a release the job cannot read stops it
+        # before it writes notes made of the image's section alone.
+        shell: bash
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          image="ghcr.io/${OWNER,,}/sideco:${TAG#v}"
+          repo="ghcr.io/${OWNER,,}/sideco"
+          image="$repo:${TAG#v}"
           docker tag sideco:candidate "$image"
           docker push "$image"
-          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$image")"
+          # The digest of the index the registry serves, under the registry's name: RepoDigests
+          # would give the local name, sideco@sha256:…, which a host cannot pull (T532).
+          digest="$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')"
+          ref="$repo@$digest"
           # Written last, the section of the image is written again, not twice, when the job is run again.
           gh release view "$TAG" --json body -q .body | sed '/^## Image$/,$d' > notes.md
-          printf '\n\n## Image\n\nlinux/amd64, pinned by its digest:\n\n~~~text\n%s\n~~~\n' "$digest" >> notes.md
+          printf '\n\n## Image\n\nlinux/amd64, pinned by its digest:\n\n~~~text\n%s\n~~~\n' "$ref" >> notes.md
           gh release edit "$TAG" --notes-file notes.md
