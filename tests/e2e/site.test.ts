@@ -123,3 +123,36 @@ test("on a phone the hero shows one card, its thread and Send to Claude, still",
   expect(await page.locator(".window--hero img").getAttribute("alt")).toStartWith("One card of a flow");
   expect(await page.locator(".window__pause").isVisible()).toBe(false);
 });
+
+// The workshops' heading counts the tabs it shows; on a phone their strip says it goes on (T507).
+test("the workshops' heading names as many workshops as the list shows", async () => {
+  const words = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+  const tabs = await page.locator(".ws__item").count();
+  expect(await page.locator("#ws-title").textContent()).toStartWith(`${words[tabs]} of nine workshops`);
+});
+
+test("on a phone the strip of workshops fades at the edge it scrolls on, and only there", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const strip = page.locator(".ws__list");
+  await strip.evaluate((el) => el.scrollTo({ left: 0, behavior: "instant" }));
+  await page.waitForFunction(
+    () => document.querySelector(".ws__list")?.getAttribute("data-more") === "end",
+    null,
+    { timeout: 2000 },
+  );
+  await strip.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: "instant" }));
+  await page.waitForFunction(
+    () => document.querySelector(".ws__list")?.getAttribute("data-more") === "start",
+    null,
+    { timeout: 2000 },
+  );
+  expect(await strip.evaluate((el) => getComputedStyle(el).maskImage)).toContain("gradient");
+  await strip.evaluate((el) => el.scrollTo({ left: 0, behavior: "instant" }));
+  await page.locator(".ws__item").nth(4).click();
+  const clear = await page.evaluate(() => {
+    const strip = document.querySelector(".ws__list")?.getBoundingClientRect();
+    const tab = document.querySelectorAll(".ws__item")[4]?.getBoundingClientRect();
+    return Boolean(strip && tab && tab.right <= strip.right - 40 && tab.left >= strip.left);
+  });
+  expect(clear).toBe(true);
+});

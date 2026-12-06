@@ -1028,6 +1028,21 @@ p {
     overflow-x: auto;
     padding-bottom: 0.25rem;
     scrollbar-width: none;
+    /* A tab reached stops clear of the fade. */
+    scroll-padding-inline: 3rem;
+  }
+
+  /* The strip fades at the edge it goes on past: more workshops lie that way. */
+  .ws__list[data-more="end"] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
+
+  .ws__list[data-more="start"] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+  }
+
+  .ws__list[data-more="both"] {
+    mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
   }
 
   .ws__item {

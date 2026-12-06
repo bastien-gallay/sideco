@@ -74,6 +74,7 @@ if (stage) {
   const show = (tab) => {
     if (tab.getAttribute("aria-selected") === "true") return;
     selectTab(tabs, tab);
+    tab.scrollIntoView({ block: "nearest", inline: "nearest" });
     const { src, w, h, alt } = tab.dataset;
     const name = tab.querySelector(".ws__name").textContent;
     const asks = tab.querySelector(".ws__q").textContent;
@@ -99,6 +100,18 @@ if (stage) {
     tab.addEventListener("click", () => show(tab));
     tab.addEventListener("keydown", arrowNav(tabs, show, ["ArrowUp", "ArrowLeft"], ["ArrowDown", "ArrowRight"]));
   }
+  // On a phone the list is a strip that scrolls: it says on which side more workshops lie.
+  const list = document.querySelector(".ws__list");
+  const edges = () => {
+    const before = list.scrollLeft > 1;
+    const after = list.scrollLeft + list.clientWidth < list.scrollWidth - 1;
+    const more = before && after ? "both" : after ? "end" : before ? "start" : undefined;
+    if (more) list.dataset.more = more;
+    else delete list.dataset.more;
+  };
+  list.addEventListener("scroll", edges, { passive: true });
+  addEventListener("resize", edges);
+  edges();
 }
 
 // Install tabs.
