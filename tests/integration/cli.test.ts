@@ -1106,6 +1106,19 @@ describe("two sessions in one project", () => {
 });
 
 describe("tidying up", () => {
+  test("a board that is not there is said in one line, never as a stack trace (T522)", async () => {
+    const { run: sideco } = await project('board new "Suivi" --id suivi --format kanban');
+    for (const args of [
+      ["archive", "--board", "suivi", "--to", "absent"],
+      ["archive", "--board", "absent", "--to", "suivi"],
+    ]) {
+      const said = await sideco(args);
+      expect(said.code).toBe(1);
+      expect(said.err).toStartWith('sideco: no board "absent" (boards: suivi)');
+      expect(said.err.trim().split("\n")).toHaveLength(1);
+    }
+  });
+
   test("a board is removed by its id and leaves the list; the journal keeps its history", async () => {
     const { run: sideco, data } = await project(COMMANDE);
     await sideco(["board", "new", "Brouillon", "--format", "kanban"]);

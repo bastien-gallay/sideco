@@ -105,7 +105,8 @@ export async function main(argv: string[]): Promise<number> {
   try {
     return await run(verb, rest);
   } catch (error) {
-    if (error instanceof UsageError || error instanceof ClientError || error instanceof Refused) {
+    // A command the domain refuses, read on this side (archive's boards, T522), is said like the others.
+    if (refusedHere(error)) {
       console.error(`sideco: ${error.message}`);
       return 1;
     }
@@ -116,6 +117,13 @@ export async function main(argv: string[]): Promise<number> {
     throw error;
   }
 }
+
+/** What the command line says in one line: a usage, the companion's or the domain's refusal. */
+const refusedHere = (error: unknown): error is Error =>
+  error instanceof UsageError ||
+  error instanceof ClientError ||
+  error instanceof Refused ||
+  error instanceof CommandError;
 
 /** A refusal by the operating system (a missing directory, a read-only file): the user's to fix, not a bug. */
 function isSystemError(error: unknown): error is Error {
