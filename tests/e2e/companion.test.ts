@@ -7973,3 +7973,41 @@ describe("a system notification when Claude points while the page is hidden (T37
     });
   });
 });
+
+describe("a story map's activity carried by its card (T524)", () => {
+  test("goes past the next activity with all its columns, in one gesture", async () => {
+    const [first, , filter, second] = await agent(
+      'board new "Glisse" --format story-map --id glisse-activite\nadd activity "Chercher" --col 1\nadd step "Taper" --col 1\nadd step "Filtrer" --col 2\nadd activity "Payer" --col 3\nadd step "Régler" --col 3',
+    );
+    await page.locator(".board-picker select").selectOption("glisse-activite");
+    await card(first).waitFor();
+    const there = await centre(second);
+    await dragTo(first, there.x, there.y);
+    await until("Chercher is past Payer", async () => (await elementOf("glisse-activite", first))?.col === 2);
+    // Its second step came along, behind it.
+    expect((await elementOf("glisse-activite", filter))?.col).toBe(3);
+    await agent("board rm glisse-activite");
+    await leftBoard("glisse-activite");
+  });
+
+  test("by the number of its first column, too, all its columns go with it", async () => {
+    const [first, , filter, second] = await agent(
+      'board new "Glisse" --format story-map --id glisse-numero\nadd activity "Chercher" --col 1\nadd step "Taper" --col 1\nadd step "Filtrer" --col 2\nadd activity "Payer" --col 3\nadd step "Régler" --col 3',
+    );
+    await page.locator(".board-picker select").selectOption("glisse-numero");
+    await card(first).waitFor();
+    const one = await page.locator(".band-step-label", { hasText: /^1$/ }).boundingBox();
+    const three = await page.locator(".band-step-label", { hasText: /^3$/ }).boundingBox();
+    if (!one || !three) throw new Error("no step numbers");
+    await page.mouse.move(one.x + one.width / 2, one.y + one.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(three.x + three.width / 2, three.y + three.height / 2, { steps: 12 });
+    await page.locator(".drop-hint.is-lane-drop").waitFor();
+    await page.mouse.up();
+    await until("Chercher is past Payer", async () => (await elementOf("glisse-numero", first))?.col === 2);
+    expect((await elementOf("glisse-numero", filter))?.col).toBe(3);
+    expect((await elementOf("glisse-numero", second))?.col).toBe(1);
+    await agent("board rm glisse-numero");
+    await leftBoard("glisse-numero");
+  });
+});

@@ -8,7 +8,7 @@
  */
 import { type ActivitySpan, activityKind, activitySpans, foldsActivities, holds } from "./activities.ts";
 import type { Command } from "./commands.ts";
-import type { Board, Element } from "./workspace.ts";
+import { type Board, type Element, findElement } from "./workspace.ts";
 
 /** Whether the card is an activity of a story map: what moves its columns along. */
 export const isActivity = (board: Board, el: Pick<Element, "type">): boolean =>
@@ -46,7 +46,14 @@ export function activityDrop(board: Board, el: Element, col: number): Command | 
   return own && other && other !== own ? pastSpan(board, own, other) : undefined;
 }
 
-/** A column of a timeline dragged by its heading, let go to take the number `to`; undefined where it stays. */
+/**
+ * A column of a timeline dragged by its heading, let go to take the number `to`; undefined where it stays. The first
+ * column of an activity carries the whole activity, as Shift and an arrow do from its card (T524).
+ */
 export function columnMove(board: Board, from: number, to: number | undefined): Command | undefined {
-  return to === undefined ? undefined : { kind: "move-column", board: board.id, from, to };
+  if (to === undefined) return undefined;
+  const own = foldsActivities(board) ? activitySpans(board).find((s) => s.from === from) : undefined;
+  const el = own && findElement(board, own.id);
+  if (el) return activityDrop(board, el, to);
+  return { kind: "move-column", board: board.id, from, to };
 }

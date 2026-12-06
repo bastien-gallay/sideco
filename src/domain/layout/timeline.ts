@@ -399,15 +399,22 @@ export function stepTop(board: Board, col: number, seen?: Seen): Room {
 
 /**
  * The step a column dragged by its heading would take the number of, with the pointer at `x`; undefined where it
- * is. Let go on a folded activity, a step goes last of its steps, from either side (T525); a column that starts an
- * activity is that activity's own, and lands before or after the fold.
+ * is. Let go on a folded activity, a step goes last of its steps, from either side (T525). A column that starts an
+ * activity carries it whole (T524): the line stands past the activity it is let go on, by the side it came from.
  */
 export function dropStep(board: Board, x: number, from: number, seen?: Seen): number | undefined {
   const { steps, spans, hidden } = foldsOf(board, seen);
   const last = lastColumn(board);
   const to = Math.min(last, Math.max(1, steps.at(x)));
-  const fold =
-    hidden(to) && !spans.some((s) => s.from === from) ? spans.find((s) => holds(s, to)) : undefined;
-  if (fold && !holds(fold, from)) return from < fold.from ? fold.to : fold.to + 1;
+  const under = spans.find((s) => holds(s, to));
+  const own = spans.find((s) => s.from === from);
+  if (own) return pastActivity(own, under);
+  if (under && hidden(to) && !holds(under, from)) return from < under.from ? under.to : under.to + 1;
   return to === from ? undefined : to;
+}
+
+/** The column whose edge an activity carried whole lands at: past `other`, on the side it came from; else none. */
+function pastActivity(own: ActivitySpan, other: ActivitySpan | undefined): number | undefined {
+  if (!other || other === own) return undefined;
+  return other.from > own.from ? other.to : other.from;
 }
