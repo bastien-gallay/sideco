@@ -11,7 +11,7 @@
  * that climbs back outside reaches the frame's side or its other end, and runs inside in a lane of its
  * own in the frame's right margin (T489).
  */
-import { frames, parentOf } from "../parent.ts";
+import { framesOf } from "../parent.ts";
 import type { Board, Element } from "../workspace.ts";
 import { layoutGraph, rankNodes, type Sizes } from "./graph.ts";
 import {
@@ -56,15 +56,9 @@ interface Inside {
   bottom: number;
 }
 
-/** Each card inside a frame, by its frame. */
-function insideOf(board: Board): Map<string, string> {
-  const inside = new Map<string, string>();
-  for (const e of board.elements) {
-    const parent = parentOf(board, e);
-    if (parent && frames(board, parent, e)) inside.set(e.id, parent.id);
-  }
-  return inside;
-}
+/** Each card inside a frame, by its frame: the frames of parent.ts, read the other way. */
+const insideOf = (board: Board): Map<string, string> =>
+  new Map([...framesOf(board)].flatMap(([frame, held]) => held.map((e) => [e.id, frame.id] as const)));
 
 /** The board as a graph, its frames round their cards; undefined when it has none. */
 export function layoutFramed(board: Board, card: Make, relations: boolean): Scene | undefined {
