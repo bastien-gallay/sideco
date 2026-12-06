@@ -1,3 +1,4 @@
-# The context is dist/, every binary a release ships: the image takes one.
+# The context is the repository: the image takes the Linux binary and the demo's seed.
 *
-!sideco-linux-x64
+!dist/sideco-linux-x64
+!demo/seed.sideco

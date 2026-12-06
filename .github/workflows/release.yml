@@ -16,6 +16,7 @@ on:
       - Dockerfile
       - Dockerfile.dockerignore
       - scripts/image-smoke.sh
+      - demo/seed.sideco
       - .github/workflows/release.yml
 
 permissions:
@@ -54,7 +55,7 @@ jobs:
         run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
       # The image is tested as a host runs it, then that very image is pushed: its digest is what was tested.
       - name: Build the image
-        run: docker build --platform linux/amd64 -t sideco:candidate -f Dockerfile dist
+        run: docker build --platform linux/amd64 -t sideco:candidate .
       - name: Smoke-test the image
         run: scripts/image-smoke.sh sideco:candidate
       - name: Push the image, its digest in the release notes

@@ -1,8 +1,8 @@
 # The public demo of Sideco, demo.sideco.dev (S457): the boards a visitor
 # finds, each with a note that says what to try. In English, as the site is.
-# The reset (T498) replays it on an empty space:
+# The reset (T498) replays it on an empty space; the image carries it (T502):
 #
-#   sideco apply demo/seed.sideco
+#   sideco reset /app/demo/seed.sideco
 #
 # tests/unit/demo-seed.test.ts replays it too: a line it refuses fails there.
 
