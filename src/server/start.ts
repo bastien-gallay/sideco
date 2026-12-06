@@ -15,12 +15,14 @@ import { type Handler, listenWith } from "./http.ts";
 import type { Hub } from "./hub.ts";
 import { IDLE_CHECK_MS, IdleWatch, STALE_SESSION_MS } from "./idle.ts";
 import { journalBytes, openJournal } from "./journal.ts";
+import { releaseLock, takeLock } from "./lock.ts";
 import { buildPage } from "./page.ts";
 import { companion, PROTOCOL, type Space, Spaces } from "./spaces.ts";
 
 export { homeDir, idOf, register, rekey, rootOf, workspaces } from "./home.ts";
 export { IDLE_GRACE_MS } from "./idle.ts";
 export { journalBytes } from "./journal.ts";
+export { alive, Elsewhere } from "./lock.ts";
 export { answerTo, SESSION_HEADER } from "./mcp.ts";
 export { readsOnly } from "./mcp-tools.ts";
 export { Refused } from "./refused.ts";
@@ -110,7 +112,23 @@ export interface StartOptions {
 export async function start(
   root: string,
   preferredPort = DEFAULT_PORT,
-  { show, openFile, locale, idle, onEmpty }: StartOptions = {},
+  options: StartOptions = {},
+): Promise<Running> {
+  const lock = companionLock();
+  takeLock(lock);
+  try {
+    return await serve(root, preferredPort, options, lock);
+  } catch (error) {
+    releaseLock(lock);
+    throw error;
+  }
+}
+
+async function serve(
+  root: string,
+  preferredPort: number,
+  { show, openFile, locale, idle, onEmpty }: StartOptions,
+  lock: string,
 ): Promise<Running> {
   const page = await buildPage(locale);
   let handle: Handler = async () => new Response(null, { status: 503 });
@@ -139,11 +157,7 @@ export async function start(
     throw error;
   }
   if (!space) throw new Error(`${root} has no id`);
-  const note = companionNote();
-  writeFileSync(
-    note,
-    `${JSON.stringify({ url: base, port, pid: process.pid, protocol: PROTOCOL }, null, 2)}\n`,
-  );
+  const note = noteCompanion(base, port);
   const watch =
     idle && new IdleWatch(() => spaces.all().map((open) => open.hub), { ...idle, staleMs: STALE_SESSION_MS });
   const looking =
@@ -154,8 +168,25 @@ export async function start(
     server.stop(true);
     spaces.close();
     if (readNote(note)?.pid === process.pid) rmSync(note, { force: true });
+    releaseLock(lock);
   }
   return { url: `${base}/w/${space.id}`, base, port, hub: space.hub, spaces, stop };
+}
+
+/** Leaves the companion's note at home, where a command line finds it; returns its path. */
+function noteCompanion(base: string, port: number): string {
+  const note = companionNote();
+  writeFileSync(
+    note,
+    `${JSON.stringify({ url: base, port, pid: process.pid, protocol: PROTOCOL }, null, 2)}\n`,
+  );
+  return note;
+}
+
+/** Where the companion that runs, or starts, says which process it is: one per home (T494). */
+function companionLock(): string {
+  mkdirSync(homeDir(), { recursive: true });
+  return join(homeDir(), "companion.lock");
 }
 
 /** Where the companion says where it listens: at home, shared by every project. */
