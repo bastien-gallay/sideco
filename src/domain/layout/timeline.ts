@@ -397,10 +397,17 @@ export function stepTop(board: Board, col: number, seen?: Seen): Room {
   return { x: steps.x(col), y: TOP_H, w: steps.w(col), h: 0 };
 }
 
-/** The step a column dragged by its heading would take the number of, with the pointer at `x`; undefined where it is. */
+/**
+ * The step a column dragged by its heading would take the number of, with the pointer at `x`; undefined where it
+ * is. Let go on a folded activity, a step goes last of its steps, from either side (T525); a column that starts an
+ * activity is that activity's own, and lands before or after the fold.
+ */
 export function dropStep(board: Board, x: number, from: number, seen?: Seen): number | undefined {
-  const { steps } = foldsOf(board, seen);
+  const { steps, spans, hidden } = foldsOf(board, seen);
   const last = lastColumn(board);
   const to = Math.min(last, Math.max(1, steps.at(x)));
+  const fold =
+    hidden(to) && !spans.some((s) => s.from === from) ? spans.find((s) => holds(s, to)) : undefined;
+  if (fold && !holds(fold, from)) return from < fold.from ? fold.to : fold.to + 1;
   return to === from ? undefined : to;
 }

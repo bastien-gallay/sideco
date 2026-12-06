@@ -748,7 +748,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     stepDrag.dx = x - stepDrag.startX;
     holdHeadings();
     stepDrag.to = stepDrop(board, x, stepDrag.from, seen(board, span));
-    showStepDrop(hint, scene, stepDrag.from, stepDrag.to);
+    showStepDrop(hint, scene, board, stepDrag.from, stepDrag.to);
   });
 
   /** Puts away the line a carry draws, and lets the pointer go. */

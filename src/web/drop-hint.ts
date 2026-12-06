@@ -2,7 +2,9 @@
  * Where a card carried by the pointer would land: its step or lane outlined,
  * and a line between the two cards it would go between, or under the last.
  */
+import { activitySpans, holds } from "../domain/activities.ts";
 import type { Scene, Target } from "../domain/layout/index.ts";
+import type { Band } from "../domain/layout/scene.ts";
 import type { Board } from "../domain/workspace.ts";
 
 export function showDrop(
@@ -24,12 +26,23 @@ export function showDrop(
     marks.line.setAttribute("visibility", "hidden");
     return;
   }
+  outline(hint, band);
+  showDropLine(marks.line, scene, board, target, moving);
+}
+
+/** The hint drawn just inside a band. */
+function outline(hint: SVGRectElement, band: Band): void {
   hint.setAttribute("x", String(band.x + 2));
   hint.setAttribute("y", String(band.y + 2));
   hint.setAttribute("width", String(band.w - 4));
   hint.setAttribute("height", String(band.h - 4));
   hint.setAttribute("visibility", "visible");
-  showDropLine(marks.line, scene, board, target, moving);
+}
+
+/** The band of the folded activity whose columns hold `col`, if one does. */
+function foldBand(scene: Scene, board: Board, col: number): Band | undefined {
+  const span = activitySpans(board).find((s) => holds(s, col));
+  return scene.bands.find((b) => b.kind === "activity" && b.folded === true && b.id === span?.id);
 }
 
 /** Where in its cell or lane the card would land: a line between two cards, or under the last. */
@@ -62,9 +75,24 @@ function showDropLine(
   dropLine.setAttribute("visibility", "visible");
 }
 
-/** Where a step dragged by its heading would land: a bar on the side of the step it would take the place of. */
-export function showStepDrop(hint: SVGRectElement, scene: Scene, from: number, to: number | undefined): void {
+/**
+ * Where a step dragged by its heading would land: a bar on the side of the step it would take the place of; into a
+ * folded activity, the activity outlined (T525).
+ */
+export function showStepDrop(
+  hint: SVGRectElement,
+  scene: Scene,
+  board: Board,
+  from: number,
+  to: number | undefined,
+): void {
   const band = scene.bands.find((b) => b.kind === "step" && b.id === String(to));
+  const fold = to === undefined || band ? undefined : foldBand(scene, board, to);
+  if (fold) {
+    hint.classList.remove("is-lane-drop");
+    outline(hint, fold);
+    return;
+  }
   if (to === undefined || !band) {
     hint.setAttribute("visibility", "hidden");
     return;
