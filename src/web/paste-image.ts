@@ -5,24 +5,12 @@
  * nothing is written. In the detail (T345), the message to Claude (T346), a note or a reply (T347).
  */
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "../domain/files-at.ts";
-import type { Locale } from "../domain/i18n.ts";
 import { locale } from "./locale.ts";
+import { PASTE_WORDS } from "./paste-words.ts";
 
 const KINDS = new Set<string>(Object.values(IMAGE_TYPES));
 
-const WORDS: Record<Locale, { kind: string; size: string; failed: string }> = {
-  en: {
-    kind: "Only a PNG, JPEG, GIF or WebP image can be pasted",
-    size: "An image is 5 MB at most",
-    failed: "The companion could not keep the image",
-  },
-  fr: {
-    kind: "Seule une image PNG, JPEG, GIF ou WebP peut être collée",
-    size: "Une image fait 5 Mo au plus",
-    failed: "Le compagnon n'a pas pu garder l'image",
-  },
-};
-const words = WORDS[locale];
+const words = PASTE_WORDS[locale];
 
 /** The field takes a pasted image; `say` tells why one is refused. */
 export function pasteImages(field: HTMLTextAreaElement, say: (text: string) => void): HTMLTextAreaElement {
