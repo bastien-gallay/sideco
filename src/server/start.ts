@@ -102,6 +102,8 @@ export interface StartOptions {
   idle?: { graceMs: number; onIdle: () => void };
   /** Called once `sideco stop` has closed every project: without it, the companion stays. */
   onEmpty?: () => void;
+  /** Where it listens: the loopback unless SIDECO_HOST says otherwise, for a container (T497). */
+  hostname?: string;
 }
 
 /**
@@ -127,13 +129,13 @@ export async function start(
 async function serve(
   root: string,
   preferredPort: number,
-  { show, openFile, locale, idle, onEmpty }: StartOptions,
+  { show, openFile, locale, idle, onEmpty, hostname }: StartOptions,
   lock: string,
 ): Promise<Running> {
   const page = await buildPage(locale);
   let handle: Handler = async () => new Response(null, { status: 503 });
   const server = listen(
-    (port) => listenWith((request, keepOpen) => handle(request, keepOpen), port),
+    (port) => listenWith((request, keepOpen) => handle(request, keepOpen), port, hostname),
     preferredPort,
   );
   const port = server.port;

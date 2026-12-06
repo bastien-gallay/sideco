@@ -7,7 +7,8 @@ export const HELP = `sideco — a visual companion for Claude Code
   sideco statusline --install         put it in Claude Code's status line (~/.claude/settings.json)
   sideco mcp                          the MCP server, on stdio, for Claude Code and agy (the plugin's manifest starts it)
   sideco setup agy                    let agy use the boards: .agents/mcp_config.json and the skill
-  sideco serve [--port N] [--lang L]  run it in the foreground
+  sideco serve [--port N] [--lang L]  run it in the foreground; it listens on 127.0.0.1, or on $SIDECO_HOST
+                                      (0.0.0.0 in a container whose port is published on the machine's loopback)
   sideco --version                    the version of this Sideco
   sideco stop                         stop the companion, whichever projects it serves; the journals stay.
                                       It also stops by itself 5 min after the last page and session leave
@@ -16,6 +17,8 @@ export const HELP = `sideco — a visual companion for Claude Code
   sideco share HOST --team T --aud A  open this project (or --space ID) to a tunnel's public host, behind
                                       Cloudflare Access (team T, application aud A): its page and boards only;
                                       --owner EMAIL alone sends to Claude through it; \`sideco share --stop\` ends it
+  sideco share HOST --demo            open it to anyone at that host, with no door: a public demo that writes
+                                      as nobody, hands nothing to Claude, keeps no image and stays within limits
   sideco init                         create a workspace here: its boards go under ~/.sideco ($SIDECO_HOME),
                                     or in the project's .sideco/ when it has one
   sideco data                         the projects whose boards are under ~/.sideco, their weight, a folder gone

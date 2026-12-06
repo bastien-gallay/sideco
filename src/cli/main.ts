@@ -382,6 +382,7 @@ async function serveForeground(given: string, args: Args): Promise<number> {
     locale: language(args),
     idle: graceMs === undefined ? undefined : { graceMs, onIdle: () => stop() },
     onEmpty: () => stop(),
+    hostname: setting("SIDECO_HOST"),
   });
   console.log(`sideco is serving ${root}\n  ${running.url}`);
   const stop = (): void => {

@@ -18,7 +18,7 @@ import { entries, lobby } from "./lobby.ts";
 import { alive } from "./lock.ts";
 import type { Page } from "./page.ts";
 import { Refused } from "./refused.ts";
-import { type Refusal, type Share, shareOf, throughShare, unknownSpace } from "./share.ts";
+import { isDemo, type Refusal, type Share, shareOf, throughShare, unknownSpace } from "./share.ts";
 
 /**
  * What the companion and a command line must agree on to talk. A command line
@@ -215,7 +215,7 @@ async function sharing(spaces: Spaces, request: Request): Promise<Response> {
   const share = shareOf(await request.json().catch(() => ({})), (id) => rootOf(id) !== undefined);
   if (share && "error" in share) return refused(share);
   // The door is asked for its keys at once: a team that does not answer is no door (T315).
-  if (share && (await spaces.keys(share.team, true)).length === 0)
+  if (share && !isDemo(share) && (await spaces.keys(share.team, true)).length === 0)
     return json({ error: `no Access team answers at ${share.team}.cloudflareaccess.com` }, 400);
   spaces.shareWith(share);
   return json({ shared: share ?? null });

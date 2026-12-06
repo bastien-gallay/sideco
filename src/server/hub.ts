@@ -38,6 +38,9 @@ export interface Dispatched {
 
 export type WaitOutcome = "passed" | "timeout" | "released";
 
+/** Why the workspace a batch turns `before` into is refused, if it is (T497). */
+export type Within = (before: Workspace, after: Workspace) => string | undefined;
+
 export class BatchError extends CommandError {
   constructor(
     message: string,
@@ -94,9 +97,13 @@ export class Hub {
     this.workspace = replay(this.events);
   }
 
-  /** All the commands, or none: a batch that fails midway leaves no trace. */
-  dispatch(commands: readonly Command[], ctx: Context): Dispatched {
-    const single = commands.length === 1;
+  /**
+   * All the commands, or none: a batch that fails midway leaves no trace.
+   * `within` says why the workspace the batch leads to is refused, if it is: then nothing is written (T497).
+   */
+  dispatch(commands: readonly Command[], ctx: Context, within?: Within): Dispatched {
+    // Weighed whole, a batch of one is drafted too.
+    const single = commands.length === 1 && !within;
     const draft = single ? this.workspace : structuredClone(this.workspace);
     const staged: Recorded[] = [];
     const minted: (string | undefined)[] = [];
@@ -137,6 +144,8 @@ export class Hub {
     });
 
     if (refusal && !single) throw refusal;
+    const over = within?.(this.workspace, draft);
+    if (over) throw new BatchError(over, commands.length - 1);
     this.journal.append(staged);
     if (single) for (const event of staged) apply(this.workspace, event);
     else this.workspace = draft;

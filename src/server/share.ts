@@ -7,14 +7,26 @@ import type { Command } from "../domain/commands.ts";
 import { personOf } from "../domain/person.ts";
 import { whoseTrail } from "../domain/undo.ts";
 import { ACCESS_TOKEN, type Door, type KeysOf, type Signer, signerOf } from "./access.ts";
+import { demoBatch, overDemo } from "./demo.ts";
+import type { Within } from "./hub.ts";
 
 /** The public host a space is shared under, and the door it is behind, as `sideco share` declares them. */
-export interface Share extends Door {
+export type Share = SharedHost & (Door | Demo);
+
+interface SharedHost {
   host: string;
   space: string;
   /** The e-mail of the one person who hands over to Claude through the host (T470); none, nobody does. */
   owner?: string;
 }
+
+/** No door at all: anyone writes, as nobody, within limits (T497). */
+interface Demo {
+  demo: true;
+}
+
+/** Whether a share is the demo, with no door, rather than one behind Access. */
+export const isDemo = (share: Share): share is SharedHost & Demo => "demo" in share;
 
 /** Why a request or a share is refused, and with which HTTP status: the server says it in JSON. */
 export interface Refusal {
@@ -53,6 +65,8 @@ export interface Visitor extends Signer {
   owns: boolean;
   /** The share's owner, by the part of their e-mail before its @: all a guest may read of it (T474). */
   ownerName?: string;
+  /** Come in to the demo, through no door (T497). */
+  demo?: true;
 }
 
 /** The requests that came through the door, and who Access says sent each (T315). */
@@ -60,6 +74,10 @@ const visitors = new WeakMap<Request, Visitor>();
 
 /** Who sent `request` through the public host; undefined for one made on this machine. */
 export const visitorOf = (request: Request): Visitor | undefined => visitors.get(request);
+
+/** What bounds the workspace a visitor's batch leads to: the demo's limits, else none (T497). Its batch length, visitorBarred. */
+export const limitsOf = (visitor: Visitor | undefined): Within | undefined =>
+  visitor?.demo ? overDemo : undefined;
 
 /** Whether a visitor hands over to Claude: on this machine, always; through the door, the owner alone (T470). */
 export const handsOver = (visitor: Visitor | undefined): boolean => visitor?.owns ?? true;
@@ -122,8 +140,8 @@ export async function throughShare(
   const tunnel = tunnelled(request);
   if (!share) return tunnel ? { error: "nothing is shared", status: 403 } : undefined;
   if (!tunnel && request.headers.get("host") !== share.host) return undefined;
-  // Access signs every request it lets through: one it did not sign went round the door.
-  const signer = await signerOf(request.headers.get(ACCESS_TOKEN), share, keys);
+  // Access signs every request it lets through: one it did not sign went round the door. The demo has none.
+  const signer = isDemo(share) ? {} : await signerOf(request.headers.get(ACCESS_TOKEN), share, keys);
   if (!signer) return { error: "sign in through the door", status: 401 };
   if (!space) return sharedRoot(request, share) ?? { error: "only on this machine", status: 403 };
   if (space.id !== share.space) return unknownSpace(space.id);
@@ -133,6 +151,7 @@ export async function throughShare(
     ...signer,
     owns: share.owner !== undefined && signer.email?.toLowerCase() === share.owner,
     ...(share.owner ? { ownerName: personOf(share.owner) } : {}),
+    ...(isDemo(share) ? { demo: true } : {}),
   });
   return undefined;
 }
@@ -158,27 +177,39 @@ export function visitorBarred(
   if (actor !== "human") return "through the public host, only a person writes";
   if (!handsOver(visitor) && commands.some((command) => command.kind === "pass" && command.to === "agent"))
     return "through the public host, only the owner hands over to Claude";
-  return undefined;
+  return visitor.demo ? demoBatch(commands.length) : undefined;
 }
 
 /** The share a body of `POST /api/share` asks for: undefined to stop sharing, else a share or why not. */
 export function shareOf(body: unknown, known: (space: string) => boolean): Share | Refusal | undefined {
-  const { host, space, team, aud, owner } = (typeof body === "object" && body !== null ? body : {}) as Record<
-    string,
-    unknown
-  >;
+  const fields = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  const { host, space } = fields;
   if (host === undefined) return undefined;
   const name = typeof host === "string" ? host.toLowerCase() : "";
   if (!HOST.test(name) || OWN.test(name))
     return { error: `${String(host)} is not a public host`, status: 400 };
+  const door = fields.demo === true ? demoOf(fields) : doorOf(fields);
+  if ("error" in door) return door;
+  if (typeof space !== "string" || !known(space)) return unknownSpace(String(space));
+  return { host: name, space, ...door };
+}
+
+/** The Access door a share names, and who owns it; or why not. */
+function doorOf({ team, aud, owner }: Record<string, unknown>): (Door & { owner?: string }) | Refusal {
   if (typeof team !== "string" || !TEAM.test(team))
     return { error: `${String(team)} is not a team of Cloudflare Access`, status: 400 };
   if (typeof aud !== "string" || !AUD.test(aud))
     return { error: `${String(aud)} is not the aud of an Access application`, status: 400 };
   const owns = ownerOf(owner);
-  if (typeof owns === "object") return owns;
-  if (typeof space !== "string" || !known(space)) return unknownSpace(String(space));
-  return { host: name, space, team, aud, owner: owns };
+  return typeof owns === "object" ? owns : { team, aud, owner: owns };
+}
+
+/** A demo: no door, and nobody who hands over to Claude (T497). */
+function demoOf({ team, aud, owner }: Record<string, unknown>): Demo | Refusal {
+  if (team !== undefined || aud !== undefined)
+    return { error: "a demo has no door: --demo goes without --team and --aud", status: 400 };
+  if (owner !== undefined) return { error: "a demo has no owner: nobody hands over to Claude", status: 400 };
+  return { demo: true };
 }
 
 /** The owner `--owner` names, as Access writes e-mails; undefined for none, a refusal for no e-mail (T470). */

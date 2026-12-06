@@ -27,7 +27,7 @@ import { mcp } from "./mcp.ts";
 import type { PageAt } from "./mcp-boards.ts";
 import type { Page } from "./page.ts";
 import { repoFile } from "./repo-file.ts";
-import { reader, sayFor, toldTo, visitorBarred, visitorOf } from "./share.ts";
+import { limitsOf, reader, sayFor, toldTo, visitorBarred, visitorOf } from "./share.ts";
 import { LONGEST, writingOf } from "./typing.ts";
 
 /** Where this workspace's page is, and how to show it: `/api/open` and the MCP tools say it alike (T463). */
@@ -164,7 +164,7 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
     case "/api/open-file":
       return opening(root, request, openFile);
     case "/api/files":
-      return keptImage(site.hub.dataDir, request);
+      return files(site, request);
     // Where the human is writing, or that they stopped: held, never journaled (T449).
     case "/api/writing": {
       const body = (await request.json().catch(() => ({}))) as { tab?: unknown };
@@ -183,6 +183,12 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
   return json({ error: "not found" }, 404);
 }
 
+/** A pasted image kept beside the journal; anonymous ones are not kept under the demo's name (T497). */
+const files = (site: Site, request: Request): Response | Promise<Response> =>
+  visitorOf(request)?.demo
+    ? json({ error: "the demo keeps no image" }, 403)
+    : keptImage(site.hub.dataDir, request);
+
 /** A file a card's detail names, opened by the system's app if the repository tracks it (T327). */
 async function opening(root: string, request: Request, openFile: Site["openFile"]): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { path?: unknown };
@@ -198,10 +204,14 @@ export function serve(options: ServerOptions): ReturnType<typeof Bun.serve> {
   return listenWith(handler(options), options.port);
 }
 
-/** Serves `handle` on the loopback interface only. */
-export function listenWith(handle: Handler, port: number): ReturnType<typeof Bun.serve> {
+/** Serves `handle` on the loopback interface, or on `hostname`: a container's every interface, say (T497). */
+export function listenWith(
+  handle: Handler,
+  port: number,
+  hostname = "127.0.0.1",
+): ReturnType<typeof Bun.serve> {
   return Bun.serve({
-    hostname: "127.0.0.1",
+    hostname,
     port,
     fetch: (request, server) => handle(request, () => server.timeout(request, 0)),
   });
@@ -240,7 +250,8 @@ async function commands(site: Site, request: Request): Promise<Response> {
     const barred = visitor && visitorBarred(visitor, actor, parsed);
     if (barred) return json({ error: barred }, 403);
     const together = batch.together === true;
-    const done = hub.dispatch(parsed, { actor: actor as Actor, session, together, author: visitor?.email });
+    const context = { actor: actor as Actor, session, together, author: visitor?.email };
+    const done = hub.dispatch(parsed, context, limitsOf(visitor));
     const { warnings } = done;
     return json({
       seq: hub.workspace.seq,

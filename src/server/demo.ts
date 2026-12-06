@@ -1,0 +1,38 @@
+/**
+ * The public demo (T497): a space anyone writes in, with no identity. What it
+ * may hold is bounded here, so that a stranger cannot fill the machine: the
+ * edge (Cloudflare) limits the rate, the space its size. A batch past a limit
+ * is refused whole, and the refusal names the limit. Only what the batch
+ * changed is weighed: a full board still lets cards go, and a stranger who
+ * fills one does not close the others.
+ */
+import type { Workspace } from "../domain/model.ts";
+
+/** What the demo holds at most: boards, removed ones (undo keeps them), what each holds, a batch. A text is bounded for all (LIMITS). */
+export const DEMO_LIMITS = {
+  boards: 12,
+  removed: 50,
+  cards: 150,
+  links: 300,
+  notes: 150,
+  batch: 100,
+} as const;
+
+/** Why a batch that turned `before` into `after` goes past the demo's limits, if it does. */
+export function overDemo(before: Workspace, after: Workspace): string | undefined {
+  const { boards, removed, cards, links, notes } = DEMO_LIMITS;
+  if (after.boards.length > Math.max(boards, before.boards.length))
+    return `the demo holds ${boards} boards at most`;
+  if (after.removed.length > Math.max(removed, before.removed.length))
+    return `the demo keeps ${removed} removed boards at most: undo one, or wait for the next reset`;
+  for (const board of after.boards.filter((one) => one.changedSeq > before.seq)) {
+    if (board.elements.length > cards) return `a board holds ${cards} cards at most in the demo`;
+    if (board.edges.length > links) return `a board holds ${links} links at most in the demo`;
+    if (board.notes.length > notes) return `a board holds ${notes} notes at most in the demo`;
+  }
+  return undefined;
+}
+
+/** Why a batch of `count` commands is too long for the demo, if it is. */
+export const demoBatch = (count: number): string | undefined =>
+  count > DEMO_LIMITS.batch ? `a batch holds ${DEMO_LIMITS.batch} commands at most in the demo` : undefined;
