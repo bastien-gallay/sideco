@@ -15,7 +15,7 @@ import { asLocale, DEFAULT_LOCALE, LOCALES, type Locale } from "../domain/i18n.t
 import { describeFind, describeLabels, describeSessions } from "../domain/project-digest.ts";
 import { latestSession, NO_SESSION } from "../domain/sessions.ts";
 import type { Board, Workspace } from "../domain/workspace.ts";
-import { DEFAULT_PORT, dataDir, IDLE_GRACE_MS, readJournal, readWorkspace, start } from "../server/start.ts";
+import { dataDir, readJournal, readWorkspace } from "../server/start.ts";
 import { VERSION } from "../version.ts";
 import { addressOf, warnIfOld } from "./address.ts";
 import { archive } from "./archive.ts";
@@ -44,6 +44,7 @@ import { mcpFromStdin } from "./mcp.ts";
 import { outcome } from "./outcome.ts";
 import { relabel } from "./relabel.ts";
 import { renumberAll } from "./renumber-all.ts";
+import { serveForeground } from "./serve.ts";
 import { readSetting } from "./setting.ts";
 import { agyHint, setup } from "./setup-agy.ts";
 import { share } from "./share.ts";
@@ -143,7 +144,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
       return 0;
     }
     case "serve":
-      return serveForeground(resolve(args.flags.get("root") ?? findRoot(cwd) ?? cwd), args);
+      return serveForeground(resolve(args.flags.get("root") ?? findRoot(cwd) ?? cwd), args, language(args));
     case "formats":
       console.log(formatsText());
       return 0;
@@ -369,50 +370,6 @@ function shown(board: Board, card: string | undefined, args: Args): string {
 
 function isGlobalFlag(tokens: string[], index: number): boolean {
   return GLOBAL_FLAGS.has(tokens[index] ?? "") || GLOBAL_FLAGS.has(tokens[index - 1] ?? "");
-}
-
-async function serveForeground(given: string, args: Args): Promise<number> {
-  const root = initRoot(given);
-  const port = Number(args.flags.get("port") ?? setting("SIDECO_PORT") ?? DEFAULT_PORT);
-  const graceMs = idleGraceMs();
-  // As share's: `sideco serve --demo HOST`; a container says it once, in SIDECO_DEMO_HOST (T497).
-  const demo = args.flags.has("demo") ? args.positional[0] : setting("SIDECO_DEMO_HOST");
-  if (args.flags.has("demo") && demo === undefined)
-    throw new UsageError("serve --demo needs the demo's host");
-  const running = await start(root, port, {
-    show: openBrowser,
-    // The system's opener, never $BROWSER: the file opens in the app it belongs to.
-    openFile: (path) => openBrowser(path, ""),
-    locale: language(args),
-    idle: graceMs === undefined ? undefined : { graceMs, onIdle: () => stop() },
-    onEmpty: () => stop(),
-    hostname: setting("SIDECO_HOST"),
-    demo,
-  });
-  console.log(`sideco is serving ${root}\n  ${running.url}`);
-  if (demo)
-    console.log(
-      `  as a demo at https://${demo}${new URL(running.url).pathname}/: anyone writes, nobody hands over to Claude`,
-    );
-  const stop = (): void => {
-    running.stop();
-    process.exit(0);
-  };
-  process.on("SIGINT", stop);
-  process.on("SIGTERM", stop);
-  await new Promise(() => {});
-  return 0;
-}
-
-/**
- * How long the companion stays once no page, no session uses it: SIDECO_IDLE_MS,
- * or five minutes. `off` keeps it running until `sideco stop`.
- */
-function idleGraceMs(): number | undefined {
-  const asked = setting("SIDECO_IDLE_MS");
-  if (asked === "off") return undefined;
-  const ms = Number(asked);
-  return asked !== undefined && Number.isFinite(ms) && ms > 0 ? ms : IDLE_GRACE_MS;
 }
 
 /**
