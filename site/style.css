@@ -406,6 +406,21 @@ p {
   color: var(--accent);
 }
 
+/* 404: the hero alone, with room below it */
+
+.hero--lost {
+  min-height: calc(100vh - 3.75rem);
+  min-height: calc(100dvh - 3.75rem);
+}
+
+.hero__code {
+  margin-bottom: 1rem;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+}
+
 /* Windows around real captures */
 
 .window {
