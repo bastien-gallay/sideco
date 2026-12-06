@@ -14,7 +14,7 @@ add task "Press ? to see every key" --lane todo
 add task "Open another board from the picker" --lane todo
 add blocker "This demo goes back to its start now and then" --lane todo --alias reset
 add task "Read the note on the story" --lane done
-detail @try "Sideco is a board you and Claude edit together: Claude writes from the terminal, you edit here, and each sees the other's changes within a second.\n\nHere there is no Claude, only you and the other visitors."
+detail @try "Sideco is a board you and Claude edit together: Claude writes from the terminal, you edit here, and each sees the other's changes within a second.\n\nHere no Claude session is running: the notes were left for you, and the other visitors edit beside you."
 note "Welcome! Everything on this page can be edited: drag a card to another lane, double-click a name, add a card with the + of a lane. Undo is ⌘Z, or Ctrl+Z." --on @try
 note "Nothing you do here is kept: the demo goes back to these boards now and then, for everyone." --on @reset
 
