@@ -107,7 +107,7 @@ test("findServer is undefined without a note, and with a note that is not JSON",
 /** A workspace whose note points at a companion, and a fetch that fails the way `code` says. */
 function noted(code: string): Fetch {
   initRoot(dir);
-  writeFileSync(join(dataDir(dir), "server.json"), JSON.stringify({ url: "http://127.0.0.1:4747" }));
+  writeFileSync(join(dataDir(dir), "server.json"), JSON.stringify({ url: "http://127.0.0.1:1" }));
   return (async () => {
     throw Object.assign(new TypeError(`${code}: Was there a typo in the url or port?`), { code });
   }) as unknown as Fetch;
@@ -116,7 +116,7 @@ function noted(code: string): Fetch {
 /** A companion that answers its health note as `extra` says. */
 function answering(extra: Record<string, unknown>): Fetch {
   initRoot(dir);
-  writeFileSync(join(dataDir(dir), "server.json"), JSON.stringify({ url: "http://127.0.0.1:4747" }));
+  writeFileSync(join(dataDir(dir), "server.json"), JSON.stringify({ url: "http://127.0.0.1:1" }));
   return (async () => Response.json({ name: "sideco", workspace: dir, ...extra })) as unknown as Fetch;
 }
 
@@ -133,7 +133,7 @@ test("a shell forbidden to reach the loopback says so, instead of 'not running'"
   const refused = findServer(dir, 50, noted("EPERM"));
   expect(refused).rejects.toBeInstanceOf(Blocked);
   expect(refused).rejects.toThrow(
-    "this shell may not connect to the companion at http://127.0.0.1:4747 (EPERM): a sandbox blocks local connections. Run this command outside the sandbox.",
+    "this shell may not connect to the companion at http://127.0.0.1:1 (EPERM): a sandbox blocks local connections. Run this command outside the sandbox.",
   );
 });
 
@@ -143,7 +143,7 @@ test("a blocked shell does not try to start a second companion, and answers at o
   await ensureServer(dir, noted("EPERM")).catch(() => {});
   expect(performance.now() - started).toBeLessThan(500);
   expect(JSON.parse(readFileSync(join(dataDir(dir), "server.json"), "utf8"))).toEqual({
-    url: "http://127.0.0.1:4747",
+    url: "http://127.0.0.1:1",
   });
 });
 
@@ -167,7 +167,7 @@ test("showPage asks the companion to open its page, and takes any other answer a
       asked.push(`${init?.method} ${String(input)}`);
       return Response.json(body, { status });
     }) as Fetch;
-  const url = "http://127.0.0.1:4747";
+  const url = "http://127.0.0.1:1";
   expect(await showPage({ url, fetch: answering(200, { opened: true }), links: "go" })).toBe(true);
   expect(asked).toEqual([`POST ${url}/api/open`]);
   expect(await showPage({ url, fetch: answering(200, { opened: false }), links: "go" })).toBe(false);
@@ -194,7 +194,7 @@ function polled(outcomes: string[], asked: number[]): Fetch {
 
 test("listening longer than a request can stay open is done in legs, each short enough", async () => {
   const asked: number[] = [];
-  const url = "http://127.0.0.1:4747";
+  const url = "http://127.0.0.1:1";
   const waited = await listen(
     { url, fetch: polled(["timeout", "timeout", "passed"], asked), links: "go" },
     "s1",
@@ -212,18 +212,13 @@ test("once parked, the listening does not ask for a page again: one that reloads
     watched.push(new URL(String(input)).searchParams.get("watched"));
     return Response.json({ outcome: watched.length < 3 ? "timeout" : "passed", text: "" });
   }) as Fetch;
-  const waited = await listen(
-    { url: "http://127.0.0.1:4747", fetch, links: "go" },
-    "s1",
-    3 * WAIT_LEG_MS,
-    true,
-  );
+  const waited = await listen({ url: "http://127.0.0.1:1", fetch, links: "go" }, "s1", 3 * WAIT_LEG_MS, true);
   expect(waited.outcome).toBe("passed");
   expect(watched).toEqual(["1", null, null]);
 });
 
 test("once parked, a request that fails is made again after a pause: a companion restarted is heard again", async () => {
-  const url = "http://127.0.0.1:4747";
+  const url = "http://127.0.0.1:1";
   const pauses: number[] = [];
   const rest = async (ms: number): Promise<void> => void pauses.push(ms);
   /** Answers in turn; "down" is a companion out of reach. */
@@ -257,7 +252,7 @@ test("once parked, a request that fails is made again after a pause: a companion
 
 test("listening stops at its time, and at once when the session moves on", async () => {
   const asked: number[] = [];
-  const url = "http://127.0.0.1:4747";
+  const url = "http://127.0.0.1:1";
   expect(await listen({ url, fetch: polled([], asked), links: "go" }, "s1", 300_000)).toEqual({
     outcome: "timeout",
     text: "",

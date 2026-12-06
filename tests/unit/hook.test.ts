@@ -12,7 +12,7 @@ import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
 import { ORDERING, T0 } from "../support.ts";
 
-const BASE = "http://127.0.0.1:4747";
+const BASE = "http://127.0.0.1:1";
 let dir: string;
 let hub: Hub;
 let server: Server;
@@ -30,7 +30,7 @@ beforeEach(() => {
     url: BASE,
     links: "go",
     fetch: (url, init) =>
-      handle(new Request(url, { ...init, headers: { host: "127.0.0.1:4747", ...init?.headers } })),
+      handle(new Request(url, { ...init, headers: { host: "127.0.0.1:1", ...init?.headers } })),
   };
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));

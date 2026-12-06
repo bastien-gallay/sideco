@@ -16,7 +16,7 @@ import { companion, Spaces } from "../../src/server/spaces.ts";
 import { workspaces } from "../../src/server/start.ts";
 import { AUD, accessKey, accessToken, TEAM } from "../access.ts";
 
-const BASE = "http://127.0.0.1:4747";
+const BASE = "http://127.0.0.1:1";
 const HOST = "test.sideco.dev";
 const PAGE = { html: "<!doctype html>", build: "0123456789abcdef", worker: "/* worker */" };
 const KEY = await accessKey("k1");
@@ -44,7 +44,7 @@ function companionOf() {
     handle(
       new Request(`${BASE}${path}`, {
         method: body === undefined ? "GET" : "POST",
-        headers: { host: "127.0.0.1:4747", "content-type": "application/json" },
+        headers: { host: "127.0.0.1:1", "content-type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
     );
@@ -67,16 +67,14 @@ function companionOf() {
     handle(
       new Request(`${BASE}${path}`, {
         method: body === undefined ? "GET" : "POST",
-        headers: { host: "127.0.0.1:4747", "content-type": "application/json", ...SIGNED, ...headers },
+        headers: { host: "127.0.0.1:1", "content-type": "application/json", ...SIGNED, ...headers },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
     );
   const server: Server = {
     url: `${BASE}/w/${ids.shop}`,
     fetch: (url, init) =>
-      handle(
-        new Request(url, { ...init, headers: { ...(init?.headers as object), host: "127.0.0.1:4747" } }),
-      ),
+      handle(new Request(url, { ...init, headers: { ...(init?.headers as object), host: "127.0.0.1:1" } })),
     links: "go",
   };
   return { ids, local, remote, tunnelled, server, shop };

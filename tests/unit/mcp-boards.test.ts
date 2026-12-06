@@ -13,7 +13,7 @@ import { type PageAt, readsOnly, runTool, TOOLS } from "../../src/server/mcp-too
 import { T0 } from "../support.ts";
 
 const SESSION = "agent-1";
-const ORIGIN = "http://127.0.0.1:4747/w/shop-1";
+const ORIGIN = "http://127.0.0.1:1/w/shop-1";
 let hub: Hub;
 let shown: string[];
 let page: PageAt;

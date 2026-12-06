@@ -9,7 +9,7 @@ import { memoryJournal } from "../../src/server/journal.ts";
 import { frames } from "../sse.ts";
 import { T0 } from "../support.ts";
 
-const BASE = "http://127.0.0.1:4747";
+const BASE = "http://127.0.0.1:1";
 const PREFIX = "/w/projet-1";
 let hub: Hub;
 let handle: Handler;
@@ -36,7 +36,7 @@ const request = (method: string, path: string, body?: unknown): Promise<Response
   handle(
     new Request(`${BASE}${PREFIX}${path}`, {
       method,
-      headers: { host: "127.0.0.1:4747", "content-type": "application/json" },
+      headers: { host: "127.0.0.1:1", "content-type": "application/json" },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     }),
   );

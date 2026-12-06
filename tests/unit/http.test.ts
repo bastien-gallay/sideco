@@ -9,7 +9,7 @@ import { memoryJournal, openJournal } from "../../src/server/journal.ts";
 import { frames } from "../sse.ts";
 import { ORDERING, T0 } from "../support.ts";
 
-const BASE = "http://127.0.0.1:4747";
+const BASE = "http://127.0.0.1:1";
 const BUILD = "0123456789abcdef";
 let dir: string;
 let hub: Hub;
@@ -28,14 +28,14 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 function get(path: string, headers: Record<string, string> = {}): Promise<Response> {
-  return handle(new Request(`${BASE}${path}`, { headers: { host: "127.0.0.1:4747", ...headers } }));
+  return handle(new Request(`${BASE}${path}`, { headers: { host: "127.0.0.1:1", ...headers } }));
 }
 
 function post(body: unknown, headers: Record<string, string> = {}): Promise<Response> {
   return handle(
     new Request(`${BASE}/api/commands`, {
       method: "POST",
-      headers: { host: "127.0.0.1:4747", "content-type": "application/json", ...headers },
+      headers: { host: "127.0.0.1:1", "content-type": "application/json", ...headers },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
@@ -153,10 +153,8 @@ describe("what a foreign web page could make the browser send is refused", () =>
   });
 
   test("the page's own origin is welcome, under both loopback names", async () => {
-    expect((await get("/health", { origin: "http://127.0.0.1:4747" })).status).toBe(200);
-    expect((await get("/health", { host: "localhost:4747", origin: "http://localhost:4747" })).status).toBe(
-      200,
-    );
+    expect((await get("/health", { origin: "http://127.0.0.1:1" })).status).toBe(200);
+    expect((await get("/health", { host: "localhost:1", origin: "http://localhost:1" })).status).toBe(200);
   });
 });
 
@@ -348,7 +346,7 @@ describe("the agent's side of the loop", () => {
       kept += 1;
     };
     const request = (path: string): Request =>
-      new Request(`${BASE}${path}`, { headers: { host: "127.0.0.1:4747" } });
+      new Request(`${BASE}${path}`, { headers: { host: "127.0.0.1:1" } });
     await handle(request("/health"), keepOpen);
     expect(kept).toBe(0);
     const stream = frames(await handle(request("/api/events"), keepOpen));
@@ -403,7 +401,7 @@ describe("showing the page", () => {
     to(
       new Request(`${BASE}/api/open`, {
         method: "POST",
-        headers: { host: "127.0.0.1:4747", "content-type": "application/json", ...headers },
+        headers: { host: "127.0.0.1:1", "content-type": "application/json", ...headers },
         body: "{}",
       }),
     );
@@ -446,7 +444,7 @@ describe("POST /api/open-file (T327)", () => {
         new Request(`${BASE}/api/open-file`, {
           method: "POST",
           headers: {
-            host: "127.0.0.1:4747",
+            host: "127.0.0.1:1",
             "content-type": "application/json",
             ...(origin ? { origin } : {}),
           },
@@ -480,7 +478,7 @@ describe("images of the details, kept and served (T345)", () => {
       new Request(`${BASE}/api/files`, {
         method: "POST",
         headers: {
-          host: "127.0.0.1:4747",
+          host: "127.0.0.1:1",
           "content-type": "application/json",
           "content-length": String(Buffer.byteLength(text)),
           ...(origin ? { origin } : {}),
@@ -488,8 +486,7 @@ describe("images of the details, kept and served (T345)", () => {
         body: text,
       }),
     );
-  const read = (path: string) =>
-    site()(new Request(`${BASE}${path}`, { headers: { host: "127.0.0.1:4747" } }));
+  const read = (path: string) => site()(new Request(`${BASE}${path}`, { headers: { host: "127.0.0.1:1" } }));
 
   test("an image sent comes back by its path, as its kind, never sniffed", async () => {
     const sent = await send({ base64: PNG.toString("base64") });

@@ -15,7 +15,7 @@ import { companion, Spaces } from "../../src/server/spaces.ts";
 import { frames } from "../sse.ts";
 import { T0 } from "../support.ts";
 
-const BASE = "http://127.0.0.1:4747";
+const BASE = "http://127.0.0.1:1";
 const PAGE = { html: "<!doctype html>", build: "0123456789abcdef", worker: "/* worker */" };
 const STARTED = new Date("2026-12-04T08:15:00Z");
 const dirs: string[] = [];
@@ -34,8 +34,7 @@ function space(code: CodeAge, keepaliveMs?: number) {
   dirs.push(dir);
   const hub = new Hub(memoryJournal(), () => new Date(T0));
   const handle = handler({ hub, page: PAGE, root: "/repo", siteDir: join(dir, "site"), code, keepaliveMs });
-  const get = (path: string) =>
-    handle(new Request(`${BASE}${path}`, { headers: { host: "127.0.0.1:4747" } }));
+  const get = (path: string) => handle(new Request(`${BASE}${path}`, { headers: { host: "127.0.0.1:1" } }));
   return { hub, get };
 }
 
@@ -83,7 +82,7 @@ describe("a companion older than its code (T394)", () => {
     code.turn();
     const spaces = new Spaces({ page: PAGE, base: BASE, dataDir: (root) => join(root, ".sideco"), code });
     const response = await companion(spaces)(
-      new Request(`${BASE}/health`, { headers: { host: "127.0.0.1:4747" } }),
+      new Request(`${BASE}/health`, { headers: { host: "127.0.0.1:1" } }),
     );
     expect(await response.json()).toMatchObject({
       name: "sideco",

@@ -7,7 +7,7 @@ import { memoryJournal } from "../../src/server/journal.ts";
 import { TOOLS } from "../../src/server/mcp-tools.ts";
 import { T0 } from "../support.ts";
 
-const URL_ = "http://127.0.0.1:4747/w/projet-1";
+const URL_ = "http://127.0.0.1:1/w/projet-1";
 let reached: string[];
 let sessions: string[];
 let failNext: false | "refused" | "reset" | "cut";
@@ -36,7 +36,7 @@ function companion(): Server {
       sessions.push(new Headers(init?.headers).get("x-sideco-session") ?? "");
       if (failing === "cut")
         return new Response(new ReadableStream({ start: (c) => c.error(new Error("connection reset")) }));
-      return handle(new Request(url, { ...init, headers: { ...init?.headers, host: "127.0.0.1:4747" } }));
+      return handle(new Request(url, { ...init, headers: { ...init?.headers, host: "127.0.0.1:1" } }));
     },
   };
 }

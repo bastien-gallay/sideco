@@ -62,9 +62,9 @@ test("outside a Sideco project the two lines print nothing and leave the script'
 });
 
 test("in a Sideco project the two lines print the address, on its own line", () => {
-  expect(runAppended("sideco · 127.0.0.1:4747")).toEqual({
+  expect(runAppended("sideco · 127.0.0.1:1")).toEqual({
     exitCode: 0,
-    stdout: "sideco · 127.0.0.1:4747\n",
+    stdout: "sideco · 127.0.0.1:1\n",
   });
 });
 

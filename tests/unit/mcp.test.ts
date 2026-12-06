@@ -9,7 +9,7 @@ import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
 import { T0 } from "../support.ts";
 
-const BASE = "http://127.0.0.1:4747";
+const BASE = "http://127.0.0.1:1";
 const RELAY = "relais-1";
 let hub: Hub;
 let handle: Handler;
@@ -45,7 +45,7 @@ async function rpc(body: unknown, session = RELAY): Promise<Response> {
   return handle(
     new Request(`${BASE}/mcp`, {
       method: "POST",
-      headers: { host: "127.0.0.1:4747", "content-type": "application/json", "x-sideco-session": session },
+      headers: { host: "127.0.0.1:1", "content-type": "application/json", "x-sideco-session": session },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
@@ -124,7 +124,7 @@ describe("the MCP dialogue (T349)", () => {
     await handle(
       new Request(`${BASE}/mcp`, {
         method: "POST",
-        headers: { host: "127.0.0.1:4747", "content-type": "application/json" },
+        headers: { host: "127.0.0.1:1", "content-type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
       }),
       () => kept++,

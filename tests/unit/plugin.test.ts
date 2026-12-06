@@ -115,10 +115,10 @@ describe("every registered event leaves a trace in the journal", () => {
       siteDir: join(dir, "site"),
     });
     server = {
-      url: "http://127.0.0.1:4747",
+      url: "http://127.0.0.1:1",
       links: "go",
       fetch: (url, init) =>
-        handle(new Request(url, { ...init, headers: { host: "127.0.0.1:4747", ...init?.headers } })),
+        handle(new Request(url, { ...init, headers: { host: "127.0.0.1:1", ...init?.headers } })),
     };
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));

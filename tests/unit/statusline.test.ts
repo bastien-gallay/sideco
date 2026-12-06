@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { statusLine, statusLineFor } from "../../src/cli/statusline.ts";
 
-const URL = "http://127.0.0.1:4747";
+const URL = "http://127.0.0.1:1";
 const ESC = "\x1b";
 let root: string;
 
@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 test("a running companion is its address, written out and clickable", () => {
-  expect(statusLine(URL)).toBe(`${ESC}]8;;${URL}\x07sideco · 127.0.0.1:4747${ESC}]8;;\x07`);
+  expect(statusLine(URL)).toBe(`${ESC}]8;;${URL}\x07sideco · 127.0.0.1:1${ESC}]8;;\x07`);
 });
 
 test("a workspace with no companion says so, with no link", () => {
