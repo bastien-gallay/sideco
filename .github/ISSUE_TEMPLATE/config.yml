@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/bastien-gallay/sideco/security/advisories/new
+    about: Report it privately, not in a public issue.
+  - name: How to use Sideco
+    url: https://github.com/bastien-gallay/sideco/blob/main/docs/guide.md
+    about: The guide, and what to do if something goes wrong.

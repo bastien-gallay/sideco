@@ -1,0 +1,41 @@
+name: Something breaks
+description: The board, the page or a command does not do what it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for telling. A security problem goes to a [private report](https://github.com/bastien-gallay/sideco/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The commands, or what you asked Claude, and the gestures in the page.
+      placeholder: |
+        1. sideco open
+        2. …
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `sideco --version` and `sideco status`
+      description: The version, then the workspace, the server and the boards.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and browser
+      placeholder: macOS 15 on arm64, Bun 1.4.4, Chrome 140
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: A screenshot of the page, an error from the terminal, the agent if not Claude Code.

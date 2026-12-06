@@ -7,6 +7,10 @@ commit on `main`. How the code itself is written is in
 The project is built with itself: the backlog and this cycle are boards in
 sideco, and whoever works on a card, human or agent, moves it there.
 
+Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md). A security
+problem is reported privately, as [SECURITY.md](SECURITY.md) says, not in an
+issue.
+
 ## The cycle
 
 ![The development cycle: card to Doing, read the code, tidy first if it helps, red test, simplest code that passes, checks until all green, simplify, code review, docs, commit, merge and push, card to Done, report.](docs/cycle.svg)
