@@ -235,13 +235,40 @@
         </div>
 
         <div class="tabs__panel" role="tabpanel" id="p-binary" aria-labelledby="t-binary" hidden>
-          <div class="term" data-copy-root>
+          <div class="systems" role="group" aria-label="Your system">
+            <button type="button" data-system="sideco-darwin-arm64" aria-pressed="true">macOS, Apple silicon</button>
+            <button type="button" data-system="sideco-darwin-x64" aria-pressed="false">macOS, Intel</button>
+            <button type="button" data-system="sideco-linux-x64" aria-pressed="false">Linux, x64</button>
+            <button type="button" data-system="sideco-linux-arm64" aria-pressed="false">Linux, ARM64</button>
+            <button type="button" data-system="sideco-windows-x64.exe" aria-pressed="false">Windows, x64 (untried)</button>
+          </div>
+          <div class="term" data-copy-root data-for="sideco-darwin-arm64">
             <pre data-copy-text><span class="t-l"><span class="c-p">$ </span>curl -fsSL -o sideco https://github.com/bastien-gallay/sideco/releases/latest/download/sideco-darwin-arm64
 </span><span class="t-l"><span class="c-p">$ </span>chmod +x sideco &amp;&amp; mv sideco ~/.local/bin/ &amp;&amp; sideco --version</span></pre>
             <button class="term__copy" type="button" data-copy aria-label="Copy the commands"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
           </div>
+          <div class="term" data-copy-root data-for="sideco-darwin-x64" hidden>
+            <pre data-copy-text><span class="t-l"><span class="c-p">$ </span>curl -fsSL -o sideco https://github.com/bastien-gallay/sideco/releases/latest/download/sideco-darwin-x64
+</span><span class="t-l"><span class="c-p">$ </span>chmod +x sideco &amp;&amp; mv sideco ~/.local/bin/ &amp;&amp; sideco --version</span></pre>
+            <button class="term__copy" type="button" data-copy aria-label="Copy the commands"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          </div>
+          <div class="term" data-copy-root data-for="sideco-linux-x64" hidden>
+            <pre data-copy-text><span class="t-l"><span class="c-p">$ </span>curl -fsSL -o sideco https://github.com/bastien-gallay/sideco/releases/latest/download/sideco-linux-x64
+</span><span class="t-l"><span class="c-p">$ </span>chmod +x sideco &amp;&amp; mv sideco ~/.local/bin/ &amp;&amp; sideco --version</span></pre>
+            <button class="term__copy" type="button" data-copy aria-label="Copy the commands"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          </div>
+          <div class="term" data-copy-root data-for="sideco-linux-arm64" hidden>
+            <pre data-copy-text><span class="t-l"><span class="c-p">$ </span>curl -fsSL -o sideco https://github.com/bastien-gallay/sideco/releases/latest/download/sideco-linux-arm64
+</span><span class="t-l"><span class="c-p">$ </span>chmod +x sideco &amp;&amp; mv sideco ~/.local/bin/ &amp;&amp; sideco --version</span></pre>
+            <button class="term__copy" type="button" data-copy aria-label="Copy the commands"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          </div>
+          <div class="term" data-copy-root data-for="sideco-windows-x64.exe" hidden>
+            <pre data-copy-text><span class="t-l"><span class="c-p">PS&gt; </span>Invoke-WebRequest -OutFile sideco.exe https://github.com/bastien-gallay/sideco/releases/latest/download/sideco-windows-x64.exe
+</span><span class="t-l"><span class="c-p">PS&gt; </span>.\sideco.exe --version</span></pre>
+            <button class="term__copy" type="button" data-copy aria-label="Copy the commands"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          </div>
           <p class="copy-status" role="status"></p>
-          <p>No Bun needed for the command line and the page. Each <a href="https://github.com/bastien-gallay/sideco/releases">release</a> carries one file per system: <code>darwin-arm64</code>, <code>darwin-x64</code>, <code>linux-x64</code>, <code>linux-arm64</code>, <code>windows-x64.exe</code>, with their <code>SHA256SUMS</code>. The binary is not signed yet.</p>
+          <p>No Bun needed for the command line and the page. The commands fetch the latest stable <a href="https://github.com/bastien-gallay/sideco/releases">release</a>, which carries one file per system with their <code>SHA256SUMS</code>. The binary is not signed yet, and Windows is untried.</p>
         </div>
 
         <div class="tabs__panel" role="tabpanel" id="p-mcp" aria-labelledby="t-mcp" hidden>
@@ -250,7 +277,7 @@
             <button class="term__copy" type="button" data-copy aria-label="Copy the command"><svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg></button>
           </div>
           <p class="copy-status" role="status"></p>
-          <p>For agy, one command sets it up. Other agents reach the board through its MCP server, <code>sideco mcp</code>. The <a href="/docs/guide/#other-ways-to-install">guide</a> lists the other ways to install.</p>
+          <p>For agy (Antigravity), one command sets it up. Other agents reach the board through its MCP server, <code>sideco mcp</code>. The <a href="/docs/guide/#other-ways-to-install">guide</a> lists the other ways to install.</p>
         </div>
       </div>
 

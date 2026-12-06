@@ -858,6 +858,36 @@ p {
   color: var(--text);
 }
 
+/* The systems of the Binary tab: a row of small switches, the chosen one raised. */
+.systems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.systems button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.systems button:hover {
+  color: var(--text);
+}
+
+.systems button[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--bg-raised);
+  color: var(--accent);
+}
+
 .tabs__panel > p {
   margin-top: 1rem;
   color: var(--muted);
@@ -893,6 +923,11 @@ p {
 .cmd__line {
   padding-left: 2ch;
   text-indent: -2ch;
+}
+
+/* A system's command, hidden while another is chosen: .term's flex would show it. */
+.term[hidden] {
+  display: none;
 }
 
 .c-p {

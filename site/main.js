@@ -2,7 +2,7 @@
 
 const copyText = (root) => {
   const source = root.querySelector("[data-copy-text]");
-  return source.textContent.replace(/^\$ /gm, "").trim();
+  return source.textContent.replace(/^(\$|PS>) /gm, "").trim();
 };
 
 // What the copy came to, said under its command: aloud to a screen reader, and
@@ -112,6 +112,33 @@ if (stage) {
   list.addEventListener("scroll", edges, { passive: true });
   addEventListener("resize", edges);
   edges();
+}
+
+// Binary: one command per system; the visitor's own is chosen first, unless they chose.
+const guessSystem = async () => {
+  const hints = navigator.userAgentData;
+  const platform = (hints?.platform || navigator.platform || "").toLowerCase();
+  let arm = /arm|aarch/i.test(navigator.userAgent);
+  const known = Boolean(hints?.getHighEntropyValues);
+  if (known) arm = await hints.getHighEntropyValues(["architecture"]).then((v) => v.architecture === "arm", () => arm);
+  if (platform.includes("win")) return "sideco-windows-x64.exe";
+  if (platform.includes("linux")) return arm ? "sideco-linux-arm64" : "sideco-linux-x64";
+  // Safari tells no architecture: most Macs sold today are Apple silicon.
+  return known && !arm ? "sideco-darwin-x64" : "sideco-darwin-arm64";
+};
+const systems = [...document.querySelectorAll("[data-system]")];
+if (systems.length) {
+  let chosen = false;
+  const choose = (name) => {
+    for (const button of systems) button.setAttribute("aria-pressed", String(button.dataset.system === name));
+    for (const term of document.querySelectorAll("[data-for]")) term.hidden = term.dataset.for !== name;
+  };
+  for (const button of systems)
+    button.addEventListener("click", () => {
+      chosen = true;
+      choose(button.dataset.system);
+    });
+  void guessSystem().then((name) => chosen || choose(name));
 }
 
 // Install tabs.

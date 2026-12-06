@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Browser, chromium, type Page } from "playwright-core";
+import { binaryName, TARGETS } from "../../scripts/build-binaries.ts";
 import { ran } from "../ran.ts";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -44,11 +45,12 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 });
 
-// Every command block, the hidden tabs shown, and those that run past their own
+// Every command block, the hidden tabs and systems shown, and those that run past their own
 // edge, their box's or the screen's.
 const overflows = () =>
   page.evaluate(() => {
-    for (const panel of document.querySelectorAll<HTMLElement>("[role=tabpanel]")) panel.hidden = false;
+    for (const shown of document.querySelectorAll<HTMLElement>("[role=tabpanel], [data-for]"))
+      shown.hidden = false;
     const blocks = [...document.querySelectorAll(".cmd__text, .term pre")];
     const past = (el: Element) => {
       const box = el.closest(".cmd, .term")?.getBoundingClientRect();
@@ -61,7 +63,7 @@ const overflows = () =>
 test("from 390 px up, the hero's command and every install command show whole, with no sideways scroll", async () => {
   for (const width of [390, 700, 900, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    expect({ width, ...(await overflows()) }).toEqual({ width, blocks: 4, over: [] });
+    expect({ width, ...(await overflows()) }).toEqual({ width, blocks: 8, over: [] });
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -155,4 +157,29 @@ test("on a phone the strip of workshops fades at the edge it scrolls on, and onl
     return Boolean(strip && tab && tab.right <= strip.right - 40 && tab.left >= strip.left);
   });
   expect(clear).toBe(true);
+});
+
+// The Binary tab offers every file a release carries, each with the command for its system (T508).
+test("the Binary tab offers each system a release builds, the command naming its file", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator("#t-binary").click();
+  const offered: string[] = [];
+  for (const choice of await page.locator("#p-binary [data-system]").all()) {
+    await choice.click();
+    expect(await choice.getAttribute("aria-pressed")).toBe("true");
+    const shown = await page
+      .locator("#p-binary .term")
+      .evaluateAll((terms) => terms.filter((t) => t.getClientRects().length > 0).length);
+    expect(shown).toBe(1);
+    const command = await page.locator("#p-binary .term:not([hidden]) pre").textContent();
+    const file = await choice.getAttribute("data-system");
+    expect(command).toContain(`releases/latest/download/${file}`);
+    offered.push(file ?? "");
+  }
+  expect(offered.sort()).toEqual(TARGETS.map(binaryName).sort());
+});
+
+test("agy is named for what it is where the page offers it", async () => {
+  expect(await page.locator("#p-mcp").textContent()).toContain("agy (Antigravity)");
 });
