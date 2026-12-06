@@ -1,8 +1,8 @@
 /**
  * A frame on a C4 container diagram (T485, S456): a system holds the containers and the databases
  * attached to it (their parent, #T455). It is laid out from them: their own layout first, then the
- * frame stands in the diagram as one node of that size. A link from outside to a card inside is
- * drawn to the frame, each with its own name. One level only.
+ * frame stands in the diagram as one node of that size. A link from outside to a card inside goes
+ * through the frame onto it (T487), each with its own name. One level only.
  */
 import { describe, expect, test } from "bun:test";
 import { pathPoints, toExcalidraw } from "../../src/domain/export/excalidraw.ts";
@@ -78,16 +78,15 @@ describe("the frame's layout", () => {
     for (const id of ["P1", "X1"]) expect(apart(card(scene, id), frame)).toBe(true);
   });
 
-  test("a link from outside to a card inside arrives on the frame, under its own ends and its own name", () => {
+  test("a link from outside to a card inside goes through the frame onto it, under its own ends and name (T487)", () => {
     const scene = layoutBoard(table(FRAMED).board());
-    const frame = card(scene, "Y1");
+    const site = card(scene, "CT1");
     const visit = scene.connectors.find((c) => c.src === "P1" && c.dst === "CT1");
     expect(visit?.label).toBe("visite");
     const [x, y] = end(visit?.d ?? "");
-    expect(x).toBeGreaterThanOrEqual(frame.x);
-    expect(x).toBeLessThanOrEqual(frame.x + frame.w);
-    expect(y).toBeLessThan(frame.y);
-    expect(y).toBeGreaterThan(frame.y - 10);
+    expect(x).toBe(site.x + site.w / 2);
+    expect(y).toBeLessThan(site.y);
+    expect(y).toBeGreaterThan(site.y - 10);
   });
 
   test("two links folded on the same ends keep a name each", () => {

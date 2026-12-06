@@ -23,6 +23,10 @@ const LABEL_BELOW_RAIL = 16;
 
 export const key = (a: string, b: string): string => `${a}>${b}`;
 
+/** Two links that meet on one vertical, as they are drawn here: the first's arrow let go, the second carried on from it. */
+export const carryOn = (a: string, b: string): string =>
+  `${a.replace(/ V-?[\d.]+$/, "")} ${b.replace(/^M-?[\d.]+ (-?[\d.]+)/, "V$1")}`;
+
 /** The links of one column; a loop, or a link that would cross a box, in a lane to its right. */
 export function route(
   edges: Board["edges"],
