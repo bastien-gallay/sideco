@@ -163,27 +163,20 @@ function fold(graph: Graph, columns: number, pairs: readonly Pair[]): Range[] {
 
 /** Puts the columns down left to right, each routed on its own, then the arrows from one to the next. */
 function draw(graph: Graph, bands: readonly Range[]): Scene {
-  const { board, card, rank, back, layers, x, relations } = graph;
+  const { board, card, rank, back, relations } = graph;
   const folded = bands.length > 1;
   // A folded flow leaves room above for the arrow coming in at the top of a column.
   const gap = gapOf(relations);
-  const top = MARGIN + (folded ? gap / 2 : 0);
-  const nodeH = nodeHeight(board, card);
+  const rows: Rows = { top: MARGIN + (folded ? gap / 2 : 0), nodeH: nodeHeight(board, card), gap };
   const cards = new Map<string, Card>();
   const band = new Map<string, number>();
   const drawn = new Map<string, Connector>();
   const gutters: number[] = [];
   let origin = MARGIN;
   let reach = MARGIN;
-  for (const [k, [from, to]] of bands.entries()) {
-    const ids = layers.slice(from, to + 1).flat();
-    const left = Math.min(...ids.map((id) => x.get(id) ?? 0));
-    const own = new Map<string, Card>();
-    for (const e of board.elements.filter((e) => ids.includes(e.id))) {
-      const y = top + ((rank.get(e.id) ?? 0) - from) * (nodeH + gap);
-      own.set(e.id, { ...card(e, r((x.get(e.id) ?? 0) - left + origin), y), h: nodeH });
-      band.set(e.id, k);
-    }
+  for (const [k, range] of bands.entries()) {
+    const own = column(graph, range, origin, rows);
+    for (const id of own.keys()) band.set(id, k);
     const edges = board.edges.filter((e) => own.has(e.src) && own.has(e.dst));
     const routed = route(edges, own, rank, back, relations);
     for (const c of routed.connectors) drawn.set(key(c.src, c.dst), c);
@@ -208,6 +201,27 @@ function draw(graph: Graph, bands: readonly Range[]): Scene {
     cards: board.elements.flatMap((e) => cards.get(e.id) ?? []),
     connectors: board.edges.flatMap((e) => drawn.get(key(e.src, e.dst)) ?? []),
   };
+}
+
+/** Where the layers go down a column: from its top, each as tall as a node, a gap between them. */
+interface Rows {
+  top: number;
+  nodeH: number;
+  gap: number;
+}
+
+/** The cards of the layers of one column, its left at `origin`. */
+function column(graph: Graph, [from, to]: Range, origin: number, rows: Rows): Map<string, Card> {
+  const { board, card, rank, layers, x } = graph;
+  const ids = layers.slice(from, to + 1).flat();
+  const left = Math.min(...ids.map((id) => x.get(id) ?? 0));
+  const down = (id: string): number => ((rank.get(id) ?? 0) - from) * (rows.nodeH + rows.gap);
+  const own = new Map<string, Card>();
+  for (const e of board.elements.filter((e) => ids.includes(e.id))) {
+    const placed = card(e, r((x.get(e.id) ?? 0) - left + origin), rows.top + down(e.id));
+    own.set(e.id, { ...placed, h: rows.nodeH });
+  }
+  return own;
 }
 
 /**
