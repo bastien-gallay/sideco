@@ -8,19 +8,25 @@
  */
 import type { Workspace } from "../domain/model.ts";
 
-/** What the demo holds at most: boards, removed ones (undo keeps them), what each holds, a batch. A text is bounded for all (LIMITS). */
+/**
+ * What the demo holds at most: boards, removed ones (undo keeps them), what each holds, a batch; and the events
+ * its journal keeps since the last reset, which it holds in memory (T533). A text is bounded for all (LIMITS).
+ */
 export const DEMO_LIMITS = {
   boards: 12,
   removed: 50,
   cards: 150,
   links: 300,
   notes: 150,
-  batch: 100,
+  batch: 20,
+  events: 20_000,
 } as const;
 
 /** Why a batch that turned `before` into `after` goes past the demo's limits, if it does. */
 export function overDemo(before: Workspace, after: Workspace): string | undefined {
-  const { boards, removed, cards, links, notes } = DEMO_LIMITS;
+  const { boards, removed, cards, links, notes, events } = DEMO_LIMITS;
+  // Since its last reset, the journal starts again from nothing: its seq counts what came since (T533).
+  if (after.seq > events) return "The demo is full until its next reset";
   if (after.boards.length > Math.max(boards, before.boards.length))
     return `the demo holds ${boards} boards at most`;
   if (after.removed.length > Math.max(removed, before.removed.length))

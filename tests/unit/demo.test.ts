@@ -11,7 +11,10 @@ import { parseArgs } from "../../src/cli/args.ts";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { initRoot, type Server } from "../../src/cli/client.ts";
 import { share } from "../../src/cli/share.ts";
-import { DEMO_LIMITS } from "../../src/server/demo.ts";
+import { parseCommand } from "../../src/domain/commands.ts";
+import { DEMO_LIMITS, overDemo } from "../../src/server/demo.ts";
+import { Hub } from "../../src/server/hub.ts";
+import { memoryJournal } from "../../src/server/journal.ts";
 import { companion, Spaces } from "../../src/server/spaces.ts";
 import { workspaces } from "../../src/server/start.ts";
 
@@ -127,9 +130,9 @@ describe("the public demo (T497)", () => {
     const cards = (count: number, board: string): string =>
       Array.from({ length: count }, (_, n) => `add task "C${n}" --lane todo --board ${board}`).join("\n");
     expect((await write(boards(0, 2))).status).toBe(200);
-    const half = DEMO_LIMITS.cards / 2;
-    expect((await write(cards(half, "b0"))).status).toBe(200);
-    expect((await write(cards(half, "b0"))).status).toBe(200);
+    // Filled batch by batch, each within the demo's batch.
+    for (let left = DEMO_LIMITS.cards; left > 0; left -= DEMO_LIMITS.batch)
+      expect((await write(cards(Math.min(left, DEMO_LIMITS.batch), "b0"))).status).toBe(200);
     const over = await write(cards(1, "b0"));
     expect(await over.json()).toMatchObject({
       error: `a board holds ${DEMO_LIMITS.cards} cards at most in the demo`,
@@ -151,5 +154,29 @@ describe("the public demo (T497)", () => {
       `${batch} commandes`,
     ])
       expect(guide).toContain(said);
+  });
+
+  test("past its events since the last reset, the demo takes no more writes, and still reads (T533)", () => {
+    const hub = new Hub(memoryJournal());
+    hub.dispatch(
+      parseBatch('board new "Idées" --id idees --format kanban', undefined).map((c) => parseCommand(c)),
+      {
+        actor: "human",
+      },
+    );
+    const write = () =>
+      hub.dispatch(
+        parseBatch('add task "Une de plus" --lane todo --board idees', undefined).map((c) => parseCommand(c)),
+        { actor: "human" },
+        overDemo,
+      );
+    expect(() => write()).not.toThrow();
+    hub.workspace.seq = DEMO_LIMITS.events;
+    expect(() => write()).toThrow("The demo is full until its next reset");
+    expect(hub.workspace.boards[0]?.elements).toHaveLength(1);
+  });
+
+  test("a batch is short in the demo (T533)", () => {
+    expect(DEMO_LIMITS.batch).toBe(20);
   });
 });
