@@ -21,15 +21,27 @@ const OUT = process.argv[2] ?? "docs/img";
 const SESSION = "loop";
 const SCHEMES = ["light", "dark"] as const;
 type Scheme = (typeof SCHEMES)[number];
-const STAGE = { width: 1370, height: 770 };
-const TERMINAL = 440;
+/**
+ * How a film is shot: the stage it plays on, the terminal's share of it, the zoom of the page beside it,
+ * and how many device pixels a CSS pixel takes.
+ */
+interface Cut {
+  stage: { width: number; height: number };
+  terminal: number;
+  zoom: number;
+  scale: number;
+}
+/** The README's picture, a GIF the width of a column. */
+const README: Cut = { stage: { width: 1370, height: 770 }, terminal: 440, zoom: 1, scale: 1 };
+const STAGE = README.stage;
+const TERMINAL = README.terminal;
 const PROMPT = "Model how an order is placed, on the Sideco board";
 const QUESTION = "Who reserves the stock: us or the warehouse?";
 const NEXT_PROMPT = "Now the work to do, as a kanban";
 
-const STAGE_HTML = (url: string) => `<!doctype html><style>
-  body { margin: 0; width: ${STAGE.width}px; height: ${STAGE.height}px; overflow: hidden; display: flex; background: #0d1117; }
-  #side { width: ${TERMINAL}px; box-sizing: border-box; padding: 16px 18px; display: flex; flex-direction: column; color: #d1d7e0;
+const STAGE_HTML = (url: string, cut: Cut) => `<!doctype html><style>
+  body { margin: 0; width: ${cut.stage.width}px; height: ${cut.stage.height}px; overflow: hidden; display: flex; background: #0d1117; }
+  #side { width: ${cut.terminal}px; box-sizing: border-box; padding: 16px 18px; display: flex; flex-direction: column; color: #d1d7e0;
     background: #0d1117; font: 14px/1.55 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; }
   #terminal { flex: 1; overflow: hidden; }
   #input { border: 1px solid #30363d; border-radius: 6px; padding: 8px 10px; min-height: 22px; color: #fff; }
@@ -127,7 +139,7 @@ async function socialPreview(context: BrowserContext, first: Buffer, second: Buf
   await page.close();
 }
 
-async function film(scheme: Scheme): Promise<void> {
+async function film(scheme: Scheme, cut: Cut = README): Promise<{ list: string; length: number }> {
   const root = initRoot(realpathSync(mkdtempSync(join(tmpdir(), "sideco-loop-"))));
   const running = await start(root, 0);
   const post = async (script: string, board?: string) => {
@@ -146,11 +158,12 @@ async function film(scheme: Scheme): Promise<void> {
 
   const frames = mkdtempSync(join(tmpdir(), "sideco-loop-frames-"));
   const browser = await chromium.launch({ channel: "chrome", headless: true });
-  const context = await browser.newContext({ viewport: STAGE, colorScheme: scheme });
+  const context = await browser.newContext({ viewport: cut.stage, deviceScaleFactor: cut.scale, colorScheme: scheme });
   const page = await context.newPage();
-  await page.setContent(STAGE_HTML(running.url));
+  await page.setContent(STAGE_HTML(running.url, cut));
   const board: FrameLocator = page.frameLocator("iframe");
   await board.locator("svg.sideco-board").first().waitFor();
+  if (cut.zoom !== 1) await board.locator("html").evaluate((html, zoom) => (html.style.zoom = String(zoom)), cut.zoom);
   await pause(600);
   // The film opens on a turn under way: the prompt is sent and the first cards are on the board, so its
   // first picture, the one a reader sees before it moves, already shows a terminal and a board at work.
@@ -283,6 +296,12 @@ add task "Out-of-stock notice" --lane todo`,
   const rows = shots.map((shot, n) => `file '${shot.file}'\nduration ${(((shots[n + 1]?.at ?? end) - shot.at) / 1000).toFixed(3)}`);
   writeFileSync(list, `${rows.join("\n")}\nfile '${shots.at(-1)?.file}'\n`);
   const length = (end - (shots[0]?.at ?? end)) / 1000;
+  return { list, length };
+}
+
+/** The README's GIF, out of the film's photos. */
+async function gif(scheme: Scheme): Promise<void> {
+  const { list, length } = await film(scheme);
   const gif = join(OUT, `sideco-loop${scheme === "dark" ? "-dark" : ""}.gif`);
   const filter =
     "fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle";
@@ -294,5 +313,5 @@ add task "Out-of-stock notice" --lane todo`,
   console.log(`${gif}  ${(Bun.file(gif).size / 1e6).toFixed(2)} MB  ${length.toFixed(1)} s`);
 }
 
-for (const scheme of SCHEMES) await film(scheme);
+for (const scheme of SCHEMES) await gif(scheme);
 process.exit(0);
