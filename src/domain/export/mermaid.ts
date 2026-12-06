@@ -53,7 +53,7 @@ function graphLines(board: Board, format: Format): string[] {
   return framedLines(
     board,
     framesOf(board),
-    (frame) => [`  subgraph ${frame.id}["${text(frame.label)}"]`, "  end"],
+    (frame) => [[`  subgraph ${frame.id}["${text(frame.label)}"]`], "  end"],
     (e) => node(e, format),
   );
 }
@@ -65,7 +65,7 @@ function graphLines(board: Board, format: Format): string[] {
 function framedLines(
   board: Board,
   held: Map<Element, Element[]>,
-  frame: (e: Element) => [string, string],
+  frame: (e: Element) => [readonly string[], string],
   card: (e: Element, inFrame: boolean) => string,
 ): string[] {
   const inside = new Set([...held.values()].flat());
@@ -73,7 +73,7 @@ function framedLines(
     const cards = held.get(e);
     if (!cards) return inside.has(e) ? [] : [`  ${card(e, false)}`];
     const [open, close] = frame(e);
-    return [open, ...cards.map((c) => `    ${card(c, true)}`), close];
+    return [...open, ...cards.map((c) => `    ${card(c, true)}`), close];
   });
 }
 
@@ -117,26 +117,29 @@ const C4_MACROS: Record<string, { macro: string; tech?: true }> = {
  */
 function c4Diagram(board: Board, diagram: (typeof C4_DIAGRAMS)[keyof typeof C4_DIAGRAMS]): string {
   const held = framesOf(board);
-  const lost = [...held.keys()].filter((e) => e.detail);
-  const lines = [
-    ...(lost.length > 0
-      ? [`%% lossy: a frame's description is not kept: ${lost.map((e) => e.id).join(", ")}`]
-      : []),
-    diagram,
-    `  title ${c4(board.title)}`,
-  ];
-  // A frame is a boundary, its cards in it (T486).
+  const lines = [diagram, `  title ${c4(board.title)}`];
+  // A frame is a boundary, its cards in it (T486). A boundary takes no description and no link, which
+  // Mermaid fails on: a frame with either is written in its boundary too, as a card that keeps them, the
+  // boundary then under ID_frame (T490, N404). The switch is on purpose: a plain frame stays one box.
   lines.push(
     ...framedLines(
       board,
       held,
-      (frame) => [`  ${boundary(frame)}(${frame.id}, "${c4(frame.label)}") {`, "  }"],
+      (frame) => {
+        const own = needsOwnCard(board, frame);
+        const head = `  ${boundary(frame)}(${own ? `${frame.id}_frame` : frame.id}, "${c4(frame.label)}") {`;
+        return [[head, ...(own ? [`    ${c4Element(board, frame, true)}`] : [])], "  }"];
+      },
       (e, inFrame) => c4Element(board, e, inFrame),
     ),
-    ...c4Relations(board, new Set(held.keys())),
+    ...c4Relations(board),
   );
   return lines.join("\n");
 }
+
+/** Whether a frame says more than its name, a description or a link of its own: a boundary cannot. */
+const needsOwnCard = (board: Board, frame: Element): boolean =>
+  frame.detail !== undefined || board.edges.some((e) => e.src === frame.id || e.dst === frame.id);
 
 /** A C4 card as its macro writes it, its description last; in a frame, without the ↳ the boundary says. */
 function c4Element(board: Board, e: Element, inFrame: boolean): string {
@@ -151,23 +154,13 @@ function c4Element(board: Board, e: Element, inFrame: boolean): string {
 /** The boundary a frame is written as: a system's, else Mermaid's plain one. */
 const boundary = (e: Element): string => (e.type === "system" ? "System_Boundary" : "Boundary");
 
-/**
- * The links of a C4 diagram. C4 has no relation without a direction: BiRel draws one with an arrow at each end,
- * and says so (T332). A link to a frame cannot be drawn by Mermaid, which fails on it: left out, and said (T486).
- */
-function c4Relations(board: Board, frames: ReadonlySet<Element>): string[] {
-  const ids = new Set([...frames].map((e) => e.id));
-  const [kept, lost] = [[], []] as [Board["edges"], Board["edges"]];
-  for (const e of board.edges) (ids.has(e.src) || ids.has(e.dst) ? lost : kept).push(e);
-  const lines = kept.map(
+/** The links of a C4 diagram. C4 has no relation without a direction: BiRel draws one with an arrow at each end, and says so (T332). */
+function c4Relations(board: Board): string[] {
+  const lines = board.edges.map(
     (e) => `  ${e.undirected ? "BiRel" : "Rel"}(${e.src}, ${e.dst}, "${c4(e.label ?? "")}")`,
   );
-  if (kept.some((e) => e.undirected))
+  if (board.edges.some((e) => e.undirected))
     lines.push("%% approximate: a link without a direction is written BiRel, an arrow at each end");
-  if (lost.length > 0)
-    lines.push(
-      `%% lossy: a link to a frame is not kept: ${lost.map((e) => `${e.src} -> ${e.dst}`).join(", ")}`,
-    );
   return lines;
 }
 

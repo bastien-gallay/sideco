@@ -26,7 +26,7 @@ const mermaid = (script = SHOP): string =>
   exportBoard(table(script).board(), "mermaid", { exportedAt: "2026-12-06T10:00:00.000Z" });
 
 test("a system that holds containers is a System_Boundary, its containers inside", () => {
-  const out = mermaid();
+  const out = mermaid(SHOP.replace('detail Y1 "Vend le catalogue"\n', ""));
   expect(out).toContain(
     [
       '  System_Boundary(Y1, "Boutique en ligne") {',
@@ -47,8 +47,16 @@ test("the links come after the boundary, each by its own ends", () => {
   expect(lines).toContain('  Rel(CT1, X1, "encaisse via")');
 });
 
-test("the frame's description, which a boundary cannot take, is said lost", () => {
-  expect(mermaid()).toContain("%% lossy: a frame's description is not kept: Y1");
+test("a frame with a description is written in its boundary too, a System that keeps it (T490, N404)", () => {
+  const out = mermaid();
+  expect(out).toContain(
+    [
+      '  System_Boundary(Y1_frame, "Boutique en ligne") {',
+      '    System(Y1, "Boutique en ligne", "Vend le catalogue")',
+      '    Container(CT1, "API")',
+    ].join("\n"),
+  );
+  expect(out).not.toContain("lossy");
 });
 
 test("a system with no card in it stays a System", () => {
@@ -82,10 +90,16 @@ add outcome "Payé" --from F1`);
   }
 });
 
-test("a link to the frame itself, which Mermaid's C4 cannot draw, is left out and said so", () => {
-  const out = mermaid(`${SHOP}\nadd person "Gestionnaire"\nlink P2 Y1 "administre"`);
-  expect(out).not.toContain("Rel(P2, Y1");
-  expect(out).toContain("%% lossy: a link to a frame is not kept: P2 -> Y1");
+test("a link to the frame itself reaches the System written in its boundary: nothing is lost (T490)", () => {
+  const out = mermaid(
+    `${SHOP.replace('detail Y1 "Vend le catalogue"\n', "")}\nadd person "Gestionnaire"\nlink P2 Y1 "administre"\nlink Y1 CT1 "contient"`,
+  );
+  expect(out).toContain(
+    '  System_Boundary(Y1_frame, "Boutique en ligne") {\n    System(Y1, "Boutique en ligne")',
+  );
+  expect(out).toContain('  Rel(P2, Y1, "administre")');
+  expect(out).toContain('  Rel(Y1, CT1, "contient")');
+  expect(out).not.toContain("lossy");
 });
 
 test("a database in the frame is written inside it too", () => {
