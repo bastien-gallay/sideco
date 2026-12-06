@@ -25,14 +25,14 @@ import type { BoardHooks, BoardView } from "./board-api.ts";
 import { dressHost } from "./board-classes.ts";
 import { type CardKey, cardKey } from "./board-keys.ts";
 import * as links from "./board-links.ts";
-import { keyCommand, sendDrop, snapCommand } from "./card-drop.ts";
+import { CardCarry, DRAG_THRESHOLD } from "./card-carry.ts";
+import { keyCommand, snapCommand } from "./card-drop.ts";
 import { mountEditor } from "./card-editor.ts";
 import { type CardNode, drawCard, dropNodes, keptOnBoard, newCardNode, sayCard } from "./card-node.ts";
 import { readDetail } from "./card-read.ts";
 import * as cardTools from "./card-tools.ts";
 import { toEnd } from "./cell-ends.ts";
 import { h, svg } from "./dom.ts";
-import { showDrop } from "./drop-hint.ts";
 import { type Held, headingsDrop, holdInView, liftHeadings } from "./headings.ts";
 import { focusNext, keepingFocus } from "./keep-focus.ts";
 import { mountLaneFold, seen } from "./lane-fold.ts";
@@ -48,7 +48,6 @@ import { changed, isLive, send, state } from "./store.ts";
 import { TabStop } from "./tab-stop.ts";
 import { type AddPlace, type Direction, keyAdd, neighbour, readingGroups } from "./view.ts";
 
-const DRAG_THRESHOLD = 4;
 /** The offers drawn in the headings: they come down with them when the board scrolls. */
 const HEADING_OFFERS: ReadonlySet<string> = new Set(["lane", "remove-lane", "column", "remove-column"]);
 const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.8, 1, 1.25, 1.5];
@@ -196,7 +195,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     const focus = on.focus?.ids;
     g.setAttribute("aria-pressed", String(state.selected === card.id));
     // A card in the human's hand stays there, whatever arrives meanwhile.
-    if (!(drag?.moving && drag.id === card.id)) g.style.transform = `translate(${card.x}px, ${card.y}px)`;
+    if (!carry.holds(card.id)) g.style.transform = `translate(${card.x}px, ${card.y}px)`;
     g.classList.toggle("is-selected", state.selected === card.id);
     g.classList.toggle("is-link-source", state.linking === card.id);
     g.classList.toggle("is-fresh", state.fresh.has(`${on.id}/${card.id}`));
@@ -303,7 +302,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       !board ||
       !isLive() ||
       editor.writing() ||
-      drag?.moving === true ||
+      carry.moving() ||
       laneDrag?.moving === true ||
       stepDrag?.moving === true;
     const offers = quiet || !board ? [] : offersAt(board, pointed, locale, seen(board, span), scene.bands);
@@ -357,7 +356,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
 
   /** The spotlight (S325), out while a card is carried, written on or linked. */
   const light = links.watchLight(root, conns, nodes, () => ({
-    edges: board && !editor.writing() && !drag?.moving && !state.linking ? board.edges : [],
+    edges: board && !editor.writing() && !carry.moving() && !state.linking ? board.edges : [],
     picked: pickedLink,
     chosen: state.selected ?? undefined,
   }));
@@ -642,9 +641,25 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     }
   }
 
-  let drag:
-    | { id: string; startX: number; startY: number; dx: number; dy: number; moving: boolean; target: Target }
-    | undefined;
+  const carry = new CardCarry({
+    root,
+    hint,
+    line: dropLine,
+    toScene,
+    scene: () => scene,
+    board: () => board,
+    span: () => span,
+    node: (id) => nodes.get(id)?.g,
+    lifted: () => {
+      tools.hidden = true;
+      paintOffers();
+    },
+    choose,
+    dropped: () => {
+      dropped = true;
+    },
+    letGo,
+  });
 
   const offerAt = (target: EventTarget | null): SVGGElement | null =>
     (target as Element | null)?.closest?.<SVGGElement>("g.add-here") ?? null;
@@ -668,33 +683,18 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     return true;
   }
 
-  function grabCard(id: string, event: PointerEvent): void {
-    const start = toScene(event);
-    const card = scene.cards.find((c) => c.id === id);
-    if (!card) return;
-    drag = {
-      id,
-      startX: start.x,
-      startY: start.y,
-      dx: start.x - card.x,
-      dy: start.y - card.y,
-      moving: false,
-      target: { kind: "none" },
-    };
-    root.setPointerCapture(event.pointerId);
-  }
-
   root.addEventListener("pointerdown", (event) => {
     const main = event.button === 0;
     if (main && grabLane(event)) return;
     const id = cardAt(event.target);
     if (!id && main && grabStep(event)) return;
-    if (id && main) grabCard(id, event);
+    if (id && main) carry.grab(id, event);
   });
 
   // A mouse or a pen says where it is before it presses: that is where a card can be offered.
   root.addEventListener("pointermove", (event) => {
-    if (drag || laneDrag?.moving || stepDrag?.moving || !board || event.pointerType === "touch") return;
+    if (carry.held() || laneDrag?.moving || stepDrag?.moving || !board || event.pointerType === "touch")
+      return;
     if (offerAt(event.target)) return;
     const at = toScene(event);
     // The headings come down with the scroll: what they offer is where they are drawn.
@@ -706,22 +706,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     paintOffers();
   });
 
-  root.addEventListener("pointermove", (event) => {
-    if (!drag || !board) return;
-    const at = toScene(event);
-    const movable = isLive() && !state.linking;
-    if (!drag.moving && movable && Math.hypot(at.x - drag.startX, at.y - drag.startY) > DRAG_THRESHOLD) {
-      drag.moving = true;
-      tools.hidden = true;
-      paintOffers();
-      nodes.get(drag.id)?.g.classList.add("is-dragging");
-    }
-    if (!drag.moving) return;
-    const g = nodes.get(drag.id)?.g;
-    if (g) g.style.transform = `translate(${at.x - drag.dx}px, ${at.y - drag.dy}px)`;
-    drag.target = locate(board, at.x, at.y, drag.id, seen(board, span));
-    showDrop({ hint, line: dropLine }, scene, board, drag.target, drag.id);
-  });
+  root.addEventListener("pointermove", (event) => carry.move(event));
 
   root.addEventListener("pointermove", (event) => {
     if (!laneDrag || !board) return;
@@ -813,22 +798,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       });
   }
 
-  /** A card let go: put where it was carried, or chosen when it did not move. */
-  function dropCard(done: typeof drag, event: PointerEvent): void {
-    dropLine.setAttribute("visibility", "hidden");
-    letGo(event);
-    if (!done || !board) return;
-    nodes.get(done.id)?.g.classList.remove("is-dragging");
-    if (!done.moving) {
-      choose(done.id);
-      return;
-    }
-    dropped = true;
-    const at = toScene(event);
-    sendDrop(board, done.id, done.target, { x: at.x - done.dx, y: at.y - done.dy, span });
-    changed();
-  }
-
   // One carry at a time: the heading of a step, else that of a lane, else a card.
   root.addEventListener("pointerup", (event) => {
     const [step, lane] = [stepDrag, laneDrag];
@@ -836,9 +805,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (step) return dropStep(step, event);
     laneDrag = undefined;
     if (lane) return dropLane(lane, event);
-    const done = drag;
-    drag = undefined;
-    dropCard(done, event);
+    carry.release(event);
   });
 
   function choose(id: string): void {
