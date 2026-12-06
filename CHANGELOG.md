@@ -6,6 +6,40 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-rc.1] - 2026-12-06
+
+A pre-release: the first image of Sideco, for a public demo.
+
+### Added
+
+- A public demo mode. `sideco serve --demo HOST`, or `SIDECO_DEMO_HOST`, starts
+  the companion as a demo anyone writes in with no identity (T497); `sideco
+  share HOST --demo` does the same for a running companion. The agent's routes
+  stay on the machine, nobody sends to Claude, and a pasted image is refused.
+  A demo holds 12 boards, 150 cards, 300 links and 150 notes per board, and 100
+  commands per batch: a batch past a limit is refused whole, naming the limit.
+- `sideco reset SEED` empties the demo and replays a `sideco apply` batch in
+  it, the companion running; a bad line leaves the demo whole, and the ids are
+  the same at each reset (T498).
+- A seed for the demo, `demo/seed.sideco`, in English: a kanban, an event
+  storming, a story map and a C4, each with a note that says what to try
+  (T499).
+- An image for linux/amd64, `ghcr.io/bastien-gallay/sideco`, made of the
+  Linux binary: distroless, nonroot, a read-only root, everything it writes
+  under the `/data` volume, the seed at `/app/demo/seed.sideco` (T496, T502).
+  A release pushes it and writes its digest in the release notes.
+- `/health`, the companion's and each space's, says the running version
+  (T495).
+- `SIDECO_HOST` sets the address the companion listens on, 127.0.0.1 unless
+  set (T497).
+
+### Fixed
+
+- On a kanban, the palette's Folded switch no longer runs into « Keys and
+  gestures » (T501).
+- sideco.dev shows the current version, read from `package.json` when the site
+  is built (T504), and answers a missing page with a 404.
+
 ## [0.4.0] - 2026-12-06
 
 ### Added
@@ -454,6 +488,7 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.5.0-rc.1]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.1
 [0.4.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.4.0
 [0.3.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.3.0
 [0.2.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.2.0
