@@ -53,9 +53,10 @@ test("a card let go inside a frame that can hold it is placed and attached, in o
 test("a card of a frame let go out of it is detached; moved within it, only placed", () => {
   const t = byHand("place CT1 400 300\nplace CT2 700 500");
   const scene = layoutBoard(t.board());
+  // Detached first, where it stands, so that a frame it empties stays where it was seen (T493).
   expect(framedDrop(t.board(), scene, "CT2", { x: 1200, y: 900 })).toEqual([
-    { kind: "place", board: "boutique", cards: [{ id: "CT2", x: 1200, y: 900 }] },
     { kind: "detach", board: "boutique", id: "CT2" },
+    { kind: "place", board: "boutique", cards: [{ id: "CT2", x: 1200, y: 900 }] },
   ]);
   expect(framedDrop(t.board(), scene, "CT2", { x: 600, y: 450 })).toEqual([
     { kind: "place", board: "boutique", cards: [{ id: "CT2", x: 600, y: 450 }] },

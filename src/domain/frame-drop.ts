@@ -55,9 +55,20 @@ export function framedDrop(
     (c) => c.id !== id && contains(c, centre) && frames(board, findElement(board, c.id), el),
   );
   const own = [...held].find(([, cards]) => cards.includes(el))?.[0];
-  if (into && into.id !== own?.id) return [place, { kind: "attach", board: board.id, id, parent: into.id }];
-  if (!into && own) return [place, { kind: "detach", board: board.id, id }];
-  return [place];
+  const parent: Command | undefined =
+    into && into.id !== own?.id
+      ? { kind: "attach", board: board.id, id, parent: into.id }
+      : !into && own
+        ? { kind: "detach", board: board.id, id }
+        : undefined;
+  if (!parent) return [place];
+  if (!own) return [place, parent];
+  // Out of its frame, its parent changes first, where it stands: a frame it empties is pinned where it was seen
+  // (T493). On a diagram not yet by hand, every card is pinned where it was seen first: laid out again without
+  // it, the others would move.
+  if (board.byHand) return [parent, place];
+  const span = to.span === undefined ? {} : { span: Math.round(to.span) };
+  return [{ kind: "placing", board: board.id, byHand: true, ...span }, parent, place];
 }
 
 /** Whether a point is inside a card's box. */

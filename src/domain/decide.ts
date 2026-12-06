@@ -4,7 +4,7 @@
  * where a card goes is read from placement.ts, and what its lanes and axes may
  * become from lane-decide.ts.
  */
-import { place, placeAdded, placing } from "./by-hand.ts";
+import { pinEmptied, place, placeAdded, placing } from "./by-hand.ts";
 import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Actor, BoardEvent, SidecoEvent } from "./events.ts";
@@ -49,6 +49,10 @@ export interface Decision {
    */
   refused?: string;
 }
+
+/** A gesture's events, after those that pin a frame it empties where it is drawn (T493); none, none. */
+const pinned = (board: Board, going: readonly string[], events: BoardEvent[]): BoardEvent[] =>
+  events.length === 0 ? events : [...pinEmptied(board, going), ...events];
 
 /** A command that asks for what already is: accepted, and nothing is recorded. */
 const unchanged = (): { events: never[] } => ({ events: [] });
@@ -158,7 +162,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       return copy(ws, board, cmd);
     case "remove":
       requireElement(board, cmd.id);
-      return { events: [{ event: "ElementRemoved", board: b, id: cmd.id }] };
+      return { events: pinned(board, [cmd.id], [{ event: "ElementRemoved", board: b, id: cmd.id }]) };
     case "renumber":
       return renumbering(ws, board, format, cmd);
     case "insert-column":
@@ -192,7 +196,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       return linked(board, cmd);
     case "attach":
     case "detach":
-      return { events: attaching(board, cmd) };
+      return { events: pinned(board, [cmd.id], attaching(board, cmd)) };
     // A group new to the board takes an id the journal never gave one (T456).
     case "gather":
     case "ungather":

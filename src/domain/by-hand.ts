@@ -12,6 +12,7 @@ import type { Format } from "./formats.ts";
 import { requireElement } from "./guards.ts";
 import { DEFAULT_LOCALE } from "./i18n.ts";
 import { layoutBoard } from "./layout/index.ts";
+import { framesOf } from "./parent.ts";
 import type { Board, Element } from "./workspace.ts";
 
 type Placed = Extract<BoardEvent, { event: "ElementPlaced" }>;
@@ -47,6 +48,27 @@ export function placeAdded(board: Board, added: Element, from?: string): Placed 
   const scene = layoutBoard({ ...board, elements: [...board.elements, added], edges });
   const card = scene.cards.find((c) => c.id === added.id);
   return card && { event: "ElementPlaced", board: board.id, id: added.id, at: whole(card) };
+}
+
+/**
+ * The frames about to lose their last card, on a Snap diagram (T493): each pinned where it is drawn, so that
+ * emptied it stays there. While a frame holds cards it has no place of its own, the box round them (T488),
+ * and the place it had before is long out of date. `going`, the cards the gesture takes out of their frame.
+ */
+export function pinEmptied(board: Board, going: readonly string[]): Placed[] {
+  if (!board.byHand) return [];
+  const out = new Set(going);
+  const emptied = [...framesOf(board)].filter(
+    ([frame, held]) => !out.has(frame.id) && held.every((e) => out.has(e.id)),
+  );
+  if (emptied.length === 0) return [];
+  const drawn = layoutBoard(board).cards;
+  return emptied.flatMap(([frame]): Placed[] => {
+    const card = drawn.find((c) => c.id === frame.id);
+    const at = card && whole(card);
+    if (!at || (frame.at?.x === at.x && frame.at?.y === at.y)) return [];
+    return [{ event: "ElementPlaced", board: board.id, id: frame.id, at }];
+  });
 }
 
 /**
