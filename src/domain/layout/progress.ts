@@ -1,6 +1,6 @@
 /**
- * How far a story map has come (T523): of the stories a lane or an activity
- * holds, how many are still open, out of all, as Bastien says it: « 3 ouvertes
+ * How far a story map has come (T523, T534): of the stories a lane or an activity
+ * holds, how many are done, out of all, as a story says its tasks: « 5 faites
  * / 8 ». Only stories count: activities and steps are no work to finish.
  */
 import { type ActivitySpan, holds } from "../activities.ts";
@@ -16,7 +16,7 @@ export const TALLY_H = 16;
 export const tallies = (board: Board, format: Format): boolean =>
   format.sliced !== undefined && board.elements.some((e) => e.type === format.sliced);
 
-/** The stories `within` keeps, said as open out of all; nothing when there are none. */
+/** The stories `within` keeps, said as done out of all; nothing when there are none. */
 function tally(
   board: Board,
   format: Format,
@@ -25,7 +25,7 @@ function tally(
 ): string | undefined {
   const stories = board.elements.filter((e) => e.type === format.sliced && within(e));
   if (stories.length === 0) return undefined;
-  return WORDS[locale].openOfAll(stories.filter((e) => e.done !== true).length, stories.length);
+  return WORDS[locale].doneOfAll(stories.filter((e) => e.done === true).length, stories.length);
 }
 
 /** A lane's tally, as its band carries it. */

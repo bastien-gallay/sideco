@@ -1,7 +1,7 @@
 /**
- * How far a story map has come (T523): each lane, and each activity, says how
- * many of its stories are still open out of all it holds, in Bastien's words,
- * « 3 ouvertes / 8 ». Only stories count: activities and steps are no work.
+ * How far a story map has come (T523, T534): each lane, and each activity, says
+ * how many of its stories are done out of all it holds, as a story says its
+ * tasks: « 5 faites / 8 ». Only stories count: activities and steps are no work.
  */
 import { describe, expect, test } from "bun:test";
 import { layoutBoard } from "../../src/domain/layout/index.ts";
@@ -24,20 +24,20 @@ add story "Virement" --col 3
 done S1
 `;
 
-describe("open stories out of all, on a story map (T523)", () => {
+describe("stories done out of all, on a story map (T523, T534)", () => {
   test("each lane says it on the line under its name, in the reader's language", () => {
     const scene = layoutBoard(table(MAP).board(), "fr");
     const lanes = scene.bands.filter((b) => b.kind === "slice");
     expect(lanes.map((b) => [b.id, b.tally])).toEqual([
-      ["lane-1", "2 ouvertes / 3"],
-      ["to-sort", "1 ouverte / 1"],
+      ["lane-1", "1 faite / 3"],
+      ["to-sort", "0 faite / 1"],
     ]);
     const lot = lanes[0];
     if (!lot) throw new Error("no lane");
     expect(bandMarkup(lot)).toContain('<text class="slice-tally"');
-    expect(bandMarkup(lot)).toContain("2 ouvertes / 3");
+    expect(bandMarkup(lot)).toContain("1 faite / 3");
     expect(layoutBoard(table(MAP).board(), "en").bands.find((b) => b.id === "lane-1")?.tally).toBe(
-      "2 open / 3",
+      "1 done / 3",
     );
   });
 
@@ -45,12 +45,17 @@ describe("open stories out of all, on a story map (T523)", () => {
     const scene = layoutBoard(table(MAP).board(), "fr");
     const activities = scene.bands.filter((b) => b.kind === "activity");
     expect(activities.map((b) => [b.label, b.tally])).toEqual([
-      ["Acheter", "1 ouverte / 2"],
-      ["Payer", "2 ouvertes / 2"],
+      ["Acheter", "1 faite / 2"],
+      ["Payer", "0 faite / 2"],
     ]);
     const buy = activities[0];
     if (!buy) throw new Error("no activity");
-    expect(bandMarkup(buy)).toContain("1 ouverte / 2");
+    expect(bandMarkup(buy)).toContain("1 faite / 2");
+  });
+
+  test("more than one done is said in the plural (T534)", () => {
+    const two = table(`${MAP}\ndone S2`);
+    expect(layoutBoard(two.board(), "fr").bands.find((b) => b.id === "lane-1")?.tally).toBe("2 faites / 3");
   });
 
   test("a story map with no story yet says nothing", () => {
