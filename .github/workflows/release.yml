@@ -1,9 +1,11 @@
 name: Binaries
 
-# Sideco as one binary per system, for a machine without Bun (S49, T447).
-# A release published gets them attached; a change to how they are built builds
-# them all on its branch, kept a day as the run's artifact, so a release never
-# finds the build broken; main, fast-forwarded to that same commit, does not again.
+# Sideco as one binary per system, for a machine without Bun (S49, T447), and as
+# an image for linux/amd64 on ghcr.io, made of the Linux binary (T496).
+# A release published gets them attached, the image pushed and its digest written
+# in the release notes; a change to how they are built builds them all on its
+# branch, kept a day as the run's artifact, so a release never finds the build
+# broken; main, fast-forwarded to that same commit, does not again.
 on:
   release:
     types: [published]
@@ -11,6 +13,9 @@ on:
     branches-ignore: [main]
     paths:
       - scripts/build-binaries.ts
+      - Dockerfile
+      - Dockerfile.dockerignore
+      - scripts/image-smoke.sh
       - .github/workflows/release.yml
 
 permissions:
@@ -21,8 +26,10 @@ jobs:
     name: Build every binary
     runs-on: ubuntu-latest
     permissions:
-      # Only to attach the binaries to the release.
+      # Only to attach the binaries to the release, and write the image's digest in its notes.
       contents: write
+      # Only to push the image.
+      packages: write
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -45,3 +52,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
+      # The image is tested as a host runs it, then that very image is pushed: its digest is what was tested.
+      - name: Build the image
+        run: docker build --platform linux/amd64 -t sideco:candidate -f Dockerfile dist
+      - name: Smoke-test the image
+        run: scripts/image-smoke.sh sideco:candidate
+      - name: Push the image, its digest in the release notes
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          OWNER: ${{ github.repository_owner }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          image="ghcr.io/${OWNER,,}/sideco:${TAG#v}"
+          docker tag sideco:candidate "$image"
+          docker push "$image"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$image")"
+          # Written last, the section of the image is written again, not twice, when the job is run again.
+          gh release view "$TAG" --json body -q .body | sed '/^## Image$/,$d' > notes.md
+          printf '\n\n## Image\n\nlinux/amd64, pinned by its digest:\n\n~~~text\n%s\n~~~\n' "$digest" >> notes.md
+          gh release edit "$TAG" --notes-file notes.md
