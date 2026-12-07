@@ -1136,7 +1136,7 @@ describe("the session beside the board", () => {
       () => document.querySelector(".status-text")?.textContent === "Claude is idle",
     );
     // Claude's last words close the turn, read as a note is (T377).
-    const reply = page.locator(".turns li").last().locator(".turn-reply");
+    const reply = page.locator(".turns > li").last().locator(".turn-reply");
     expect(await reply.textContent()).toBe("Voilà le premier jet.");
     expect(await reply.locator("strong").textContent()).toBe("premier jet");
   });

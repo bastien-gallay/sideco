@@ -64,15 +64,18 @@ describe("the workspace a page opens on", () => {
 
   test("keeps the tools of the turns the session panel shows, and only the prompts of the others", () => {
     const turns = TURNS_SHOWN + 2;
-    const events = Array.from({ length: turns }, (_, k) => [
-      prompt(2 * k + 1, `p${k}`),
-      tool(2 * k + 2),
+    const events = Array.from({ length: turns }, (_, k): Recorded[] => [
+      prompt(3 * k + 1, `p${k}`),
+      tool(3 * k + 2),
+      { seq: 3 * k + 3, ts: RECENTLY, actor: "agent", session: "s1", event: "TurnEnded", reply: `r${k}` },
     ]).flat();
     const ws = replay(events);
     const page = forPage(ws);
     const shown = page.sessions[0]?.turns ?? [];
     expect(shown.map((t) => t.prompt)).toEqual(ws.sessions[0]?.turns.map((t) => t.prompt) ?? []);
     expect(shown.map((t) => t.tools.length)).toEqual([0, 0, 1, 1, 1, 1]);
+    // Claude's last words too, those of the turns shown alone (T377).
+    expect(shown.map((t) => t.reply)).toEqual([undefined, undefined, "r2", "r3", "r4", "r5"]);
   });
 
   test("leaves the hub's own workspace as it was", () => {

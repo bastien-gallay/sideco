@@ -5,7 +5,7 @@
  * until the page asks for them: travelling back in time, or a visit from long ago.
  */
 import type { Recorded } from "./events.ts";
-import { isOpen, TURNS_SHOWN } from "./sessions.ts";
+import { isOpen, type SessionTurn, TURNS_SHOWN } from "./sessions.ts";
 import type { Workspace } from "./workspace.ts";
 
 /** The first frame of a page's stream: everything up to `workspace.seq` is in it. */
@@ -30,16 +30,25 @@ export function recentFrom(ws: Workspace, now: number, keep = RECENT_EVENTS): nu
 }
 
 /**
- * The workspace as a page is shown it: of the tools each session ran, only
- * those of the turns its panel shows, as `forThePage` sends them. The others
- * keep their prompt. The hub's own workspace is left as it is.
+ * The workspace as a page is shown it: of the tools each session ran and the
+ * words Claude ended a turn with (T377), only those of the turns its panel
+ * shows, as `forThePage` sends them. The others keep their prompt. The hub's
+ * own workspace is left as it is.
  */
+const promptOnly = ({ prompt, startedSeq, startedAt, ended }: SessionTurn): SessionTurn => ({
+  prompt,
+  startedSeq,
+  startedAt,
+  ended,
+  tools: [],
+});
+
 export function forPage(ws: Workspace): Workspace {
   return {
     ...ws,
     sessions: ws.sessions.map((s) => ({
       ...s,
-      turns: s.turns.map((turn, k) => (k < s.turns.length - TURNS_SHOWN ? { ...turn, tools: [] } : turn)),
+      turns: s.turns.map((turn, k) => (k < s.turns.length - TURNS_SHOWN ? promptOnly(turn) : turn)),
     })),
   };
 }
