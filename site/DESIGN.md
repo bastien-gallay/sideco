@@ -301,15 +301,18 @@ Every capture sits in a window: `lg` radius, strong hairline, sunk
 inside, a 2.4rem raised bar with three grey dots and a faint title, and
 an optional raised caption under a hairline. A moving capture carries a
 Pause / Play control at the right of the bar: a small hairline control
-(6px radius, 0.75rem, muted) that holds the still frame. A flat variant uses the
+(6px radius, 0.75rem, muted) that holds the film where it is. A flat variant uses the
 lighter hairline for supporting strips. The hero window rises 24px out of
 a 6px blur over 1.1s on load.
 
 A capture is shown 1:1, never shrunk: a card reads as it does in the
 page. Each is cut from the board at twice its size, to at most the
 740×440 stage, without cutting a card (`scripts/site-pictures.ts`). A
-window narrower than its capture pans it. On a phone the hero shows a
-still of one card, its thread and Send to Claude, with no Pause control.
+window narrower than its capture pans it. The hero is a film, WebM and
+MP4 at twice its 1150px, its first picture as poster
+(`bun scripts/loop.ts --site`). On a phone it shows a still of one card,
+its thread and Send to Claude instead, with no Pause control, and
+fetches neither film nor poster.
 
 ### Workshop tabs
 
@@ -337,8 +340,8 @@ turn text-colour on hover, the GitHub ghost button on the right.
 
 One easing everywhere, `cubic-bezier(0.16, 1, 0.3, 1)`, at 0.2s for
 state changes and 0.25 to 0.35s for movement. Under reduced motion every
-animation and transition stops and the hero shows a still frame instead
-of the recording.
+animation and transition stops and the hero film waits on its first
+picture until Play.
 
 ## Do's and Don'ts
 

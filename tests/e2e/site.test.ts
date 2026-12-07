@@ -118,12 +118,81 @@ test("every workshop shows its board 1:1, on a wide screen as on a phone", async
   }
 });
 
-test("on a phone the hero shows one card, its thread and Send to Claude, still", async () => {
+test("on a phone the hero shows one card, its thread and Send to Claude, still, and fetches no film", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const src = await page.$eval(".window--hero img", (img) => (img as HTMLImageElement).currentSrc);
-  expect(src).toEndWith("/img/sideco-card-thread-dark.png");
-  expect(await page.locator(".window--hero img").getAttribute("alt")).toStartWith("One card of a flow");
+  const films: string[] = [];
+  const fetched = (req: { url: () => string }) => {
+    if (/sideco-loop/.test(req.url())) films.push(req.url());
+  };
+  page.on("request", fetched);
+  await page.reload({ waitUntil: "load" });
+  await Bun.sleep(500);
+  page.off("request", fetched);
+  const still = page.locator(".window--hero img");
+  expect(await still.isVisible()).toBe(true);
+  expect(await still.evaluate((img) => (img as HTMLImageElement).currentSrc)).toEndWith(
+    "/img/sideco-card-thread-dark.png",
+  );
+  expect(await still.getAttribute("alt")).toStartWith("One card of a flow");
+  expect(await page.locator(".window--hero video").isVisible()).toBe(false);
   expect(await page.locator(".window__pause").isVisible()).toBe(false);
+  expect(films).toEqual([]);
+});
+
+// On a wide screen the hero is a film, twice as sharp as it shows, at the size of the page (T509).
+const film = () =>
+  page.$eval(".window--hero video", (video) => {
+    const v = video as HTMLVideoElement;
+    return { playing: !v.paused, sharp: v.videoWidth / v.clientWidth, src: v.currentSrc.replace(/.*\//, "") };
+  });
+
+test("on a wide screen the hero plays its film at twice its shown size, and Pause holds it", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload({ waitUntil: "load" });
+  await page.waitForFunction(
+    () => (document.querySelector(".window--hero video") as HTMLVideoElement)?.currentTime > 0,
+    null,
+    { timeout: 5000 },
+  );
+  expect(await film()).toEqual({ playing: true, sharp: 2, src: "sideco-loop-dark.webm" });
+  expect(await page.locator(".window--hero img").isVisible()).toBe(false);
+  const pause = page.locator(".window__pause");
+  await pause.click();
+  expect({ playing: (await film()).playing, says: await pause.textContent() }).toEqual({
+    playing: false,
+    says: "Play",
+  });
+  await pause.click();
+  expect({ playing: (await film()).playing, says: await pause.textContent() }).toEqual({
+    playing: true,
+    says: "Pause",
+  });
+});
+
+test("with reduced motion the film waits on its first picture until Play", async () => {
+  const still = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  await still.goto(server.url.href, { waitUntil: "load" });
+  const video = still.locator(".window--hero video");
+  expect(
+    await video.evaluate((v) => ({
+      paused: (v as HTMLVideoElement).paused,
+      poster: (v as HTMLVideoElement).poster.replace(/.*\//, ""),
+    })),
+  ).toEqual({
+    paused: true,
+    poster: "sideco-loop-dark-poster.jpg",
+  });
+  const play = still.locator(".window__pause");
+  expect(await play.textContent()).toBe("Play");
+  await play.click();
+  expect({
+    playing: await video.evaluate((v) => !(v as HTMLVideoElement).paused),
+    says: await play.textContent(),
+  }).toEqual({
+    playing: true,
+    says: "Pause",
+  });
+  await still.close();
 });
 
 // The workshops' heading counts the tabs it shows; on a phone their strip says it goes on (T507).

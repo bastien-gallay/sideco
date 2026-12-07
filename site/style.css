@@ -526,8 +526,18 @@ p {
   animation: rise 1.1s var(--ease) both;
 }
 
-.window--hero img {
+.window__film,
+.window__phone {
   width: 100%;
+  height: auto;
+}
+
+.window__film {
+  display: block;
+}
+
+.window__phone {
+  display: none;
 }
 
 .window--hero figcaption {
@@ -1158,8 +1168,13 @@ p {
   }
 
   /* On a phone the hero is a still: nothing to pause. */
-  .window__pause {
+  .window__pause,
+  .window__film {
     display: none;
+  }
+
+  .window__phone {
+    display: block;
   }
 
   .cmd__label {

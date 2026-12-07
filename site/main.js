@@ -156,29 +156,35 @@ for (const group of document.querySelectorAll("[data-tabs]")) {
   }
 }
 
-// On a phone the hero is a still of one card and its thread: its words say so.
-const hero = document.querySelector("[data-alt-phone]");
-if (hero) {
-  const phone = matchMedia("(max-width: 40rem)");
-  const film = hero.alt;
-  const describe = () => {
-    hero.alt = phone.matches ? hero.dataset.altPhone : film;
-  };
-  describe();
-  phone.addEventListener("change", describe);
-}
-
-// The hero recording loops; one button holds it on its first frame.
+// On a wide screen the hero is a film; a phone shows a still and never fetches it. The film waits on
+// its first picture under reduced motion, and one button holds it or plays it. Once the visitor has
+// pressed it, the page no longer starts or stops the film by itself.
+const film = document.querySelector("[data-film]");
 const pause = document.querySelector("[data-pause]");
-const still = document.querySelector("[data-still]");
-if (pause && still) {
+if (film && pause) {
+  const phone = matchMedia("(max-width: 40rem)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let held = false;
-  const render = (paused) => {
-    held = paused;
-    still.media = paused ? "all" : "not all";
-    pause.textContent = paused ? "Play" : "Pause";
+  let chosen = false;
+  const say = () => {
+    pause.textContent = film.paused ? "Play" : "Pause";
   };
-  render(reduced.matches);
-  pause.addEventListener("click", () => render(!held));
+  // A browser may refuse to play: the button says what the film does, not what was asked.
+  film.addEventListener("play", say);
+  film.addEventListener("pause", say);
+  const play = (on) => {
+    if (on) film.play().catch(say);
+    else film.pause();
+    say();
+  };
+  pause.addEventListener("click", () => {
+    chosen = true;
+    play(film.paused);
+  });
+  const start = () => {
+    if (!phone.matches) film.poster = film.dataset.poster;
+    if (!chosen) play(!phone.matches && !reduced.matches);
+  };
+  phone.addEventListener("change", start);
+  reduced.addEventListener("change", start);
+  start();
 }

@@ -78,11 +78,13 @@
           <span class="window__title">Claude Code + Sideco</span>
           <button class="window__pause" type="button" data-pause>Pause</button>
         </div>
-        <picture>
-          <source media="(max-width: 40rem)" srcset="img/sideco-card-thread-dark.png" width="360" height="469">
-          <source data-still media="(prefers-reduced-motion: reduce)" srcset="img/sideco-loop-dark-still.png">
-          <img src="img/sideco-loop-dark.gif" width="960" height="540" alt="A terminal, with its prompt field, beside the board. Claude has written four cards of an event storming; it adds two, asks who reserves the stock, and waits. In the page, one card is renamed and Send to Claude is clicked: the terminal shows the rename, and Claude adds a hotspot. A second prompt, typed in the terminal, asks for the work as a kanban: Claude creates the board and fills its three columns" data-alt-phone="One card of a flow, Bank agrees?, with its thread: Claude asks how many attempts before the card is blocked, and you answered three, then an hour. Under it, Send to Claude hands the turn back">
-        </picture>
+        <video class="window__film" data-film muted loop playsinline preload="none" data-poster="img/sideco-loop-dark-poster.jpg" width="1150" height="646" aria-label="A terminal, with its prompt field, beside the board. Claude has written four cards of an event storming; it adds two, asks who reserves the stock, and waits. In the page, one card is renamed and Send to Claude is clicked: the terminal shows the rename, and Claude adds a hotspot. A second prompt, typed in the terminal, asks for the work as a kanban: Claude creates the board and fills its three columns">
+          <source src="img/sideco-loop-dark.webm" type="video/webm">
+          <source src="img/sideco-loop-dark.mp4" type="video/mp4">
+        </video>
+        <!-- lazy: a wide screen, where it is hidden, never fetches it. The film shows no picture until main.js
+             gives it its poster, so a phone fetches neither. -->
+        <img class="window__phone" src="img/sideco-card-thread-dark.png" width="360" height="469" loading="lazy" alt="One card of a flow, Bank agrees?, with its thread: Claude asks how many attempts before the card is blocked, and you answered three, then an hour. Under it, Send to Claude hands the turn back">
         <figcaption>Filmed with the real page and commands; the terminal is redrawn from what Claude receives.</figcaption>
       </figure>
     </div>

@@ -7,6 +7,7 @@
  * It also makes the repository's social preview, from the film's own picture.
  *
  *   bun scripts/loop.ts [OUT_DIR]   (default docs/img; needs Chrome, ffmpeg and a local port)
+ *   bun scripts/loop.ts --site [SITE_DIR]   (sideco.dev's hero video, default site/img)
  */
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,24 +18,28 @@ import { initRoot } from "../src/cli/client.ts";
 import { runHook } from "../src/cli/hook.ts";
 import { start } from "../src/server/start.ts";
 
-const OUT = process.argv[2] ?? "docs/img";
+// `--site [DIR]` films sideco.dev's hero; otherwise the README's GIFs go to the folder given.
+const SITE_RUN = process.argv[2] === "--site";
+const OUT = process.argv[SITE_RUN ? 3 : 2] ?? (SITE_RUN ? "site/img" : "docs/img");
 const SESSION = "loop";
 const SCHEMES = ["light", "dark"] as const;
 type Scheme = (typeof SCHEMES)[number];
 /**
- * How a film is shot: the stage it plays on, the terminal's share of it, the zoom of the page beside it,
- * and how many device pixels a CSS pixel takes.
+ * How a film is shot: the stage it plays on, the terminal's share of it, and how many device pixels a
+ * CSS pixel takes.
  */
 interface Cut {
   stage: { width: number; height: number };
   terminal: number;
-  zoom: number;
   scale: number;
 }
 /** The README's picture, a GIF the width of a column. */
-const README: Cut = { stage: { width: 1370, height: 770 }, terminal: 440, zoom: 1, scale: 1 };
-const STAGE = README.stage;
-const TERMINAL = README.terminal;
+const README: Cut = { stage: { width: 1370, height: 770 }, terminal: 440, scale: 1 };
+/**
+ * sideco.dev's hero (T509): a video twice as sharp, shown 1:1 at the site's 1150 px, the terminal
+ * narrower, so a card shows at the size it has in Sideco.
+ */
+const SITE: Cut = { stage: { width: 1150, height: 646 }, terminal: 340, scale: 2 };
 const PROMPT = "Model how an order is placed, on the Sideco board";
 const QUESTION = "Who reserves the stock: us or the warehouse?";
 const NEXT_PROMPT = "Now the work to do, as a kanban";
@@ -111,8 +116,8 @@ async function socialPreview(context: BrowserContext, first: Buffer, second: Buf
   const data = (shot: Buffer) => `data:image/png;base64,${shot.toString("base64")}`;
   // Both shots are the whole stage, 544 px high here: the first shows the terminal and the first board; the
   // second lies under an oblique cut, slid so that only its board shows.
-  const scale = 544 / STAGE.height;
-  const cut = { top: 990, bottom: 962, gap: 6, board: 994 };
+  const scale = 544 / README.stage.height;
+  const slant = { top: 990, bottom: 962, gap: 6, board: 994 };
   await page.setViewportSize({ width: 1280, height: 640 });
   await page.setContent(`<!doctype html><style>
     body { margin: 0; width: 1280px; height: 640px; overflow: hidden; font-family: -apple-system, "Segoe UI", Inter, sans-serif;
@@ -121,10 +126,10 @@ async function socialPreview(context: BrowserContext, first: Buffer, second: Buf
     .first { position: absolute; left: 0; top: 0; }
     .line, .second { position: absolute; left: 0; top: 0; width: 1280px; height: 544px; }
     .line { background: #1f2328;
-      clip-path: polygon(${cut.top - cut.gap}px 0, ${cut.top}px 0, ${cut.bottom}px 100%, ${cut.bottom - cut.gap}px 100%); }
-    .second { background: #fff; clip-path: polygon(${cut.top}px 0, 100% 0, 100% 100%, ${cut.bottom}px 100%); }
-    .second div { position: absolute; left: ${cut.board}px; top: 0; right: 0; height: 544px; overflow: hidden; }
-    .second img { margin-left: ${-Math.round(TERMINAL * scale)}px; }
+      clip-path: polygon(${slant.top - slant.gap}px 0, ${slant.top}px 0, ${slant.bottom}px 100%, ${slant.bottom - slant.gap}px 100%); }
+    .second { background: #fff; clip-path: polygon(${slant.top}px 0, 100% 0, 100% 100%, ${slant.bottom}px 100%); }
+    .second div { position: absolute; left: ${slant.board}px; top: 0; right: 0; height: 544px; overflow: hidden; }
+    .second img { margin-left: ${-Math.round(README.terminal * scale)}px; }
     .band { position: absolute; left: 0; top: 544px; width: 1280px; height: 96px; background: #1f2328; color: #fff; display: flex;
       align-items: center; gap: 28px; padding: 0 48px; box-sizing: border-box; }
     .band b { font-size: 40px; letter-spacing: -0.5px; }
@@ -139,7 +144,7 @@ async function socialPreview(context: BrowserContext, first: Buffer, second: Buf
   await page.close();
 }
 
-async function film(scheme: Scheme, cut: Cut = README): Promise<{ list: string; length: number }> {
+async function film(scheme: Scheme, cut: Cut = README): Promise<{ list: string; length: number; first: string }> {
   const root = initRoot(realpathSync(mkdtempSync(join(tmpdir(), "sideco-loop-"))));
   const running = await start(root, 0);
   const post = async (script: string, board?: string) => {
@@ -160,10 +165,12 @@ async function film(scheme: Scheme, cut: Cut = README): Promise<{ list: string; 
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   const context = await browser.newContext({ viewport: cut.stage, deviceScaleFactor: cut.scale, colorScheme: scheme });
   const page = await context.newPage();
+  // The stage is written over the companion's own page: an iframe the page opens from about:blank is a
+  // third party to the companion, which then sends it nothing it can show.
+  await page.goto(running.url);
   await page.setContent(STAGE_HTML(running.url, cut));
   const board: FrameLocator = page.frameLocator("iframe");
   await board.locator("svg.sideco-board").first().waitFor();
-  if (cut.zoom !== 1) await board.locator("html").evaluate((html, zoom) => (html.style.zoom = String(zoom)), cut.zoom);
   await pause(600);
   // The film opens on a turn under way: the prompt is sent and the first cards are on the board, so its
   // first picture, the one a reader sees before it moves, already shows a terminal and a board at work.
@@ -274,9 +281,9 @@ add task "Out-of-stock notice" --lane todo`,
   );
   await pause(600);
   // The page stays on the board you are on and says Claude made another: you go to it.
-  const boards = board.locator("select").first();
+  const boards = board.locator('select[name="board"]');
   await point(page, boards);
-  await boards.selectOption({ label: "Sprint 12" });
+  await boards.selectOption("sprint"); // by id: its label also counts the open notes (T515)
   await board.locator("g.card", { hasText: "Stock reservation" }).waitFor();
   await page.evaluate(() => {
     (document.getElementById("pointer") as HTMLElement).style.opacity = "0";
@@ -291,27 +298,44 @@ add task "Out-of-stock notice" --lane todo`,
   await browser.close();
   running.stop();
 
-  mkdirSync(OUT, { recursive: true });
   const list = join(frames, "frames.txt");
   const rows = shots.map((shot, n) => `file '${shot.file}'\nduration ${(((shots[n + 1]?.at ?? end) - shot.at) / 1000).toFixed(3)}`);
   writeFileSync(list, `${rows.join("\n")}\nfile '${shots.at(-1)?.file}'\n`);
   const length = (end - (shots[0]?.at ?? end)) / 1000;
-  return { list, length };
+  return { list, length, first: shots[0]?.file ?? "" };
+}
+
+/** Runs ffmpeg to write `out`, and says how much it weighs. */
+function ffmpeg(args: string[], out: string): void {
+  const made = Bun.spawnSync(["ffmpeg", "-y", "-loglevel", "error", ...args, out], { stderr: "inherit" });
+  if (made.exitCode !== 0) throw new Error(`ffmpeg could not make ${out}`);
+  console.log(`${out}  ${(Bun.file(out).size / 1e3).toFixed(0)} kB`);
 }
 
 /** The README's GIF, out of the film's photos. */
 async function gif(scheme: Scheme): Promise<void> {
   const { list, length } = await film(scheme);
-  const gif = join(OUT, `sideco-loop${scheme === "dark" ? "-dark" : ""}.gif`);
+  mkdirSync(OUT, { recursive: true });
   const filter =
     "fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle";
-  const made = Bun.spawnSync(
-    ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list, "-vf", filter, gif],
-    { stderr: "inherit" },
-  );
-  if (made.exitCode !== 0) throw new Error("ffmpeg could not make the picture");
-  console.log(`${gif}  ${(Bun.file(gif).size / 1e6).toFixed(2)} MB  ${length.toFixed(1)} s`);
+  ffmpeg(["-f", "concat", "-safe", "0", "-i", list, "-vf", filter], join(OUT, `sideco-loop${scheme === "dark" ? "-dark" : ""}.gif`));
+  console.log(`${length.toFixed(1)} s`);
 }
 
-for (const scheme of SCHEMES) await gif(scheme);
+/** The site's hero: WebM and MP4 out of the same photos, and the poster it shows before it plays. */
+async function video(out: string): Promise<void> {
+  const { list, length, first } = await film("dark", SITE);
+  mkdirSync(out, { recursive: true });
+  const named = (end: string) => join(out, `sideco-loop-dark${end}`);
+  const [webm, mp4, poster] = [named(".webm"), named(".mp4"), named("-poster.jpg")] as const;
+  const input = ["-f", "concat", "-safe", "0", "-i", list, "-vf", "fps=10,format=yuv420p", "-an"];
+  ffmpeg([...input, "-c:v", "libvpx-vp9", "-crf", "46", "-b:v", "0", "-row-mt", "1"], webm);
+  ffmpeg([...input, "-c:v", "libx264", "-crf", "30", "-preset", "veryslow", "-movflags", "+faststart"], mp4);
+  // The poster is the film's first photo, in JPEG, which every ffmpeg can write.
+  ffmpeg(["-i", first, "-q:v", "8"], poster);
+  console.log(`${length.toFixed(1)} s`);
+}
+
+if (SITE_RUN) await video(OUT);
+else for (const scheme of SCHEMES) await gif(scheme);
 process.exit(0);
