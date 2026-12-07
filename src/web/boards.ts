@@ -21,6 +21,8 @@ import { isLive, openBoard, send, state } from "./store.ts";
 interface Words {
   all: string;
   boards: string;
+  /** The path at the top: the project, then the board (T526). */
+  path: string;
   create: string;
   cards: (n: number) => string;
   waits: string;
@@ -30,6 +32,7 @@ const WORDS: Record<Locale, Words> = {
   en: {
     all: "Every board",
     boards: "Boards",
+    path: "Where you are",
     create: "Start another",
     cards: (n) => `${n} ${n === 1 ? "card" : "cards"}`,
     waits: "Claude waits for you here",
@@ -37,6 +40,7 @@ const WORDS: Record<Locale, Words> = {
   fr: {
     all: "Tous les tableaux",
     boards: "Tableaux",
+    path: "Où tu es",
     create: "En commencer un autre",
     cards: (n) => `${n} ${n === 1 ? "carte" : "cartes"}`,
     waits: "Claude t'attend ici",
@@ -90,8 +94,21 @@ export const home = h("div", { class: "home", hidden: true });
 export const newBoardSheet = h("dialog", { class: "sheet new-board" });
 export const removeSheet = h("dialog", { class: "sheet remove-board" });
 
+/** How the path at the top is named for a screen reader (T526). */
+export const pathSaid = words.path;
+
+/**
+ * The board shown, named as text with its open notes apart (T526); the native list lies over it, unseen, so the
+ * keyboard, a screen reader and a phone keep the list they know. In the list, each board says its notes (T515).
+ */
 export const paintBoardPicker = region(boardPicker, (m: BoardPickerModel) => {
+  const shown = m.boards.find((b) => b.id === m.current);
   return [
+    m.boards.length > 0 &&
+      h("span", { class: "board-title", "aria-hidden": "true" }, shown?.title ?? words.all),
+    shown !== undefined &&
+      shown.notes > 0 &&
+      h("span", { class: "notes-chip", title: openNotes(shown.notes, locale) }, String(shown.notes)),
     m.boards.length > 0 &&
       h(
         "select",

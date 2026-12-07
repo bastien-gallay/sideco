@@ -271,11 +271,76 @@ input[type="text"] {
   color: var(--danger);
 }
 
+/*
+ * The path at the top (T526): Sideco / project / board, a thin slash between them. The board is named as text,
+ * a caret after it; the native list lies over the name, unseen, and opens where it is clicked.
+ */
+.brand:has(+ .space-picker:not([hidden]))::after,
+.top-board > .board-picker::before {
+  content: "/";
+  margin: 0 2px 0 8px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.top-board > .board-picker::before {
+  margin: 0 6px 0 0;
+}
+
+.board-picker:has(select) {
+  position: relative;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+
+.board-picker:has(select):hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.board-picker:has(select:focus-visible) {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
 /* The title gives way first when the window narrows; the words on the buttons never wrap. */
-.board-picker select {
-  min-width: 0;
+.board-title {
+  overflow: hidden;
   max-width: 280px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
+}
+
+.board-title::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px 8px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+}
+
+/* Its open notes, apart from its name: a count, the words on the pointer. */
+.notes-chip {
+  flex: none;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.board-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .board-picker button,
@@ -2749,7 +2814,22 @@ legend {
   font-size: 12.5px;
 }
 
-.pending strong {
+/* What Claude has not read yet: a quiet count that leads to the History (T526). */
+.pending-count {
+  max-width: 100%;
+  overflow: hidden;
+  margin-right: 2px;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pending-count:hover {
   color: var(--ink);
 }
 
@@ -2801,12 +2881,33 @@ legend {
   font-weight: 400;
 }
 
-/* One line at rest; once it has the keyboard, room for a few lines, and more as they come. */
+/* The key that sends from anywhere, quiet on the button, out of its name (T526). */
+.pass button.primary[data-key]::after {
+  content: attr(data-key);
+  margin-left: 8px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+/* One line at rest; once it has the keyboard, room for a few lines, and more as they come. Dressed as the page's fields. */
 .pass textarea {
+  padding: 5px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
   width: 240px;
   max-height: 40vh;
   resize: none;
   field-sizing: content;
+}
+
+/* Empty, it stays one line tall: its invitation is cut short rather than wrapped. */
+.pass textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pass textarea:focus {
@@ -2909,9 +3010,8 @@ legend {
     flex-basis: 50%;
   }
 
-  /* The board's name stays readable: the select keeps its width, the row wraps instead. */
-  .board-picker select {
-    min-width: 12ch;
+  /* The board's name gives way sooner: the row wraps instead. */
+  .board-title {
     max-width: 180px;
   }
 
@@ -2952,6 +3052,17 @@ legend {
   /* The name of the session gives way first: the field keeps its room. */
   .pass button.primary {
     min-width: 0;
+  }
+}
+
+/* A phone: pinching zooms, so the zoom buttons give their room to the rest; the key of a keyboard goes too. */
+@media (max-width: 600px) {
+  .zoom {
+    display: none;
+  }
+
+  .pass button.primary[data-key]::after {
+    content: none;
   }
 }
 

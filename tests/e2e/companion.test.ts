@@ -8011,3 +8011,20 @@ describe("a story map's activity carried by its card (T524)", () => {
     await leftBoard("glisse-numero");
   });
 });
+
+describe("the bars, path and turn (T526)", () => {
+  test("the board is named as text with its open notes apart; the unread changes open the History", async () => {
+    await agent(
+      'board new "Chemin" --format kanban --id chemin\nadd story "Une" --lane todo --alias une\nnote "À voir" --on @une',
+    );
+    await page.locator(".board-picker select").selectOption("chemin");
+    await page.locator(".board-title", { hasText: /^Chemin$/ }).waitFor();
+    expect(await page.locator(".board-picker .notes-chip").innerText()).toBe("1");
+    expect(await page.locator("nav.top-board").getAttribute("aria-label")).toBeTruthy();
+    expect(await page.locator(".pass button.primary").getAttribute("data-key")).toBeTruthy();
+    await page.locator(".pending-count").click();
+    await page.locator(".history-panel:not([hidden])").waitFor();
+    await agent("board rm chemin");
+    await leftBoard("chemin");
+  });
+});

@@ -53,3 +53,6 @@ export function pieces(keys: string): Piece[] {
   }
   return out;
 }
+
+/** The key that sends to Claude from anywhere, as the reader's keyboard writes it: on its button (T526). */
+export const sendKeys = (mac: boolean): string => ownKeys("⌘↵ / Ctrl+Enter", mac);

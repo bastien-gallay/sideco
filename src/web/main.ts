@@ -25,6 +25,7 @@ import {
   newBoardSheet,
   paintBoardPicker,
   paintHome,
+  pathSaid,
   removeSheet,
 } from "./boards.ts";
 import { completeCards } from "./card-complete.ts";
@@ -45,6 +46,7 @@ import { describeMoment, sessionName } from "./event-words.ts";
 import { mountFind } from "./find-bar.ts";
 import { focusBar, focusButton, focusShown, paintFocusBar, pointAtChosen } from "./focus-bar.ts";
 import { handsOver } from "./hand-over-right.ts";
+import { sendKeys } from "./key-notation.ts";
 import { keysSheet, openKeys } from "./keys-sheet.ts";
 import { filterBar, mountLabelFilter, paintLabelFilter } from "./label-filter.ts";
 import { paintUnseen } from "./lane-unseen.ts";
@@ -220,6 +222,12 @@ function chooseTab(id: Tab, focus = false): void {
   if (focus) tabButtons[id].focus();
 }
 
+/** The History tab, shown. */
+function seeHistory(): void {
+  chooseTab("history");
+  render();
+}
+
 /** Opens the Detail tab, keeping the one it replaces to give it back. */
 function openDetailTab(): void {
   if (tab !== "detail") tabBack = tab;
@@ -334,7 +342,14 @@ const turnSays = h("div", { class: "turn-says" });
 const passMessage = messageField(t.messagePlaceholder, t.messageForClaude, say);
 /** With a choice of sessions, the one the turn goes to, said on the button itself (S337). */
 const passName = h("span", { class: "pass-name", hidden: true });
-const passButton = h("button", { type: "submit", class: "primary" }, t.handOver, passName);
+const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+// The key that sends from anywhere, drawn on the button where it is used, out of its name (T526).
+const passButton = h(
+  "button",
+  { type: "submit", class: "primary", "data-key": sendKeys(mac) },
+  t.handOver,
+  passName,
+);
 /** The board the turn is handed over on: the one on screen. */
 let passOn: string | undefined;
 /** "Your turn"; to a guest, the owner's (T477). */
@@ -509,7 +524,7 @@ app.append(
     "header",
     { class: "top" },
     // The top is the board's (S336): which one, then the view of it. What Claude does is at the foot.
-    h("div", { class: "top-board" }, brand, boardPicker, boardMenu),
+    h("nav", { class: "top-board", "aria-label": pathSaid }, brand, boardPicker, boardMenu),
     h(
       "div",
       { class: "top-view" },
@@ -916,7 +931,13 @@ const paintTurnSays = region(turnSays, (m: TurnModel) => {
         ...linked(m.theirs, m.known),
       ),
     // When Claude has read everything, when it will read is beside the point.
-    h("p", { class: "pending" }, h("strong", {}, count), m.pending > 0 && mayHandOver ? ` · ${m.hint}` : ""),
+    // The count, quiet, leads to what is not read yet (T526); when Claude will read them follows, quieter.
+    h(
+      "p",
+      { class: "pending" },
+      h("button", { type: "button", class: "pending-count", onclick: seeHistory }, count),
+      m.pending > 0 && mayHandOver ? ` · ${m.hint}` : "",
+    ),
   ];
 });
 
@@ -1024,18 +1045,7 @@ const paintVisit = region(visitBar, (m: { count: number; cards: number }) =>
           { class: "visit-actions" },
           m.cards > 0 &&
             h("button", { type: "button", class: "quiet", onclick: nextChanged }, t.nextChanged(m.cards)),
-          h(
-            "button",
-            {
-              type: "button",
-              class: "quiet",
-              onclick: () => {
-                chooseTab("history");
-                render();
-              },
-            },
-            t.seeInHistory,
-          ),
+          h("button", { type: "button", class: "quiet", onclick: seeHistory }, t.seeInHistory),
           h("button", { type: "button", onclick: seeVisit }, t.gotIt),
         ),
       ],
