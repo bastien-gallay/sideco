@@ -13,6 +13,13 @@ All notable changes to Sideco are listed here. The format follows
   whatever its headers say, so only a command run inside (`docker exec`)
   resets, stops or shares the demo; `/health` still answers the gate.
 
+### Added
+
+- A card's detail is written in its reading sheet (T553): `E`, or « Edit the
+  detail » under it, opens the field there, as in the panel; Escape leaves the
+  detail as it was, ⌘/Ctrl+Enter keeps it, and the words go on in the panel if
+  the sheet closes or follows another card meanwhile.
+
 ### Fixed
 
 - A hand-over a session made waits for that session's next words: words typed
