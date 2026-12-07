@@ -1224,12 +1224,7 @@ function render(): void {
       : { cards: [], threads: [] };
 
   paintBoardPicker({
-    boards: ws.boards.map((b) => ({
-      id: b.id,
-      title: b.title,
-      format: b.format,
-      notes: discussions(b).length,
-    })),
+    boards: boardTiles(ws, undefined),
     current: board?.id,
     live,
   });

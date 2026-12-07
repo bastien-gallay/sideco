@@ -86,7 +86,7 @@ export const brand = h("a", { class: "brand", href: HOME_LINK, title: words.all 
 
 export interface BoardPickerModel {
   /** Each board, its workshop, and how many open notes wait on it (T515). */
-  boards: { id: string; title: string; format: string; notes: number }[];
+  boards: BoardTile[];
   current: string | undefined;
   live: boolean;
 }
