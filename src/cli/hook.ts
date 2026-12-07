@@ -87,7 +87,8 @@ async function react(
   if (!session) return QUIET;
   const event = str(input.hook_event_name);
   // At a session's start, the wake parked beside it may run first: either may start the companion (T336).
-  const server = await locate(sessionDir(env, cwd), event === "SessionStart");
+  const where = sessionDir(env, cwd);
+  const server = await locate(where, event === "SessionStart");
   // A newcomer is greeted once, by the session's start, a project with no board yet included (T529).
   if (!server) return said(greeting(event, rewake, env));
   if (rewake) return unattended(env) ? QUIET : rewakeOnTurn(server, session);
@@ -96,7 +97,7 @@ async function react(
 
   switch (event) {
     case "SessionStart":
-      await send([{ kind: "session-start", cwd }, ...named(input)]);
+      await send([{ kind: "session-start", cwd: where }, ...named(input)]);
       exportSession(env, session);
       // Greeted last: a companion too slow to answer leaves the greeting for the next session.
       return said(greeting(event, rewake, env), event, await welcome(server));
@@ -106,7 +107,7 @@ async function react(
     }
     case "PreToolUse":
       await send([
-        { kind: "tool-start", call: callId(input), tool: toolName(input), summary: summarize(input, cwd) },
+        { kind: "tool-start", call: callId(input), tool: toolName(input), summary: summarize(input, where) },
       ]);
       return QUIET;
     case "PostToolUse": {
@@ -150,12 +151,13 @@ async function react(
  * Where the session's workspace is looked for (T546). The hook's `cwd` follows a `cd` to another repository,
  * where there may be no workspace, or another's: the end of a tool and of the turn went nowhere, and the session
  * stayed "thinking", then "silent". The folder Claude Code started in does not move (measured: after a `cd`,
- * `CLAUDE_PROJECT_DIR` stays put while `cwd` follows). A session started outside any workspace still finds the
- * one it goes into.
+ * `CLAUDE_PROJECT_DIR` stays put while `cwd` follows). A session keeps that one workspace, even in another it
+ * goes into, so that no turn is cut in two; one started outside any workspace finds the one it goes into.
  */
 export function sessionDir(env: Record<string, string | undefined>, cwd: string): string {
+  // The root itself: the companion's lookup, next, stops at its first step.
   const project = env.CLAUDE_PROJECT_DIR;
-  return project && findRoot(project) ? project : cwd;
+  return (project && findRoot(project)) || cwd;
 }
 
 /**

@@ -542,8 +542,13 @@ describe("a hook never gets in the agent's way", () => {
 });
 
 describe("the workspace of a session that went elsewhere (T546)", () => {
+  const bases: string[] = [];
+  afterEach(() => {
+    for (const base of bases.splice(0)) rmSync(base, { recursive: true, force: true });
+  });
   const places = () => {
     const base = realpathSync(mkdtempSync(join(tmpdir(), "sideco-where-")));
+    bases.push(base);
     for (const dir of ["project/.sideco", "other/.sideco", "elsewhere"])
       mkdirSync(join(base, dir), { recursive: true });
     return { project: join(base, "project"), other: join(base, "other"), elsewhere: join(base, "elsewhere") };
