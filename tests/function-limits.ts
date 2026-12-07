@@ -42,7 +42,7 @@ export const FUNCTION_LIMITS: Counts = {
   "src/domain/reverse.ts": { complexity: 1 },
   "src/domain/session-decide.ts": { complexity: 1, lines: 1 },
   "src/domain/sessions.ts": { lines: 1 },
-  "src/domain/undo.ts": { lines: 2, complexity: 1 },
+  "src/domain/undo.ts": { lines: 1, complexity: 1 },
   "src/domain/workspace.ts": { complexity: 1, lines: 1 },
   "src/web/board-view.ts": { lines: 1 },
   "src/web/event-words.ts": { complexity: 2, lines: 2 },
