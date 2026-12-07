@@ -3619,3 +3619,75 @@ dialog.archive-ask ul {
   max-height: 12rem;
   overflow-y: auto;
 }
+
+/* The boards' palette (T536): near the top, a field, and the boards kept as the reader types. */
+dialog.board-palette {
+  width: min(520px, calc(100vw - 32px));
+  margin-top: 12vh;
+  padding: 8px;
+}
+
+dialog.board-palette input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font: inherit;
+}
+
+dialog.board-palette ul {
+  max-height: 50vh;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+dialog.board-palette li[role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+dialog.board-palette li[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+dialog.board-palette .palette-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+dialog.board-palette li[aria-current="true"] .palette-title {
+  font-weight: 600;
+}
+
+dialog.board-palette .palette-workshop {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+dialog.board-palette .format-swatches {
+  display: inline-flex;
+  flex: none;
+  gap: 1px;
+}
+
+dialog.board-palette .format-swatches > span {
+  width: 5px;
+  height: 12px;
+  border-radius: 1px;
+}
+
+dialog.board-palette .palette-group,
+dialog.board-palette .palette-none {
+  padding: 10px 10px 4px;
+  color: var(--muted);
+  font-size: 12px;
+}

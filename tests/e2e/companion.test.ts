@@ -5945,11 +5945,12 @@ describe("zen: the board alone", () => {
     );
     expect(await seen(".right")).toBe(false);
 
-    // The board picker, reached by B then B, brings the top bar back while it has the keyboard.
+    // B then B, in zen too, opens the boards' palette over the board (T536); Escape closes it.
     await page.keyboard.press("b");
     await page.keyboard.press("b");
-    await until("the top bar is back for the picker", () => seen(".top"));
+    await page.locator("dialog.board-palette[open]").waitFor();
     await page.keyboard.press("Escape");
+    await page.locator("dialog.board-palette").waitFor({ state: "hidden" });
     await card(placed).focus();
     await until("the top bar steps aside again", async () => !(await seen(".top")));
 
@@ -6379,10 +6380,12 @@ describe("two sessions on one project", () => {
         shown,
       )) as string;
     await card(first).focus();
+    // B then B: the boards' palette on a computer (T536); the board typed, Enter goes there.
     await page.keyboard.press("b");
     await page.keyboard.press("b");
-    await until("the list of boards holds the keyboard", async () => (await holds()) === "board");
-    await boards.selectOption(other);
+    await page.locator("dialog.board-palette input").waitFor();
+    await page.keyboard.type(other);
+    await page.keyboard.press("Enter");
     await until("the other board is drawn", async () => (await card(first).count()) === 0);
     await until("a card of the other board holds the keyboard", async () => (await onCard()) !== "");
     expect(await boards.inputValue()).toBe(other);
@@ -8181,6 +8184,62 @@ describe("a workshop's folded guide (T530)", () => {
     } finally {
       await tab.close();
       await agent("board rm guided");
+    }
+  });
+});
+
+describe("the boards' palette, on a computer (T536)", () => {
+  test("on a phone's width, B then B still gives the keyboard to the native list", async () => {
+    const tab = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+      await tab.goto(running.url);
+      await agent('board new "Étroit" --format kanban --id etroit\nadd task "Un" --lane todo');
+      await tab.locator("g.card").first().waitFor();
+      await tab.locator("g.card").first().focus();
+      await tab.keyboard.press("b");
+      await tab.keyboard.press("b");
+      await until(
+        "the native list holds the keyboard",
+        async () =>
+          (await tab.evaluate(() => (document.activeElement as HTMLSelectElement | null)?.name)) === "board",
+      );
+      expect(await tab.locator("dialog.board-palette[open]").count()).toBe(0);
+    } finally {
+      await tab.close();
+      await agent("board rm etroit");
+    }
+  });
+
+  test("the title clicked opens it; typing keeps the boards that match; Enter goes, Escape closes", async () => {
+    await agent('board new "Palette un" --format kanban --id palette-un\nadd task "Un" --lane todo');
+    await agent('board new "Palette deux" --format flow --id palette-deux\nadd action "Deux"');
+    try {
+      await page.evaluate(() => {
+        location.hash = "#/b/palette-un";
+      });
+      await page.locator(".board-picker select").click();
+      const palette = page.locator("dialog.board-palette[open]");
+      await palette.waitFor();
+      expect(await palette.locator('li[aria-current="true"]').textContent()).toContain("Palette un");
+      expect(await palette.locator('li[aria-current="true"] .format-swatches').count()).toBe(1);
+      await page.keyboard.type("deux");
+      expect(await palette.locator('li[role="option"]').count()).toBe(1);
+      await page.keyboard.press("Enter");
+      await until("the board typed is shown", async () =>
+        (await page.evaluate(() => location.hash)).endsWith("palette-deux"),
+      );
+      expect(await palette.count()).toBe(0);
+      // The arrows choose, Escape leaves the board as it is.
+      await page.keyboard.press("b");
+      await page.keyboard.press("b");
+      await palette.waitFor();
+      await page.keyboard.press("ArrowDown");
+      expect(await palette.locator('li[aria-selected="true"]').count()).toBe(1);
+      await page.keyboard.press("Escape");
+      await palette.waitFor({ state: "detached" });
+      expect(await page.evaluate(() => location.hash)).toEndWith("palette-deux");
+    } finally {
+      await agent("board rm palette-un\nboard rm palette-deux");
     }
   });
 });

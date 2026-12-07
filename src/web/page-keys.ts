@@ -6,6 +6,7 @@
 
 import type { Locale } from "../domain/i18n.ts";
 import { removeShownBoard } from "./board-menu.ts";
+import { openBoardPalette, paletteFits } from "./board-palette.ts";
 import { openNewBoard } from "./boards.ts";
 import { cardOf } from "./card-key.ts";
 import { lead, tell } from "./chords.ts";
@@ -131,7 +132,7 @@ function mountLeads(on: PageKeys): void {
   const BOARD: Record<string, () => unknown> = {
     z: on.zen,
     d: removeShownBoard,
-    b: () => toPicker("board"),
+    b: () => (paletteFits() ? openBoardPalette() : toPicker("board")),
     n: () => openNewBoard(),
   };
   lead("b", {

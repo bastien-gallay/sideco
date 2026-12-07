@@ -24,17 +24,22 @@ const spacePicker = h("select", {
   onchange: (event: Event) => location.assign(`/w/${(event.target as HTMLSelectElement).value}/`),
 });
 
-/** Asks the companion which projects it knows, once: the picker shows when there are two. */
+let asked: Promise<KnownSpace[]> | undefined;
+/** The projects the companion knows, asked once for the page: the picker and the boards' palette (T536) share it. */
+export function knownSpaces(): Promise<KnownSpace[]> {
+  asked ??= fetch("/api/spaces")
+    .then((response) => response.json() as Promise<{ spaces?: KnownSpace[] }>)
+    .then(({ spaces }) => spaces ?? [])
+    // ponytail: a companion too old for /api/spaces leaves the picker hidden
+    .catch(() => []);
+  return asked;
+}
+
+/** Shows the picker once the projects are known, when there are two. */
 async function loadSpaces(): Promise<void> {
   const current = spaceOf(location.pathname);
   if (!current) return;
-  let spaces: KnownSpace[];
-  try {
-    spaces = ((await (await fetch("/api/spaces")).json()) as { spaces?: KnownSpace[] }).spaces ?? [];
-  } catch {
-    return; // ponytail: a companion too old for /api/spaces leaves the picker hidden
-  }
-  const choices = spaceChoices(spaces);
+  const choices = spaceChoices(await knownSpaces());
   spacePicker.replaceChildren(
     ...choices.map((c) =>
       h(
