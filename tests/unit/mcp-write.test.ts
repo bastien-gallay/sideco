@@ -280,6 +280,31 @@ describe("moving and copying cards to another board (T399)", () => {
     expect(refused.text).toContain("to_board");
   });
 
+  test("move with to_new_board makes a board of the same workshop for them; one undo takes it all back (T366)", async () => {
+    const moved = await call("sideco_cards", { action: "move", cards: ["E1", "C1"], to_new_board: "Suite" });
+    // The id `suite` is taken: the next free one.
+    expect(moved).toEqual({ text: "moved E1, C1 to the new board suite-2 (event-storming)", isError: false });
+    const made = findBoard(hub.workspace, "suite-2");
+    expect(made?.format).toBe("event-storming");
+    expect(made?.elements.map((e) => e.id)).toEqual(["E1", "C1"]);
+    expect(on("E1", "commande")).toBeUndefined();
+    expect((await call("sideco_cards", { action: "undo", board: "commande" })).isError).toBe(false);
+    expect(findBoard(hub.workspace, "suite-2")).toBeUndefined();
+    expect(on("E1", "commande")?.label).toBe("Commande passée");
+    const both = await call("sideco_cards", {
+      action: "move",
+      card: "E1",
+      to_new_board: "X",
+      to_board: "suite",
+    });
+    expect(both).toEqual({ text: "to_new_board takes neither lane nor to_board", isError: true });
+    const batched = await call("sideco_batch", {
+      action: "apply",
+      actions: [{ tool: "cards", action: "move", card: "E1", to_new_board: "X" }],
+    });
+    expect(batched.text).toContain("move to a new board runs alone: not in a batch");
+  });
+
   test("in a batch, copy and move to another board run as the others do", async () => {
     const applied = await call("sideco_batch", {
       action: "apply",

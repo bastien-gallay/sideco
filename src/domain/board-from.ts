@@ -32,3 +32,7 @@ export function boardFrom(
     ],
   };
 }
+
+/** What a move to a new board says, on the command line and to the tools alike. */
+export const movedToNew = (ids: readonly string[], board: string, format: string): string =>
+  `moved ${ids.join(", ")} to the new board ${board} (${format})`;

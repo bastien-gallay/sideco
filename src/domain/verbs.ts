@@ -78,8 +78,11 @@ const add: Build = (args, board) => ({
   alias: text(args, "alias"),
 });
 
-const move: Build = (args, board) =>
-  text(args, "to_board") === undefined
+const move: Build = (args, board) => {
+  // Two commands sent as one gesture (T366): sideco_cards' move, or `sideco move --to-new-board`, alone.
+  if (text(args, "to_new_board") !== undefined)
+    throw new CommandError("move to a new board runs alone: not in a batch");
+  return text(args, "to_board") === undefined
     ? {
         kind: "move",
         board,
@@ -89,6 +92,7 @@ const move: Build = (args, board) =>
         before: text(args, "before"),
       }
     : toBoard("transfer", "move", args, board);
+};
 
 /** The verbs both ways share, by the name the command line and the tools give them. */
 export const VERBS = {

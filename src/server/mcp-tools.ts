@@ -14,6 +14,7 @@ import { describeFind } from "../domain/project-digest.ts";
 import type { Hub } from "./hub.ts";
 import { type Args, boardOf, chosen, text } from "./mcp-args.ts";
 import { BATCH } from "./mcp-batch.ts";
+import { orNewBoard } from "./mcp-board-from.ts";
 import { BOARD_ACTIONS, type PageAt, TAKE_BACK } from "./mcp-boards.ts";
 import { TURN_ACTIONS, TURN_PROPERTIES } from "./mcp-turn.ts";
 import { CARDS, LINKS, NOTES, tool } from "./mcp-write.ts";
@@ -106,12 +107,13 @@ function described(tool: Tool): Tool {
   };
 }
 
-/** sideco_cards: its verbs, and the agent's own last gesture taken back or put back (T463). */
+/** sideco_cards: its verbs, and the agent's own last gesture taken back or put back (T463); a move to a new board (T366). */
 const cards = tool(CARDS);
+const move = cards.actions.move;
 
 export const TOOLS: readonly Tool[] = [
   BOARDS,
-  { ...cards, actions: { ...cards.actions, ...TAKE_BACK } },
+  { ...cards, actions: { ...cards.actions, ...TAKE_BACK, ...(move && { move: orNewBoard(move) }) } },
   tool(LINKS),
   tool(NOTES),
   BATCH,

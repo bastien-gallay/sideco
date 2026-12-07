@@ -22,7 +22,8 @@ A pre-release: a card's detail written in its sheet, hand-overs told apart, and 
   detail as it was, ⌘/Ctrl+Enter keeps it, and the words go on in the panel if
   the sheet closes or follows another card meanwhile.
 - A new board from the cards chosen (T366): « A new board… » in
-  the bar's Move to… menu, or `sideco move ID… --to-new-board "Title"`,
+  the bar's Move to… menu, `sideco move ID… --to-new-board "Title"`, or
+  sideco_cards' move with `to_new_board`,
   makes a board of the same workshop and moves the cards there under their
   ids, links with them; one Undo, on either board, brings them home and takes
   the new board away.

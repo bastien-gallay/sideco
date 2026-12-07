@@ -2,7 +2,7 @@
  * `sideco move ID… --to-new-board "Title"` (T366): a board of the same workshop, made for the cards, which go
  * there under their ids, as with `--to-board`. Sent as one gesture: one undo, on either board, takes it all back.
  */
-import { boardFrom } from "../domain/board-from.ts";
+import { boardFrom, movedToNew } from "../domain/board-from.ts";
 import type { Command } from "../domain/commands.ts";
 import { noBoard } from "../domain/guards.ts";
 import { findBoard, type Workspace } from "../domain/workspace.ts";
@@ -21,5 +21,5 @@ export async function moveToNewBoard(
   if (!board) throw noBoard(ws, from ?? "");
   const made = boardFrom(ws, board, ids, title.trim());
   await send(made.commands);
-  return `moved ${ids.join(", ")} to the new board ${made.board} (${board.format})`;
+  return movedToNew(ids, made.board, board.format);
 }
