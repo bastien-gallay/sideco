@@ -306,16 +306,17 @@ export function supersede(board: Board, e: Happened): void {
   if (written.length === 0) return;
   const overwritten = (back: BoardEvent): boolean =>
     writes(back).some((mine) => written.some((theirs) => clash(mine, theirs)));
-  // A folder filed along the way, by an archive (T520), is not what its gesture did: filed again by someone
-  // else, the way back forgets it and still takes the cards back.
-  const along = (gesture: Gesture): boolean => {
+  // One pass over each way back (T555).
+  const overwrites = (gesture: Gesture): boolean => {
     const over = gesture.inverse.filter(overwritten);
-    if (over.length === 0 || over.length === gesture.inverse.length) return false;
-    if (over.some((back) => back.event !== "BoardFoldered")) return false;
-    gesture.inverse = gesture.inverse.filter((back) => !over.includes(back));
-    return true;
+    if (over.length === 0) return false;
+    // A folder filed along the way, by an archive (T520), is not what its gesture did: filed again by someone
+    // else, the way back forgets it and still takes the cards back.
+    const along =
+      over.length < gesture.inverse.length && !over.some((back) => back.event !== "BoardFoldered");
+    if (along) gesture.inverse = gesture.inverse.filter((back) => !over.includes(back));
+    return !along;
   };
-  const overwrites = (gesture: Gesture): boolean => !along(gesture) && gesture.inverse.some(overwritten);
   const blocker: Blocker = {
     seq: e.seq,
     actor: e.actor,
