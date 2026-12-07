@@ -2381,9 +2381,10 @@ describe("talking it through, note by note", () => {
     );
     await page.locator(".board-picker select").selectOption(BOARD);
     await thread(asked).waitFor({ state: "attached" });
-    // Already there when the board was shown, they wait in their tab, which says so.
+    // Already there when the board was shown and waiting for the reader, they open their tab, which says so (T539):
+    // no tab has been clicked on this page since its reload above, so the tab is still the page's to choose.
     const tab = page.locator("#tab-notes");
-    expect(await tab.getAttribute("aria-selected")).toBe("false");
+    expect(await tab.getAttribute("aria-selected")).toBe("true");
     expect(await tab.locator(".tab-count").textContent()).toBe("2");
     expect(await tab.locator(".tab-count").getAttribute("class")).toContain("is-yours");
     expect(await tab.getAttribute("aria-label")).toBe("Notes: 2 open, 2 awaiting your answer");
@@ -3203,10 +3204,11 @@ describe("the chosen card, read in the right panel", () => {
     await panel().waitFor({ state: "hidden" });
     const detail = page.locator("#tab-detail");
     expect(await detail.getAttribute("aria-disabled")).toBe("true");
-    expect(await page.locator("#tab-session").getAttribute("aria-selected")).toBe("true");
+    // The card left, the panel goes back to Notes, not to Session (T539).
+    expect(await page.locator("#tab-notes").getAttribute("aria-selected")).toBe("true");
     await detail.click({ force: true });
-    expect(await page.locator("#tab-session").getAttribute("aria-selected")).toBe("true");
-    await page.locator("#tab-session").focus();
+    expect(await page.locator("#tab-notes").getAttribute("aria-selected")).toBe("true");
+    await page.locator("#tab-session").click();
     // From Session, the last, round past the quiet Detail to Notes (T348).
     await page.keyboard.press("ArrowRight");
     expect(await page.evaluate(() => document.activeElement?.id)).toBe("tab-notes");
@@ -8163,6 +8165,75 @@ describe("the picker shows the workshop (T519)", () => {
     await page.locator(".board-picker select").selectOption("");
     await page.locator(".board-picker .format-swatches").waitFor({ state: "detached" });
     await agent("board rm atelier-kanban\nboard rm atelier-domaine");
+  });
+});
+
+describe("the panel opens on a tab that has something to say (T539)", () => {
+  test("Notes when a note waits for the reader, otherwise Detail for a chosen card, never Session", async () => {
+    const [waiting] = await agent(
+      'board new "Attente" --format kanban --id onglet-attente\nadd story "Une" --lane todo --alias une\nnote "Qui valide ?" --on @une',
+    );
+    const [calm] = await agent(
+      'board new "Calme" --format kanban --id onglet-calme\nadd story "Deux" --lane todo',
+    );
+    // The tab a fresh page settles on: read again after a repaint, so that a flip on the next one is seen.
+    const opened = async (hash: string) => {
+      const tab = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      try {
+        await tab.goto(`${running.url}/${hash}`);
+        await tab.locator("g.card").first().waitFor();
+        const selected = () => tab.locator('.tab[aria-selected="true"]').getAttribute("id");
+        const first = await selected();
+        await tab.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        );
+        expect(await selected()).toBe(first);
+        return first;
+      } finally {
+        await tab.close();
+      }
+    };
+    try {
+      expect(await opened("#/b/onglet-attente")).toBe("tab-notes");
+      // The note waiting wins over the card the address names.
+      expect(await opened(`#/b/onglet-attente/${waiting}`)).toBe("tab-notes");
+      expect(await opened("#/b/onglet-calme")).toBe("tab-notes");
+      expect(await opened(`#/b/onglet-calme/${calm}`)).toBe("tab-detail");
+    } finally {
+      await agent("board rm onglet-attente\nboard rm onglet-calme");
+    }
+  });
+
+  test("the live moment reads at 4.5:1 at least on the dark ground", async () => {
+    const tab = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+    try {
+      await tab.goto(running.url);
+      const ratio = await tab.evaluate(() => {
+        const live = document.body.appendChild(document.createElement("span"));
+        live.className = "moment-live";
+        const ground = getComputedStyle(document.documentElement).getPropertyValue("--surface");
+        const probe = document.body.appendChild(document.createElement("i"));
+        probe.style.color = ground;
+        // Computed colours come back as rgb(): three numbers, or the probe says nothing.
+        const rgb = (c: string) => {
+          const parts = (c.match(/^rgba?\((\d+), (\d+), (\d+)/) ?? []).slice(1).map(Number);
+          if (parts.length !== 3) throw new Error(`not an rgb colour: ${c}`);
+          return parts;
+        };
+        const lum = (c: string) => {
+          const [r, g, b] = rgb(c).map((v) => {
+            const x = v / 255;
+            return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
+        };
+        const [a, b] = [lum(getComputedStyle(live).color), lum(getComputedStyle(probe).color)];
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      });
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    } finally {
+      await tab.close();
+    }
   });
 });
 

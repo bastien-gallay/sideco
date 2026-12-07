@@ -176,7 +176,15 @@ const notices = mountNotices(() => {
   state.error = null;
 });
 const { spoken, say, speak } = notices;
-let tab: Tab = "session";
+/** The page opens on Notes, or on Detail for a card it was asked for, never on Session (T539). */
+let tab: Tab = "notes";
+/** The tab is still the page's choice: none was chosen by the reader. */
+let tabByPage = true;
+/**
+ * The board the panel last opened on: a board switched to opens on its waiting notes. Apart from waitingSeen,
+ * because the rule must run after a newly chosen card has opened Detail, so that the notes win.
+ */
+let openedOn: string | undefined;
 /** The tab the reader was on before Detail opened for a card: given back when the card is left. */
 let tabBack: Tab | undefined;
 /** The card the Detail tab was last opened for: a new choice opens it again, a repaint does not. */
@@ -217,6 +225,7 @@ function chooseTab(id: Tab, focus = false): void {
   if (tabButtons[id].getAttribute("aria-disabled") === "true") return;
   tab = id;
   tabBack = undefined;
+  tabByPage = false;
   // The reader chose a tab of their own: leaving a card later must not fold the panel under them (T294).
   unfoldedForCard = false;
   if (isFolded("right")) toggleFold("right");
@@ -245,7 +254,7 @@ function paintTabs(): void {
   };
   // The card left, the reader gets back the tab they were on before its detail.
   if (!can[tab]) {
-    tab = tabBack ?? "session";
+    tab = tabBack ?? "notes";
     tabBack = undefined;
   }
   for (const id of TABS) {
@@ -721,6 +730,7 @@ const notesPanel = mountNotes(notes, {
 /** Opens the Notes tab, the panel too when folded; given a card, its first discussion is brought into view. */
 function showNotes(card?: string): void {
   tab = "notes";
+  tabByPage = false;
   // The card being chosen by the same click keeps the reader here, not in its detail; a link's pair is no card.
   if (card && !readPair(card)) detailFor = card;
   if (isFolded("right")) toggleFold("right");
@@ -735,7 +745,7 @@ function showNotes(card?: string): void {
 /**
  * The Notes tab, said: how many discussions are open, and a mark while one waits for the reader.
  * A note Claude adds, that waits for them, opens the tab on its own, unless the reader is writing
- * elsewhere. The discussions already waiting when the board is first shown do not.
+ * elsewhere. The discussions already waiting when the board is first shown are opened by render, once (T539).
  */
 let waitingSeen: { board: string; notes: Set<string> } | undefined;
 function paintNotesTab(board: string | undefined, threads: Discussion[], live: boolean): void {
@@ -755,6 +765,8 @@ function paintNotesTab(board: string | undefined, threads: Discussion[], live: b
   if (arrived.length === 0 || tab === "notes" || writingElsewhere()) return;
   tab = "notes";
   tabBack = undefined;
+  // Opened for a question: a card chosen next does not take it out of sight.
+  tabByPage = false;
   if (isFolded("right") && !zen.on) toggleFold("right");
   // Opened without being asked (in zen, the tab only): said, so a screen reader is not left on a panel that changed.
   speak(t.notesOpened);
@@ -1285,9 +1297,9 @@ function render(): void {
   }
   const editing = live && detailEdit !== undefined;
   const chosen = board?.elements.find((e) => e.id === (editing ? detailEdit?.id : cardRead(board)));
-  // A card newly chosen shows its detail when the reader was only watching the session;
-  // reading the notes or the history, they stay there. While it stays chosen, the tab is theirs.
-  if (chosen && chosen.id !== detailFor && tab === "session") {
+  // A card newly chosen shows its detail while the tab is the page's, or the reader was only watching the session;
+  // reading the notes or the history by their own choice, they stay there. While it stays chosen, the tab is theirs.
+  if (chosen && chosen.id !== detailFor && (tabByPage || tab === "session")) {
     openDetailTab();
     // Folded only because the window is narrow: the detail is shown, until the card is left.
     if (narrowFolds?.right) {
@@ -1300,6 +1312,16 @@ function render(): void {
     narrowFolds.right = true;
     unfoldedForCard = false;
     paintFolds();
+  }
+  // A board switched to opens on what waits for the reader's answer, before a card's detail: the next card chosen
+  // opens its detail, as it would from Session.
+  if (board && caughtUpYet() && board.id !== openedOn) {
+    openedOn = board.id;
+    if (tabByPage && discussions(board).some((thread) => thread.waits === "you")) {
+      tab = "notes";
+      tabBack = undefined;
+      unfoldedForCard = false;
+    }
   }
   detailFor = chosen?.id ?? null;
   if (chosen) delete cardPanel.dataset.empty;

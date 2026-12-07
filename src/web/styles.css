@@ -2866,7 +2866,8 @@ legend {
 
 .moment-live {
   grid-column: 1 / -1;
-  color: var(--accent);
+  /* The accent as text: 8:1 on the dark ground, where the fill blue reads at 3:1 (T539). */
+  color: var(--accent-text);
   font-weight: 600;
 }
 
