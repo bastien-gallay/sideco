@@ -1532,6 +1532,39 @@ kbd {
   border-top: 1px solid var(--rule);
 }
 
+/* The first steps (T529): over the foot of the board, out of the way of its bars, until closed; never in zen. */
+.first-steps {
+  position: relative;
+  z-index: 20;
+  grid-row: 4;
+  grid-column: 1;
+  align-self: end;
+  justify-self: start;
+  max-width: 44ch;
+  margin: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+.first-steps p {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.first-steps ol {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  list-style: decimal;
+  color: var(--muted);
+}
+
+.zen .first-steps {
+  display: none;
+}
+
 /* What Claude changed while the reader was away: over the board, in the accent's own tint, until seen. */
 .visit-bar {
   display: flex;
@@ -2314,6 +2347,14 @@ kbd {
   max-width: 56ch;
   margin: 6px 0 24px;
   color: var(--muted);
+}
+
+/* The sample board, offered while there is none (T529): its button, and what it is. */
+.home > .sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .board-tiles {

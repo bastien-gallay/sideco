@@ -6,6 +6,14 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A newcomer's welcome (T529). The first session after the install says,
+  under Claude Code's banner, what to ask Claude and where the guide is. A
+  project's page with no board offers **Try a sample board**, a small event
+  storming of ordering a coffee whose notes say what to try. Over the first
+  board, a box names three gestures until it is closed. In English for now.
+
 ## [0.5.0-rc.2] - 2026-12-07
 
 A pre-release: the public demo bounded, and what landed since rc.1.

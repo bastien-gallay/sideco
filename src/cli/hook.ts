@@ -6,13 +6,14 @@
  * A hook must never get in the agent's way: with no workspace, no server, or any
  * failure at all, this exits 0 and says nothing.
  */
-import { appendFileSync } from "node:fs";
-import { relative } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { captureCommands, captureDiagrams } from "../domain/capture.ts";
 import { LIMITS } from "../domain/commands.ts";
 import { frameChanges } from "../domain/framed.ts";
 import { type Links, linkOf } from "../domain/links.ts";
 import { selfDir } from "../self.ts";
+import { homeDir } from "../server/start.ts";
 import type { WireCommand } from "./argv.ts";
 import { ensureServer, findRoot, findServer, get, listen, post, type Server } from "./client.ts";
 import { sessionTitle } from "./session-title.ts";
@@ -87,7 +88,9 @@ async function react(
   const event = str(input.hook_event_name);
   // At a session's start, the wake parked beside it may run first: either may start the companion (T336).
   const server = await locate(cwd, event === "SessionStart");
-  if (!server) return QUIET;
+  // A newcomer is greeted once, by the session's start, a project with no board yet included (T529).
+  const greeted = greeting(event, rewake, env);
+  if (!server) return said(greeted);
   if (rewake) return unattended(env) ? QUIET : rewakeOnTurn(server, session);
   const send = (commands: WireCommand[]): Promise<unknown> =>
     post(server, "agent", session, commands, HOOK_TIMEOUT_MS);
@@ -96,7 +99,7 @@ async function react(
     case "SessionStart":
       await send([{ kind: "session-start", cwd }, ...named(input)]);
       exportSession(env, session);
-      return { exitCode: 0, stdout: await welcome(server) };
+      return said(greeted, event, await welcome(server));
     case "UserPromptSubmit": {
       await send([...named(input), { kind: "prompt", text: clip(str(input.prompt) ?? "", LIMITS.prompt) }]);
       return context(event, await changes(server, session, false), reminder(server.url, server.links));
@@ -177,9 +180,21 @@ async function changes(server: Server, session: string, onlyWhenPassed: boolean)
 /** The human's changes, framed, after a lead line when there is one; nothing at all when both are empty. */
 function context(event: string, text: string, lead = ""): HookResult {
   const framed = text === "" ? "" : frameChanges(text, lead.length);
-  const additionalContext = [lead, framed].filter((part) => part !== "").join("\n");
-  if (additionalContext === "") return QUIET;
-  const output = { hookSpecificOutput: { hookEventName: event, additionalContext } };
+  return said(undefined, event, [lead, framed].filter((part) => part !== "").join("\n"));
+}
+
+/**
+ * What a hook gives back: a line for the user, Claude Code's `systemMessage`, and some text for Claude's context.
+ * Nothing at all when both are empty.
+ */
+function said(toUser: string | undefined, event?: string, toClaude = ""): HookResult {
+  if (!toUser && !toClaude) return QUIET;
+  const output = {
+    ...(toUser ? { systemMessage: toUser } : {}),
+    ...(event && toClaude
+      ? { hookSpecificOutput: { hookEventName: event, additionalContext: toClaude } }
+      : {}),
+  };
   return { exitCode: 0, stdout: JSON.stringify(output) };
 }
 
@@ -191,6 +206,32 @@ function context(event: string, text: string, lead = ""): HookResult {
 export function reminder(url: string, links: Links): string {
   const card = linkOf(links, "BOARD", "E1");
   return `Sideco runs at ${url}. When a reply cites a board or one of its cards, link it: [E1](${url}/${card}), [BOARD](${url}/${linkOf(links, "BOARD")}).`;
+}
+
+/** What the user reads under Claude Code's banner the first time Sideco starts with a session (T529). */
+export const GREETING =
+  'Sideco is installed. Ask Claude to model something on its board, for instance "let\'s model the checkout flow on the Sideco board". Guide: https://sideco.dev/docs/';
+
+/**
+ * The greeting, at a session's start but not by its parked wake, the first time only: a mark under Sideco's home says it was given. A session nobody sits in front of
+ * never takes it. Anything amiss, and no greeting: a hook never gets in the way.
+ */
+function greeting(
+  event: string | undefined,
+  rewake: boolean,
+  env: Record<string, string | undefined>,
+): string | undefined {
+  if (event !== "SessionStart" || rewake || unattended(env)) return undefined;
+  try {
+    const home = homeDir();
+    const mark = join(home, "welcomed");
+    if (existsSync(mark)) return undefined;
+    mkdirSync(home, { recursive: true });
+    writeFileSync(mark, `${new Date().toISOString()}\n`);
+    return GREETING;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The session's id for later `sideco` calls, and the launcher on PATH, so the agent can type `sideco`. */

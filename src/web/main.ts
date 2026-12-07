@@ -44,6 +44,7 @@ import { type Discussion, discussions, resolvedDiscussions } from "./discussions
 import { clock, h, region, stepShown } from "./dom.ts";
 import { describeMoment, sessionName } from "./event-words.ts";
 import { mountFind } from "./find-bar.ts";
+import { firstSteps, showFirstSteps } from "./first-steps.ts";
 import { focusBar, focusButton, focusShown, paintFocusBar, pointAtChosen } from "./focus-bar.ts";
 import { handsOver } from "./hand-over-right.ts";
 import { sendKeys } from "./key-notation.ts";
@@ -545,7 +546,18 @@ app.append(
     "main",
     { class: "work" },
     h("aside", { class: "left", id: "panel-left" }, folds.left, palette),
-    h("section", { class: "stage" }, visitBar, focusBar, chosenBar, filterBar, find.bar, canvas, home),
+    h(
+      "section",
+      { class: "stage" },
+      visitBar,
+      focusBar,
+      chosenBar,
+      filterBar,
+      find.bar,
+      firstSteps,
+      canvas,
+      home,
+    ),
     h(
       "aside",
       { class: "right", id: "panel-right" },
@@ -1245,6 +1257,7 @@ function render(): void {
   const away = live && board && visit?.board === board.id ? visit : undefined;
   paintVisit({ count: away?.count ?? 0, cards: away?.cards.length ?? 0 });
   visitBar.hidden = !away?.count;
+  showFirstSteps(Boolean(board), live);
   view.paint(focusShown(board), unread.cards, away?.cards ?? []);
   paintChosen(canvas, speak);
   paintUnseen(canvas, board);

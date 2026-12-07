@@ -9,6 +9,7 @@ import { type ElementType, FORMATS, type Format, findFormat } from "../domain/fo
 import type { Locale } from "../domain/i18n.ts";
 import { isBoardId } from "../domain/ids.ts";
 import { boardLink, HOME_LINK } from "../domain/links.ts";
+import { SAMPLE_TITLE, sampleBoard } from "../domain/sample-board.ts";
 import { type Board, findBoard, type Workspace } from "../domain/workspace.ts";
 import { h, region } from "./dom.ts";
 import { locale, t } from "./locale.ts";
@@ -16,7 +17,7 @@ import "./file-links.ts";
 import "./space-picker.ts";
 import { discussions } from "./discussions.ts";
 import { openNotes, pickerLabel } from "./picker-label.ts";
-import { isLive, openBoard, send, state } from "./store.ts";
+import { isLive, openBoard, send, sendTogether, state } from "./store.ts";
 
 interface Words {
   all: string;
@@ -47,6 +48,12 @@ const WORDS: Record<Locale, Words> = {
   },
 };
 const words = WORDS[locale];
+
+/** The sample board's offer (T529): in English for now, as the rest of the welcome; listed on T529 to translate. */
+const SAMPLE = {
+  button: "Try a sample board",
+  says: "An event storming of ordering a coffee, whose notes say what to try.",
+};
 
 /** One board on the home page: what it is, how much is on it, and whether Claude waits there. */
 export interface BoardTile {
@@ -138,7 +145,8 @@ export const paintHome = region(home, (m: HomeModel) => {
     { class: "formats" },
     ...FORMATS.map((format) => formatCard(format.id, () => openNewBoard(format.id), !m.live)),
   );
-  if (m.boards.length === 0) return [h("h1", {}, t.emptyTitle), h("p", {}, t.emptyHint), formats];
+  if (m.boards.length === 0)
+    return [h("h1", {}, t.emptyTitle), h("p", {}, t.emptyHint), sample(m.live), formats];
   return [
     h("h1", {}, words.boards),
     h("ul", { class: "board-tiles" }, ...m.boards.map((b) => h("li", {}, boardTile(b)))),
@@ -146,6 +154,24 @@ export const paintHome = region(home, (m: HomeModel) => {
     formats,
   ];
 });
+
+/** The sample board, made at the newcomer's click only: nothing is written to the project unasked (T529). */
+function sample(live: boolean): HTMLElement {
+  const make = async (): Promise<void> => {
+    const id = freeId(slugify(SAMPLE_TITLE));
+    if (await sendTogether(sampleBoard(id))) openBoard(id);
+  };
+  return h(
+    "p",
+    { class: "sample" },
+    h(
+      "button",
+      { type: "button", class: "primary", disabled: !live, onclick: () => void make() },
+      SAMPLE.button,
+    ),
+    h("span", {}, SAMPLE.says),
+  );
+}
 
 function boardTile(b: BoardTile): HTMLElement {
   const format = findFormat(b.format);

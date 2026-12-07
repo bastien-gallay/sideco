@@ -15,6 +15,12 @@ Claude ouvre le tableau dans ton navigateur, à `http://127.0.0.1:4747/w/<id>`,
 et les cartes apparaissent à mesure qu'il les écrit. Tu n'as rien d'autre à
 lancer.
 
+La première fois, Claude Code dit sous sa bannière que Sideco est installé.
+Tant qu'un projet n'a pas de tableau, sa page propose **Try a sample board** :
+un petit event storming de la commande d'un café, dont les notes disent quoi
+essayer. Sur ton premier tableau, un encadré donne trois gestes jusqu'à ce que
+tu le fermes. Ces mots sont en anglais pour l'instant.
+
 ## 2. Le changer
 
 Le tableau est à toi autant qu'à Claude :

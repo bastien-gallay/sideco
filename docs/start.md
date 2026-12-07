@@ -14,6 +14,11 @@ Let's model the checkout flow on the Sideco board
 Claude opens the board in your browser, at `http://127.0.0.1:4747/w/<id>`,
 and the cards appear as it writes them. There is nothing else to launch.
 
+The first time, Claude Code says under its banner that Sideco is installed.
+While a project has no board, its page offers **Try a sample board**: a small
+event storming of ordering a coffee, whose notes say what to try. Over your
+first board, a box names three gestures until you close it.
+
 ## 2. Change it
 
 The board is yours as much as Claude's:

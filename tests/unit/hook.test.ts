@@ -4,9 +4,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { type Server, WAIT_LEG_MS } from "../../src/cli/client.ts";
-import { CONTEXT_LIMIT, type HookResult, reminder, runHook, summarize } from "../../src/cli/hook.ts";
+import {
+  CONTEXT_LIMIT,
+  GREETING,
+  type HookResult,
+  reminder,
+  runHook,
+  summarize,
+} from "../../src/cli/hook.ts";
 import { parseCommand } from "../../src/domain/commands.ts";
 import type { Actor } from "../../src/domain/events.ts";
+import { homeDir } from "../../src/server/home.ts";
 import { handler } from "../../src/server/http.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
@@ -544,5 +552,44 @@ describe("summarize", () => {
     const summary = summarize({ tool_input: { command: "x".repeat(500) } }, "/repo");
     expect(summary).toHaveLength(200);
     expect(summary.endsWith("…")).toBe(true);
+  });
+});
+
+describe("the newcomer's greeting (T529)", () => {
+  // Under the tests' own home, which their preload makes (tests/home.ts).
+  const MARK = join(homeDir(), "welcomed");
+  beforeEach(() => rmSync(MARK, { force: true }));
+  const start = (env: Record<string, string>, found: Server | null = server, rewake = false) =>
+    runHook(
+      { session_id: "s1", cwd: "/repo", hook_event_name: "SessionStart", source: "startup" },
+      env,
+      rewake,
+      async () => found ?? undefined,
+    );
+  const said = (result: HookResult): string | undefined =>
+    (JSON.parse(result.stdout ?? "{}") as { systemMessage?: string }).systemMessage;
+
+  test("the first session greets the user, under Claude Code's banner; the next ones do not", async () => {
+    const env = {};
+    const first = await start(env);
+    expect(said(first)).toBe(GREETING);
+    expect(context(first)).toContain(BASE);
+    expect(existsSync(MARK)).toBe(true);
+    const next = await start(env);
+    expect(said(next)).toBeUndefined();
+    expect(context(next)).toContain(BASE);
+  });
+
+  test("a project with no board yet greets the newcomer too, and says nothing more", async () => {
+    const env = {};
+    expect(said(await start(env, null))).toBe(GREETING);
+    expect(await start(env, null)).toEqual(QUIET);
+  });
+
+  test("neither a session nobody sits in front of, nor the parked wake, takes the greeting", async () => {
+    const env = {};
+    expect(await start({ ...env, CLAUDE_CODE_SESSION_ATTENDED: "0" }, null)).toEqual(QUIET);
+    expect(await start(env, null, true)).toEqual(QUIET);
+    expect(existsSync(MARK)).toBe(false);
   });
 });

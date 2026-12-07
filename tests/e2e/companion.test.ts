@@ -201,6 +201,8 @@ beforeAll(async () => {
   page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   page.setDefaultTimeout(4000);
   await slowDown(page);
+  // The first steps (T529) lie over the foot of a board: closed here, opened by their own test in a browser of its own.
+  await page.addInitScript(() => localStorage.setItem("sideco.welcomed", "1"));
   page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
   page.on("console", (message) => {
     // Where the human writes, a word the page sends on its own (T449): named, so a restart can forgive its cut.
@@ -8026,5 +8028,33 @@ describe("the bars, path and turn (T526)", () => {
     await page.locator(".history-panel:not([hidden])").waitFor();
     await agent("board rm chemin");
     await leftBoard("chemin");
+  });
+});
+
+// Last: the sample board takes card ids, which the tests above count on.
+describe("a newcomer's welcome (T529)", () => {
+  test("the empty home offers a sample board, and its first board says three gestures until closed", async () => {
+    // The sample is offered while there is no board: the boards of the tests above go first.
+    const left = (await workspace()).boards.map((b) => `board rm ${b.id}`);
+    if (left.length > 0) await agent(left.join("\n"));
+    const tab = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    try {
+      await tab.goto(running.url);
+      await tab.getByRole("button", { name: "Try a sample board" }).click();
+      await tab.waitForFunction(() => location.hash.endsWith("/b/ordering-a-coffee"));
+      await tab.locator("g.card").nth(5).waitFor();
+      expect(await tab.locator("g.card").count()).toBe(6);
+      const steps = tab.locator(".first-steps");
+      await steps.waitFor();
+      expect(await steps.locator("li").count()).toBe(3);
+      await steps.getByRole("button", { name: "Got it" }).click();
+      expect(await steps.isHidden()).toBe(true);
+      await tab.reload();
+      await tab.locator("g.card").first().waitFor();
+      expect(await steps.isHidden()).toBe(true);
+    } finally {
+      await tab.close();
+      await agent("board rm ordering-a-coffee");
+    }
   });
 });
