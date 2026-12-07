@@ -15,7 +15,6 @@ import { join, normalize, sep } from "node:path";
 import { type Command, parseCommand } from "../domain/commands.ts";
 import { ACTORS, type Actor } from "../domain/events.ts";
 import { DEFAULT_LOCALE } from "../domain/i18n.ts";
-import type { Presence } from "../domain/presence.ts";
 import { VERSION } from "../version.ts";
 import { json, sent } from "./answers.ts";
 import { heldElsewhere } from "./claims.ts";
