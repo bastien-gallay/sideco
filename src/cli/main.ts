@@ -29,7 +29,6 @@ import {
   findServer,
   get,
   initRoot,
-  listen,
   post,
   Refused,
   type Server,
@@ -53,6 +52,7 @@ import { statusText, watchers } from "./status.ts";
 import { statusline } from "./statusline.ts";
 import { closeProject, stopServer } from "./stop.ts";
 import { takeBack } from "./take-back.ts";
+import { waitForTurn } from "./wait.ts";
 
 /** Every verb that is not a board command; with `BOARD_VERBS`, the whole CLI. */
 export const CLI_VERBS: ReadonlySet<string> = new Set([
@@ -274,12 +274,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
     }
     case "wait": {
       const seconds = Number(args.flags.get("timeout") ?? 540);
-      const waited = await listen(server, session ?? NO_SESSION, seconds * 1000);
-      console.log(
-        waited.outcome === "passed"
-          ? waited.text
-          : `no hand-over yet (${waited.outcome}); run \`sideco wait\` again to keep listening`,
-      );
+      console.log(await waitForTurn(root, server, session ?? NO_SESSION, seconds));
       return 0;
     }
     case "follow":
