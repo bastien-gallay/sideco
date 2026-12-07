@@ -11,6 +11,7 @@ import type { BoardView } from "./board-api.ts";
 import { h } from "./dom.ts";
 import { bringCard, isScrolledOut } from "./lane-scroll.ts";
 import { t } from "./locale.ts";
+import { backTo } from "./roving-card.ts";
 import { currentBoard, shown } from "./store.ts";
 import { type FindHit, findHits } from "./view.ts";
 
@@ -103,14 +104,7 @@ function closeFind(leaving = false): void {
   before = undefined;
   if (hit?.here) hooks?.view.focus(hit.id);
   // Leaving for another board, the card found there takes the keyboard once it is shown.
-  else if (!leaving) giveBack(back);
-}
-
-/** The keyboard back where it was, if that still takes it (a toolbar hidden since does not); else to the board. */
-function giveBack(back: HTMLElement | SVGElement | undefined): void {
-  if (back?.isConnected && back !== document.body) back.focus();
-  if (!back || document.activeElement !== back)
-    document.querySelector<SVGGElement>('.sideco-board g.card[tabindex="0"]')?.focus();
+  else if (!leaving) backTo(back);
 }
 
 /** To the card found: on its board, which the page opens when it is not the one shown. */

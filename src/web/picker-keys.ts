@@ -7,6 +7,7 @@
  */
 
 import { handOnSwitch } from "./card-node.ts";
+import { backTo } from "./roving-card.ts";
 
 type Listed = "board" | "session";
 
@@ -18,8 +19,7 @@ function picker(name: Listed): HTMLSelectElement | undefined {
 
 /** The card the keyboard was on, where it is still drawn; else the card of the board Tab stops at. */
 function toBoard(from: Element | null): void {
-  const card = from instanceof SVGGElement && from.isConnected ? from : null;
-  (card ?? document.querySelector<SVGGElement>('g.card[tabindex="0"]'))?.focus();
+  backTo(from instanceof SVGGElement ? from : null);
 }
 
 /**

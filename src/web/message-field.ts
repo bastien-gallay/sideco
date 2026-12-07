@@ -6,6 +6,7 @@
 import { completeCards } from "./card-complete.ts";
 import { h, type Props } from "./dom.ts";
 import { pasteImages } from "./paste-image.ts";
+import { rovingCard } from "./roving-card.ts";
 
 export function messageField(
   placeholder: string,
@@ -34,7 +35,7 @@ export function messageField(
  * and the card stays chosen: the key goes no further. With no card to go to, the key is left alone.
  */
 function leaveForBoard(event: KeyboardEvent): void {
-  const card = document.querySelector<SVGGElement>('.sideco-board g.card[tabindex="0"]');
+  const card = rovingCard();
   if (!card) return;
   event.preventDefault();
   event.stopPropagation();

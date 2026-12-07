@@ -18,6 +18,7 @@ import { locale, t } from "./locale.ts";
 import { markdownNodes } from "./markdown.ts";
 import { mountNotes, type NotesHooks, type NotesPanel } from "./notes-panel.ts";
 import { editFromPanel } from "./panel-keys.ts";
+import { rovingCard } from "./roving-card.ts";
 import { state } from "./store.ts";
 
 const WORDS: Record<Locale, { open: string; close: string; sheetOf: (id: string) => string }> = {
@@ -180,8 +181,7 @@ class Sheet implements CardSheet {
     // Closed while the detail was written here: the words go on in the panel, the keyboard in them.
     if (was && writing) this.handOver(was, toCard);
     // Closed by a change while it held the keyboard: the keyboard goes to the board, not to nothing.
-    else if (held && !toCard)
-      document.querySelector<SVGGElement>('.sideco-board g.card[tabindex="0"]')?.focus();
+    else if (held && !toCard) rovingCard()?.focus();
     else if (toCard && was) this.hooks.toCard(was);
   }
 

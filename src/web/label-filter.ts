@@ -12,6 +12,7 @@ import { type Chosen, chipText, labelColours } from "../domain/render/labels.ts"
 import type { Board } from "../domain/workspace.ts";
 import { h, region } from "./dom.ts";
 import { locale } from "./locale.ts";
+import { rovingCard } from "./roving-card.ts";
 import { currentBoard, shown, state } from "./store.ts";
 
 interface Words {
@@ -101,7 +102,7 @@ export function mountLabelFilter(canvas: HTMLElement, on: typeof hooks): void {
   });
   // The bar goes with the filter: the keyboard that pressed "Show all" goes back to the board, not nowhere.
   filterBar.addEventListener("click", () => {
-    if (label === undefined) canvas.querySelector<SVGGElement>('g.card[tabindex="0"], g.card')?.focus();
+    if (label === undefined) (rovingCard() ?? canvas.querySelector<SVGGElement>("g.card"))?.focus();
   });
 }
 

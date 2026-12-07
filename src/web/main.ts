@@ -67,6 +67,7 @@ import { topButton, toTop } from "./pile-top.ts";
 import { readerNow } from "./reader.ts";
 import { meetUpdates } from "./reload.ts";
 import { paintWidth, widthButton } from "./right-width.ts";
+import { rovingCard } from "./roving-card.ts";
 import { readSeen, writeSeen } from "./seen-store.ts";
 import { paintSession, sessionPanel } from "./session-panel.ts";
 import {
@@ -425,7 +426,7 @@ const skip = h(
       event.preventDefault();
       // No card yet: to what adds one, a kind of card on a board; on the home page, the first board, else a workshop.
       const to =
-        canvas.querySelector<SVGGElement>('g.card[tabindex="0"]') ??
+        rovingCard() ??
         palette.querySelector<HTMLButtonElement>("button.type:not(:disabled)") ??
         home.querySelector<HTMLButtonElement>(".board-tile, button.format:not(:disabled)");
       to?.focus();
