@@ -7831,6 +7831,30 @@ describe("look", () => {
   });
 });
 
+describe("what a stranger writes stays words (T544)", () => {
+  test("markup and quotes in a title are shown as typed, and the page ran its own script alone", async () => {
+    const typed = "<img src=x onerror=window.pwned=1> & 'quoted'";
+    try {
+      const [id] = await agent(
+        `board new "Balises" --format kanban --id balises\nadd task "${typed}" --lane todo`,
+      );
+      await page.goto(`${running.url}/#/b/balises`);
+      await card(id ?? "T1").waitFor();
+      // The card cuts the title into lines: its words, without the spaces between them.
+      const bare = (words: string | null) => (words ?? "").replace(/\s/g, "");
+      expect(bare(await card(id ?? "T1").textContent())).toContain(bare(typed));
+      expect(await page.locator("g.card img").count()).toBe(0);
+      expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined();
+      const answer = await fetch(`${running.url}/`);
+      expect(answer.headers.get("content-security-policy")).toContain("script-src 'sha256-");
+      // A script the policy refused says so in the console, along the whole run.
+      expect(problems.filter((problem) => /Content Security Policy/i.test(problem))).toEqual([]);
+    } finally {
+      await agent("board rm balises");
+    }
+  });
+});
+
 // Last, for its long board would slow every test after it.
 describe("a long journal", () => {
   test("a reload shows the board once, whole: never a board half replayed", async () => {

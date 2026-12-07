@@ -39,10 +39,16 @@ export function referredName(value: string): string | undefined {
   return value.startsWith("@") && ALIAS.test(value.slice(1)) ? value.slice(1) : undefined;
 }
 
+/**
+ * What would hide or turn what a text shows, out of what it says (T544): the control characters but the tab and the
+ * line breaks, and the marks that embed, override or isolate a direction. The marks of a direction stay.
+ */
+const HIDDEN = /(?![\t\n\r])[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu;
+
 export function text(f: Fields, key: string, max: number, allowEmpty = false): string {
   const value = f[key];
   if (typeof value !== "string") throw new CommandError(`\`${key}\` must be a string`, key);
-  const trimmed = value.trim();
+  const trimmed = value.replace(HIDDEN, "").trim();
   if (!allowEmpty && trimmed === "") throw new CommandError(`\`${key}\` must not be empty`, key);
   if (trimmed.length > max) throw new CommandError(`\`${key}\` is longer than ${max} characters`, key);
   return trimmed;

@@ -16,6 +16,7 @@
 import { LOCALES, type Locale, type Text } from "../domain/i18n.ts";
 import { type Go, type Linked, linkOf, readLink } from "../domain/links.ts";
 import { findBoard, findElement, type Workspace } from "../domain/workspace.ts";
+import { page } from "./answers.ts";
 
 /** How long a link waits for the open page to say it went. */
 export const GO_WAIT_MS = 800;
@@ -96,9 +97,7 @@ export async function going(
   if (!target) return redirect(`${prefix}/`);
   const address = addressIn(prefix, target);
   if (!(await guide.send(target, waitMs))) return redirect(address);
-  return new Response(closing(address, served), {
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
-  });
+  return page(closing(address, served));
 }
 
 const redirect = (location: string): Response =>

@@ -4,6 +4,8 @@
  * link written before the spaces (`/#/b/BOARD/ID`) still leads to its card: the
  * page follows it to the one project holding that board, else keeps it on each link.
  */
+import { esc } from "../domain/render/escape.ts";
+import { page } from "./answers.ts";
 import type { Space } from "./spaces.ts";
 
 export interface SpaceEntry {
@@ -48,12 +50,12 @@ export function lobby(spaces: SpaceEntry[]): Response {
   const items = spaces
     .map(
       (space) =>
-        `<li><a data-space href="/w/${space.id}/">${escapeHtml(space.root)}</a>${space.open ? "" : " <small>(closed)</small>"}</li>`,
+        `<li><a data-space href="/w/${space.id}/">${esc(space.root)}</a>${space.open ? "" : " <small>(closed)</small>"}</li>`,
     )
     .join("\n");
   const data = JSON.stringify(spaces.map(({ id, boards }) => ({ id, boards }))).replace(/</g, "\\u003c");
   const open = spaces.filter((space) => space.open).length;
-  return new Response(
+  return page(
     `<!doctype html><meta charset="utf-8"><title>Sideco</title><h1>Sideco</h1>
 <ul>
 ${items}
@@ -66,8 +68,5 @@ if (to) location.replace("/w/" + to + "/" + location.hash);
 else for (const link of document.querySelectorAll("a[data-space]")) link.href += location.hash;
 </script>
 `,
-    { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
   );
 }
-
-const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

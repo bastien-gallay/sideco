@@ -16,7 +16,7 @@ import { type Command, parseCommand } from "../domain/commands.ts";
 import { ACTORS, type Actor } from "../domain/events.ts";
 import { DEFAULT_LOCALE } from "../domain/i18n.ts";
 import { VERSION } from "../version.ts";
-import { json, sent } from "./answers.ts";
+import { json, page as pageAnswer, sent } from "./answers.ts";
 import { heldElsewhere } from "./claims.ts";
 import { type CodeAge, staleNote } from "./code-age.ts";
 import { history, stream } from "./events-stream.ts";
@@ -98,9 +98,7 @@ function got(
   const { hub, page, root, siteDir } = site;
   switch (url.pathname) {
     case "/":
-      return new Response(page.html, {
-        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
-      });
+      return pageAnswer(page.html);
     case "/stream-worker.js":
       return new Response(page.worker, {
         headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" },

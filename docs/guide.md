@@ -223,7 +223,7 @@ without git, and a `*` in place of the tool's name.</sub>
 
 `sideco share HOST --team TEAM --aud AUD [--owner EMAIL]` opens this project's boards, or another's with `--space ID`, to the people a [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/) application lets in. You need a tunnel that brings `HOST` to the companion's port, and that Access application: `TEAM` is the name in `TEAM.cloudflareaccess.com`, `AUD` its tag. The companion believes only the token Access signs; without it, it answers 401.
 
-Through the host, people read and write the boards, each gesture named by the part of their e-mail before the @, and each undoes their own. Only `--owner` sends to Claude; with no owner, nobody does from outside. Claude's routes, the MCP server, the files and the other projects stay on the machine. `sideco share --stop`, or a restart of the companion, ends it. One share at a time. The [guide détaillé](guide.fr.md#les-données) says more.
+Through the host, people read and write the boards, each gesture named by the part of their e-mail before the @, and each undoes their own. Only `--owner` sends to Claude; with no owner, nobody does from outside. Claude's routes, the MCP server, the files and the other projects stay on the machine. The page runs no script but its own, and a text loses its control characters and the marks that turn its direction, so what one person writes shows as words to the others. `sideco share --stop`, or a restart of the companion, ends it. One share at a time. The [guide détaillé](guide.fr.md#les-données) says more.
 
 ## A public demo
 
