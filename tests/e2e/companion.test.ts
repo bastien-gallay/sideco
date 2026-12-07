@@ -3284,6 +3284,35 @@ describe("the chosen card, read in the right panel", () => {
     await until("the chosen name back", async () => (await shown(names))[3] === true);
   });
 
+  test("the right panel takes two widths, by its button or P then L, kept by the browser, and only in a wide window (T514)", async () => {
+    const width = () =>
+      page.locator("#panel-right").evaluate((p) => Math.round(p.getBoundingClientRect().width));
+    const widen = page.locator("#panel-right button.widen");
+    expect(await width()).toBe(340);
+    expect(await widen.getAttribute("aria-pressed")).toBe("false");
+    expect(await widen.getAttribute("aria-label")).toBe("Widen the side panel");
+    await widen.click();
+    // 40 % of a window of 1440: 576, under the 600 it never passes.
+    await until("the panel is wide", async () => (await width()) === 576);
+    expect(await widen.getAttribute("aria-pressed")).toBe("true");
+    expect(await widen.getAttribute("aria-label")).toBe("Narrow the side panel");
+    expect(await page.evaluate(() => localStorage.getItem("sideco.wide-right"))).toBe("true");
+    await page.reload();
+    await until("still wide once reloaded", async () => (await width()) === 576);
+    await page.locator(".canvas").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("p");
+    await page.keyboard.press("l");
+    await until("normal again by P then L", async () => (await width()) === 340);
+    expect(await page.evaluate(() => localStorage.getItem("sideco.wide-right"))).toBe("false");
+    // A narrow window has no room for it: the button goes.
+    await page.setViewportSize({ width: 1024, height: 800 });
+    try {
+      await until("no button in a narrow window", async () => !(await widen.isVisible()));
+    } finally {
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+  });
+
   test("in a narrow window, a card chosen unfolds its detail, and folds it back once left", async () => {
     await page.locator("#tab-session").click();
     await page.setViewportSize({ width: 1024, height: 800 });

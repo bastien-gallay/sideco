@@ -595,6 +595,14 @@ input[type="text"] {
   transition: grid-template-columns 200ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
+/* Wide, the right panel reads a long detail or a thread (T514): only where the window has the room.
+   Before the folds, which win over it. */
+@media (min-width: 1101px) {
+  .work.wide-right {
+    --right: clamp(340px, 40vw, 600px);
+  }
+}
+
 /* Folded, a panel is a rail: its button, and on the left the kinds of card, one click off. */
 .work.fold-left {
   --left: 40px;
@@ -611,7 +619,8 @@ input[type="text"] {
 }
 
 /* The fold sits on the panel's inner edge, where the board begins. */
-.fold {
+.fold,
+.widen {
   flex: none;
   width: 28px;
   height: 28px;
@@ -623,7 +632,8 @@ input[type="text"] {
   line-height: 1;
 }
 
-.fold:hover:not(:disabled) {
+.fold:hover:not(:disabled),
+.widen:hover {
   border-color: var(--rule);
   color: var(--ink);
 }
@@ -640,6 +650,25 @@ input[type="text"] {
   top: 8px;
   right: 8px;
   z-index: 1;
+}
+
+/* Beside the fold, the two widths (T514): none in a narrow window, which has no room for a wide panel. */
+.right > .widen {
+  display: none;
+  position: absolute;
+  top: 8px;
+  right: 38px;
+  z-index: 1;
+}
+
+@media (min-width: 1101px) {
+  .right > .widen {
+    display: block;
+  }
+
+  .right .tabs {
+    margin-right: 66px;
+  }
 }
 
 .left,

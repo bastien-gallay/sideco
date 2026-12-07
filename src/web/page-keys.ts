@@ -13,6 +13,7 @@ import { lead, tell } from "./chords.ts";
 import { cardNode } from "./lane-scroll.ts";
 import { locale } from "./locale.ts";
 import { toPicker } from "./picker-keys.ts";
+import { isWide, ROOM, toggleWidth } from "./right-width.ts";
 import { state } from "./store.ts";
 import { LETTERED, letterOfTab, type Tab, tabOfLetter } from "./tab-keys.ts";
 import { tabName } from "./tabs.ts";
@@ -83,23 +84,29 @@ export function mountPageKeys(on: PageKeys): void {
   });
 }
 
-const WORDS: Record<Locale, { zen: string; remove: string; boards: string; fresh: string; noCard: string }> =
-  {
-    en: {
-      zen: "zen: the board alone",
-      remove: "remove the board",
-      boards: "the list of boards",
-      fresh: "a new board",
-      noCard: "Choose a card first: Detail reads the card chosen",
-    },
-    fr: {
-      zen: "zen : le tableau seul",
-      remove: "supprimer le tableau",
-      boards: "la liste des tableaux",
-      fresh: "un nouveau tableau",
-      noCard: "Choisis d'abord une carte : Détail lit la carte choisie",
-    },
-  };
+const WORDS: Record<
+  Locale,
+  { zen: string; remove: string; boards: string; fresh: string; noCard: string; wide: string; narrow: string }
+> = {
+  en: {
+    zen: "zen: the board alone",
+    remove: "remove the board",
+    boards: "the list of boards",
+    fresh: "a new board",
+    noCard: "Choose a card first: Detail reads the card chosen",
+    wide: "wide",
+    narrow: "its own width",
+  },
+  fr: {
+    zen: "zen : le tableau seul",
+    remove: "supprimer le tableau",
+    boards: "la liste des tableaux",
+    fresh: "un nouveau tableau",
+    noCard: "Choisis d'abord une carte : Détail lit la carte choisie",
+    wide: "large",
+    narrow: "sa largeur",
+  },
+};
 
 /** The card that holds the keyboard, as an element: P then D reads it, as I does. */
 const heldCard = (): SVGGElement | null | undefined =>
@@ -126,6 +133,13 @@ function toDetail(on: PageKeys): void {
 }
 const w = WORDS[locale];
 
+/** P then L: the right panel wide, or back to its width; folded, it opens wide. */
+function widen(on: PageKeys): void {
+  const folded = document.querySelector(".work.fold-right") !== null;
+  if (folded) on.fold("right");
+  if (!folded || !isWide()) toggleWidth();
+}
+
 /** The leading letters of the page (T353): B for the board, and N for a new one (T423), P for the right panel; anywhere but in a text. */
 function mountLeads(on: PageKeys): void {
   const anywhere = (target: EventTarget | null): boolean => !typing(target);
@@ -148,11 +162,15 @@ function mountLeads(on: PageKeys): void {
   lead("p", {
     leads: anywhere,
     follow: (event) => {
+      // L, past 1100 px: the panel wide or back; folded, it opens wide (T514).
+      if (event.key.toLowerCase() === "l" && ROOM.matches) return () => widen(on);
       const tab = tabOfLetter(event.key);
       if (tab === "detail") return () => toDetail(on);
       return tab ? () => on.tab(tab) : undefined;
     },
-    hints: () =>
-      LETTERED.map((tab) => [letterOfTab(tab), tabName(tab), tab === "detail" && detailOff()] as const),
+    hints: () => [
+      ...LETTERED.map((tab) => [letterOfTab(tab), tabName(tab), tab === "detail" && detailOff()] as const),
+      ...(ROOM.matches ? [["L", isWide() ? w.narrow : w.wide] as const] : []),
+    ],
   });
 }

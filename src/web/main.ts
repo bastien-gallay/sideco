@@ -66,6 +66,7 @@ import { pasteImages } from "./paste-image.ts";
 import { topButton, toTop } from "./pile-top.ts";
 import { readerNow } from "./reader.ts";
 import { meetUpdates } from "./reload.ts";
+import { paintWidth, widthButton } from "./right-width.ts";
 import { readSeen, writeSeen } from "./seen-store.ts";
 import { paintSession, sessionPanel } from "./session-panel.ts";
 import {
@@ -562,6 +563,7 @@ app.append(
       "aside",
       { class: "right", id: "panel-right" },
       folds.right,
+      widthButton,
       tabList,
       sessionPanel,
       notes,
@@ -580,6 +582,7 @@ app.append(
 );
 
 paintFolds();
+paintWidth();
 
 /** The board the history follows: none when the reader asked for everything, or no board is there. */
 function historyFollows(): string | undefined {
