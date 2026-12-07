@@ -1241,7 +1241,9 @@ function render(): void {
   repaintAtSilence([session, liveSession], now, render);
   paintBoardMenu({ board: board && { id: board.id, title: board.title }, live });
   const waits = live ? claudeWaits(ws) : undefined;
-  const heard = heardBy(waits?.by, liveSession?.id, state.listening);
+  // With no session known to have handed over, the one of the board Claude waits on, not of the board shown.
+  const waiter = waits && shownSession(state.live, waits.board, state.sessionId ?? undefined);
+  const heard = heardBy(waits?.by, waiter?.id, state.listening);
   paintWaits({ waiting: waits, current: board?.id, listening: heard });
   const mine = live ? (state.boardId ?? undefined) : undefined;
   paintUndo({
