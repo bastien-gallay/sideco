@@ -704,7 +704,12 @@ const paintWaits = region(waitsPill, (m: Waits) => {
       },
       h("span", { class: "waits-dot", "aria-hidden": "true" }),
       notice.text,
-      w.others > 0 && h("span", { class: "waits-more" }, ` +${w.others}`),
+      notice.also &&
+        h(
+          "span",
+          { class: "waits-more", title: notice.also, "aria-label": notice.also },
+          ` +${w.also.length}`,
+        ),
     ),
   ];
 });
@@ -1249,10 +1254,12 @@ function render(): void {
   paintStatus(shownStatus(status, state, locale));
   repaintAtSilence([session, liveSession], now, render);
   paintBoardMenu({ board: board && { id: board.id, title: board.title }, live });
-  const waits = live ? claudeWaits(ws) : undefined;
   // With no session known to have handed over, the one of the board Claude waits on, not of the board shown.
-  const waiter = waits && shownSession(state.live, waits.board, state.sessionId ?? undefined);
-  const heard = heardBy(waits?.by, waiter?.id, state.listening);
+  const heardOn = (wait: { board: string; by?: string }): number =>
+    heardBy(wait.by, shownSession(state.live, wait.board, state.sessionId ?? undefined)?.id, state.listening);
+  // A wait a session listens for is said first: Claude does nothing until it is answered (T551).
+  const waits = live ? claudeWaits(ws, (wait) => heardOn(wait) > 0) : undefined;
+  const heard = waits ? heardOn(waits) : 0;
   paintWaits({ waiting: waits, current: board?.id, listening: heard });
   const mine = live ? (state.boardId ?? undefined) : undefined;
   paintUndo({

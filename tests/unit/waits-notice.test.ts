@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { tabTitle, waitsNotice } from "../../src/web/view.ts";
 
-const WAITING = { board: "priorites", title: "Priorités", message: "Ton avis ?", others: 0 };
+const WAITING = { board: "priorites", title: "Priorités", message: "Ton avis ?", also: [] };
 
 describe("the notice that Claude waits", () => {
   test("a hand-over is said at the foot of the page, and in the tab for who looks at another one", () => {

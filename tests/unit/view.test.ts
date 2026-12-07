@@ -24,6 +24,8 @@ import {
   redoTarget,
   undoTarget,
   unreadOn,
+  type Waiting,
+  waitsNotice,
 } from "../../src/web/view.ts";
 import { FLOW, KANBAN, ORDERING, T0, type Table, table } from "../support.ts";
 
@@ -689,7 +691,7 @@ describe("claudeWaits says where Claude waits for the human", () => {
       board: "sprint",
       title: "Sprint 12",
       message: "Ton avis sur T2 ?",
-      others: 0,
+      also: [],
     });
   });
 
@@ -706,11 +708,31 @@ describe("claudeWaits says where Claude waits for the human", () => {
     expect(heardBy(none?.by, "s2", ["s2"])).toBe(1);
   });
 
-  test("on several boards: the latest hand-over, and how many others", () => {
+  test("on several boards: the latest hand-over, and the others named", () => {
     const t = table(KANBAN).script("pass");
     t.script('board new "Autre" --id autre');
     t.do({ kind: "pass", board: "autre", to: "human" });
-    expect(claudeWaits(t.ws)).toMatchObject({ board: "autre", title: "Autre", others: 1 });
+    expect(claudeWaits(t.ws)).toMatchObject({ board: "autre", title: "Autre", also: ["Sprint 12"] });
+  });
+
+  test("several hand-overs: one a session listens for comes first, and the others are named (T551)", () => {
+    const t = table(KANBAN);
+    t.do({ kind: "pass", board: "sprint", to: "human", message: "Sprint ?" }, "agent", "s1");
+    t.script('board new "Autre" --id autre');
+    t.do({ kind: "pass", board: "autre", to: "human", message: "Autre ?" }, "agent", "s2");
+    expect(claudeWaits(t.ws)).toMatchObject({ board: "autre", by: "s2", also: ["Sprint 12"] });
+    const listened = claudeWaits(t.ws, (wait) => wait.by === "s1");
+    expect(listened).toMatchObject({
+      board: "sprint",
+      by: "s1",
+      message: "Sprint ?",
+      also: ["Autre"],
+    });
+    expect(claudeWaits(t.ws, () => true)).toMatchObject({ board: "autre" });
+    // The "+1" says which boards wait too.
+    expect(waitsNotice(listened as Waiting, true, 1, "fr").also).toBe("Claude attend · Autre");
+    expect(waitsNotice(listened as Waiting, true, 1, "en").also).toBe("Claude waits · Autre");
+    expect(waitsNotice({ ...(listened as Waiting), also: [] }, true, 0, "fr").also).toBeUndefined();
   });
 
   test("an answer anywhere ends every wait before it: a hand-over on another board, or a prompt in the terminal", () => {
@@ -724,7 +746,7 @@ describe("claudeWaits says where Claude waits for the human", () => {
     typed.do({ kind: "prompt", text: "Continue" }, "agent", "s1");
     expect(claudeWaits(typed.ws)).toBeUndefined();
     typed.script("pass", "agent", "sprint");
-    expect(claudeWaits(typed.ws)).toMatchObject({ board: "sprint", others: 0 });
+    expect(claudeWaits(typed.ws)).toMatchObject({ board: "sprint", also: [] });
   });
 
   test("a hand-over by a session ends with that session's next words, never another's (T550)", () => {

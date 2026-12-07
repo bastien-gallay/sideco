@@ -17,6 +17,9 @@ All notable changes to Sideco are listed here. The format follows
 
 - A hand-over a session made waits for that session's next words: words typed
   in another session's terminal no longer end it (T550).
+- With several hand-overs, the « Claude waits » pill says first the one a
+  session listens for, else the latest, and its « +N » names the other boards
+  (T551).
 
 ## [0.5.0-rc.5] - 2026-12-07
 

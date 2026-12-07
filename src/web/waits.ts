@@ -7,12 +7,16 @@ import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
 import type { Workspace } from "../domain/workspace.ts";
 import { MESSAGES } from "./messages.ts";
 
-/** Where Claude waits for the human: the board of the latest turn handed to them, and how many others wait too. */
+/**
+ * Where Claude waits for the human: the board of a turn handed to them, a session listens for first, else the
+ * latest; and the others that wait too.
+ */
 export interface Waiting {
   board: string;
   title: string;
   message?: string;
-  others: number;
+  /** The titles of the other boards Claude waits on, latest first (T551). */
+  also: string[];
   /** The session that handed over, when one did (T549). */
   by?: string;
 }
@@ -24,6 +28,8 @@ export interface WaitsNotice {
   tab: string;
   /** A session listens for the answer: Claude does nothing until it comes. */
   blocked: boolean;
+  /** What the "+N" says, with others waiting too (T551). */
+  also?: string;
 }
 
 /** `here`: the board Claude waits on is the one on screen. */
@@ -36,7 +42,8 @@ export function waitsNotice(
   const m = MESSAGES[locale];
   const blocked = listening > 0;
   const [alone, on] = blocked ? [m.claudeBlocked, m.claudeBlockedOn] : [m.claudeWaits, m.claudeWaitsOn];
-  return { text: here ? alone : on(waiting.title), tab: `● ${alone}`, blocked };
+  const also = waiting.also.length > 0 ? m.claudeWaitsOn(waiting.also.join(", ")) : undefined;
+  return { text: here ? alone : on(waiting.title), tab: `● ${alone}`, blocked, ...(also ? { also } : {}) };
 }
 
 /** The name of the tab: that Claude waits first, where a narrow tab still shows it; then the board. */
@@ -44,7 +51,11 @@ export function tabTitle(notice: WaitsNotice | undefined, board: string | undefi
   return [notice?.tab, board, "Sideco"].filter(Boolean).join(" · ");
 }
 
-export function claudeWaits(ws: Workspace): Waiting | undefined {
+/** `listens`: whether a session listens for the answer to a wait, which is then said before the latest (T551). */
+export function claudeWaits(
+  ws: Workspace,
+  listens: (wait: { board: string; by?: string }) => boolean = () => false,
+): Waiting | undefined {
   // A turn handed back on any board ends every wait before it; words in a terminal end the waits of that session
   // alone, or every wait when none is known to have handed over (T550).
   const handedBack = Math.max(
@@ -63,8 +74,9 @@ export function claudeWaits(ws: Workspace): Waiting | undefined {
       (board) => board.turn?.to === "human" && board.turn.seq > Math.max(handedBack, spoke(board.turn.by)),
     )
     .sort((a, b) => (b.turn?.seq ?? 0) - (a.turn?.seq ?? 0));
-  const [latest] = handed;
-  if (!latest) return undefined;
-  const { message, by } = latest.turn ?? {};
-  return { board: latest.id, title: latest.title, message, others: handed.length - 1, by };
+  const lead = handed.find((board) => listens({ board: board.id, by: board.turn?.by })) ?? handed[0];
+  if (!lead) return undefined;
+  const { message, by } = lead.turn ?? {};
+  const also = handed.filter((board) => board !== lead).map((board) => board.title);
+  return { board: lead.id, title: lead.title, message, by, also };
 }
