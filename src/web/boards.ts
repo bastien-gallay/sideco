@@ -85,8 +85,8 @@ export function boardTiles(ws: Workspace, waitingOn: string | undefined): BoardT
 export const brand = h("a", { class: "brand", href: HOME_LINK, title: words.all }, "Sideco");
 
 export interface BoardPickerModel {
-  /** Each board, and how many open notes wait on it (T515). */
-  boards: { id: string; title: string; notes: number }[];
+  /** Each board, its workshop, and how many open notes wait on it (T515). */
+  boards: { id: string; title: string; format: string; notes: number }[];
   current: string | undefined;
   live: boolean;
 }
@@ -107,10 +107,12 @@ export const pathSaid = words.path;
 /**
  * The board shown, named as text with its open notes apart (T526); the native list lies over it, unseen, so the
  * keyboard, a screen reader and a phone keep the list they know. In the list, each board says its notes (T515).
+ * Before its name, its workshop's colours, as on its home tile (T519); the list stays text.
  */
 export const paintBoardPicker = region(boardPicker, (m: BoardPickerModel) => {
   const shown = m.boards.find((b) => b.id === m.current);
   return [
+    shown !== undefined && swatches(shown.format),
     m.boards.length > 0 &&
       h("span", { class: "board-title", "aria-hidden": "true" }, shown?.title ?? words.all),
     shown !== undefined &&
@@ -203,8 +205,8 @@ export function kindSwatch(format: Format, type: ElementType): { class: string; 
     : { class: shape, style: `background:${type.fill};color:${type.ink}` };
 }
 
-/** A workshop's colours: what tells an event storming from a kanban at a glance (T54). */
-function swatches(formatId: string): HTMLElement {
+/** A workshop's colours: what tells an event storming from a kanban at a glance (T54), on its tile and in the picker (T519). */
+export function swatches(formatId: string): HTMLElement {
   return h(
     "span",
     { class: "format-swatches", "aria-hidden": "true" },

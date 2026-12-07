@@ -2479,6 +2479,20 @@ kbd {
   margin: 0 0 6px;
 }
 
+/* In the picker, the tile's colours drawn small: the workshop told at a glance, the title kept its room. */
+.board-picker .format-swatches {
+  flex: none;
+  gap: 1px;
+  margin: 0;
+}
+
+.board-picker .format-swatches span {
+  width: 5px;
+  height: 12px;
+  border: none;
+  border-radius: 1px;
+}
+
 dialog.sheet {
   width: min(560px, calc(100vw - 32px));
   padding: 20px;

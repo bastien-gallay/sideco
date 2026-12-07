@@ -8099,6 +8099,41 @@ describe("the bars, path and turn (T526)", () => {
   });
 });
 
+describe("the picker shows the workshop (T519)", () => {
+  test("the board shown is named after its workshop's colours, as on its home tile; Every board shows none", async () => {
+    await agent(
+      'board new "Atelier" --format kanban --id atelier-kanban\nboard new "Domaine" --format event-storming --id atelier-domaine',
+    );
+    const strip = () =>
+      page.locator(".board-picker").evaluate((picker) => {
+        const swatches = picker.querySelector(".format-swatches");
+        const title = picker.querySelector(".board-title");
+        return {
+          hidden: swatches?.getAttribute("aria-hidden"),
+          first: swatches !== null && title !== null && (swatches.compareDocumentPosition(title) & 4) !== 0,
+          styles: [...(swatches?.children ?? [])].map((s) => s.getAttribute("style")),
+        };
+      });
+    const boards = [
+      ["atelier-kanban", "kanban", "Atelier"],
+      ["atelier-domaine", "event-storming", "Domaine"],
+    ] as const;
+    for (const [id, format, title] of boards) {
+      await page.locator(".board-picker select").selectOption(id);
+      await page.locator(".board-title", { hasText: new RegExp(`^${title}$`) }).waitFor();
+      const types = FORMATS.find((f) => f.id === format)?.types ?? [];
+      expect(await strip()).toEqual({
+        hidden: "true",
+        first: true,
+        styles: types.map((type) => `background:${type.fill}`),
+      });
+    }
+    await page.locator(".board-picker select").selectOption("");
+    await page.locator(".board-picker .format-swatches").waitFor({ state: "detached" });
+    await agent("board rm atelier-kanban\nboard rm atelier-domaine");
+  });
+});
+
 // Last: the sample board takes card ids, which the tests above count on.
 describe("a newcomer's welcome (T529)", () => {
   test("the empty home offers a sample board, and its first board says three gestures until closed", async () => {
