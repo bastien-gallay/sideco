@@ -763,6 +763,9 @@ function paintNotesTab(board: string | undefined, threads: Discussion[], live: b
   const arrived = latest.filter((id) => !waitingSeen?.notes.has(id));
   for (const id of latest) waitingSeen.notes.add(id);
   if (arrived.length === 0 || tab === "notes" || writingElsewhere()) return;
+  // The discussion that called the reader is the one open (T516).
+  const calling = yours.find((thread) => arrived.includes(thread.notes.at(-1)?.id ?? thread.id));
+  if (calling) notesPanel.open(board, calling.id);
   tab = "notes";
   tabBack = undefined;
   // Opened for a question: a card chosen next does not take it out of sight.
@@ -990,9 +993,8 @@ function goTo(id: string): void {
   const thread = board.notes.find((n) => n.id === id);
   const opening = thread?.thread ?? thread?.id;
   if (!opening) return;
-  if (board.notes.find((n) => n.id === opening)?.resolved) {
-    notesPanel.openResolved();
-  }
+  if (board.notes.find((n) => n.id === opening)?.resolved) notesPanel.openResolved();
+  else notesPanel.open(board.id, opening);
   showNotes();
   const item = document.getElementById(`thread-${opening}`);
   item?.scrollIntoView({ block: "nearest" });

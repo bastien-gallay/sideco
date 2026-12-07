@@ -14,6 +14,7 @@ import { wordsField } from "./message-field.ts";
 import { awaitsFor } from "./owners-words.ts";
 import { readerNow } from "./reader.ts";
 import { send, sendTogether } from "./store.ts";
+import { filterBar, firstFilter, type NotesFilter, shows, threadLine } from "./thread-line.ts";
 import { noteItem } from "./thread-note.ts";
 import { pointing } from "./thread-reveal.ts";
 
@@ -44,8 +45,17 @@ export interface NotesPanel {
   paint(model: NotesModel): void;
   /** Opens the closed discussions, and keeps them open across repaints. */
   openResolved(): void;
+  /** Opens one open discussion of a board, folding the one that was (T516). */
+  open(board: string, thread: string): void;
   /** Whether a reply or a note is being typed: a reload would lose it. */
   holdsWords(): boolean;
+}
+
+/** What the list shows of a board's open discussions (T516): the filter, the discussions listed, the one open. */
+interface View {
+  filter: NotesFilter;
+  shown: Discussion[];
+  open: string | undefined;
 }
 
 /** An open thread; a closed one whose answer is still being typed; a closed one. */
@@ -64,6 +74,14 @@ class Panel implements NotesPanel {
   private readonly drafts = new Drafts();
   /** The resolved discussions are open to read while the reader keeps them so: a repaint does not fold them back. */
   private resolvedOpen = false;
+  /** Per board, the filter the reader chose (T516). Unset, the one that shows what waits for the reader, if any. */
+  private readonly filters = new Map<string, NotesFilter>();
+  /** Per board, the discussion opened by a gesture; null, the one open folded by the reader. Unset, the first shown opens. */
+  private readonly opened = new Map<string, string | null>();
+  /** The card selected at the last paint: another, chosen outside the list, opens its first discussion. */
+  private selectedBefore: string | null = null;
+  /** The last model painted: a filter or a line chosen paints it again. */
+  private last: NotesModel | undefined;
   /**
    * Repaints the discussions. A reply being typed keeps the keyboard and its caret by the region's rule (T451):
    * drawn again from its draft, its field holds the same words under the same name.
@@ -74,7 +92,32 @@ class Panel implements NotesPanel {
     private readonly host: HTMLElement,
     private readonly hooks: NotesHooks,
   ) {
-    this.paint = region(host, (m: NotesModel) => (m.board ? this.content(m.board, m) : []));
+    // The reader's view rides with the model: a region paints again only what its model or the view changes (T516).
+    const draw = region(host, ({ m, view }: { m: NotesModel; view?: View }) =>
+      m.board && view ? this.content(m.board, m, view) : [],
+    );
+    this.paint = (m: NotesModel) => {
+      this.last = m;
+      draw({ m, view: m.board ? this.view(m.board, m) : undefined });
+    };
+  }
+
+  open(board: string, thread: string): void {
+    this.choose(() => this.opened.set(board, thread));
+  }
+
+  /** What the reader chose in the list, kept for the board, then painted. */
+  private choose(change: () => void): void {
+    change();
+    // Painted with the card chosen now: the change may have chosen one, which the last model does not know yet.
+    if (this.last) this.paint({ ...this.last, selected: this.hooks.selected() });
+  }
+
+  /** Shows a discussion's card, chosen from the list: the discussion open stays the one open. */
+  private selectCard(on: string | undefined): void {
+    this.hooks.selectFromNotes(on);
+    // A link's discussion chooses the card it starts from: the selection read back, not guessed.
+    this.selectedBefore = this.hooks.selected();
   }
 
   openResolved(): void {
@@ -87,7 +130,7 @@ class Panel implements NotesPanel {
     return [...this.host.querySelectorAll("textarea")].some((field) => field.value.trim() !== "");
   }
 
-  private content(boardId: string, m: NotesModel): (HTMLElement | false)[] {
+  private content(boardId: string, m: NotesModel, { shown, open, filter }: View): (HTMLElement | false)[] {
     // A thread closed while its answer is typed stays with the open ones, its field kept (T448).
     const held: Discussion[] = [];
     const closed: Discussion[] = [];
@@ -95,15 +138,64 @@ class Panel implements NotesPanel {
       (m.live && this.drafts.get(boardId, thread.id).trim() !== "" ? held : closed).push(thread);
     return [
       h("h2", {}, m.threads.length > 0 ? t.openNotes(m.threads.length) : t.notes),
+      m.threads.length > 0 &&
+        filterBar(m.threads, filter, (f) => this.choose(() => this.filters.set(boardId, f))),
       h(
         "ul",
         { class: "note-list" },
-        ...m.threads.map((thread) => this.threadItem(boardId, thread, m, "open")),
+        ...shown.map((thread) =>
+          thread.id === open
+            ? this.threadItem(boardId, thread, m, "open")
+            : this.foldedItem(boardId, thread, m),
+        ),
         ...held.map((thread) => this.threadItem(boardId, thread, m, "held")),
       ),
       m.live && this.newNote(boardId),
       closed.length > 0 && this.closed(boardId, closed, m),
     ];
+  }
+
+  /**
+   * The open discussions the filter shows, the selected card's first; one open at most: the one the reader opened,
+   * else the first shown. The open one, and one whose answer is being typed, stay whatever the filter (T516).
+   */
+  private view(boardId: string, m: NotesModel): View {
+    if (m.selected !== this.selectedBefore) {
+      this.selectedBefore = m.selected;
+      // A card chosen on the board opens its first discussion, listed whatever the filter.
+      const ofCard = m.threads.find((thread) => thread.on?.id === m.selected);
+      if (ofCard) this.opened.set(boardId, ofCard.id);
+    }
+    const filter = this.filters.get(boardId) ?? firstFilter(m.threads);
+    const first = (thread: Discussion) => (thread.on !== undefined && thread.on.id === m.selected ? 0 : 1);
+    const ordered = [...m.threads].sort((a, b) => first(a) - first(b));
+    const chosen = this.opened.get(boardId);
+    const typed = (thread: Discussion) => this.drafts.get(boardId, thread.id).trim() !== "";
+    const shown = ordered.filter((thread) => shows(filter, thread) || thread.id === chosen || typed(thread));
+    const open =
+      chosen === null ? undefined : shown.some((thread) => thread.id === chosen) ? chosen : shown[0]?.id;
+    return { shown, open, filter };
+  }
+
+  /** A discussion folded to its line: a click opens it, and shows its card. */
+  private foldedItem(boardId: string, thread: Discussion, m: NotesModel): HTMLElement {
+    const on = thread.on;
+    return h(
+      "li",
+      {
+        class: ["thread", "is-folded", on && on.id === m.selected && "is-current"].filter(Boolean).join(" "),
+        "data-thread": thread.id,
+        "data-on": on?.id,
+        id: `thread-${thread.id}`,
+        ...pointing(this.hooks.point(), thread.id, false, on?.id),
+      },
+      threadLine(thread, false, () =>
+        this.choose(() => {
+          this.opened.set(boardId, thread.id);
+          if (on?.label !== undefined) this.selectCard(on.id);
+        }),
+      ),
+    );
   }
 
   /** A field whose words are kept as a draft of `thread`, on `board`, until sent. */
@@ -188,7 +280,9 @@ class Panel implements NotesPanel {
     // Answering a note shows its card, as its title does: the keyboard stays in the answer.
     const on = thread.on;
     field.addEventListener("focus", () => {
-      if (on?.label !== undefined && this.hooks.selected() !== on.id) this.hooks.selectFromNotes(on.id);
+      // The discussion being answered stays the one open, and listed, even once its answer moves it out of the filter.
+      if (state === "open") this.opened.set(boardId, thread.id);
+      if (on?.label !== undefined && this.hooks.selected() !== on.id) this.selectCard(on.id);
     });
     // What is typed, then what follows it, as one gesture that one undo takes back: a closed thread
     // opened to answer it (T453), Reply and resolve (T454).
@@ -221,6 +315,7 @@ class Panel implements NotesPanel {
         id: `thread-${thread.id}`,
         ...pointing(this.hooks.point(), thread.id, resolved, on?.id),
       },
+      state === "open" && threadLine(thread, true, () => this.choose(() => this.opened.set(boardId, null))),
       this.cardOf(thread),
       h("ol", { class: "thread-notes" }, ...thread.notes.map(noteItem)),
       m.unread.includes(thread.id) && h("p", { class: "thread-unread" }, t.unread),
@@ -257,7 +352,7 @@ class Panel implements NotesPanel {
         class: "thread-on",
         disabled: on?.label === undefined,
         title: on?.label === undefined ? undefined : t.showCard(on.id),
-        onclick: () => this.hooks.selectFromNotes(on?.id),
+        onclick: () => this.selectCard(on?.id),
       },
       on ? (on.label === undefined ? t.cardGone(on.id) : `${on.id} · ${on.label}`) : t.wholeBoard,
     );

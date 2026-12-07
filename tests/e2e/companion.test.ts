@@ -108,6 +108,17 @@ const pending = async (): Promise<string> =>
   ((await (await fetch(`${running.url}/api/changes?session=${SESSION}`)).json()) as { text: string }).text;
 
 const card = (id: string) => page.locator(`g.card[data-id="${id}"]`);
+/** A discussion of the Notes tab unfolded, its line clicked if it was folded: one is open at a time (T516). */
+async function openThread(id: string): Promise<void> {
+  await page.locator(`.notes .thread[data-thread="${id}"]`).waitFor();
+  const folded = page.locator(`.notes .thread.is-folded[data-thread="${id}"] .thread-line`);
+  if ((await folded.count()) === 0) return;
+  const on = await page.locator(`.notes .thread[data-thread="${id}"]`).getAttribute("data-on");
+  await folded.click();
+  // Its line chose its card too: the discussion is used once the page has painted that choice.
+  const current = on && (await card(on).count()) > 0 ? ".is-current" : "";
+  await page.locator(`.notes .thread${current}[data-thread="${id}"]:not(.is-folded)`).waitFor();
+}
 const paletteType = (label: string) =>
   page
     .locator("button.type")
@@ -2395,12 +2406,14 @@ describe("talking it through, note by note", () => {
     // The card a note is about says so in its name, as its badge does to the eye.
     expect(await card(reserved).getAttribute("aria-label")).toContain(" · 1 open note");
     expect(await card(placed).getAttribute("aria-label")).not.toContain("open note");
+    await openThread(rest);
     expect(await thread(rest).locator(".thread-on").textContent()).toBe("Whole board");
     // A note reads its small markdown as a detail does (T335): bold, code, a file of the repository.
     expect(await said(rest).locator(".thread-text strong").textContent()).toBe("reste");
     expect(await said(rest).locator(".thread-text a.file-link code").textContent()).toBe(
       "src/web/markdown.ts",
     );
+    await openThread(asked);
     expect(await said(asked).locator(".thread-author").textContent()).toBe("Claude");
     // The id Claude uses in the terminal is on the message it names.
     expect(await said(asked).locator(".thread-id").textContent()).toBe(asked);
@@ -2412,6 +2425,7 @@ describe("talking it through, note by note", () => {
   test("the human answers in the thread, and Claude is told which note the answer is to", async () => {
     // Several lines in one answer: Shift+Enter breaks the line, Enter sends.
     answer = mint(await workspace(), "N");
+    await openThread(asked);
     await replyField(asked).fill("L'entrepôt");
     await replyField(asked).press("Shift+Enter");
     await replyField(asked).pressSequentially("de Lyon");
@@ -2430,6 +2444,7 @@ describe("talking it through, note by note", () => {
   });
 
   test("an image pasted in a reply is cited where the caret was, as in the detail (T347)", async () => {
+    await openThread(asked);
     await replyField(asked).fill("Voir ");
     await replyField(asked).press("End");
     await pastePixel(replyField(asked));
@@ -2441,8 +2456,15 @@ describe("talking it through, note by note", () => {
   });
 
   test("Claude's answer lands in the same thread, and a reply being typed elsewhere survives it", async () => {
+    await openThread(rest);
     await replyField(rest).fill("Brouillon en cours");
     const [again] = await agent(`reply ${asked} "Toujours l'entrepôt ?"`, BOARD);
+    await until("Claude's answer is in", async () => (await notesOf(asked)).length === 3);
+    // The answer being typed elsewhere keeps its words and the keyboard through the repaint.
+    expect(await replyField(rest).inputValue()).toBe("Brouillon en cours");
+    expect(await replyField(rest).evaluate((field) => field === document.activeElement)).toBe(true);
+    await replyField(rest).fill("");
+    await openThread(asked);
     await said(asked).nth(2).waitFor();
     // Each note says when it was written: today, the time alone.
     const when = await said(asked).locator(".thread-when").allTextContents();
@@ -2455,9 +2477,6 @@ describe("talking it through, note by note", () => {
       `Claude${again}Toujours l'entrepôt ?`,
     ]);
     expect(await thread(asked).locator(".thread-waits").textContent()).toBe("Awaits your answer");
-    expect(await replyField(rest).inputValue()).toBe("Brouillon en cours");
-    expect(await replyField(rest).evaluate((field) => field === document.activeElement)).toBe(true);
-    await replyField(rest).fill("");
   });
 
   test("a card points to its discussions, and a discussion points back to its card", async () => {
@@ -2519,11 +2538,13 @@ describe("talking it through, note by note", () => {
     await badge(placed).click();
     await until("the count led to the Notes tab", chosen);
     await page.keyboard.press("Escape");
+    await openThread(cancelled);
     await thread(cancelled).locator(".thread-resolve").click();
     await thread(cancelled).waitFor({ state: "detached" });
   });
 
   test("resolving closes the whole thread", async () => {
+    await openThread(asked);
     await thread(asked).locator(".thread-resolve").click();
     await thread(asked).waitFor({ state: "detached" });
     await until("the card no longer counts it", async () => (await badge(reserved).count()) === 0);
@@ -2533,6 +2554,7 @@ describe("talking it through, note by note", () => {
 
   test("closing a thread with an answer typed but not sent says it first: nothing typed is lost", async () => {
     const resolve = thread(rest).locator(".thread-resolve");
+    await openThread(rest);
     expect(await resolve.textContent()).toBe("Resolve");
     await replyField(rest).fill("Réponse de dernière minute");
     // The button says what it will do with the words in the field.
@@ -2553,6 +2575,7 @@ describe("talking it through, note by note", () => {
     const field = page.locator(`.notes [name="reply-${late}"]`);
     // The companion not yet told the human writes there (T449), Claude's resolve goes through.
     await page.route("**/api/writing", (route) => route.fulfill({ json: { ok: true } }));
+    await openThread(late);
     await field.click();
     await page.keyboard.type("Non, attends : le stock");
     // The caret mid-answer, as when a word is being fixed.
@@ -2635,7 +2658,11 @@ describe("talking it through, note by note", () => {
     await page.locator(".board-picker select").selectOption("bords");
     await page.locator("#tab-notes").click();
     const scroll = page.locator(".canvas-scroll");
-    const on = (id: string) => page.locator(`.notes .thread[data-on="${id}"] .thread-on`);
+    // A discussion's card shown from its line when folded, from its card's name when open (T516).
+    const on = (id: string) =>
+      page.locator(
+        `.notes .thread.is-folded[data-on="${id}"] .thread-line, .notes .thread:not(.is-folded)[data-on="${id}"] .thread-on`,
+      );
     const gaps = async (id: string) => {
       const [c, seen] = await Promise.all([card(id).boundingBox(), scroll.boundingBox()]);
       if (!c || !seen) return { left: -1, right: -1 };
@@ -3914,6 +3941,7 @@ describe("a reply handed over in one chord (T208)", () => {
     try {
       await page.locator(".board-picker select").selectOption("saut");
       await page.locator("#tab-notes").click();
+      await openThread(threads.at(-1) ?? "");
       const field = page.locator(
         `.notes .thread[data-thread="${threads.at(-1)}"] .thread-reply [name^=reply-]`,
       );
@@ -8233,6 +8261,86 @@ describe("the panel opens on a tab that has something to say (T539)", () => {
       expect(ratio).toBeGreaterThanOrEqual(4.5);
     } finally {
       await tab.close();
+    }
+  });
+});
+
+describe("the notes read at a glance (T516)", () => {
+  test("one line per discussion, one open at a time, filtered For you first", async () => {
+    const [first, second, third, asked, other, answered, again] = await agent(
+      'board new "Fils" --format kanban --id fils-lignes\nadd story "Une" --lane todo --alias a\nadd story "Deux" --lane todo --alias b\nadd story "Trois" --lane todo --alias c\nnote "Qui valide ?" --on @a\nnote "Et le délai ?" --on @b\nnote "On garde ?" --on @c\nnote "Et le stock ?" --on @a',
+    );
+    for (const id of [first, second, third, asked, other, answered, again]) expect(id).toBeDefined();
+    // The third card's discussion already answered by the reader: it waits for Claude.
+    const reply = await fetch(`${running.url}/api/commands`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        actor: "human",
+        commands: parseBatch(`reply ${answered} "Oui."`, "fils-lignes"),
+      }),
+    });
+    expect(reply.ok).toBe(true);
+    const lineOf = (id: string | undefined) => page.locator(`.notes [data-thread="${id}"] .thread-line`);
+    const selected = async (id: string | undefined) =>
+      (await card(id ?? "").getAttribute("class"))?.includes("is-selected") ?? false;
+    try {
+      await page.locator(".board-picker select").selectOption("fils-lignes");
+      await page.locator("#tab-notes").click();
+      const filters = page.locator(".notes-filter");
+      await filters.first().waitFor();
+      expect(await filters.allTextContents()).toEqual(["For you 3", "For Claude 1", "All 4"]);
+      expect(await page.locator('.notes-filter[aria-pressed="true"]').textContent()).toBe("For you 3");
+      const lines = page.locator(".notes .note-list > .thread");
+      const open = page.locator(".notes .note-list > .thread:not(.is-folded)");
+      expect(await lines.count()).toBe(3);
+      expect(await open.count()).toBe(1);
+      expect(await open.getAttribute("data-thread")).toBe(asked);
+      // From the keyboard, another line opens its discussion, folds the one open, shows its card,
+      // and keeps the keyboard on the line it pressed.
+      await lineOf(other).focus();
+      await page.keyboard.press("Enter");
+      await until(
+        "the second discussion open",
+        async () => (await open.getAttribute("data-thread")) === other,
+      );
+      expect(await open.count()).toBe(1);
+      expect(await lineOf(other).getAttribute("aria-expanded")).toBe("true");
+      await until("its card chosen", () => selected(second));
+      const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-focus"));
+      expect(await focused()).toBe(`thread-line-${other}`);
+      // Its line folds it again: nothing open, the keyboard still there.
+      await page.keyboard.press("Enter");
+      await until("none open", async () => (await open.count()) === 0);
+      expect(await focused()).toBe(`thread-line-${other}`);
+      // A card's second discussion stays open when its card's name in it is clicked, the card not chosen yet.
+      await lineOf(again).click();
+      await until(
+        "the card's second discussion open",
+        async () => (await open.getAttribute("data-thread")) === again,
+      );
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press("Escape");
+      await until("nothing chosen", async () => !(await selected(first)));
+      await open.locator(".thread-on").click();
+      await until("its card chosen again", () => selected(first));
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      expect(await open.getAttribute("data-thread")).toBe(again);
+      // A card chosen on the board opens its discussion, even one the filter leaves out.
+      await card(third).click();
+      await until(
+        "the chosen card's discussion open",
+        async () => (await open.getAttribute("data-thread")) === answered,
+      );
+      expect(await page.locator('.notes-filter[aria-pressed="true"]').textContent()).toBe("For you 3");
+      await page.locator('.notes-filter[data-filter="all"]').click();
+      await until("all four listed", async () => (await lines.count()) === 4);
+    } finally {
+      await page.keyboard.press("Escape");
+      await agent("board rm fils-lignes");
+      await leftBoard("fils-lignes");
     }
   });
 });
