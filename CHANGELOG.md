@@ -8,6 +8,12 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A boards' palette on a computer (T536). Clicking the board's title, or
+  `B` then `B`, opens a field over the boards of the project, each with its
+  workshop's colours, kept as one types; the arrows choose, Enter goes, and
+  the other projects follow, one line each. A phone, a touch screen and a
+  screen reader keep the native list.
+
 - A folded guide for each workshop (T530): « How it works », under the
   question in the palette, says what the workshop is for, how a session runs
   and what to ask Claude. It is marked **New** until this browser first opens

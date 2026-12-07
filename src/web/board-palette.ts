@@ -59,8 +59,9 @@ function boardLine(board: (typeof state.live.boards)[number]): Line {
     workshop,
     current,
     // The keyboard then goes to a card of the board chosen, as from the native list (T452).
+    // A board removed while the palette was open is no longer gone to.
     go: () => {
-      if (current) return;
+      if (current || !state.live.boards.some((shown) => shown.id === board.id)) return;
       handOnSwitch();
       openBoard(board.id);
     },
@@ -117,7 +118,9 @@ class Choices {
     });
     this.list.replaceChildren(
       ...kept.map((line) => line.item),
-      ...(kept.length === 0 ? [h("li", { class: "palette-none", role: "presentation" }, words.none)] : []),
+      ...(kept.length === 0 && this.field.value.trim() !== ""
+        ? [h("li", { class: "palette-none", role: "presentation" }, words.none)]
+        : []),
       ...(elsewhere.length > 0
         ? [h("li", { class: "palette-group", role: "presentation" }, words.projects)]
         : []),
@@ -138,6 +141,10 @@ class Choices {
 
   /** An arrow, Enter, or a letter typed: what the field's keys do. */
   key(event: KeyboardEvent): void {
+    // The Enter that ends a composition is the input method's; Escape closes the palette, and the board, beneath,
+    // keeps its card chosen and its link drawn.
+    if (event.isComposing) return;
+    if (event.key === "Escape") return void event.stopPropagation();
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     const count = this.shown.length;
     if (step !== 0 && count > 0) {
@@ -181,17 +188,28 @@ export function openBoardPalette(): void {
   boardPalette.showModal();
   field.focus();
   // The other projects come when the companion has said which: the palette does not wait for them.
+  // A page outside a project's address lists none: it could not tell its own from the others.
+  const here = spaceOf(location.pathname);
+  if (!here) return;
   void knownSpaces().then((spaces) => {
     choices.projects = spaceChoices(spaces)
-      .filter((space) => space.id !== spaceOf(location.pathname))
+      .filter((space) => space.id !== here)
       .map(projectLine);
     if (boardPalette.open && choices.projects.length > 0) choices.keep();
   });
 }
 
-/** The title clicked, on a computer: the palette, not the native list that lies over it. */
+/**
+ * The title clicked with a mouse, on a computer: the palette, not the native list that lies over it. A finger on a
+ * touch screen, or a Control-click for a menu, keeps the native list.
+ */
+let byMouse = false;
+boardPicker.addEventListener("pointerdown", (event) => {
+  byMouse = event.pointerType === "mouse";
+});
 boardPicker.addEventListener("mousedown", (event) => {
-  if (!(event.target instanceof HTMLSelectElement) || event.button !== 0 || !paletteFits()) return;
+  const plain = event.button === 0 && !event.ctrlKey && !event.metaKey;
+  if (!(event.target instanceof HTMLSelectElement) || !plain || !byMouse || !paletteFits()) return;
   event.preventDefault();
   openBoardPalette();
 });

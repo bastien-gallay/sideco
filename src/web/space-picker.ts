@@ -30,8 +30,11 @@ export function knownSpaces(): Promise<KnownSpace[]> {
   asked ??= fetch("/api/spaces")
     .then((response) => response.json() as Promise<{ spaces?: KnownSpace[] }>)
     .then(({ spaces }) => spaces ?? [])
-    // ponytail: a companion too old for /api/spaces leaves the picker hidden
-    .catch(() => []);
+    // ponytail: a companion too old for /api/spaces, or restarting, leaves the picker hidden; asked again next time
+    .catch(() => {
+      asked = undefined;
+      return [];
+    });
   return asked;
 }
 
