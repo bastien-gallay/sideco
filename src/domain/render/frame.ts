@@ -5,6 +5,7 @@
 import type { Shape } from "../formats/types.ts";
 import { MARGIN } from "../layout/scene.ts";
 import { keyMarkup } from "./card-shapes.ts";
+import { esc } from "./escape.ts";
 
 export interface KeyEntry {
   label: string;
@@ -28,9 +29,6 @@ const SWATCH_H = 13;
 const KEY_CHAR_W = 6.6;
 const KEY_GAP = 22;
 
-const escaped = (text: string): string =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
 const entryWidth = (entry: KeyEntry): number => SWATCH_W + 6 + Math.ceil(entry.label.length * KEY_CHAR_W);
 
 /** The room the frame takes around a drawing: above it, under it, and how wide it has to be. */
@@ -44,16 +42,16 @@ export function frameRoom(frame: Frame | undefined): { top: number; bottom: numb
 /** The heading at the top, the key on one line from `y` down, both from the margin the cards start at. */
 export function frameMarkup(frame: Frame, y: number): string[] {
   const heading = frame.heading
-    ? [`<text class="frame-heading" x="${MARGIN}" y="22">${escaped(frame.heading)}</text>`]
+    ? [`<text class="frame-heading" x="${MARGIN}" y="22">${esc(frame.heading)}</text>`]
     : [];
   let x = MARGIN;
   const key = frame.key.map((entry) => {
     const at = x;
     x += entryWidth(entry) + KEY_GAP;
     const tone = entry.tone
-      ? ` card-outline" style="--tone-light:${escaped(entry.tone.light)};--tone-dark:${escaped(entry.tone.dark)}`
+      ? ` card-outline" style="--tone-light:${esc(entry.tone.light)};--tone-dark:${esc(entry.tone.dark)}`
       : "";
-    return `<g class="frame-key${tone}" transform="translate(${at} ${y})">${keyMarkup(entry.shape, SWATCH_W, SWATCH_H, entry.fill)}<text x="${SWATCH_W + 6}" y="11">${escaped(entry.label)}</text></g>`;
+    return `<g class="frame-key${tone}" transform="translate(${at} ${y})">${keyMarkup(entry.shape, SWATCH_W, SWATCH_H, entry.fill)}<text x="${SWATCH_W + 6}" y="11">${esc(entry.label)}</text></g>`;
   });
   return [...heading, ...key];
 }
