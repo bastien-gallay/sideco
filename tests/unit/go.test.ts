@@ -114,25 +114,14 @@ describe("a link that sends the open page to a card (T378)", () => {
     await page.close();
   });
 
-  test("of two pages told, one in sight wins over one out of sight that answered first (T518)", async () => {
-    const [first, second] = [await openPage(), await openPage()];
-    const going = request("GET", "/go/commande/E1");
-    const { nonce } = (await first.next()).data as { nonce: string };
-    await second.next();
-    expect((await request("POST", "/api/go-ack", { nonce, shown: false })).status).toBe(200);
-    expect((await request("POST", "/api/go-ack", { nonce, shown: true })).status).toBe(200);
-    expect((await going).status).toBe(200);
-    await first.close();
-    await second.close();
-  });
-
-  test("an answer for no link asked, or that does not say whether the page is in sight, is refused", async () => {
+  test("an answer for no link asked, or malformed, is refused", async () => {
     expect((await request("POST", "/api/go-ack", { nonce: "nope", shown: true })).status).toBe(404);
     const page = await openPage();
     const going = request("GET", "/go/commande/E1");
     const { nonce } = (await page.next()).data as { nonce: string };
     expect((await request("POST", "/api/go-ack", { nonce, shown: "false" })).status).toBe(404);
-    expect((await request("POST", "/api/go-ack", { nonce })).status).toBe(404);
+    // A page loaded before T518 says only that it went.
+    expect((await request("POST", "/api/go-ack", { nonce })).status).toBe(200);
     await going;
     await page.close();
   });

@@ -6,16 +6,15 @@
  * would not bring it forward, so the link's tab, which it does bring, shows the card
  * (T518).
  */
-import type { Go } from "../domain/links.ts";
+import { type Go, JUST_HIDDEN_MS } from "../domain/links.ts";
 import { isMine } from "./last-tab.ts";
 
-/**
- * How long a tab hidden counts as in sight. A link clicked in the terminal opens its tab in the browser's front
+/*
+ * A tab hidden a moment ago counts as in sight. A link clicked in the terminal opens its tab in the browser's front
  * window, often this tab's own: hidden by that very tab a moment ago, this one is still the page the reader sees, and
  * the link's tab closes back onto it (T378). Hidden for longer, behind another tab, a covered window or minimised, it
  * would not come forward: the link's tab shows the card (T518).
  */
-const JUST_HIDDEN_MS = 3000;
 let hiddenAt = document.hidden ? 0 : Number.POSITIVE_INFINITY;
 document.addEventListener("visibilitychange", () => {
   hiddenAt = document.hidden ? Date.now() : Number.POSITIVE_INFINITY;

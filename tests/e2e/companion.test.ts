@@ -24,6 +24,7 @@ import { initRoot } from "../../src/cli/client.ts";
 import { runHook } from "../../src/cli/hook.ts";
 import { FORMATS } from "../../src/domain/formats.ts";
 import type { Locale } from "../../src/domain/i18n.ts";
+import { JUST_HIDDEN_MS } from "../../src/domain/links.ts";
 import { mint } from "../../src/domain/minting.ts";
 import type { Workspace } from "../../src/domain/workspace.ts";
 import { dataDir, type Running, start, workspaces } from "../../src/server/start.ts";
@@ -7948,7 +7949,7 @@ describe("a link from the terminal brings the page already open to the card (T37
         location.hash = `#/b/${board}`;
       }, BOARD);
       // Hidden for longer than a link takes: the link's tab shows the card, the page stays.
-      await Bun.sleep(3200);
+      await Bun.sleep(JUST_HIDDEN_MS + 1000);
       const response = await link();
       expect(response.status).toBe(302);
       expect(response.headers.get("location")).toEndWith(`#/b/${BOARD}/${id}`);

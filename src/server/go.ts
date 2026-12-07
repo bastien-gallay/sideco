@@ -6,9 +6,9 @@
  * The open page says it went. Out of sight for a while, behind another tab, its
  * window wholly covered or minimised, it says so instead, and stays: it would not be
  * brought forward, and the link's tab shows the card (T518). A window only partly
- * covered counts as in sight, and is not caught. Without a word, soon, the page may be asleep (Chrome's
- * Memory Saver) or its connection dead: the link's tab then shows the card itself.
- * No case leaves the human with no card on screen.
+ * covered counts as in sight, and is not caught. Without a word, soon, the page may
+ * be asleep (Chrome's Memory Saver) or its connection dead: the link's tab then shows
+ * the card itself. No case leaves the human with no card on screen.
  *
  * Accepted risk: another web page can open this link and move the page shown. It is
  * a local navigation, with no write.
@@ -32,18 +32,15 @@ export class Guide {
   }
 
   /**
-   * Tells the open pages where to go; true when one said, within `waitMs`, that it went and is in sight. A page in
-   * sight wins at once; out of sight, only once every page told has said so, or the wait is over (T518).
+   * Tells the open pages where to go; true when one said, within `waitMs`, that it went and is in sight. Only the tab
+   * last focused answers (src/web/last-tab.ts): its word decides, out of sight too (T518).
    */
   send(target: Linked, waitMs: number): Promise<boolean> {
     if (this.pages.size === 0) return Promise.resolve(false);
     const nonce = crypto.randomUUID();
-    let left = this.pages.size;
     return new Promise((resolve) => {
       const timer = setTimeout(() => this.settle(nonce, resolve, false), waitMs);
       this.waiting.set(nonce, (shown) => {
-        left--;
-        if (!shown && left > 0) return;
         clearTimeout(timer);
         this.settle(nonce, resolve, shown);
       });
@@ -58,9 +55,12 @@ export class Guide {
     return answer !== undefined;
   }
 
-  /** A page's answer as `/api/go-ack` carries it; false for one malformed, or that no link waits for. */
+  /**
+   * A page's answer as `/api/go-ack` carries it; false for one malformed, or that no link waits for. A page loaded
+   * before T518 does not say whether it is in sight: it went.
+   */
   acknowledged(body: unknown): boolean {
-    const { nonce, shown } = (body ?? {}) as { nonce?: unknown; shown?: unknown };
+    const { nonce, shown = true } = (body ?? {}) as { nonce?: unknown; shown?: unknown };
     if (typeof nonce !== "string" || typeof shown !== "boolean") return false;
     return this.answered(nonce, shown);
   }

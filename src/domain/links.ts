@@ -23,6 +23,12 @@ export interface Go extends Linked {
 /** Every board at a glance: the home page (T90). */
 export const HOME_LINK = "#/boards";
 
+/**
+ * How long a page hidden still counts as in sight for a `/go/` link (T518): the link's own tab, opened in the
+ * page's window, hid it that moment ago.
+ */
+export const JUST_HIDDEN_MS = 3000;
+
 export const boardLink = (board: BoardId): string => `#/b/${board}`;
 
 export const cardLink = (board: BoardId, card: ElementId): string => `${boardLink(board)}/${card}`;
