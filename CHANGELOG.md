@@ -6,6 +6,14 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A session that `cd`s to another repository no longer falls silent on its
+  board (T546). Its hooks looked the workspace up from the folder the session
+  stood in: from a repository with no workspace, the end of a tool and of the
+  turn were lost, and the page said "thinking", then "No word from Claude".
+  They now look it up from the folder Claude Code started in.
+
 ## [0.5.0-rc.4] - 2026-12-07
 
 A pre-release: folders of boards, and the demo's stream bounded.
