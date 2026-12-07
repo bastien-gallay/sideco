@@ -22,6 +22,7 @@ import { type Browser, chromium, type Locator, type Page } from "playwright-core
 import { parseBatch } from "../../src/cli/argv.ts";
 import { initRoot } from "../../src/cli/client.ts";
 import { runHook } from "../../src/cli/hook.ts";
+import { FORMATS } from "../../src/domain/formats.ts";
 import type { Locale } from "../../src/domain/i18n.ts";
 import { mint } from "../../src/domain/minting.ts";
 import type { Workspace } from "../../src/domain/workspace.ts";
@@ -203,6 +204,11 @@ beforeAll(async () => {
   await slowDown(page);
   // The first steps (T529) lie over the foot of a board: closed here, opened by their own test in a browser of its own.
   await page.addInitScript(() => localStorage.setItem("sideco.welcomed", "1"));
+  // The guides' tag (T530) the same, for every workshop: shown to its own test.
+  await page.addInitScript(
+    (ids) => localStorage.setItem("sideco.guides-seen", JSON.stringify(ids)),
+    FORMATS.map((format) => format.id),
+  );
   page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
   page.on("console", (message) => {
     // Where the human writes, a word the page sends on its own (T449): named, so a restart can forgive its cut.
@@ -8067,6 +8073,29 @@ describe("a newcomer's welcome (T529)", () => {
     } finally {
       await tab.close();
       await agent("board rm ordering-a-coffee");
+    }
+  });
+});
+
+describe("a workshop's folded guide (T530)", () => {
+  test("the palette folds the guide under the question; a tag points at it until it is first opened", async () => {
+    await agent('board new "Guided" --format flow --id guided\nadd action "Start"');
+    const tab = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    try {
+      await tab.goto(`${running.url}/#/b/guided`);
+      const guide = tab.locator(".palette details.guide");
+      await guide.waitFor();
+      expect(await guide.getAttribute("open")).toBeNull();
+      expect(await guide.locator(".guide-new").count()).toBe(1);
+      await guide.locator("summary").click();
+      expect(await guide.locator("li").count()).toBe(3);
+      await guide.locator(".guide-new").waitFor({ state: "hidden" });
+      await tab.reload();
+      await tab.locator(".palette details.guide").waitFor();
+      expect(await tab.locator(".palette .guide-new").count()).toBe(0);
+    } finally {
+      await tab.close();
+      await agent("board rm guided");
     }
   });
 });

@@ -17,6 +17,15 @@ export const C4_CONTEXT: Format = {
     "Who uses the system, and what does it depend on?",
     "Qui utilise le système, et de quoi dépend-il ?",
   ),
+  guide: {
+    what: "Draw the system as one box, with the people who use it and the systems it depends on.",
+    how: [
+      "Put your system in the middle.",
+      "Around it, the people who use it and the external systems it talks to.",
+      'Name each link by what goes along it: "sends invoices to".',
+    ],
+    ask: "Draw the C4 context of this project",
+  },
   layout: "graph",
   lanes: [],
   describes: "prose",

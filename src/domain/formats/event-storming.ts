@@ -11,6 +11,15 @@ export const EVENT_STORMING: Format = {
     "What happens in the domain, in what order, and what triggers it?",
     "Que se passe-t-il dans le domaine, dans quel ordre, et qui le déclenche ?",
   ),
+  guide: {
+    what: "Tell the domain as a story of events: things that happened, said in the past tense, in the order they happen.",
+    how: [
+      "Start with the events, left to right, and leave the order loose at first.",
+      "Then ask what caused each one: a command an actor gives, or a policy reacting to an earlier event.",
+      "Mark what nobody knows with a hotspot, and keep going: it is a question for later, not a stop.",
+    ],
+    ask: "Let's event-storm how a refund happens",
+  },
   layout: "timeline",
   lanes: [],
   types: [

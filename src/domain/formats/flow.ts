@@ -10,6 +10,15 @@ export const FLOW: Format = {
     "Which way does it go, and where does the path split?",
     "Par où passe-t-on, et où le chemin se sépare-t-il ?",
   ),
+  guide: {
+    what: "Follow one path through a process, and see where it splits.",
+    how: [
+      "Write the steps as actions, one after the other.",
+      "Where the way on depends on an answer, add a decision, and name each way out.",
+      "End each way with an outcome, the good ones and the failures.",
+    ],
+    ask: "Draw the flow of a password reset, with its failures",
+  },
   layout: "graph",
   lanes: [],
   types: [

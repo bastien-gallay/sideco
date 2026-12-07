@@ -11,6 +11,15 @@ export const STORY_MAP: Format = {
     "What journey does the user follow, and what ships first?",
     "Quel parcours l'utilisateur suit-il, et que livre-t-on d'abord ?",
   ),
+  guide: {
+    what: "Lay the user's journey from left to right, then choose what ships first.",
+    how: [
+      "Across the top, the activities the user goes through, in order, and the steps of each under it.",
+      "Under each step, the stories that make it possible.",
+      "Sort the stories into slices, what ships first above: a first release that crosses the whole journey.",
+    ],
+    ask: "Map the journey of a first-time buyer, and what a first release needs",
+  },
   layout: "timeline",
   // Its own lane, under the others: a story of no lane is there (T404).
   lanes: [{ id: "to-sort", label: t("To sort", "À trier") }],

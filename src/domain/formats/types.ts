@@ -89,11 +89,24 @@ export interface Grid {
   high: Text;
 }
 
+/**
+ * A workshop's folded guide (T530): what it is for, how a session runs, and what to ask Claude to start one. An
+ * invitation rather than a recipe. In English for now, its single source; the docs may quote it.
+ */
+export interface Guide {
+  what: string;
+  how: readonly string[];
+  /** Said to Claude, in the user's words, to start such a board. */
+  ask: string;
+}
+
 export interface Format {
   id: string;
   name: Text;
   /** The question this workshop answers, shown when choosing a format. */
   purpose: Text;
+  /** How to run the workshop, folded under its question in the palette (T530). */
+  guide: Guide;
   layout: LayoutKind;
   types: readonly ElementType[];
   /** For `columns` layouts, and the lanes a `sliced` kind goes in, across a timeline. */

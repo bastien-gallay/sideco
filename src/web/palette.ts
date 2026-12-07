@@ -8,6 +8,7 @@ import { boardSheetWords, openBoardSheet } from "./board-sheet.ts";
 import { kindSwatch } from "./boards.ts";
 import { type Child, h } from "./dom.ts";
 import { locale, t } from "./locale.ts";
+import { workshopGuide } from "./workshop-guide.ts";
 
 export interface PaletteModel {
   format: string | undefined;
@@ -49,6 +50,7 @@ export function paletteContent(m: PaletteModel, acts: PaletteActs): Child[] {
       },
       boardPurpose(format, { purpose: m.purpose }, locale),
     ),
+    workshopGuide(format),
     typeList(format, m.live, acts),
     how && h("p", { class: "how" }, how),
     m.snap !== undefined && snapSwitch(m.snap, m.live, acts),

@@ -11,6 +11,15 @@ export const RETRO: Format = {
     "What do we keep, what do we stop, what do we try?",
     "Que garde-t-on, qu'arrête-t-on, qu'essaie-t-on ?",
   ),
+  guide: {
+    what: "Look back on a stretch of work together, and choose what changes.",
+    how: [
+      "Each writes observations, in Went well and in Didn't go well.",
+      "Gather the ones that say the same, and talk about the biggest piles.",
+      "Make a few of them actions: what to keep, what to stop, what to try.",
+    ],
+    ask: "Open a retro of this week, and add what you noticed",
+  },
   layout: "columns",
   ownLanes: true,
   lanes: [

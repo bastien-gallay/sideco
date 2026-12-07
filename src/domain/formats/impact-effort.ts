@@ -15,6 +15,15 @@ export const IMPACT_EFFORT: Format = {
     "What do we do first, for what it brings and what it costs?",
     "Que fait-on d'abord, pour ce que ça rapporte et ce que ça coûte ?",
   ),
+  guide: {
+    what: "Sort ideas by what they bring and what they cost, to choose what comes first.",
+    how: [
+      "Put each idea in its cell: impact grows upwards, effort to the right.",
+      "Start with the quick wins, and argue about the big bets.",
+      "Let the fill-ins wait, and say no to what lands in Avoid.",
+    ],
+    ask: "Sort these refactoring ideas by impact and effort",
+  },
   layout: "columns",
   // High impact on top, low effort on the left: the lanes below are read row after row.
   grid: {

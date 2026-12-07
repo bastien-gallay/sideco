@@ -17,6 +17,15 @@ export const CLASS_DIAGRAM: Format = {
     "Which objects, with which properties, and how do they hold together?",
     "Quels objets, avec quelles propriétés, et comment se tiennent-ils ?",
   ),
+  guide: {
+    what: "Name the objects of the domain, their properties, and how they hold together.",
+    how: [
+      "One card for each class, its properties in its detail, one a line.",
+      "Link the classes that hold or use each other, and name the link.",
+      "Keep to what the conversation needs, not the whole code.",
+    ],
+    ask: "Draw the classes behind a board and its cards",
+  },
   layout: "graph",
   lanes: [],
   describes: "list",

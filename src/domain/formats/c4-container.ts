@@ -27,6 +27,15 @@ export const C4_CONTAINER: Format = {
     "What is the system made of, and who talks to what?",
     "De quoi le système est-il fait, et qui parle à quoi ?",
   ),
+  guide: {
+    what: "Open the system's box: the applications and the data stores it is made of.",
+    how: [
+      "One container for each thing that runs or stores: a web app, an API, a database.",
+      "Say each one's technology, and what it does in its description.",
+      'Link who talks to whom, and how: "reads from", "calls over HTTPS".',
+    ],
+    ask: "Draw the containers of this repository",
+  },
   framed: t("Container diagram", "Diagramme de conteneurs"),
   types: [
     fromContext("person"),

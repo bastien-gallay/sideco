@@ -10,6 +10,15 @@ export const KANBAN: Format = {
     "Where does the work stand, and what is blocking it?",
     "Où en est le travail, et qu'est-ce qui le bloque ?",
   ),
+  guide: {
+    what: "See where the work stands: what waits, what is under way, what is done.",
+    how: [
+      "Write each need as a story, and split it into tasks.",
+      "Move a card to the lane it is in now, and keep Doing short.",
+      "Put a blocker beside what it stops, so it gets talked about.",
+    ],
+    ask: "Put the open work of this branch on a kanban",
+  },
   layout: "columns",
   ownLanes: true,
   doneLast: true,
