@@ -6,9 +6,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
-## [0.5.0-rc.3] - 2026-12-07
+## [0.5.0-rc.4] - 2026-12-07
 
-A pre-release: the public demo hardened, and a calmer right panel.
+A pre-release: folders of boards, and the demo's stream bounded.
 
 ### Added
 
@@ -18,6 +18,22 @@ A pre-release: the public demo hardened, and a calmer right panel.
   of boards, the boards' palette and the home page group the boards by
   folder; a folder is there while a board carries it. `sideco archive` files
   an archive with no folder yet in its source's, in the same undo.
+
+### Changed
+
+- The right panel opens on what has something to say: Notes when a note
+  waits for an answer, a card's Detail when one is chosen, never Session
+  (T539). « ● En direct » reads at about 8:1 in the dark theme.
+- On the demo, a page far behind starts again from a snapshot rather than the
+  whole journal, and the streams one address and the demo may hold are
+  bounded; a stream left unread too long is let go, and the page comes back
+  from the event it last had (T542).
+
+## [0.5.0-rc.3] - 2026-12-07
+
+A pre-release: the public demo hardened, and a calmer right panel.
+
+### Added
 
 - A boards' palette on a computer (T536). Clicking the board's title, or
   `B` then `B`, opens a field over the boards of the project, each with its
@@ -595,6 +611,7 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.5.0-rc.4]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.4
 [0.5.0-rc.3]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.3
 [0.5.0-rc.2]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.2
 [0.5.0-rc.1]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.1
