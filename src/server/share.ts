@@ -148,11 +148,8 @@ export async function throughShare(
   if (!signer) return { error: "sign in through the door", status: 401 };
   if (!space) return sharedRoot(request, share) ?? { error: "only on this machine", status: 403 };
   if (space.id !== share.space) return unknownSpace(space.id);
-  if (space.rest !== undefined && LOCAL_ONLY.has(space.rest))
-    return { error: "only on this machine", status: 403 };
-  // Anyone writes in the demo: what they send is weighed before it is read (T541).
-  const heavy = isDemo(share) ? demoBody(request) : undefined;
-  if (heavy) return heavy;
+  const barred = barredHere(request, share, space.rest);
+  if (barred) return barred;
   visitors.set(request, {
     ...signer,
     owns: share.owner !== undefined && signer.email?.toLowerCase() === share.owner,
@@ -160,6 +157,12 @@ export async function throughShare(
     ...(isDemo(share) ? { demo: true } : {}),
   });
   return undefined;
+}
+
+/** What a guest may not ask of the space: this machine's routes; and in the demo, where anyone writes, a body weighed too heavy before it is read (T541). */
+function barredHere(request: Request, share: Share, rest: string | undefined): Refusal | undefined {
+  if (rest !== undefined && LOCAL_ONLY.has(rest)) return { error: "only on this machine", status: 403 };
+  return isDemo(share) ? demoBody(request) : undefined;
 }
 
 /** A guest at the host's root goes on to the space it opens, the only one (T468). */
