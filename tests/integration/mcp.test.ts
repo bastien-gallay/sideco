@@ -9,7 +9,11 @@ const MAIN = join(import.meta.dir, "..", "..", "src", "cli", "main.ts");
 let running: Running | undefined;
 afterEach(() => running?.stop());
 
-/** A stdio MCP client: writes each message on a line of `sideco mcp`'s stdin, reads one answer per request. */
+/**
+ * A stdio MCP client: writes each message on a line of `sideco mcp`'s stdin and, as an agent does, waits for the
+ * answer to a request before the next (T531). The relay takes each line as it comes, not after the one before:
+ * calls written at once may reach the companion in another order.
+ */
 async function converse(cwd: string, messages: object[], env: Record<string, string> = {}) {
   const child = Bun.spawn([process.execPath, MAIN, "mcp"], {
     cwd,
@@ -18,17 +22,29 @@ async function converse(cwd: string, messages: object[], env: Record<string, str
     stdout: "pipe",
     stderr: "pipe",
   });
-  for (const message of messages) child.stdin.write(`${JSON.stringify(message)}\n`);
-  await child.stdin.end();
-  const out = await new Response(child.stdout).text();
-  return {
-    exitCode: await child.exited,
-    answers: out
-      .trim()
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l)),
+  const reader = child.stdout.pipeThrough(new TextDecoderStream()).getReader();
+  // As JSON.parse gives them: the tests read into them freely.
+  const answers: ReturnType<typeof JSON.parse>[] = [];
+  let pending = "";
+  /** Reads the relay's lines until the answer to `id` is among them. */
+  const answered = async (id: unknown): Promise<void> => {
+    while (!answers.some((a) => a.id === id)) {
+      const { value, done } = await reader.read();
+      if (done) throw new Error(`no answer to ${String(id)}`);
+      const lines = (pending + value).split("\n");
+      pending = lines.pop() ?? "";
+      answers.push(...lines.filter(Boolean).map((l) => JSON.parse(l)));
+    }
   };
+  for (const message of messages) {
+    child.stdin.write(`${JSON.stringify(message)}\n`);
+    await child.stdin.flush();
+    const id = (message as { id?: unknown }).id;
+    if (id !== undefined) await answered(id);
+  }
+  await child.stdin.end();
+  reader.releaseLock();
+  return { exitCode: await child.exited, answers };
 }
 
 test("a stdio client talks to the project's companion through `sideco mcp` (T349)", async () => {
