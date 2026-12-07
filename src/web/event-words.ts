@@ -4,19 +4,20 @@
  * any other rule.
  */
 
+import { clip, sessionName } from "./said-line.ts";
+
+export { clip, sessionName };
+
 import { columnRunAt } from "../domain/column-run.ts";
 import type { Recorded } from "../domain/events.ts";
 import { FORMATS, findFormat, laneName, laneWord } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
 import { glyph } from "../domain/model.ts";
 import { LABEL_COLOUR_NAMES, NOMS_DES_COULEURS } from "../domain/render/labels.ts";
-import type { Session } from "../domain/sessions.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { findSession, type Workspace } from "../domain/workspace.ts";
 import { BY, DOES, nameOf } from "./person.ts";
 import { type Reader, readerNow } from "./reader.ts";
-
-const MAX_LINE = 90;
 
 /** A label's colour as French says it. */
 const couleur = (name: string): string =>
@@ -95,14 +96,6 @@ type Said = Exclude<Recorded, Moved> | (Moved & { last?: number });
 function across(e: Recorded, ws?: Workspace): boolean {
   const board = ws && "board" in e ? ws.boards.find((b) => b.id === e.board) : undefined;
   return board !== undefined && laneWord(findFormat(board.format)) === "lane";
-}
-
-/** A session as the page names it: its name once given, else its folder and the start of its id. */
-export function sessionName(session: Session): string {
-  if (session.name) return session.name;
-  const id = session.id.slice(0, 6);
-  const folder = session.cwd?.split("/").filter(Boolean).at(-1);
-  return folder ? `${folder} · ${id}` : id;
 }
 
 /** `to` is said after Claude in a hand-over: the session it went to, or nothing. */
@@ -441,10 +434,4 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean, reader: 
         ? `${verb("colores", "colore")} les étiquettes « ${e.key} » en ${couleur(e.colour)}`
         : `${verb("rends", "rend")} leur couleur aux étiquettes « ${e.key} »`;
   }
-}
-
-/** A text on one line, cut with an ellipsis past `max` characters. */
-export function clip(text: string, max = MAX_LINE): string {
-  const line = text.replace(/\s+/g, " ").trim();
-  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
 }
