@@ -52,6 +52,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.8
 rounded:
+  xs: "4px"
   inset: "7px"
   sm: "8px"
   md: "10px"
@@ -232,6 +233,8 @@ Recurring grids:
   running from blue into the strong hairline.
 - Label and content: a fixed left column (18rem for the send table, 20rem
   for the workshop list) beside a fluid one, 2.5rem apart.
+  The send table's condition, which the eye runs down, is in the text
+  colour; what follows from it is muted.
 - Facts: two columns ruled by hairlines, a vertical rule between them,
   no boxes.
 - Install: commands in 1.35fr beside the first-board panel in 1fr, 4rem apart.
@@ -239,10 +242,11 @@ Recurring grids:
 The workshop window is sticky (5.5rem from the top) while its list scrolls.
 The nav is sticky, 3.75rem tall, graphite at 86% with a 12px blur.
 
-Responsive: at 60rem the nav links hide and every two-column grid stacks;
+Responsive: at 60rem the nav tightens its gaps and every two-column grid stacks;
 the workshop list turns into a horizontal row of bordered pills, its
 questions hide and the window shows the question as a caption. At 40rem
-the loop becomes a vertical line with numerals on it, facts stack, the
+the nav's links take a row of their own under the brand, at 0.8rem,
+spread across, the loop becomes a vertical line with numerals on it, facts stack, the
 command bar goes full width and drops its "Copy" label, and the hero
 window runs edge to edge without radius or side borders.
 
@@ -269,7 +273,9 @@ first viewport points at.
 Gently rounded rectangles in three tiers, nested concentrically:
 controls at `sm`, command surfaces (command bar, terminal block) at `md`,
 windows and panels at `lg`. A control set inside a command surface uses
-`inset`. Circles appear only for window dots and step numerals.
+`inset`; inline code and the focus ring take `xs`. The stylesheet names
+each as `--radius-<tier>` and writes no other radius. Circles appear only
+for window dots and step numerals.
 
 The hero carries a faint 48px grid of hairlines, masked into an ellipse
 from the top: the board's own squared paper, never a pattern elsewhere.
@@ -301,7 +307,7 @@ Every capture sits in a window: `lg` radius, strong hairline, sunk
 inside, a 2.4rem raised bar with three grey dots and a faint title, and
 an optional raised caption under a hairline. A moving capture carries a
 Pause / Play control at the right of the bar: a small hairline control
-(6px radius, 0.75rem, muted) that holds the film where it is. A flat variant uses the
+(`inset` radius, 0.75rem, muted) that holds the film where it is. A flat variant uses the
 lighter hairline for supporting strips. The hero window rises 24px out of
 a 6px blur over 1.1s on load.
 

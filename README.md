@@ -55,7 +55,7 @@ You edit the board yourself: add, rename, drag, link, answer in a card's thread,
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/sideco-marks-dark.png">
-  <img alt="Three cards, enlarged. A number in the corner: notes to answer. ≡ in the corner: a detail to read. A blue outline: Claude just changed it" src="docs/img/sideco-marks.png">
+  <img alt="Three cards, enlarged. A number in the corner: notes to answer. Three lines in the corner: a detail to read. A blue outline: Claude just changed it" src="docs/img/sideco-marks.png">
 </picture>
 
 | When you send, Claude | It reads your changes |

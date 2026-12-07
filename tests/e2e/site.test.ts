@@ -278,3 +278,53 @@ test("on your machine, each fact reads in one line, its detail folded under it",
   expect(await first.locator("p").isVisible()).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
 });
+
+// The nav leads to every section at every width, a phone's included, in one row each (T511).
+test("the nav names every section at every width, each whole inside the nav, on one line", async () => {
+  const links = () =>
+    page.evaluate(() => {
+      const nav = document.querySelector(".nav nav")?.getBoundingClientRect();
+      return [...document.querySelectorAll(".nav__links a")].map((a) => {
+        const box = a.getBoundingClientRect();
+        const inside =
+          nav !== undefined && box.left >= nav.left && box.right <= nav.right && box.right <= innerWidth;
+        return { shown: box.width > 0, inside, top: Math.round(box.top), height: Math.round(box.height) };
+      });
+    });
+  for (const width of [1440, 768, 641, 640, 390, 360, 340, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const all = await links();
+    expect({ width, all: all.map(({ shown, inside }) => ({ shown, inside })) }).toEqual({
+      width,
+      all: Array(4).fill({ shown: true, inside: true }),
+    });
+    expect({
+      width,
+      tops: new Set(all.map((l) => l.top)).size,
+      heights: new Set(all.map((l) => l.height)).size,
+    }).toEqual({ width, tops: 1, heights: 1 });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+});
+
+// In "When you send", the eye runs down the conditions to find its own, then reads across (T511).
+test("the send table shows the condition in the text colour and the consequence muted", async () => {
+  const colours = await page
+    .locator(".send__table tbody tr")
+    .first()
+    .locator("td")
+    .evaluateAll((cells) => cells.map((td) => getComputedStyle(td).color));
+  const textThenMuted = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const probe = document.createElement("i");
+    document.body.append(probe);
+    const colour = (v: string) => {
+      probe.style.color = root.getPropertyValue(v);
+      return getComputedStyle(probe).color;
+    };
+    const both = [colour("--text"), colour("--muted")];
+    probe.remove();
+    return both;
+  });
+  expect(colours).toEqual(textThenMuted);
+});

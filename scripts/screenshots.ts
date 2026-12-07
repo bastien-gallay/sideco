@@ -206,7 +206,7 @@ async function piece(page: Page, board: string, selector: string): Promise<strin
 async function marks(sharp: Page, scheme: Scheme): Promise<void> {
   const MARKS = [
     { card: "Order placed", says: "A number: notes to answer" },
-    { card: "Reserve the stock", says: "≡: a detail to read" },
+    { card: "Reserve the stock", says: "Three lines: a detail to read" },
     { card: "Stock reserved", says: "A blue outline: Claude just changed it" },
   ];
   // One window for the three, centred on each card: the outline widens the box of the card that carries it.
