@@ -6,12 +6,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
-### Security
+## [0.5.0-rc.6] - 2026-12-07
 
-- The demo's machine is its loopback (T545): in a container, a request from
-  any other address, the host's and the tunnel's included, is a visitor's
-  whatever its headers say, so only a command run inside (`docker exec`)
-  resets, stops or shares the demo; `/health` still answers the gate.
+A pre-release: a card's detail written in its sheet, hand-overs told apart, and the demo's machine its own.
 
 ### Added
 
@@ -27,6 +24,13 @@ All notable changes to Sideco are listed here. The format follows
 - With several hand-overs, the « Claude waits » pill says first the one a
   session listens for, else the latest, and its « +N » names the other boards
   (T551).
+
+### Security
+
+- The demo's machine is its loopback (T545): in a container, a request from
+  any other address, the host's and the tunnel's included, is a visitor's
+  whatever its headers say, so only a command run inside (`docker exec`)
+  resets, stops or shares the demo; `/health` still answers the gate.
 
 ## [0.5.0-rc.5] - 2026-12-07
 
@@ -678,6 +682,7 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.5.0-rc.6]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.6
 [0.5.0-rc.5]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.5
 [0.5.0-rc.4]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.4
 [0.5.0-rc.3]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.3
