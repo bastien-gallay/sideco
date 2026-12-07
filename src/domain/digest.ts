@@ -88,6 +88,7 @@ const SAID: { [K in Change["kind"]]: Said<K> } = {
   "board-retitled": (c) => `~ board retitled ${quote(c.title)}`,
   "board-purposed": (c) =>
     c.purpose ? `~ board asks ${quote(c.purpose)}` : "~ board back to its workshop's question",
+  "board-foldered": (c) => (c.folder ? `~ board filed in ${quote(c.folder)}` : "~ board out of its folder"),
   "lane-named": (c) =>
     c.label ? `~ lane ${c.lane} named ${quote(c.label)}` : `~ lane ${c.lane} back to its workshop's name`,
   "lane-hinted": (c) =>

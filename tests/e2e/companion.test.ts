@@ -8343,3 +8343,44 @@ describe("the boards' palette, on a computer (T536)", () => {
     }
   });
 });
+
+describe("folders of boards (T520)", () => {
+  test("a board filed from its sheet: the list groups it, the palette and the home page too", async () => {
+    await agent('board new "Dossier un" --format kanban --id dossier-un\nadd task "Un" --lane todo');
+    await agent('board new "Dossier deux" --format kanban --id dossier-deux\nadd task "Deux" --lane todo');
+    try {
+      await agent('folder "Rangés" --board dossier-deux');
+      await page.evaluate(() => {
+        location.hash = "#/b/dossier-un";
+      });
+      await page.locator("g.card").first().waitFor();
+      await page.locator(".board-menu summary").click();
+      await page.locator(".board-menu .menu-items button", { hasText: "Title and question…" }).click();
+      const folder = page.locator('dialog.board-sheet input[name="folder"]');
+      expect(
+        await page
+          .locator("dialog.board-sheet datalist option")
+          .evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value)),
+      ).toContain("Rangés");
+      await folder.fill("Rangés");
+      await page.locator("dialog.board-sheet button.primary").click();
+      const group = page.locator('.board-picker select optgroup[label="Rangés"] option');
+      await until("both boards in the folder's group", async () => (await group.count()) === 2);
+      await page.locator(".board-picker select").click();
+      const palette = page.locator("dialog.board-palette[open]");
+      await palette.waitFor();
+      expect(await palette.locator(".palette-group").first().textContent()).toBe("Rangés");
+      await page.keyboard.type("ranges");
+      expect(await palette.locator('li[role="option"]').count()).toBe(2);
+      await page.keyboard.press("Escape");
+      await page.evaluate(() => {
+        location.hash = "#/boards";
+      });
+      await until("the folder over its row of tiles", async () =>
+        (await page.locator(".home h2.board-folder").allTextContents()).includes("Rangés"),
+      );
+    } finally {
+      await agent("board rm dossier-un\nboard rm dossier-deux");
+    }
+  });
+});

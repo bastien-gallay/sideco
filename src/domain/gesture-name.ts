@@ -16,6 +16,8 @@ export function nameOf(board: Board, e: BoardEvent): string {
       return `retitle ${q(e.title)}`;
     case "BoardPurposed":
       return `purpose ${q(e.purpose)}`;
+    case "BoardFoldered":
+      return `folder ${q(e.folder)}`;
     case "LaneNamed":
       return `lane ${e.lane} ${q(e.label)}`;
     case "LaneHinted":

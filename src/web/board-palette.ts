@@ -3,7 +3,9 @@
  * the project under it, kept as the reader types, then one line for each other project. The arrows choose, Enter
  * goes, Escape closes. The native list stays under the title for a phone, a screen reader and the keyboard (T526).
  */
+
 import { matchBoards } from "../domain/board-match.ts";
+import { byFolder } from "../domain/folders.ts";
 import { findFormat } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
 import { spaceChoices, spaceOf } from "../domain/links.ts";
@@ -42,6 +44,7 @@ interface Line {
   title: string;
   workshop: string;
   current: boolean;
+  folder?: string;
   go: () => void;
   item: HTMLElement;
 }
@@ -58,6 +61,7 @@ function boardLine(board: (typeof state.live.boards)[number]): Line {
     title: board.title,
     workshop,
     current,
+    ...(board.folder ? { folder: board.folder } : {}),
     // The keyboard then goes to a card of the board chosen, as from the native list (T452).
     // A board removed while the palette was open is no longer gone to.
     go: () => {
@@ -107,7 +111,9 @@ class Choices {
 
   /** The lines kept for what is typed, by the same rule for boards and projects. */
   keep(): void {
-    const kept = matchBoards(this.boards, this.field.value);
+    // The boards kept by folder, as the native list groups them (T520); the arrows follow the order shown.
+    const shelves = byFolder(matchBoards(this.boards, this.field.value));
+    const kept = shelves.flatMap((shelf) => shelf.boards);
     const elsewhere = matchBoards(this.projects, this.field.value);
     this.shown = [...kept, ...elsewhere];
     this.shown.forEach((line, index) => {
@@ -117,7 +123,10 @@ class Choices {
       line.item.onclick = () => this.pick(line);
     });
     this.list.replaceChildren(
-      ...kept.map((line) => line.item),
+      ...shelves.flatMap(({ folder, boards }) => [
+        ...(folder ? [h("li", { class: "palette-group", role: "presentation" }, folder)] : []),
+        ...boards.map((line) => line.item),
+      ]),
       ...(kept.length === 0 && this.field.value.trim() !== ""
         ? [h("li", { class: "palette-none", role: "presentation" }, words.none)]
         : []),

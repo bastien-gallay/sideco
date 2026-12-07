@@ -64,7 +64,7 @@ What Claude receives is net of back-and-forth: a card added then renamed reads a
 | --- | --- |
 | Click a type in the palette | Adds a card of that type |
 | Double-click a card | Renames it |
-| `⋯` menu, « Title and question… », or double-click the question in the palette | Changes the board's title and the question it asks; a question emptied gives the workshop's back |
+| `⋯` menu, « Title and question… », or double-click the question in the palette | Changes the board's title, the question it asks and its folder; a question emptied gives the workshop's back, a folder emptied takes the board out of it |
 | « How it works », under the question in the palette | Unfolds the workshop's guide: what it is for, how a session runs, what to ask Claude. Marked **New** until this browser first opens it |
 | Drag a card | Moves it to another column, or within its cell. On a `flow` or a `c4-context`, puts it where it is let go; Snap then keeps it there |
 | Select a card | Opens its action bar: rename, detail, a plus when the card leads to another, note for Claude; link, add a linked card, send to top or bottom, mark done and remove are under `⋯` |
@@ -166,6 +166,7 @@ Claude runs `sideco` for you: in a session, the plugin puts it on the path of th
 | `sideco export BOARD --format md` | Writes one board as Markdown; also `html`, `svg`, `mermaid`, `json`, `excalidraw`, and `-o FILE`. The images cited in the details and the notes go along in `md` written with `-o`, beside it under `files/`, and inside an `html` page. The page's `⋯` menu, Export, offers the same |
 | `sideco publish` | Writes every board as a static site under the `site/` folder of the workspace, with the images its cards cite |
 | `sideco retitle "Title"`, `sideco purpose "Question?"` | Give the board another title, or its own question; the page does both from the `⋯` menu |
+| `sideco folder "Name"` | Files the board in a folder of the project, one level deep; `""` takes it out. The list of boards, the palette and the home page group the boards by folder; a folder is there while a board carries it. `sideco archive` files an archive with no folder in its source's |
 | `sideco move ID... --to-board B [--lane L]`, or the bar's "Move to…" menu with several cards chosen | Pass the cards to another board of the project under their ids, with their detail, labels and the links between them; done cards to an archive, say. One undo, on either board, takes it back on both |
 | `sideco archive [--board B] --to ARCHIVE [--dry-run]` | Pass the board's done cards to its archive in one gesture, as `move --to-board` does. A done card a link ties to a card still open on the board stays, an open story's task as a linked card; a `#ID` cited does not count. The command names those that stay and why; one undo takes it all back. In the page, the ⤓ button of the done column's heading, Archive…, shows the same before anything moves |
 | `sideco copy ID... --to-board B [--lane L]`, or the bar's "Move to…" menu under "A copy on another board, new ids" | Copy the cards to another board of the project: each copy is a new card under a new id, with the detail, labels and the links between the cards copied. The terminal pairs each card with its copy and says how many links to cards not copied were left. The cards stay, with their notes. One undo on the receiving board takes the copies back |

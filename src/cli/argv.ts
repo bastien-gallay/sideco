@@ -90,6 +90,8 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         return { command: { kind: "name-session", name: need(1, "a name") } };
       case "purpose":
         return { command: { kind: "purpose", board: target(), purpose: said(0, "a question") } };
+      case "folder":
+        return { command: { kind: "folder", board: target(), folder: said(0, "a folder") } };
       case "retitle":
         return { command: { kind: "retitle", board: target(), title: need(0, "a title") } };
       case "lane":
@@ -226,6 +228,7 @@ export const BOARD_VERBS: ReadonlySet<string> = new Set([
   "board",
   "retitle",
   "purpose",
+  "folder",
   "session",
   "lane",
   "axis",

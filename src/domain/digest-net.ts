@@ -27,6 +27,7 @@ export type Change =
   | { kind: "board-created"; title: string; format: string }
   | { kind: "board-retitled"; title: string }
   | { kind: "board-purposed"; purpose: string }
+  | { kind: "board-foldered"; folder: string }
   | { kind: "lane-named"; lane: string; label: string }
   | { kind: "lane-hinted"; lane: string; hint: string }
   | { kind: "axis-named"; axis: "x" | "y"; label: string; low?: string; high?: string }
@@ -208,6 +209,7 @@ const TELL: { [K in Recorded["event"]]?: On<K> } = {
   },
   BoardRetitled: (c, e) => c.put("title", "", { kind: "board-retitled", title: e.title }),
   BoardPurposed: (c, e) => c.put("purpose", "", { kind: "board-purposed", purpose: e.purpose }),
+  BoardFoldered: (c, e) => c.put("folder", "", { kind: "board-foldered", folder: e.folder }),
   LaneNamed: (c, e) => c.put("lane", e.lane, { kind: "lane-named", lane: e.lane, label: e.label }),
   LaneHinted: (c, e) => c.put("lane-hint", e.lane, { kind: "lane-hinted", lane: e.lane, hint: e.hint }),
   AxisNamed: (c, e) =>

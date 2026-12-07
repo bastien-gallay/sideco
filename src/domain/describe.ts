@@ -108,6 +108,7 @@ export function describeBoard(board: Board, part: Part = {}): string {
   ].filter((word): word is string => typeof word === "string");
   const lines = [heading(board, said)];
   if (board.purpose) lines.push(`question: ${quote(board.purpose)}`);
+  if (board.folder) lines.push(`folder: ${quote(board.folder)}`);
   const narrowed = part.lane !== undefined || part.col !== undefined;
   const elements = partOf(board, part);
   const shown = new Set(elements.map((e) => e.id));
@@ -272,7 +273,10 @@ export function quote(text: string): string {
 /** Every board of the workspace, one line each, as `sideco boards` prints it and the MCP tool answers. */
 export function describeBoards(ws: Workspace): string {
   if (ws.boards.length === 0) return 'no board yet; create one with `sideco board new "Title"`';
-  return ws.boards.map((b) => `${b.id}  ${b.format}  ${b.elements.length} cards  "${b.title}"`).join("\n");
+  const filed = (b: Board): string => (b.folder ? `  in "${b.folder}"` : "");
+  return ws.boards
+    .map((b) => `${b.id}  ${b.format}  ${b.elements.length} cards  "${b.title}"${filed(b)}`)
+    .join("\n");
 }
 
 /** What a command says once done, at the command line and to an MCP client: the id it minted, if any. */

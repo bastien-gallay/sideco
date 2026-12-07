@@ -42,6 +42,8 @@ export type Command =
   | { kind: "retitle"; board: string; title: string }
   /** An empty purpose gives the workshop's question back. */
   | { kind: "purpose"; board: string; purpose: string }
+  /** An empty folder takes the board out of its own (T520). */
+  | { kind: "folder"; board: string; folder: string }
   | { kind: "name-lane"; board: string; lane: string; label: string }
   /** An empty hint gives the workshop's back. */
   | { kind: "hint-lane"; board: string; lane: string; hint: string }
@@ -195,6 +197,8 @@ export function parseCommand(input: unknown): Command {
       };
     case "purpose":
       return { kind, board: boardId(f), purpose: text(f, "purpose", LIMITS.title, true) };
+    case "folder":
+      return { kind, board: boardId(f), folder: text(f, "folder", LIMITS.title, true).trim() };
     case "retitle":
       return { kind, board: boardId(f), title: text(f, "title", LIMITS.title) };
     case "name-lane":

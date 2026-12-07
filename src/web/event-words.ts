@@ -136,6 +136,10 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean, reader:
       return e.purpose
         ? `${does("ask")} the board “${e.purpose}”`
         : `${does("give")} the board its workshop's question back`;
+    case "BoardFoldered":
+      return e.folder
+        ? `${does("file")} the board in “${e.folder}”`
+        : `${does("take")} the board out of its folder`;
     case "LaneNamed":
       return e.label
         ? `${does("name")} the ${col} ${lane(e.lane, true)} “${e.label}”`
@@ -291,6 +295,10 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean, reader: 
       return e.purpose
         ? `${verb("poses", "pose")} au tableau la question « ${e.purpose} »`
         : `${verb("rends", "rend")} au tableau la question de son atelier`;
+    case "BoardFoldered":
+      return e.folder
+        ? `${verb("ranges", "range")} le tableau dans « ${e.folder} »`
+        : `${verb("sors", "sort")} le tableau de son dossier`;
     case "LaneNamed":
       return e.label
         ? `${verb("nommes", "nomme")} ${la} ${lane(e.lane, true)} « ${e.label} »`

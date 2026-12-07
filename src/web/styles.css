@@ -3721,3 +3721,12 @@ dialog.board-palette .palette-none {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* A folder of boards on the home page, over its row of tiles (T520). */
+.home h2.board-folder {
+  margin: 20px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}

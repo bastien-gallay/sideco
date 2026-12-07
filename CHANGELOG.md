@@ -12,6 +12,13 @@ A pre-release: the public demo hardened, and a calmer right panel.
 
 ### Added
 
+- Folders of boards (T520). `sideco folder "Name"` files a board in a folder
+  of the project, one level deep, and `""` takes it out; the page sets it in
+  the board's sheet, the folders already used offered as one types. The list
+  of boards, the boards' palette and the home page group the boards by
+  folder; a folder is there while a board carries it. `sideco archive` files
+  an archive with no folder yet in its source's, in the same undo.
+
 - A boards' palette on a computer (T536). Clicking the board's title, or
   `B` then `B`, opens a field over the boards of the project, each with its
   workshop's colours, kept as one types; the arrows choose, Enter goes, and

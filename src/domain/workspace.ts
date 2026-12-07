@@ -123,6 +123,10 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       if (e.purpose) board.purpose = e.purpose;
       else delete board.purpose;
       break;
+    case "BoardFoldered":
+      if (e.folder) board.folder = e.folder;
+      else delete board.folder;
+      break;
     case "LaneNamed":
     case "LaneHinted":
     case "AxisNamed":

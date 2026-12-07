@@ -119,6 +119,8 @@ export interface Board {
   lanes: Record<string, string>;
   /** The question the board answers, where it asks its own. */
   purpose?: string;
+  /** The folder of the project the board is filed in (T520): a name, one level deep. */
+  folder?: string;
   /** What a lane stands for, by lane id, where the board says it its own way. */
   hints?: Record<string, string>;
   /** The axes of a plan the board names its own way. */

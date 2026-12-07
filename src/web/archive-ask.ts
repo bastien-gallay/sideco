@@ -5,13 +5,14 @@
  * archive-words.ts, what it shows in archive-preview.ts.
  */
 import { archiving } from "../domain/archive.ts";
+import { filedWith } from "../domain/folders.ts";
 import type { Board } from "../domain/workspace.ts";
 import { archiveFor, previewOf } from "./archive-preview.ts";
 import { WORDS } from "./archive-words.ts";
 import { h } from "./dom.ts";
 import { mountHeadButton } from "./head-button.ts";
 import { locale } from "./locale.ts";
-import { send, state } from "./store.ts";
+import { sendTogether, state } from "./store.ts";
 
 const archiveAsk = h("dialog", { class: "sheet archive-ask" });
 
@@ -40,7 +41,12 @@ export function askArchive(board: Board): void {
   const close = (): void => archiveAsk.close();
   const go = (): void => {
     close();
-    void send({ kind: "transfer", board: board.id, ids: plan.take, to: to.value });
+    // An archive with no folder yet goes in its source's (T520): first, so that one undo takes all back.
+    const archive = others.find((b) => b.id === to.value);
+    void sendTogether([
+      ...(archive ? filedWith(board, archive) : []),
+      { kind: "transfer", board: board.id, ids: plan.take, to: to.value },
+    ]);
   };
   const possible = others.length > 0 && plan.take.length > 0;
   archiveAsk.replaceChildren(

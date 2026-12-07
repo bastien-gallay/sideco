@@ -46,6 +46,7 @@ export interface Model {
   laneOrder?: string[];
   /** The question the board asks, where it asks its own. */
   purpose?: string;
+  folder?: string;
   /** What the board says its lanes stand for, by lane id, where it says it its own way. */
   hints?: Record<string, string>;
   /** The axes of a plan the board names its own way. */
@@ -72,6 +73,7 @@ export function toModel(board: Board): Model {
     ...(Object.keys(board.lanes).length > 0 ? { lanes: { ...board.lanes } } : {}),
     ...(board.laneOrder ? { laneOrder: [...board.laneOrder] } : {}),
     ...(board.purpose ? { purpose: board.purpose } : {}),
+    ...(board.folder ? { folder: board.folder } : {}),
     ...(board.hints && Object.keys(board.hints).length > 0 ? { hints: { ...board.hints } } : {}),
     ...(board.axes && Object.keys(board.axes).length > 0 ? { axes: structuredClone(board.axes) } : {}),
     ...(board.byHand ? { byHand: true as const } : {}),
@@ -138,6 +140,8 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
   }
   if (typeof model.purpose === "string" && model.purpose)
     commands.push({ kind: "purpose", board, purpose: model.purpose });
+  if (typeof model.folder === "string" && model.folder)
+    commands.push({ kind: "folder", board, folder: model.folder });
   const lanes = order ?? [...given];
   const hints = (typeof model.hints === "object" && model.hints !== null ? model.hints : {}) as Record<
     string,

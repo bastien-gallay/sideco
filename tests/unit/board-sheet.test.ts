@@ -22,4 +22,13 @@ describe("the sheet of a board's title and question", () => {
     expect(changes(board, "", "")).toEqual([{ kind: "purpose", board: "b", purpose: "" }]);
     expect(changes({ id: "b", title: "Rétro" }, "Rétro", "")).toEqual([]);
   });
+
+  test("files the board in a folder, and an emptied one takes it out (T520)", () => {
+    expect(changes(board, "Rétro", "Qu'a-t-on appris ?", "Agile")).toEqual([
+      { kind: "folder", board: "b", folder: "Agile" },
+    ]);
+    expect(changes({ ...board, folder: "Agile" }, "Rétro", "Qu'a-t-on appris ?", "")).toEqual([
+      { kind: "folder", board: "b", folder: "" },
+    ]);
+  });
 });

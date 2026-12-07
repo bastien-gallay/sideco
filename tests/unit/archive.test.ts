@@ -4,9 +4,14 @@
  */
 import { describe, expect, test } from "bun:test";
 import { archive } from "../../src/cli/archive.ts";
+import { parseBatch } from "../../src/cli/argv.ts";
 import { archiving } from "../../src/domain/archive.ts";
+import { parseCommand } from "../../src/domain/commands.ts";
+import { filedWith } from "../../src/domain/folders.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
-import { table } from "../support.ts";
+import { Hub } from "../../src/server/hub.ts";
+import { memoryJournal } from "../../src/server/journal.ts";
+import { T0, table } from "../support.ts";
 
 const SPRINT = `board new "Archive" --format kanban --id archive
 board new "Sprint" --format kanban --id sprint
@@ -75,6 +80,41 @@ describe("sideco archive (T442)", () => {
     t.script("undo", "agent", "sprint");
     expect(ids(t, "archive")).toEqual([]);
     expect(ids(t, "sprint")).toEqual(["S1", "T1", "T2", "T3", "T4", "T5"]);
+  });
+
+  test("an archive with no folder goes in its source's; one with its own keeps it (T520)", async () => {
+    const t = table(SPRINT);
+    t.script('folder "Équipe"', "agent", "sprint");
+    await archive(t.ws, "sprint", "archive", false, send(t));
+    expect(findBoard(t.ws, "archive")?.folder).toBe("Équipe");
+    const other = table(SPRINT);
+    other.script('folder "Équipe"', "agent", "sprint").script('folder "Vieux"', "agent", "archive");
+    await archive(other.ws, "sprint", "archive", false, send(other));
+    expect(findBoard(other.ws, "archive")?.folder).toBe("Vieux");
+  });
+
+  test("sent as one gesture, one undo on either board takes back the cards and the folder (T520)", () => {
+    for (const from of ["sprint", "archive"]) {
+      const hub = new Hub(memoryJournal(), () => new Date(T0));
+      hub.dispatch(parseBatch(`${SPRINT}folder "Équipe" --board sprint`, undefined).map(parseCommand), {
+        actor: "agent",
+      });
+      const source = findBoard(hub.workspace, "sprint");
+      const target = findBoard(hub.workspace, "archive");
+      if (!source || !target) throw new Error("no boards");
+      const take = archiving(source).take;
+      hub.dispatch(
+        [...filedWith(source, target), { kind: "transfer", board: "sprint", ids: take, to: "archive" }],
+        {
+          actor: "agent",
+          together: true,
+        },
+      );
+      expect(findBoard(hub.workspace, "archive")?.folder).toBe("Équipe");
+      hub.dispatch([{ kind: "undo", board: from }], { actor: "agent" });
+      expect(findBoard(hub.workspace, "archive")?.elements).toEqual([]);
+      expect(findBoard(hub.workspace, "archive")?.folder).toBeUndefined();
+    }
   });
 
   test("--dry-run says the same and moves nothing", async () => {

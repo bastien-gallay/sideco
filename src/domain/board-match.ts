@@ -10,6 +10,8 @@ export interface Matchable {
   title: string;
   /** The workshop's name, as the page says it. */
   workshop: string;
+  /** The folder it is filed in (T520): a word of it finds the board too. */
+  folder?: string;
 }
 
 export function matchBoards<T extends Matchable>(boards: readonly T[], typed: string): T[] {
@@ -17,7 +19,7 @@ export function matchBoards<T extends Matchable>(boards: readonly T[], typed: st
   const [first] = words;
   if (first === undefined) return [...boards];
   const kept = boards.filter((board) => {
-    const said = folded(`${board.title} ${board.workshop} ${board.id}`);
+    const said = folded(`${board.title} ${board.workshop} ${board.folder ?? ""} ${board.id}`);
     return words.every((word) => said.includes(word));
   });
   const leads = (board: T): number => (folded(board.title).startsWith(first) ? 0 : 1);

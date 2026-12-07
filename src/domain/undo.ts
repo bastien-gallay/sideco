@@ -99,6 +99,8 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
       return [{ event: "BoardRetitled", board: b, title: board.title }];
     case "BoardPurposed":
       return [{ event: "BoardPurposed", board: b, purpose: board.purpose ?? "" }];
+    case "BoardFoldered":
+      return [{ event: "BoardFoldered", board: b, folder: board.folder ?? "" }];
     case "LaneNamed":
       return [{ event: "LaneNamed", board: b, lane: e.lane, label: board.lanes[e.lane] ?? "" }];
     case "LaneHinted":
@@ -354,6 +356,8 @@ function writes(e: BoardEvent): string[] {
       return ["title"];
     case "BoardPurposed":
       return ["purpose"];
+    case "BoardFoldered":
+      return ["folder"];
     case "LaneNamed":
       return [`lane:${e.lane}.label`];
     case "LaneHinted":

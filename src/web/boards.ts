@@ -4,7 +4,9 @@
  * and the sheet that creates one. Its words live here, as messages.ts is at
  * its ceiling.
  */
+
 import { slugify } from "../domain/commands.ts";
+import { byFolder } from "../domain/folders.ts";
 import { type ElementType, FORMATS, type Format, findFormat } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
 import { isBoardId } from "../domain/ids.ts";
@@ -63,6 +65,8 @@ export interface BoardTile {
   cards: number;
   notes: number;
   waits: boolean;
+  /** The folder it is filed in (T520). */
+  folder?: string;
 }
 
 export interface HomeModel {
@@ -78,6 +82,7 @@ export function boardTiles(ws: Workspace, waitingOn: string | undefined): BoardT
     cards: b.elements.length,
     notes: discussions(b).length,
     waits: b.id === waitingOn,
+    ...(b.folder ? { folder: b.folder } : {}),
   }));
 }
 
@@ -131,9 +136,13 @@ export const paintBoardPicker = region(boardPicker, (m: BoardPickerModel) => {
           },
         },
         h("option", { value: "", selected: m.current === undefined }, words.all),
-        ...m.boards.map((b) =>
-          h("option", { value: b.id, selected: b.id === m.current }, pickerLabel(b.title, b.notes, locale)),
-        ),
+        // The boards of no folder, then each folder as a group of the list (T520).
+        ...byFolder(m.boards).flatMap(({ folder, boards }) => {
+          const options = boards.map((b) =>
+            h("option", { value: b.id, selected: b.id === m.current }, pickerLabel(b.title, b.notes, locale)),
+          );
+          return folder ? [h("optgroup", { label: folder }, ...options)] : options;
+        }),
       ),
     // No board yet: creating one is the only thing to do, so it stays in sight.
     m.boards.length === 0 &&
@@ -151,7 +160,11 @@ export const paintHome = region(home, (m: HomeModel) => {
     return [h("h1", {}, t.emptyTitle), h("p", {}, t.emptyHint), sample(m.live), formats];
   return [
     h("h1", {}, words.boards),
-    h("ul", { class: "board-tiles" }, ...m.boards.map((b) => h("li", {}, boardTile(b)))),
+    // A row of tiles for each folder, under its name (T520).
+    ...byFolder(m.boards).flatMap(({ folder, boards }) => [
+      folder && h("h2", { class: "board-folder" }, folder),
+      h("ul", { class: "board-tiles" }, ...boards.map((b) => h("li", {}, boardTile(b)))),
+    ]),
     h("h2", {}, words.create),
     formats,
   ];
