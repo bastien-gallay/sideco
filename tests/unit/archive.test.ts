@@ -92,22 +92,38 @@ describe("sideco archive (T442)", () => {
     expect(findBoard(other.ws, "archive")?.folder).toBe("Vieux");
   });
 
+  const archived = () => {
+    const hub = new Hub(memoryJournal(), () => new Date(T0));
+    hub.dispatch(parseBatch(`${SPRINT}folder "Équipe" --board sprint`, undefined).map(parseCommand), {
+      actor: "agent",
+    });
+    const source = findBoard(hub.workspace, "sprint");
+    if (!source) throw new Error("no board");
+    const take = archiving(source).take;
+    hub.dispatch([{ kind: "transfer", board: "sprint", ids: take, to: "archive", file: true }], {
+      actor: "agent",
+    });
+    return hub;
+  };
+
   test("one gesture: one undo on either board takes back the cards and the folder (T520)", () => {
     for (const from of ["sprint", "archive"]) {
-      const hub = new Hub(memoryJournal(), () => new Date(T0));
-      hub.dispatch(parseBatch(`${SPRINT}folder "Équipe" --board sprint`, undefined).map(parseCommand), {
-        actor: "agent",
-      });
-      const source = findBoard(hub.workspace, "sprint");
-      if (!source) throw new Error("no board");
-      const take = archiving(source).take;
-      hub.dispatch([{ kind: "transfer", board: "sprint", ids: take, to: "archive", file: true }], {
-        actor: "agent",
-      });
+      const hub = archived();
       expect(findBoard(hub.workspace, "archive")?.folder).toBe("Équipe");
+      expect(findBoard(hub.workspace, "archive")?.trails.agent?.undo.at(-1)?.name).toBe("restore T1");
       hub.dispatch([{ kind: "undo", board: from }], { actor: "agent" });
       expect(findBoard(hub.workspace, "archive")?.elements).toEqual([]);
       expect(findBoard(hub.workspace, "archive")?.folder).toBeUndefined();
+    }
+  });
+
+  test("the archive filed again by someone else: the undo still takes the cards back, and leaves the folder (T520)", () => {
+    for (const from of ["sprint", "archive"]) {
+      const hub = archived();
+      hub.dispatch([{ kind: "folder", board: "archive", folder: "Autre" }], { actor: "human" });
+      hub.dispatch([{ kind: "undo", board: from }], { actor: "agent" });
+      expect(findBoard(hub.workspace, "archive")?.elements).toEqual([]);
+      expect(findBoard(hub.workspace, "archive")?.folder).toBe("Autre");
     }
   });
 

@@ -96,23 +96,20 @@ class Choices {
   readonly list = h("ul", { id: "board-palette-list", role: "listbox", "aria-label": words.label });
   projects: Line[] = [];
   private shown: Line[] = [];
-  private chosen: number;
+  /** Unset until the first paint, which chooses the board shown: Enter alone stays, an arrow goes to its neighbour. */
+  private chosen = -1;
 
   constructor(
     private readonly field: HTMLInputElement,
     private readonly boards: Line[],
-  ) {
-    // The board shown is chosen first: Enter alone stays, an arrow goes to its neighbour.
-    this.chosen = Math.max(
-      boards.findIndex((line) => line.current),
-      0,
-    );
-  }
+  ) {}
 
   /** The lines kept for what is typed, by the same rule for boards and projects. */
   keep(): void {
-    // The boards kept by folder, as the native list groups them (T520); the arrows follow the order shown.
-    const shelves = byFolder(matchBoards(this.boards, this.field.value));
+    // With nothing typed, the boards by folder, as the native list groups them (T520); typed, the best match
+    // first. The arrows follow the order shown.
+    const matched = matchBoards(this.boards, this.field.value);
+    const shelves = this.field.value.trim() === "" ? byFolder(matched) : [{ folder: "", boards: matched }];
     const kept = shelves.flatMap((shelf) => shelf.boards);
     const elsewhere = matchBoards(this.projects, this.field.value);
     this.shown = [...kept, ...elsewhere];
@@ -135,6 +132,11 @@ class Choices {
         : []),
       ...elsewhere.map((line) => line.item),
     );
+    if (this.chosen < 0)
+      this.chosen = Math.max(
+        this.shown.findIndex((line) => line.current),
+        0,
+      );
     this.choose(Math.min(this.chosen, Math.max(this.shown.length - 1, 0)));
   }
 

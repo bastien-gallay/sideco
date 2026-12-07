@@ -8378,6 +8378,8 @@ describe("folders of boards (T520)", () => {
       const palette = page.locator("dialog.board-palette[open]");
       await palette.waitFor();
       expect(await palette.locator(".palette-group").first().textContent()).toBe("Rangés");
+      // The board in view is chosen, wherever its folder puts it in the list: Enter alone stays.
+      expect(await palette.locator('li[aria-selected="true"]').textContent()).toContain("Dossier un");
       await page.keyboard.type("ranges");
       expect(await palette.locator('li[role="option"]').count()).toBe(2);
       await page.keyboard.press("Escape");

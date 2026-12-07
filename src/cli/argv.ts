@@ -39,9 +39,9 @@ export function boardAction(tokens: readonly string[], board: string | undefined
     return value;
   };
   /** Like `need`, but "" is a value: it gives back what the workshop says. */
-  const said = (index: number, what: string): string => {
+  const said = (index: number, what: string, empty = "for the workshop's"): string => {
     const value = at(index);
-    if (value === undefined) throw new UsageError(`\`${verb}\` needs ${what}, or "" for the workshop's`);
+    if (value === undefined) throw new UsageError(`\`${verb}\` needs ${what}, or "" ${empty}`);
     return value;
   };
   const number = (name: string): number | undefined => {
@@ -91,7 +91,9 @@ export function boardAction(tokens: readonly string[], board: string | undefined
       case "purpose":
         return { command: { kind: "purpose", board: target(), purpose: said(0, "a question") } };
       case "folder":
-        return { command: { kind: "folder", board: target(), folder: said(0, "a folder") } };
+        return {
+          command: { kind: "folder", board: target(), folder: said(0, "a folder", "to take it out") },
+        };
       case "retitle":
         return { command: { kind: "retitle", board: target(), title: need(0, "a title") } };
       case "lane":

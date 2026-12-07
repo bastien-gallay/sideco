@@ -4,10 +4,6 @@
  * any other rule.
  */
 
-import { clip, sessionName } from "./said-line.ts";
-
-export { clip, sessionName };
-
 import { columnRunAt } from "../domain/column-run.ts";
 import type { Recorded } from "../domain/events.ts";
 import { FORMATS, findFormat, laneName, laneWord } from "../domain/formats.ts";
@@ -18,6 +14,9 @@ import { laneOfSlice } from "../domain/story-lanes.ts";
 import { findSession, type Workspace } from "../domain/workspace.ts";
 import { BY, DOES, nameOf } from "./person.ts";
 import { type Reader, readerNow } from "./reader.ts";
+import { clip, sessionName } from "./said-line.ts";
+
+export { clip, sessionName };
 
 /** A label's colour as French says it. */
 const couleur = (name: string): string =>

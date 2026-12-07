@@ -162,9 +162,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       return stays(board, format, moved) ? unchanged() : { events: [moved] };
     }
     case "transfer":
-      return {
-        events: [...(cmd.file ? filedWith(board, findBoard(ws, cmd.to)) : []), ...transfer(ws, board, cmd)],
-      };
+      return { events: transferred(ws, board, cmd) };
     case "copy":
       return copy(ws, board, cmd);
     case "remove":
@@ -334,4 +332,15 @@ function add(ws: Workspace, board: Board, format: Format, cmd: BoardCommand & { 
   const placed = placeAdded(board, added, cmd.from);
   if (placed) events.push(placed);
   return { events, minted: id };
+}
+
+/**
+ * The cards moved to another board and, for an archive, that board filed in their folder (T520): the filing
+ * after the arrivals, so the target's gesture keeps their name and one undo takes back both.
+ */
+function transferred(ws: Workspace, board: Board, cmd: Extract<Command, { kind: "transfer" }>): BoardEvent[] {
+  const moved = transfer(ws, board, cmd);
+  const to = findBoard(ws, cmd.to);
+  if (!cmd.file || !to) return moved;
+  return moved.toSpliced(moved.findLastIndex((e) => e.board === to.id) + 1, 0, ...filedWith(board, to));
 }
