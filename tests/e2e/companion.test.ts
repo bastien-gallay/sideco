@@ -8019,7 +8019,7 @@ describe("the bars, path and turn (T526)", () => {
     );
     await page.locator(".board-picker select").selectOption("chemin");
     await page.locator(".board-title", { hasText: /^Chemin$/ }).waitFor();
-    expect(await page.locator(".board-picker .notes-chip").innerText()).toBe("1");
+    expect(await page.locator(".board-picker .notes-chip").textContent()).toBe("1");
     expect(await page.locator("nav.top-board").getAttribute("aria-label")).toBeTruthy();
     expect(await page.locator(".pass button.primary").getAttribute("data-key")).toBeTruthy();
     await page.locator(".pending-count").click();
