@@ -6,6 +6,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A hand-over a session made waits for that session's next words: words typed
+  in another session's terminal no longer end it (T550).
+
 ## [0.5.0-rc.5] - 2026-12-07
 
 A pre-release: notes and a card's detail read at ease, sessions heard right, and the page hardened.

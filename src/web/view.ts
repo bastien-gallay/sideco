@@ -702,14 +702,23 @@ export function tabTitle(notice: WaitsNotice | undefined, board: string | undefi
 }
 
 export function claudeWaits(ws: Workspace): Waiting | undefined {
-  // An answer ends every wait before it, wherever it was given: a turn handed back on any board, or words in the terminal.
-  const answered = Math.max(
+  // A turn handed back on any board ends every wait before it; words in a terminal end the waits of that session
+  // alone, or every wait when none is known to have handed over (T550).
+  const handedBack = Math.max(
     0,
     ...ws.boards.map((board) => (board.turn?.to === "agent" ? board.turn.seq : 0)),
-    ...ws.sessions.map((session) => session.turns.at(-1)?.startedSeq ?? 0),
   );
+  const spoke = (by: string | undefined): number =>
+    Math.max(
+      0,
+      ...ws.sessions
+        .filter((session) => by === undefined || session.id === by)
+        .map((session) => session.turns.at(-1)?.startedSeq ?? 0),
+    );
   const handed = ws.boards
-    .filter((board) => board.turn?.to === "human" && board.turn.seq > answered)
+    .filter(
+      (board) => board.turn?.to === "human" && board.turn.seq > Math.max(handedBack, spoke(board.turn.by)),
+    )
     .sort((a, b) => (b.turn?.seq ?? 0) - (a.turn?.seq ?? 0));
   const [latest] = handed;
   if (!latest) return undefined;

@@ -727,6 +727,17 @@ describe("claudeWaits says where Claude waits for the human", () => {
     expect(claudeWaits(typed.ws)).toMatchObject({ board: "sprint", others: 0 });
   });
 
+  test("a hand-over by a session ends with that session's next words, never another's (T550)", () => {
+    const t = table(KANBAN);
+    t.do({ kind: "session-start" }, "agent", "s1");
+    t.do({ kind: "session-start" }, "agent", "s2");
+    t.do({ kind: "pass", board: "sprint", to: "human", message: "À toi" }, "agent", "s1");
+    t.do({ kind: "prompt", text: "Autre chose" }, "agent", "s2");
+    expect(claudeWaits(t.ws)).toMatchObject({ board: "sprint", by: "s1" });
+    t.do({ kind: "prompt", text: "Continue" }, "agent", "s1");
+    expect(claudeWaits(t.ws)).toBeUndefined();
+  });
+
   test("handing the turn back ends the wait", () => {
     const t = table(KANBAN).script("pass");
     t.do({ kind: "pass", board: "sprint", to: "agent" }, "human");
