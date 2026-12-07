@@ -313,7 +313,8 @@ export class Hub {
   }
 
   private announcePresence(): void {
-    for (const listener of this.presenceListeners) listener(this.listeningSessions);
+    const sessions = this.listeningSessions;
+    for (const listener of this.presenceListeners) listener(sessions);
   }
 }
 

@@ -288,11 +288,15 @@ export interface Listening {
   /** Ends at once when no page is open to pass the turn from: asked when parking only. */
   watched?: boolean;
   rest?: (ms: number) => Promise<unknown>;
+  now?: () => number;
   /** Called once each time the companion goes out of reach. */
   onLost?: () => void;
-  /** The companion as it runs now: started again, it may answer at another address. */
+  /** The companion as it runs now, if it answers: started again, it may be at another address. */
   relocate?: () => Promise<Server | undefined>;
 }
+
+/** Longer than a leg by this much, a poll is taken as lost: a companion that holds it and never answers. */
+const LEG_GRACE_MS = 30_000;
 
 /**
  * Listens for the human's hand-over for up to `totalMs`, one long poll after
@@ -308,7 +312,7 @@ export async function listen(
   server: Server,
   session: string,
   totalMs: number,
-  { watched = false, rest = (ms) => Bun.sleep(ms), onLost, relocate }: Listening = {},
+  { watched = false, rest = (ms) => Bun.sleep(ms), now = Date.now, onLost, relocate }: Listening = {},
 ): Promise<Waited> {
   const who = `session=${encodeURIComponent(session)}`;
   let left = Math.max(0, Math.round(totalMs));
@@ -317,34 +321,40 @@ export async function listen(
   for (;;) {
     const leg = Math.min(left, WAIT_LEG_MS);
     const query = `${who}${watched && !parked ? "&watched=1" : ""}&timeout=${leg}`;
-    const waited = await heard(server, query, parked);
-    if (waited === undefined) {
-      if (!lost) onLost?.();
-      lost = true;
-      if (left <= 0) return { outcome: "timeout", text: "" };
-      await rest(RETRY_PAUSE_MS);
-      left = Math.max(0, left - RETRY_PAUSE_MS);
-      server = await foundAgain(server, relocate);
+    const asked = now();
+    const waited = await heard(server, query, leg + LEG_GRACE_MS, parked);
+    if (waited) {
+      parked = true;
+      lost = false;
+      left -= leg;
+      if (waited.outcome !== "timeout" || left <= 0) return waited;
       continue;
     }
-    [parked, lost] = [true, false];
-    left -= leg;
-    if (waited.outcome !== "timeout" || left <= 0) return waited;
+    // A poll cut short by the companion's going: the time it was open is spent.
+    left -= now() - asked;
+    if (!lost) onLost?.();
+    lost = true;
+    if (left <= 0) return { outcome: "timeout", text: "" };
+    const pause = Math.min(RETRY_PAUSE_MS, left);
+    await rest(pause);
+    left -= pause;
+    // Asked again where it runs now, else where it ran.
+    server = (await relocate?.().catch(() => undefined)) ?? server;
   }
-}
-
-/** The companion where it runs now, else where it ran. */
-async function foundAgain(server: Server, relocate: Listening["relocate"]): Promise<Server> {
-  return (await relocate?.().catch(() => undefined)) ?? server;
 }
 
 /**
  * One long poll: undefined when a companion once parked with is out of reach. Not parked yet, there is
  * nothing to listen to; a companion that answers an error will answer it again: both throw.
  */
-async function heard(server: Server, query: string, parked: boolean): Promise<Waited | undefined> {
+async function heard(
+  server: Server,
+  query: string,
+  timeoutMs: number,
+  parked: boolean,
+): Promise<Waited | undefined> {
   try {
-    return await get<Waited>(server, `/api/wait?${query}`, 0);
+    return await get<Waited>(server, `/api/wait?${query}`, timeoutMs);
   } catch (error) {
     if (!parked || error instanceof ClientError) throw error;
     return undefined;
