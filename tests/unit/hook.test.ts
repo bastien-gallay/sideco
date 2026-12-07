@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseBatch } from "../../src/cli/argv.ts";
@@ -10,6 +18,7 @@ import {
   type HookResult,
   reminder,
   runHook,
+  sessionDir,
   summarize,
 } from "../../src/cli/hook.ts";
 import { parseCommand } from "../../src/domain/commands.ts";
@@ -529,6 +538,40 @@ describe("a hook never gets in the agent's way", () => {
     await runHook({ ...input, hook_event_name: "UserPromptSubmit", prompt: "x" }, {}, false, locate);
     await runHook({ ...input, hook_event_name: "Stop" }, {}, false, locate);
     expect(asked).toEqual([true, false, false]);
+  });
+});
+
+describe("the workspace of a session that went elsewhere (T546)", () => {
+  const places = () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), "sideco-where-")));
+    for (const dir of ["project/.sideco", "other/.sideco", "elsewhere"])
+      mkdirSync(join(base, dir), { recursive: true });
+    return { project: join(base, "project"), other: join(base, "other"), elsewhere: join(base, "elsewhere") };
+  };
+
+  test("a cd to a folder of no workspace, or of another, keeps the hooks on the one Claude Code started in", () => {
+    const { project, other, elsewhere } = places();
+    expect(sessionDir({ CLAUDE_PROJECT_DIR: project }, elsewhere)).toBe(project);
+    expect(sessionDir({ CLAUDE_PROJECT_DIR: project }, other)).toBe(project);
+  });
+
+  test("started outside any workspace, or by an older Claude Code, the session finds the one it stands in", () => {
+    const { other, elsewhere } = places();
+    expect(sessionDir({ CLAUDE_PROJECT_DIR: elsewhere }, other)).toBe(other);
+    expect(sessionDir({}, other)).toBe(other);
+  });
+
+  test("the end of a tool run after the cd, and of the turn, reach the session's companion", async () => {
+    const { project, elsewhere } = places();
+    const asked: string[] = [];
+    const locate = async (cwd: string): Promise<Server | undefined> => {
+      asked.push(cwd);
+      return undefined;
+    };
+    const env = { CLAUDE_PROJECT_DIR: project };
+    for (const hook_event_name of ["PostToolUse", "Stop"])
+      await runHook({ session_id: "s1", cwd: elsewhere, hook_event_name }, env, false, locate);
+    expect(asked).toEqual([project, project]);
   });
 });
 
