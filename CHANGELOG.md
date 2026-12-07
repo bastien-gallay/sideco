@@ -6,14 +6,19 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
-### Security
+## [0.5.0-rc.5] - 2026-12-07
 
-- What one person writes shows as words to the others, in depth (T544). The
-  page, a link's tab, the list of projects and what is published run no
-  script but their own, under a Content-Security-Policy by hash; JSON is
-  never sniffed as another type; an apostrophe is escaped as the other marks
-  are; and a text written from now on loses its control characters and the
-  marks that turn its direction.
+A pre-release: notes and a card's detail read at ease, sessions heard right, and the page hardened.
+
+### Added
+
+- The Notes tab reads at a glance (T516): one line per discussion, who it
+  waits for, its card and its last words; one open at a time; filtered For
+  you, For Claude or All, For you first when one waits.
+- A card reads in a sheet beside it (T543): `V`, or « Read in a sheet » in
+  its panel, opens its detail and its discussions over the canvas, the card
+  still in sight; the sheet follows the card chosen, and `V` or Escape closes
+  it.
 
 ### Fixed
 
@@ -34,6 +39,17 @@ All notable changes to Sideco are listed here. The format follows
   tab, says whether the session that handed over listens (T549). A turn
   handed to the human now keeps that session; before, the page guessed it
   from the session it showed.
+- A note written in a card's reading sheet, or with `N` on a card, is told
+  to Claude as a note on that card (T552).
+
+### Security
+
+- What one person writes shows as words to the others, in depth (T544). The
+  page, a link's tab, the list of projects and what is published run no
+  script but their own, under a Content-Security-Policy by hash; JSON is
+  never sniffed as another type; an apostrophe is escaped as the other marks
+  are; and a text written from now on loses its control characters and the
+  marks that turn its direction.
 
 ## [0.5.0-rc.4] - 2026-12-07
 
@@ -640,6 +656,7 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.5.0-rc.5]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.5
 [0.5.0-rc.4]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.4
 [0.5.0-rc.3]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.3
 [0.5.0-rc.2]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.2
