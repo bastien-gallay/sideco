@@ -47,7 +47,10 @@
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --wrap: 72rem;
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
-  --radius: 10px;
+  --radius-inset: 7px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: dark;
 }
@@ -240,7 +243,7 @@ p {
   align-items: center;
   gap: 0.5rem;
   padding: 0.45rem 0.85rem;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
@@ -337,7 +340,7 @@ p {
   max-width: 100%;
   padding: 0.4rem 0.4rem 0.4rem 1rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--bg-raised);
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.8);
 }
@@ -381,7 +384,7 @@ p {
   justify-content: center;
   gap: 0.4rem;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-inset);
   font: inherit;
   cursor: pointer;
   transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
@@ -468,7 +471,7 @@ p {
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-sunk);
 }
 
@@ -699,7 +702,7 @@ p {
   gap: 0.15rem;
   padding: 0.8rem 1rem;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
   font: inherit;
@@ -900,7 +903,7 @@ p {
 .systems button {
   padding: 0.4rem 0.8rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
   font: inherit;
@@ -929,7 +932,7 @@ p {
   display: flex;
   align-items: flex-start;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--bg-sunk);
 }
 
@@ -988,7 +991,7 @@ p {
   align-self: start;
   padding: 1.75rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-raised);
 }
 
@@ -1009,7 +1012,7 @@ p {
   margin-top: 1rem;
   padding: 0.85rem 1rem;
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bg-sunk);
   font-family: var(--mono);
   font-size: 0.85rem;
