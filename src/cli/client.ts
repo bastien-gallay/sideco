@@ -288,6 +288,7 @@ export interface Listening {
   /** Ends at once when no page is open to pass the turn from: asked when parking only. */
   watched?: boolean;
   rest?: (ms: number) => Promise<unknown>;
+  /** A clock that never goes back: the time a lost poll was open is counted by it. */
   now?: () => number;
   /** Called once each time the companion goes out of reach. */
   onLost?: () => void;
@@ -312,7 +313,13 @@ export async function listen(
   server: Server,
   session: string,
   totalMs: number,
-  { watched = false, rest = (ms) => Bun.sleep(ms), now = Date.now, onLost, relocate }: Listening = {},
+  {
+    watched = false,
+    rest = (ms) => Bun.sleep(ms),
+    now = () => performance.now(),
+    onLost,
+    relocate,
+  }: Listening = {},
 ): Promise<Waited> {
   const who = `session=${encodeURIComponent(session)}`;
   let left = Math.max(0, Math.round(totalMs));
@@ -331,7 +338,7 @@ export async function listen(
       continue;
     }
     // A poll cut short by the companion's going: the time it was open is spent.
-    left -= now() - asked;
+    left -= Math.max(0, Math.round(now() - asked));
     if (!lost) onLost?.();
     lost = true;
     if (left <= 0) return { outcome: "timeout", text: "" };
@@ -344,8 +351,9 @@ export async function listen(
 }
 
 /**
- * One long poll: undefined when a companion once parked with is out of reach. Not parked yet, there is
- * nothing to listen to; a companion that answers an error will answer it again: both throw.
+ * One long poll: undefined when a companion once parked with does not answer it, out of reach or answering an
+ * error, as an old one still holding the space during a restart does (409). Not parked yet, it throws: there is
+ * nothing to listen to.
  */
 async function heard(
   server: Server,
@@ -356,7 +364,7 @@ async function heard(
   try {
     return await get<Waited>(server, `/api/wait?${query}`, timeoutMs);
   } catch (error) {
-    if (!parked || error instanceof ClientError) throw error;
+    if (!parked) throw error;
     return undefined;
   }
 }

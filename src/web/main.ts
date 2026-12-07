@@ -1242,7 +1242,7 @@ function render(): void {
   paintWaits({
     waiting: live ? claudeWaits(ws) : undefined,
     current: board?.id,
-    listening: state.listening.length,
+    listening: listensFor(liveSession, state.listening),
   });
   const mine = live ? (state.boardId ?? undefined) : undefined;
   paintUndo({
@@ -1459,8 +1459,12 @@ function render(): void {
   refreshCited(document, cardBoard);
   // The tab says that Claude waits too: the reader may be looking at another one.
   const waiting = isLive() ? claudeWaits(state.live) : undefined;
+  const heard = listensFor(
+    shownSession(state.live, board?.id, state.sessionId ?? undefined),
+    state.listening,
+  );
   document.title = tabTitle(
-    waiting && waitsNotice(waiting, waiting.board === board?.id, state.listening.length, locale),
+    waiting && waitsNotice(waiting, waiting.board === board?.id, heard, locale),
     board?.title,
   );
 }

@@ -253,13 +253,27 @@ test("once parked, a companion out of reach is waited for as long as it takes, s
   ).toEqual({ outcome: "timeout", text: "" });
   expect(pauses).toEqual([RETRY_PAUSE_MS, RETRY_PAUSE_MS, RETRY_PAUSE_MS, RETRY_PAUSE_MS]);
 
-  // Out of reach from the start, there is nothing to listen to; a companion that answers an error is not waited for.
+  // An old companion still holding the space answers an error while the new one starts: waited for as well.
   pauses.length = 0;
-  expect(listen({ url, fetch: companion([]), links: "go" }, "s1", REWAKE_LIKE_MS, { rest })).rejects.toThrow(
-    "refused",
-  );
   expect(
-    listen({ url, fetch: companion(["timeout", "broken"]), links: "go" }, "s1", REWAKE_LIKE_MS, { rest }),
+    (
+      await listen(
+        { url, fetch: companion(["timeout", "broken", "passed"]), links: "go" },
+        "s1",
+        REWAKE_LIKE_MS,
+        { rest },
+      )
+    ).outcome,
+  ).toBe("passed");
+  expect(pauses).toEqual([RETRY_PAUSE_MS]);
+
+  // Out of reach, or answering an error, from the start: there is nothing to listen to.
+  pauses.length = 0;
+  await expect(
+    listen({ url, fetch: companion([]), links: "go" }, "s1", REWAKE_LIKE_MS, { rest }),
+  ).rejects.toThrow("refused");
+  await expect(
+    listen({ url, fetch: companion(["broken"]), links: "go" }, "s1", REWAKE_LIKE_MS, { rest }),
   ).rejects.toThrow("no such space");
   expect(pauses).toEqual([]);
 });
