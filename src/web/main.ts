@@ -734,11 +734,32 @@ const notesHooks: NotesHooks = {
   point: () => view.point,
 };
 const notesPanel = mountNotes(notes, notesHooks);
+/** The detail being written, in the panel or in the card's sheet (T553). */
+const detailEdit = new DetailEdit({
+  board: currentBoard,
+  live: isLive,
+  reveal: (id) => {
+    // Written in the sheet that reads the card (T553); else in the Detail tab, opened, and the panel if folded.
+    if (cardSheet.reads(id)) return;
+    openDetailTab();
+    if (isFolded("right")) toggleFold("right");
+  },
+  repaint: () => render(),
+  back: (id, from) => {
+    if (from === "panel") cardPanel.querySelector<HTMLButtonElement>("button.edit-detail")?.focus();
+    else if (from === "sheet") cardSheet.toEdit();
+    else view.focus(id);
+  },
+  say,
+  speak,
+  keys: SHORTCUTS.send,
+});
 const cardSheet = mountCardSheet(canvas, {
   notes: notesHooks,
   select,
   toCard: (id) => view.focus(id),
   repaint: render,
+  detail: detailEdit,
 });
 
 /** Opens the Notes tab, the panel too when folded; given a card, its first discussion is brought into view. */
@@ -817,23 +838,6 @@ interface CardPanelModel extends LabelsModel {
   toTop: boolean;
 }
 
-/** The detail being written in the panel. */
-const detailEdit = new DetailEdit({
-  board: currentBoard,
-  live: isLive,
-  reveal: () => {
-    // Written in the Detail tab: it is opened, and the panel with it if it was folded.
-    openDetailTab();
-    if (isFolded("right")) toggleFold("right");
-  },
-  repaint: () => render(),
-  back: (id, from) => {
-    if (from === "panel") cardPanel.querySelector<HTMLButtonElement>("button.edit-detail")?.focus();
-    else view.focus(id);
-  },
-  say,
-  speak,
-});
 // A card given a new id keeps the words being written on it, and the keyboard (T224).
 onRenumbered((r) => {
   if (r.board === state.boardId) detailEdit.renamed(r.id, r.to);
@@ -854,20 +858,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
       t.cardNotes(m.notes),
     ),
   ...(m.editing
-    ? [
-        detailEdit.field,
-        h("p", { class: "hint card-panel-keys", id: "detail-keys" }, t.detailKeys(SHORTCUTS.send)),
-        h(
-          "div",
-          { class: "card-panel-actions" },
-          h(
-            "button",
-            { type: "button", class: "primary", disabled: m.saving, onclick: () => void detailEdit.save() },
-            t.saveDetail,
-          ),
-          h("button", { type: "button", disabled: m.saving, onclick: () => detailEdit.close() }, t.cancel),
-        ),
-      ]
+    ? detailEdit.parts()
     : [
         m.detail
           ? h("div", { class: "card-panel-detail" }, ...markdownNodes(m.detail, cardBoard))
@@ -1278,7 +1269,9 @@ function render(): void {
   detailFor = chosen?.id ?? null;
   if (chosen) delete cardPanel.dataset.empty;
   else cardPanel.dataset.empty = "true";
-  cardPanel.classList.toggle("is-editing", editing);
+  // Written in the sheet that reads the card (T553), the panel only reads it.
+  const inPanel = editing && !cardSheet.reads(detailEdit.id);
+  cardPanel.classList.toggle("is-editing", inPanel);
   if (board && chosen) {
     paintCardPanel({
       id: chosen.id,
@@ -1286,9 +1279,9 @@ function render(): void {
       label: chosen.label,
       type: kindSaid(board, chosen.id, locale),
       facts: cardFacts(board, chosen.id, state.events, locale),
-      detail: editing ? undefined : chosen.detail,
+      detail: inPanel ? undefined : chosen.detail,
       live,
-      editing,
+      editing: inPanel,
       saving: detailEdit.saving,
       notes: discussions(board).filter((thread) => thread.on?.id === chosen.id).length,
       labels: chosen.labels ?? [],

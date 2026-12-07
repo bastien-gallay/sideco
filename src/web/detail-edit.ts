@@ -1,6 +1,7 @@
 /**
  * A card's detail being written (T405): one field, made once, so the words keep their place and the keyboard
- * through every repaint. E on the card or in its panel opens it; Escape leaves the detail as it was, ⌘↵ or Ctrl+Enter
+ * through every repaint. E on the card, in its panel or in its sheet opens it, in the sheet while the sheet reads
+ * the card (T553), else in the panel; Escape leaves the detail as it was, ⌘↵ or Ctrl+Enter
  * keeps the words. A # offers the cards (T344); an image pasted is kept beside the journal (T345).
  */
 import type { Board } from "../domain/workspace.ts";
@@ -13,19 +14,21 @@ import { send } from "./store.ts";
 import { keptLines } from "./view.ts";
 
 /** Where the keyboard was when the detail was asked for: it goes back there. */
-export type DetailFrom = "card" | "panel";
+export type DetailFrom = "card" | "panel" | "sheet";
 
 /** What writing a detail asks of the page around it. */
 export interface DetailEditHooks {
   board(): Board | undefined;
   live(): boolean;
-  /** Puts the field in sight: the Detail tab, its panel unfolded. */
-  reveal(): void;
+  /** Puts the field of the card in sight. */
+  reveal(id: string): void;
   repaint(): void;
   /** Gives the keyboard back where it was taken from. */
   back(id: string, from: DetailFrom): void;
   say(words: string): void;
   speak(words: string): void;
+  /** The keys that keep the words, as this computer writes them. */
+  keys: string;
 }
 
 export class DetailEdit {
@@ -66,12 +69,30 @@ export class DetailEdit {
     if (this.edit?.id !== id) this.field.value = element.detail ?? "";
     this.edit = { id: askDetail(id), from };
     this.field.setAttribute("aria-label", t.detailOf(id));
-    this.hooks.reveal();
+    this.hooks.reveal(id);
     this.hooks.repaint();
     this.fit();
     this.field.focus();
     this.field.setSelectionRange(0, 0);
     this.field.scrollTop = 0;
+  }
+
+  /** The field, what its keys do, and its buttons: painted where the detail is written. */
+  parts(): HTMLElement[] {
+    return [
+      this.field,
+      h("p", { class: "hint card-panel-keys", id: "detail-keys" }, t.detailKeys(this.hooks.keys)),
+      h(
+        "div",
+        { class: "card-panel-actions" },
+        h(
+          "button",
+          { type: "button", class: "primary", disabled: this.sending, onclick: () => void this.save() },
+          t.saveDetail,
+        ),
+        h("button", { type: "button", disabled: this.sending, onclick: () => this.close() }, t.cancel),
+      ),
+    ];
   }
 
   /** Leaves the detail as it was, and gives the keyboard back where it was taken from. */

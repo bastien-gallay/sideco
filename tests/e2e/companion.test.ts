@@ -8493,6 +8493,88 @@ describe("a card read in a sheet (T543)", () => {
       await leftBoard("feuille-lecture");
     }
   });
+
+  test("E writes the detail in the sheet, as in the panel: ⌘↵ keeps it, Escape leaves it (T553)", async () => {
+    const [a, b] = await agent(
+      'board new "Feuille écrite" --format kanban --id feuille-ecrite\nadd story "Écrire au large" --lane todo --alias a --detail "Avant"\nadd story "Voisine" --lane todo --alias b',
+    );
+    for (const id of [a, b]) expect(id).toBeDefined();
+    const panelField = page.locator('.card-panel textarea[name="detail"]');
+    const focused = () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.closest(".card-panel") !== null &&
+          document.activeElement?.getAttribute("name") === "detail",
+      );
+    const sheet = page.locator(".card-sheet");
+    const field = sheet.locator('textarea[name="detail"]');
+    const detailOf = async () =>
+      (await workspace()).boards.find((x) => x.id === "feuille-ecrite")?.elements.find((e) => e.id === a)
+        ?.detail;
+    try {
+      await page.locator(".board-picker select").selectOption("feuille-ecrite");
+      await card(a ?? "").click();
+      await card(a ?? "").focus();
+      await page.keyboard.press("v");
+      await sheet.waitFor();
+      // E in the sheet opens the field there, not in the panel; its words are the detail's.
+      await sheet.focus();
+      await page.keyboard.press("e");
+      await field.waitFor();
+      expect(await page.locator('.card-panel textarea[name="detail"]').count()).toBe(0);
+      expect(await field.inputValue()).toBe("Avant");
+      expect(await page.evaluate(() => document.activeElement?.getAttribute("name"))).toBe("detail");
+      // Escape leaves the detail as it was, the sheet open, the keyboard on its button to write it.
+      await page.keyboard.type("Oublié ");
+      await page.keyboard.press("Escape");
+      await field.waitFor({ state: "detached" });
+      expect(await sheet.isVisible()).toBe(true);
+      expect(await page.evaluate(() => document.activeElement?.classList.contains("card-sheet-edit"))).toBe(
+        true,
+      );
+      expect(await detailOf()).toBe("Avant");
+      // E on the card, its sheet open, writes there too; ⌘↵ or Ctrl+Enter keeps the words, shown in the sheet.
+      await card(a ?? "").focus();
+      await page.keyboard.press("e");
+      await field.waitFor();
+      await field.fill("**Après**, écrit dans la feuille");
+      await page.keyboard.press("ControlOrMeta+Enter");
+      await until("the detail kept", async () => (await detailOf()) === "**Après**, écrit dans la feuille");
+      await field.waitFor({ state: "detached" });
+      expect(await sheet.locator(".card-sheet-detail strong").textContent()).toBe("Après");
+      expect(
+        await page.evaluate(() => document.activeElement?.closest("g.card")?.getAttribute("data-id")),
+      ).toBe(a);
+      // The sheet closed while writing, the words move to the panel, kept.
+      await sheet.locator(".card-sheet-edit").click();
+      await field.fill("Gardé");
+      await sheet.locator(".card-sheet-close").click();
+      await sheet.waitFor({ state: "hidden" });
+      expect(await panelField.inputValue()).toBe("Gardé");
+      await until("the keyboard in the panel's field", focused);
+      await panelField.press("Escape");
+      // Opened again on that card, the sheet writes its detail in it, not in nowhere.
+      await card(a ?? "").focus();
+      await page.keyboard.press("v");
+      await sheet.waitFor();
+      await page.keyboard.press("e");
+      await field.waitFor();
+      expect(await field.inputValue()).toBe("**Après**, écrit dans la feuille");
+      // Another card chosen while writing: the sheet follows it, the words go on in the panel, the keyboard in them.
+      await field.fill("Suivi");
+      await card(b ?? "").click();
+      await until("the sheet reads the other card", async () =>
+        ((await sheet.locator("h2").first().textContent()) ?? "").startsWith(`${b} ·`),
+      );
+      await until("the words in the panel's field", async () => (await panelField.inputValue()) === "Suivi");
+      await until("the keyboard in the panel's field", focused);
+      await panelField.press("Escape");
+    } finally {
+      await page.keyboard.press("Escape");
+      await agent("board rm feuille-ecrite");
+      await leftBoard("feuille-ecrite");
+    }
+  });
 });
 
 // Last: the sample board takes card ids, which the tests above count on.
