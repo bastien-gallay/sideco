@@ -30,7 +30,7 @@ These are the boundaries a report would most likely cross:
 - **The log.** Every change is an event in `boards.jsonl`. Text written on a
   board is shown to the agent as data: a board that makes Sideco itself run
   a command is a vulnerability.
-- **The public demo**, `demo.sideco.dev` once it is online, is anonymous
+- **The public demo**, `demo.sideco.dev`, is anonymous
   and reset on a schedule. A way out of its limits, or into the machine that hosts it, is a
   vulnerability.
 

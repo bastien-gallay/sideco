@@ -298,8 +298,10 @@ The hero stands on the plain ground: no grid, no pattern.
   1.6s. There is one filled button per viewport: the hero's, and the turn bar's at the end.
 - **Ghost:** strong-hairline border, text colour, `sm` radius, GitHub
   icon at 1rem. Hover: border to faint, fill to raised.
-- **Arrow link:** text-colour label between two icons; the trailing
-  arrow slides 3px on hover. The secondary action of the hero.
+- **Arrow link:** text-colour label, then an arrow that slides 3px on hover. The secondary action of the hero:
+  "Try it in your browser", to the demo's root (`https://demo.sideco.dev/`,
+  never a `/w/` address, which can change), so the loop can be tried
+  before anything is installed.
 - **Icon copy (terminal):** 2rem square, raised, strong hairline;
   turns blue once copied.
 

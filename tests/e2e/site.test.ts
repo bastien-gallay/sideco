@@ -366,3 +366,13 @@ test("the first board's prompt sits in a turn bar whose blue button copies it", 
   );
   expect(await page.locator(".first .copy-status").textContent()).toContain("refused");
 });
+
+// The loop can be tried before anything is installed: the hero's second action opens the demo (T521).
+test("the hero offers the demo under the install command, at the demo's root", async () => {
+  const demo = page.locator(".hero__actions .link-arrow");
+  expect((await demo.textContent())?.trim()).toBe("Try it in your browser");
+  expect(await demo.getAttribute("href")).toBe("https://demo.sideco.dev/");
+  expect(
+    await page.locator(".hero__meta a[href='https://github.com/bastien-gallay/sideco']").textContent(),
+  ).toBe("on GitHub");
+});
