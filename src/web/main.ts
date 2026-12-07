@@ -28,7 +28,6 @@ import {
   pathSaid,
   removeSheet,
 } from "./boards.ts";
-import { completeCards } from "./card-complete.ts";
 import { cardFacts, kindSaid } from "./card-facts.ts";
 import {
   type LabelsModel,
@@ -41,6 +40,7 @@ import { linkSection } from "./card-links.ts";
 import { mountCardSheet } from "./card-sheet.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
 import { cardBoard } from "./cited.ts";
+import { DetailEdit } from "./detail-edit.ts";
 import { type Discussion, discussions, resolvedDiscussions } from "./discussions.ts";
 import { clock, h, region, stepShown } from "./dom.ts";
 import { describeMoment, sessionName } from "./event-words.ts";
@@ -63,7 +63,6 @@ import { turnFor } from "./owners-words.ts";
 import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
 import { editFromPanel } from "./panel-keys.ts";
-import { pasteImages } from "./paste-image.ts";
 import { topButton, toTop } from "./pile-top.ts";
 import { readerNow } from "./reader.ts";
 import { meetUpdates } from "./reload.ts";
@@ -109,7 +108,6 @@ import {
   historyPlace,
   historyStep,
   historyStops,
-  keptLines,
   listensFor,
   mentions,
   pendingChanges,
@@ -446,7 +444,7 @@ const view = mountBoard(canvas, {
   removed: (said) => say(said, undoOffer()),
   announce: speak,
   notice: (text) => say(text),
-  editDetail: (id) => editDetail(id, "card"),
+  editDetail: (id) => detailEdit.open(id, "card"),
   showNotes: (id) => showNotes(id),
   showDetail,
   editLabels: (id) => {
@@ -795,7 +793,7 @@ function paintNotesTab(board: string | undefined, threads: Discussion[], live: b
 function writingElsewhere(): boolean {
   const active = document.activeElement;
   const typing = active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement;
-  return (typing && !notes.contains(active)) || detailEdit !== undefined;
+  return (typing && !notes.contains(active)) || detailEdit.id !== undefined;
 }
 
 interface CardPanelModel extends LabelsModel {
@@ -819,37 +817,28 @@ interface CardPanelModel extends LabelsModel {
   toTop: boolean;
 }
 
-/** The detail being written in the panel: its card, and where the keyboard was when it was asked for. */
-let detailEdit: { id: string; from: "card" | "panel" } | undefined;
+/** The detail being written in the panel. */
+const detailEdit = new DetailEdit({
+  board: currentBoard,
+  live: isLive,
+  reveal: () => {
+    // Written in the Detail tab: it is opened, and the panel with it if it was folded.
+    openDetailTab();
+    if (isFolded("right")) toggleFold("right");
+  },
+  repaint: () => render(),
+  back: (id, from) => {
+    if (from === "panel") cardPanel.querySelector<HTMLButtonElement>("button.edit-detail")?.focus();
+    else view.focus(id);
+  },
+  say,
+  speak,
+});
 // A card given a new id keeps the words being written on it, and the keyboard (T224).
 onRenumbered((r) => {
-  if (r.board === state.boardId && detailEdit?.id === r.id) detailEdit = { ...detailEdit, id: r.to };
+  if (r.board === state.boardId) detailEdit.renamed(r.id, r.to);
   if (r.board === state.boardId) view.renamed(r.id, r.to);
 });
-/** Made once: the words being written keep their place and the keyboard through every repaint. */
-// A # offers the cards (T344); an image pasted is kept beside the journal (T345).
-const detailField = pasteImages(
-  completeCards(
-    h("textarea", { name: "detail", class: "card-panel-editor", rows: 3, "aria-describedby": "detail-keys" }),
-  ),
-  say,
-);
-const fitDetailField = (): void => {
-  detailField.style.height = "auto";
-  detailField.style.height = `${detailField.scrollHeight + 2}px`;
-};
-detailField.addEventListener("input", fitDetailField);
-detailField.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    event.stopPropagation();
-    closeDetail();
-  } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-    event.preventDefault();
-    void saveDetail();
-  }
-});
-let detailSaving = false;
 
 const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
   h("h2", {}, t.cardPanelOf(m.id)),
@@ -866,17 +855,17 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
     ),
   ...(m.editing
     ? [
-        detailField,
+        detailEdit.field,
         h("p", { class: "hint card-panel-keys", id: "detail-keys" }, t.detailKeys(SHORTCUTS.send)),
         h(
           "div",
           { class: "card-panel-actions" },
           h(
             "button",
-            { type: "button", class: "primary", disabled: m.saving, onclick: () => void saveDetail() },
+            { type: "button", class: "primary", disabled: m.saving, onclick: () => void detailEdit.save() },
             t.saveDetail,
           ),
-          h("button", { type: "button", disabled: m.saving, onclick: () => closeDetail() }, t.cancel),
+          h("button", { type: "button", disabled: m.saving, onclick: () => detailEdit.close() }, t.cancel),
         ),
       ]
     : [
@@ -886,7 +875,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
         m.live &&
           h(
             "button",
-            { type: "button", class: "edit-detail", onclick: () => editDetail(m.id, "panel") },
+            { type: "button", class: "edit-detail", onclick: () => detailEdit.open(m.id, "panel") },
             m.detail ? t.editDetail : t.addDetail,
           ),
         cardSheet.readButton(m.id),
@@ -898,59 +887,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
   linkSection(m.links, m.live, WORDS[locale].links, select),
 ]);
 
-/** Opens the card's detail for writing, in the panel: the words from their first line, the keyboard in them. */
-function editDetail(id: string, from: "card" | "panel"): void {
-  const element = currentBoard()?.elements.find((e) => e.id === id);
-  if (!element || !isLive()) return;
-  if (detailEdit?.id !== id) detailField.value = element.detail ?? "";
-  detailEdit = { id: askDetail(id), from };
-  detailField.setAttribute("aria-label", t.detailOf(id));
-  // Written in the Detail tab: it is opened, and the panel with it if it was folded.
-  openDetailTab();
-  if (isFolded("right")) toggleFold("right");
-  render();
-  fitDetailField();
-  detailField.focus();
-  detailField.setSelectionRange(0, 0);
-  detailField.scrollTop = 0;
-}
-
-editFromPanel(cardPanel, () => state.selected && editDetail(state.selected, "panel"));
-
-/** Leaves the detail as it was, and gives the keyboard back where it was taken from. */
-function closeDetail(): void {
-  const edit = detailEdit;
-  detailEdit = undefined;
-  render();
-  if (!edit) return;
-  if (edit.from === "panel") cardPanel.querySelector<HTMLButtonElement>("button.edit-detail")?.focus();
-  else view.focus(edit.id);
-}
-
-/** Keeps the words written: nothing is sent when they say what the card already says. */
-async function saveDetail(): Promise<void> {
-  const edit = detailEdit;
-  const board = currentBoard();
-  const element = board?.elements.find((e) => e.id === edit?.id);
-  if (!edit || !board || !element || detailSaving) return;
-  const detail = keptLines(detailField.value);
-  if (detail === (element.detail ?? "")) {
-    closeDetail();
-    return;
-  }
-  detailSaving = true;
-  render();
-  const done = await send({ kind: "annotate", board: board.id, id: edit.id, detail });
-  detailSaving = false;
-  if (done === undefined) {
-    // Refused or not sent: the words stay, to be saved again or cancelled.
-    render();
-    detailField.focus();
-    return;
-  }
-  closeDetail();
-  speak(t.detailSaved(edit.id));
-}
+editFromPanel(cardPanel, () => state.selected && detailEdit.open(state.selected, "panel"));
 
 interface TurnModel {
   board: string | undefined;
@@ -1309,13 +1246,9 @@ function render(): void {
   if (note) requestAnimationFrame(() => (note.thread ? goTo(note.id) : say(t.noteGone(note.id))));
 
   // The card whose detail is being written stays in the panel until it is saved or left.
-  if (detailEdit && !board?.elements.some((e) => e.id === detailEdit?.id)) {
-    const words = detailField.value.trim();
-    if (words) say(t.wordsOrphaned(detailEdit.id, words));
-    detailEdit = undefined;
-  }
-  const editing = live && detailEdit !== undefined;
-  const chosen = board?.elements.find((e) => e.id === (editing ? detailEdit?.id : cardRead(board)));
+  detailEdit.letGoIfGone(board);
+  const editing = live && detailEdit.id !== undefined;
+  const chosen = board?.elements.find((e) => e.id === (editing ? detailEdit.id : cardRead(board)));
   // A card newly chosen shows its detail while the tab is the page's, or the reader was only watching the session;
   // reading the notes or the history by their own choice, they stay there. While it stays chosen, the tab is theirs.
   if (chosen && chosen.id !== detailFor && (tabByPage || tab === "session")) {
@@ -1356,7 +1289,7 @@ function render(): void {
       detail: editing ? undefined : chosen.detail,
       live,
       editing,
-      saving: detailSaving,
+      saving: detailEdit.saving,
       notes: discussions(board).filter((thread) => thread.on?.id === chosen.id).length,
       labels: chosen.labels ?? [],
       known: projectLabels(),

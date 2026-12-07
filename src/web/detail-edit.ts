@@ -1,0 +1,138 @@
+/**
+ * A card's detail being written (T405): one field, made once, so the words keep their place and the keyboard
+ * through every repaint. E on the card or in its panel opens it; Escape leaves the detail as it was, ⌘↵ or Ctrl+Enter
+ * keeps the words. A # offers the cards (T344); an image pasted is kept beside the journal (T345).
+ */
+import type { Board } from "../domain/workspace.ts";
+import { completeCards } from "./card-complete.ts";
+import { askDetail } from "./chosen-more.ts";
+import { h } from "./dom.ts";
+import { t } from "./locale.ts";
+import { pasteImages } from "./paste-image.ts";
+import { send } from "./store.ts";
+import { keptLines } from "./view.ts";
+
+/** Where the keyboard was when the detail was asked for: it goes back there. */
+export type DetailFrom = "card" | "panel";
+
+/** What writing a detail asks of the page around it. */
+export interface DetailEditHooks {
+  board(): Board | undefined;
+  live(): boolean;
+  /** Puts the field in sight: the Detail tab, its panel unfolded. */
+  reveal(): void;
+  repaint(): void;
+  /** Gives the keyboard back where it was taken from. */
+  back(id: string, from: DetailFrom): void;
+  say(words: string): void;
+  speak(words: string): void;
+}
+
+export class DetailEdit {
+  readonly field: HTMLTextAreaElement;
+  /** The card whose detail is being written, and where the keyboard was when it was asked for. */
+  private edit: { id: string; from: DetailFrom } | undefined;
+  private sending = false;
+
+  constructor(private readonly hooks: DetailEditHooks) {
+    this.field = pasteImages(
+      completeCards(
+        h("textarea", {
+          name: "detail",
+          class: "card-panel-editor",
+          rows: 3,
+          "aria-describedby": "detail-keys",
+        }),
+      ),
+      hooks.say,
+    );
+    this.field.addEventListener("input", () => this.fit());
+    this.field.addEventListener("keydown", (event) => this.onKey(event));
+  }
+
+  /** The card whose detail is being written, if any. */
+  get id(): string | undefined {
+    return this.edit?.id;
+  }
+
+  get saving(): boolean {
+    return this.sending;
+  }
+
+  /** Opens the card's detail for writing: the words from their first line, the keyboard in them. */
+  open(id: string, from: DetailFrom): void {
+    const element = this.hooks.board()?.elements.find((e) => e.id === id);
+    if (!element || !this.hooks.live()) return;
+    if (this.edit?.id !== id) this.field.value = element.detail ?? "";
+    this.edit = { id: askDetail(id), from };
+    this.field.setAttribute("aria-label", t.detailOf(id));
+    this.hooks.reveal();
+    this.hooks.repaint();
+    this.fit();
+    this.field.focus();
+    this.field.setSelectionRange(0, 0);
+    this.field.scrollTop = 0;
+  }
+
+  /** Leaves the detail as it was, and gives the keyboard back where it was taken from. */
+  close(): void {
+    const edit = this.edit;
+    this.edit = undefined;
+    this.hooks.repaint();
+    if (edit) this.hooks.back(edit.id, edit.from);
+  }
+
+  /** Keeps the words written: nothing is sent when they say what the card already says. */
+  async save(): Promise<void> {
+    const edit = this.edit;
+    const board = this.hooks.board();
+    const element = board?.elements.find((e) => e.id === edit?.id);
+    if (!edit || !board || !element || this.sending) return;
+    const detail = keptLines(this.field.value);
+    if (detail === (element.detail ?? "")) {
+      this.close();
+      return;
+    }
+    this.sending = true;
+    this.hooks.repaint();
+    const done = await send({ kind: "annotate", board: board.id, id: edit.id, detail });
+    this.sending = false;
+    if (done === undefined) {
+      // Refused or not sent: the words stay, to be saved again or cancelled.
+      this.hooks.repaint();
+      this.field.focus();
+      return;
+    }
+    this.close();
+    this.hooks.speak(t.detailSaved(edit.id));
+  }
+
+  /** A card given a new id keeps the words being written on it, and the keyboard (T224). */
+  renamed(from: string, to: string): void {
+    if (this.edit?.id === from) this.edit = { ...this.edit, id: to };
+  }
+
+  /** The card gone from the board: the edit ends, and the words not kept are said, to be copied. */
+  letGoIfGone(board: Board | undefined): void {
+    if (!this.edit || board?.elements.some((e) => e.id === this.edit?.id)) return;
+    const words = this.field.value.trim();
+    if (words) this.hooks.say(t.wordsOrphaned(this.edit.id, words));
+    this.edit = undefined;
+  }
+
+  private fit(): void {
+    this.field.style.height = "auto";
+    this.field.style.height = `${this.field.scrollHeight + 2}px`;
+  }
+
+  private onKey(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.close();
+    } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      void this.save();
+    }
+  }
+}
