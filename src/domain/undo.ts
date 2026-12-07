@@ -305,7 +305,7 @@ export function supersede(board: Board, e: Happened): void {
   const written = writes(e);
   if (written.length === 0) return;
   const overwritten = (back: BoardEvent): boolean =>
-    writes(back).some((mine) => written.some((theirs) => clash(mine, theirs)));
+    writesOf(back).some((mine) => written.some((theirs) => clash(mine, theirs)));
   // One pass over each way back (T555).
   const overwrites = (gesture: Gesture): boolean => {
     const over = gesture.inverse.filter(overwritten);
@@ -357,9 +357,25 @@ export function leaveBehind(board: Board, who: Who, way: "undo" | "redo", gestur
 export function remapColumns(board: Board, renumber: (col: number) => number): void {
   for (const trail of Object.values(board.trails)) {
     for (const gesture of [...trail.undo, ...trail.redo]) {
-      for (const back of gesture.inverse) if ("col" in back) back.col = renumber(back.col);
+      for (const back of gesture.inverse) {
+        if (!("col" in back)) continue;
+        back.col = renumber(back.col);
+        known.delete(back);
+      }
     }
   }
+}
+
+/**
+ * What each way back writes, worked out once (T555): every event asks it of all the other authors' ways back.
+ * A way back is changed in place only when its columns are renumbered, which forgets it here.
+ */
+const known = new WeakMap<BoardEvent, string[]>();
+
+function writesOf(back: BoardEvent): string[] {
+  const keys = known.get(back) ?? writes(back);
+  known.set(back, keys);
+  return keys;
 }
 
 /** What an event writes: a property of an element (`E1.label`), all of it (`E1.*`), a link, the title, the order of the columns. */
@@ -456,14 +472,26 @@ function holds(e: { id: string; col: number; lane: string }): string[] {
   return [`lane:${e.lane}.holds:${e.id}`, `col:${e.col}.holds:${e.id}`];
 }
 
-function clash(mine: string, theirs: string): boolean {
+/**
+ * Whether two writes fall on the same place: the same key, or a whole (`E1.*`) and one of its parts. Read
+ * without cutting the keys apart (T555): the replay asks it of every way back, at every event.
+ */
+export function clash(mine: string, theirs: string): boolean {
   if (mine === theirs) return true;
-  const [a, b] = [mine, theirs].map((key) => key.split("."));
-  if (a?.length === 2 && b?.length === 2) return a[0] === b[0] && (a[1] === "*" || b[1] === "*");
+  const [a, b] = [mine.indexOf("."), theirs.indexOf(".")];
+  if (onlyDot(mine, a) && onlyDot(theirs, b))
+    return a === b && mine.startsWith(theirs.slice(0, b)) && (mine.endsWith(".*") || theirs.endsWith(".*"));
   // A removed element takes its links along: a link is written by whatever removes one of its ends.
   const [whole, link] = theirs.endsWith(".*") ? [theirs, mine] : [mine, theirs];
-  return whole.endsWith(".*") && link.split(">").includes(whole.slice(0, -2));
+  return whole.endsWith(".*") && isEnd(link, whole.slice(0, -2));
 }
+
+/** Whether the dot at `at` is the key's one dot: `E1.label` has one, `E1.label:version:0.5.0` three. */
+const onlyDot = (key: string, at: number): boolean => at !== -1 && key.indexOf(".", at + 1) === -1;
+
+/** Whether `id` is one end of `link` (`src>dst`), or the whole of it. */
+const isEnd = (link: string, id: string): boolean =>
+  link === id || link.startsWith(`${id}>`) || link.endsWith(`>${id}`) || link.includes(`>${id}>`);
 
 /** The lane that follows `lane` on the board: putting `lane` back before it restores its place. */
 function laneAfter(board: Board, lane: string): string | undefined {

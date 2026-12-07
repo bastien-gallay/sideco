@@ -17,6 +17,14 @@ All notable changes to Sideco are listed here. The format follows
   ids, links with them; one Undo, on either board, brings them home and takes
   the new board away.
 
+### Changed
+
+- The companion replays its journal 2.4 times faster at start (T555): each
+  event checked every way back of the other authors, cutting their keys apart
+  each time; what they write is now worked out once, read without cutting,
+  and in one pass. On this project's journal (83,150 events) the replay went
+  from 198 to 84 ms, the workspace replayed identical.
+
 ## [0.5.0-rc.6] - 2026-12-07
 
 A pre-release: a card's detail written in its sheet, hand-overs told apart, and the demo's machine its own.

@@ -33,6 +33,19 @@ describe("a column inserted, then given a card by Claude", () => {
   });
 });
 
+describe("a way back whose column was renumbered since (T555)", () => {
+  test("Claude taking that column away still refuses it: what the way back writes follows the new number", () => {
+    const t = table(ORDERING).script('add event "Plus loin" --col 4', "agent");
+    t.script('add event "X" --col 3', "human");
+    const card = last(t);
+    t.script(`move ${card} --col 2`, "human");
+    // The way back puts the card in column 3, now empty; a column inserted before it makes that column 4.
+    t.script("insert-col 1", "agent");
+    t.script("rm-col 4", "agent");
+    expect(() => undo(t, "commande")).toThrow(/^refused: your gesture seq \d+/);
+  });
+});
+
 describe("a lane taken away by Claude", () => {
   const withLane = (): { t: Table; lane: string; card: string } => {
     const t = table(KANBAN).script('lane add "Revue"', "human");
