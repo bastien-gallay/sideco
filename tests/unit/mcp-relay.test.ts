@@ -244,6 +244,19 @@ describe("sideco mcp, the stdio relay (T349)", () => {
     expect(written[1]?.id).toBe(2);
   });
 
+  test("passes the resources on to the companion, which alone knows the cards (T563)", async () => {
+    const written = await run([
+      INITIALIZE,
+      INITIALIZED,
+      { jsonrpc: "2.0", id: 4, method: "resources/list" },
+      { jsonrpc: "2.0", id: 5, method: "resources/read", params: { uri: "sideco://E1/nulle" } },
+    ]);
+    expect(written[0]?.result?.capabilities).toEqual({ tools: {}, resources: { listChanged: true } });
+    expect(written[1]?.result?.resources).toEqual([]);
+    expect(written[2]?.error?.code).toBe(-32002);
+    expect(reached).toEqual(["/start"]);
+  });
+
   test("stdin is cut into lines, whatever the chunks", async () => {
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({

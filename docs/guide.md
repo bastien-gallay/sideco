@@ -58,6 +58,8 @@ sequenceDiagram
 
 What Claude receives is net of back-and-forth: a card added then renamed reads as one addition.
 
+To give Claude a card along with your message, type `@` and its id or a word of its title in Claude Code's prompt: the open cards of every board are offered, and the one chosen goes with the message as `sideco show ID` prints it, with no command run. A card made since shows at once; a done card is not offered. This is Claude Code's alone: other agents read a card through the `sideco_boards` tool, the way all of them share (T563).
+
 ## In the page
 
 | Gesture | Effect |

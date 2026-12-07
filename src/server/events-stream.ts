@@ -17,6 +17,7 @@ const KEEPALIVE_MS = 25_000;
 export function stream(site: Site, request: Request, url: URL): Response {
   const { hub } = site;
   const visitor = visitorOf(request);
+  if (url.searchParams.has("agent") && !visitor) return agentStream(site, request);
   const demo = visitor?.demo === true;
   const place = demo ? streamPlace(hub, request) : () => {};
   if (place instanceof Response) return place;
@@ -66,6 +67,49 @@ export function stream(site: Site, request: Request, url: URL): Response {
   );
   return new Response(body, {
     headers: { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no" },
+  });
+}
+
+/**
+ * `GET /api/events?agent=1`: what an MCP relay hears (T563), the names of the events from now on. It is
+ * no page: not counted among them, so not a human who could send, nor one that keeps the companion up;
+ * sent no link nor presence. It opens with `event: open`.
+ */
+function agentStream(site: Site, request: Request): Response {
+  const { hub } = site;
+  const encoder = new TextEncoder();
+  let stop = (): void => {};
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const send = (text: string): void => {
+        try {
+          controller.enqueue(encoder.encode(text));
+        } catch {
+          stop();
+        }
+      };
+      send("event: open\ndata: {}\n\n");
+      const stopEvents = hub.hear((events) =>
+        send(`data: ${JSON.stringify(events.map((e) => e.event))}\n\n`),
+      );
+      const keepalive = setInterval(() => send(": keepalive\n\n"), site.keepaliveMs ?? KEEPALIVE_MS);
+      const stopClosed = hub.whenClosed(() => {
+        stop();
+        controller.close();
+      });
+      stop = () => {
+        stopEvents();
+        stopClosed();
+        clearInterval(keepalive);
+      };
+      request.signal.addEventListener("abort", () => stop());
+    },
+    cancel() {
+      stop();
+    },
+  });
+  return new Response(body, {
+    headers: { "content-type": "text/event-stream", "cache-control": "no-store" },
   });
 }
 

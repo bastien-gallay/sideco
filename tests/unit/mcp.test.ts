@@ -79,14 +79,14 @@ async function call(
 const board = () => findBoard(hub.workspace, "commande") ?? (undefined as never);
 
 describe("the MCP dialogue (T349)", () => {
-  test("initialize answers the version the client asks, when known, with the tools capability", async () => {
+  test("initialize answers the version the client asks, when known, with the tools and resources capabilities", async () => {
     const answer = await ask("initialize", {
       protocolVersion: "2025-11-25",
       capabilities: { roots: { listChanged: true } },
       clientInfo: { name: "antigravity-client", version: "1.0.0" },
     });
     expect(answer.result?.protocolVersion).toBe("2025-11-25");
-    expect(answer.result?.capabilities).toEqual({ tools: {} });
+    expect(answer.result?.capabilities).toEqual({ tools: {}, resources: { listChanged: true } });
     expect(answer.result?.serverInfo).toMatchObject({ name: "sideco" });
   });
 

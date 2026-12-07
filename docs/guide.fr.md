@@ -125,6 +125,8 @@ echo 'export FORCE_HYPERLINK=1' >> ~/.zshrc
 
 Le résumé est net des allers-retours : une carte ajoutée puis renommée se lit comme un seul ajout. Signes : `+` ajouté, `−` supprimé, `~` modifié, `→` déplacé.
 
+Pour joindre une carte à ton message, tape `@` puis son id ou un mot de son titre dans le prompt de Claude Code : les cartes ouvertes de tous les tableaux sont proposées, et celle que tu choisis part avec le message telle que `sideco show ID` l'imprime, sans commande lancée. Une carte créée depuis apparaît tout de suite ; une carte faite n'est pas proposée. C'est propre à Claude Code : les autres agents lisent une carte par l'outil `sideco_boards`, la voie commune à tous (T563).
+
 ## Dans la page
 
 | Geste | Effet |

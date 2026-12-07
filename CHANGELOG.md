@@ -10,6 +10,11 @@ All notable changes to Sideco are listed here. The format follows
 
 - `sideco setup cursor` declares Sideco to Cursor in the project's
   `.cursor/mcp.json`, beside the servers already there (T564).
+- A card joined to a message by `@` in Claude Code (T563): the companion
+  offers the open cards of every board as MCP resources, its id first, and the
+  one chosen is joined as `sideco show ID` prints it, with no tool call. The
+  relay tells Claude Code when the cards change, and hears the companion again
+  after a restart. Claude Code's alone: the tools stay the way all agents share.
 - The Session tab shows, under each finished turn, Claude's last words, read
   as a note is (T377).
 - A new board from the cards chosen (T366): « A new board… » in

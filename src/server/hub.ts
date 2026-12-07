@@ -86,6 +86,8 @@ export class Hub {
   readonly events: Recorded[];
   workspace: Workspace;
   private readonly listeners = new Set<Listener>();
+  /** What hears the events without being a page: an MCP relay telling its client the cards changed (T563). */
+  private readonly hearers = new Set<Listener>();
   private readonly presenceListeners = new Set<(listening: string[]) => void>();
   private readonly waiters = new Map<string, (outcome: WaitOutcome) => void>();
   private readonly closers = new Set<() => void>();
@@ -166,7 +168,7 @@ export class Hub {
 
   private announce(events: readonly Recorded[]): void {
     if (events.length === 0) return;
-    for (const listener of this.listeners) listener(events);
+    for (const listener of [...this.listeners, ...this.hearers]) listener(events);
     for (const event of events) this.settleOn(event);
   }
 
@@ -182,6 +184,12 @@ export class Hub {
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** Hears the events as a page does, but is not counted as one: no human is behind it (T563). */
+  hear(listener: Listener): () => void {
+    this.hearers.add(listener);
+    return () => this.hearers.delete(listener);
   }
 
   /** Calls `closer` once this hub is closed, another put in its place (T498). */

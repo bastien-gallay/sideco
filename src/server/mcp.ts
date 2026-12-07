@@ -12,6 +12,7 @@ import { frameChanges } from "../domain/framed.ts";
 import { VERSION } from "../version.ts";
 import { heldElsewhere } from "./claims.ts";
 import { pageOf, type Site } from "./http.ts";
+import { listResources, NoCard, readResource } from "./mcp-resources.ts";
 import { type PageAt, runTool, TOOLS } from "./mcp-tools.ts";
 
 /** How an MCP client reads a board in full, said at the foot of the human's changes. */
@@ -23,6 +24,9 @@ const SPOKEN = new Set([PROTOCOL, "2025-06-18", "2025-03-26", "2024-11-05"]);
 
 /** The header the relay names its session with: CLAUDE_CODE_SESSION_ID, or one of its own. */
 export const SESSION_HEADER = "x-sideco-session";
+/** The methods only the companion of the project can answer: the relay passes them on (T563). */
+export const PROJECT_METHODS = new Set(["tools/call", "resources/list", "resources/read"]);
+
 /** The session agy names on each call: one relay may serve several of its conversations. */
 const AGY_CONVERSATION = "antigravity.google/conversation_id";
 
@@ -56,27 +60,36 @@ export async function mcp(site: Site, request: Request): Promise<Response> {
   }
   // The page this workspace is served at, as the shell's `sideco url` says it (T463).
   const page = pageOf(site, new URL(request.url));
-  const said = await answerTo(message, (params) => called(site, sessionOf(request, params), params, page));
+  const said = await answerTo(message, (method, params) =>
+    method === "tools/call"
+      ? called(site, sessionOf(request, params), params, page)
+      : resources(site, method, params),
+  );
   return said === "" ? new Response(null, { status: 202 }) : reply(said);
 }
 
 /**
- * The answer to one JSON-RPC message, as one line; "" for a notification. `call` runs a tools/call:
- * without it, as in the relay before it knows the project, only the methods that need none are answered.
+ * The answer to one JSON-RPC message, as one line; "" for a notification. `project` answers the
+ * methods that need the project: without it, as in the relay before it knows the project, only
+ * the methods that need none are answered.
  */
 export async function answerTo(
   message: unknown,
-  call?: (params: Params) => Promise<unknown>,
+  project?: (method: string, params: Params) => Promise<unknown>,
 ): Promise<string> {
   if (typeof message !== "object" || message === null || Array.isArray(message))
     return answer(null, { error: { code: -32600, message: "invalid request: send one JSON-RPC object" } });
   const { id, method, params = {} } = message as Message;
   if (id === undefined) return "";
   try {
-    const result = method === "tools/call" && call ? await call(params) : alone(method, params);
+    const result =
+      typeof method === "string" && PROJECT_METHODS.has(method) && project
+        ? await project(method, params)
+        : alone(method, params);
     return answer(id, { result });
   } catch (error) {
-    if (error instanceof RpcError) return answer(id, { error: { code: error.code, message: error.message } });
+    if (error instanceof RpcError || error instanceof NoCard)
+      return answer(id, { error: { code: error.code, message: error.message } });
     throw error;
   }
 }
@@ -87,7 +100,7 @@ function alone(method: unknown, params: Params): unknown {
     case "initialize":
       return {
         protocolVersion: SPOKEN.has(String(params.protocolVersion)) ? params.protocolVersion : PROTOCOL,
-        capabilities: { tools: {} },
+        capabilities: { tools: {}, resources: { listChanged: true } },
         serverInfo: { name: "sideco", version: VERSION },
       };
     case "ping":
@@ -116,6 +129,14 @@ async function called(site: Site, session: string, params: Params, page: PageAt)
     content: [{ type: "text", text: told ? `${text}\n\n${frameChanges(told, 0, READ_HINT)}` : text }],
     isError,
   };
+}
+
+/** The cards as resources, as the project's companion holds them now. */
+async function resources(site: Site, method: string, params: Params): Promise<unknown> {
+  const { hub } = site;
+  return method === "resources/list"
+    ? listResources(hub.workspace)
+    : readResource(hub.workspace, hub.dataDir, params.uri);
 }
 
 function sessionOf(request: Request, params: Params): string {

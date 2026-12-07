@@ -13,8 +13,9 @@
  */
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { answerTo, readsOnly, SESSION_HEADER } from "../server/start.ts";
+import { answerTo, PROJECT_METHODS, readsOnly, SESSION_HEADER } from "../server/start.ts";
 import { ensureServer, findRoot, initRoot, type Server } from "./client.ts";
+import { cut, watchCards } from "./mcp-watch.ts";
 
 /** Finds, or starts, the companion of the project in `dir`. */
 export type Reach = (dir: string) => Promise<Server>;
@@ -44,12 +45,16 @@ export const ROOTS_WAIT_MS = 10_000;
 export async function relay(input: AsyncIterable<string>, io: Relay): Promise<void> {
   const relaying = new Relaying(io);
   const running = new Set<Promise<void>>();
-  for await (const line of input) {
-    if (line.trim() === "") continue;
-    const taken = relaying.take(line).finally(() => running.delete(taken));
-    running.add(taken);
+  try {
+    for await (const line of input) {
+      if (line.trim() === "") continue;
+      const taken = relaying.take(line).finally(() => running.delete(taken));
+      running.add(taken);
+    }
+    await Promise.all(running);
+  } finally {
+    relaying.close();
   }
-  await Promise.all(running);
 }
 
 const failure = (id: unknown, message: string, code = -32603): string =>
@@ -65,6 +70,8 @@ class Relaying {
   private settle: (() => void) | undefined;
   /** Set once a wait for the roots ran out: the calls after it are refused at once, not after a wait. */
   private rootless = false;
+  /** Stops hearing the cards change, once the client has listed them (T563). */
+  private watching: AbortController | undefined;
 
   constructor(private readonly io: Relay) {
     const { env, cwd } = io;
@@ -81,13 +88,27 @@ class Relaying {
     if (message.method === "initialize" && capabilities(message).roots) this.awaitRoots();
     if (message.method === "notifications/initialized" && this.settle)
       this.io.write(JSON.stringify({ jsonrpc: "2.0", id: ROOTS_ID, method: "roots/list" }));
-    // Only a tool call needs the project: the rest is answered here, by the companion's own code, so
-    // nothing is opened or created before the client's roots have named the project.
-    const answer =
-      message.method === "tools/call"
-        ? await this.called(message.id, line, readsOnly(message.params?.name, actionOf(message)))
-        : await answerTo(message);
+    // Only a tool call and the cards need the project: the rest is answered here, by the companion's
+    // own code, so nothing is opened or created before the client's roots have named the project.
+    // Reading the cards, as resources (T563), writes nothing: it may be sent again.
+    const reading = message.method !== "tools/call" || readsOnly(message.params?.name, actionOf(message));
+    const answer = PROJECT_METHODS.has(String(message.method))
+      ? await this.called(message.id, line, reading)
+      : await answerTo(message);
     if (answer !== "") this.io.write(answer);
+    if (message.method === "resources/list") this.watch();
+  }
+
+  /** Once the client has listed the cards, it is told each time that list changes (T563). */
+  private watch(): void {
+    if (this.watching || !this.server) return;
+    this.watching = new AbortController();
+    // The companion the relay reaches now: a restarted one may listen on another port.
+    void watchCards(() => this.server, this.io.write, this.watching.signal);
+  }
+
+  close(): void {
+    this.watching?.abort();
   }
 
   private awaitRoots(): void {
@@ -200,18 +221,6 @@ export async function mcpFromStdin(): Promise<number> {
 }
 
 /** Stdin as lines, as a stdio MCP client writes them: one JSON-RPC message each. */
-export async function* lines(stream: ReadableStream<Uint8Array>): AsyncIterable<string> {
-  const decoder = new TextDecoder();
-  const reader = stream.getReader();
-  let buffer = "";
-  for (let read = await reader.read(); !read.done; read = await reader.read()) {
-    buffer += decoder.decode(read.value, { stream: true });
-    let end = buffer.indexOf("\n");
-    while (end !== -1) {
-      yield buffer.slice(0, end);
-      buffer = buffer.slice(end + 1);
-      end = buffer.indexOf("\n");
-    }
-  }
-  if (buffer !== "") yield buffer;
+export function lines(stream: ReadableStream<Uint8Array>): AsyncIterable<string> {
+  return cut(stream.getReader(), "\n");
 }
