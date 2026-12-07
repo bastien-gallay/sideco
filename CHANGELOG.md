@@ -19,6 +19,13 @@ All notable changes to Sideco are listed here. The format follows
   storming of ordering a coffee whose notes say what to try. Over the first
   board, a box names three gestures until it is closed. In English for now.
 
+### Fixed
+
+- A card's `/go/` link no longer leaves the card in a window out of sight
+  (T518): when the page already open has been out of sight for a while, behind
+  another tab, its window wholly covered or minimised, the link's own tab
+  shows the card.
+
 ## [0.5.0-rc.2] - 2026-12-07
 
 A pre-release: the public demo bounded, and what landed since rc.1.

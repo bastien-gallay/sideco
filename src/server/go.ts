@@ -3,9 +3,12 @@
  * clicked in the terminal opens a tab; rather than show Sideco a second time, the
  * companion tells the open page to go to the card, and the new tab closes itself.
  *
- * The open page says it went. Without that word, soon, the page may be asleep
- * (Chrome's Memory Saver) or its connection dead: the link's tab then shows the card
- * itself. No case leaves the human with no card on screen.
+ * The open page says it went. Out of sight for a while, behind another tab, its
+ * window wholly covered or minimised, it says so instead, and stays: it would not be
+ * brought forward, and the link's tab shows the card (T518). A window only partly
+ * covered counts as in sight, and is not caught. Without a word, soon, the page may be asleep (Chrome's
+ * Memory Saver) or its connection dead: the link's tab then shows the card itself.
+ * No case leaves the human with no card on screen.
  *
  * Accepted risk: another web page can open this link and move the page shown. It is
  * a local navigation, with no write.
@@ -20,7 +23,7 @@ export const GO_WAIT_MS = 800;
 /** The pages a link can send somewhere, and the links waiting for their answer. */
 export class Guide {
   private readonly pages = new Set<(go: Go) => void>();
-  private readonly waiting = new Map<string, () => void>();
+  private readonly waiting = new Map<string, (shown: boolean) => void>();
 
   /** A page that follows the stream; the returned function lets it go. */
   follow(page: (go: Go) => void): () => void {
@@ -28,25 +31,38 @@ export class Guide {
     return () => this.pages.delete(page);
   }
 
-  /** Tells the open pages where to go; true when one said it went within `waitMs`. */
+  /**
+   * Tells the open pages where to go; true when one said, within `waitMs`, that it went and is in sight. A page in
+   * sight wins at once; out of sight, only once every page told has said so, or the wait is over (T518).
+   */
   send(target: Linked, waitMs: number): Promise<boolean> {
     if (this.pages.size === 0) return Promise.resolve(false);
     const nonce = crypto.randomUUID();
+    let left = this.pages.size;
     return new Promise((resolve) => {
       const timer = setTimeout(() => this.settle(nonce, resolve, false), waitMs);
-      this.waiting.set(nonce, () => {
+      this.waiting.set(nonce, (shown) => {
+        left--;
+        if (!shown && left > 0) return;
         clearTimeout(timer);
-        this.settle(nonce, resolve, true);
+        this.settle(nonce, resolve, shown);
       });
       for (const page of this.pages) page({ ...target, nonce });
     });
   }
 
-  /** A page went where it was told; false for a word no link waits for. */
-  went(nonce: string): boolean {
+  /** A page answered a link: it went, in sight, or it is out of sight (T518); false for a word no link waits for. */
+  answered(nonce: string, shown: boolean): boolean {
     const answer = this.waiting.get(nonce);
-    answer?.();
+    answer?.(shown);
     return answer !== undefined;
+  }
+
+  /** A page's answer as `/api/go-ack` carries it; false for one malformed, or that no link waits for. */
+  acknowledged(body: unknown): boolean {
+    const { nonce, shown } = (body ?? {}) as { nonce?: unknown; shown?: unknown };
+    if (typeof nonce !== "string" || typeof shown !== "boolean") return false;
+    return this.answered(nonce, shown);
   }
 
   private settle(nonce: string, resolve: (went: boolean) => void, went: boolean): void {

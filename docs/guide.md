@@ -159,7 +159,7 @@ Claude runs `sideco` for you: in a session, the plugin puts it on the path of th
 
 | Command | What it does |
 | --- | --- |
-| `sideco url` | Prints the address of the page, starting the server if it is not running; `sideco url T152`, a card's; `sideco url N253`, a note's, which opens its discussion in the Notes tab. Its `/go/` link is the one to share: clicked, it brings the page already open to the board, the card or the note. A new board prints it too |
+| `sideco url` | Prints the address of the page, starting the server if it is not running; `sideco url T152`, a card's; `sideco url N253`, a note's, which opens its discussion in the Notes tab. Its `/go/` link is the one to share: clicked, it brings the page already open to the board, the card or the note; a page out of sight for a while, behind another tab, its window wholly covered or minimised, stays as it is and the link's own tab shows the card. A new board prints it too |
 | `sideco status`, `sideco --version` | List the boards, the sessions and the server, and say the version: the output to join to an issue |
 | `sideco stop` | Stops the companion, whichever projects it serves, and any other left holding a project; the logs stay, and the next command starts it again. One companion runs per home (`~/.sideco`): a second start meets the one running |
 | `sideco close` | Closes this project alone; the companion goes on serving the others, and stops with the last |

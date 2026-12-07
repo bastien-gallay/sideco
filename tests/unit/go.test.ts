@@ -75,7 +75,7 @@ describe("a link that sends the open page to a card (T378)", () => {
     const told = await page.next();
     expect(told).toMatchObject({ event: "go", data: { board: "commande", card: "E1" } });
     const { nonce } = told.data as { nonce: string };
-    expect((await request("POST", "/api/go-ack", { nonce })).status).toBe(200);
+    expect((await request("POST", "/api/go-ack", { nonce, shown: true })).status).toBe(200);
     const response = await going;
     expect(response.status).toBe(200);
     const html = await response.text();
@@ -102,7 +102,38 @@ describe("a link that sends the open page to a card (T378)", () => {
     await going;
   });
 
-  test("an answer for no link asked is refused", async () => {
-    expect((await request("POST", "/api/go-ack", { nonce: "nope" })).status).toBe(404);
+  test("a page out of sight says so: the link's tab shows the card itself, at once (T518)", async () => {
+    const page = await openPage();
+    const going = request("GET", "/go/commande/E1");
+    const { nonce } = (await page.next()).data as { nonce: string };
+    // Answered in time (a late word finds no link waiting), and out of sight: not the tab that closes.
+    expect((await request("POST", "/api/go-ack", { nonce, shown: false })).status).toBe(200);
+    const response = await going;
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(`${PREFIX}/#/b/commande/E1`);
+    await page.close();
+  });
+
+  test("of two pages told, one in sight wins over one out of sight that answered first (T518)", async () => {
+    const [first, second] = [await openPage(), await openPage()];
+    const going = request("GET", "/go/commande/E1");
+    const { nonce } = (await first.next()).data as { nonce: string };
+    await second.next();
+    expect((await request("POST", "/api/go-ack", { nonce, shown: false })).status).toBe(200);
+    expect((await request("POST", "/api/go-ack", { nonce, shown: true })).status).toBe(200);
+    expect((await going).status).toBe(200);
+    await first.close();
+    await second.close();
+  });
+
+  test("an answer for no link asked, or that does not say whether the page is in sight, is refused", async () => {
+    expect((await request("POST", "/api/go-ack", { nonce: "nope", shown: true })).status).toBe(404);
+    const page = await openPage();
+    const going = request("GET", "/go/commande/E1");
+    const { nonce } = (await page.next()).data as { nonce: string };
+    expect((await request("POST", "/api/go-ack", { nonce, shown: "false" })).status).toBe(404);
+    expect((await request("POST", "/api/go-ack", { nonce })).status).toBe(404);
+    await going;
+    await page.close();
   });
 });

@@ -174,8 +174,8 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
       return json({ ok: true });
     }
     case "/api/go-ack": {
-      const { nonce } = (await request.json().catch(() => ({}))) as { nonce?: unknown };
-      return typeof nonce === "string" && site.hub.guide.went(nonce)
+      // A page out of sight says so (T518): the link's tab then shows the card itself.
+      return site.hub.guide.acknowledged(await request.json().catch(() => ({})))
         ? json({ ok: true })
         : json({ error: "no link waits for this answer" }, 404);
     }

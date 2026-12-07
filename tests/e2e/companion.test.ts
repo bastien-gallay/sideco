@@ -7926,6 +7926,41 @@ describe("a link from the terminal brings the page already open to the card (T37
       return !(await page.evaluate(() => location.hash)).startsWith(`#/b/${BOARD}`);
     });
   });
+
+  test("a page hidden a moment ago, by the link's own tab, goes; one out of sight for a while stays (T518)", async () => {
+    const [id] = await agent(
+      `board new "Renvoi" --id ${BOARD} --format kanban\nadd task "Livrer" --lane todo`,
+    );
+    const hide = () =>
+      page.evaluate(() => {
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+    const link = () => fetch(`${running.url}/go/${BOARD}/${id}`, { redirect: "manual" });
+    try {
+      // The link's tab has just hidden this one, in the same window: it is still the page the reader sees.
+      await hide();
+      expect((await link()).status).toBe(200);
+      await until("the page shows the card", async () =>
+        (await page.evaluate(() => location.hash)).endsWith(id),
+      );
+      await page.evaluate((board) => {
+        location.hash = `#/b/${board}`;
+      }, BOARD);
+      // Hidden for longer than a link takes: the link's tab shows the card, the page stays.
+      await Bun.sleep(3200);
+      const response = await link();
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toEndWith(`#/b/${BOARD}/${id}`);
+      expect(await page.evaluate(() => location.hash)).toBe(`#/b/${BOARD}`);
+    } finally {
+      await page.evaluate(() => {
+        Reflect.deleteProperty(document, "hidden");
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await agent(`board rm ${BOARD}`);
+    }
+  });
 });
 
 describe("a system notification when Claude points while the page is hidden (T379)", () => {
