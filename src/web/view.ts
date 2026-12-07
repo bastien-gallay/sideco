@@ -17,11 +17,10 @@ import { laneStack } from "../domain/layout/folded.ts";
 import { type Band, headingOf, type Seen, stepOf, type Target, vacancy } from "../domain/layout/index.ts";
 import type { Session, SessionTurn } from "../domain/sessions.ts";
 import { type Board, findBoard, findElement, type Workspace } from "../domain/workspace.ts";
-import { listensFor } from "./agent-status.ts";
 import { MESSAGES } from "./messages.ts";
 import { readerTrail } from "./reader.ts";
 
-export { agentStatus, handOverHint, handOverNotice, listensFor, type Tone } from "./agent-status.ts";
+export { agentStatus, handOverHint, handOverNotice, heardBy, listensFor, type Tone } from "./agent-status.ts";
 
 /** What the agent would be told now: the same digest it will read. Without a session, nothing was read yet. */
 export function pendingChanges(events: readonly Recorded[], session: Session | undefined): Changes {
@@ -672,16 +671,7 @@ export interface Waiting {
   message?: string;
   others: number;
   /** The session that handed over, when one did (T549). */
-  session?: string;
-}
-
-/** Whether the session that waits listens: the one that handed over, else `shown` (T549). */
-export function heardBy(
-  waiting: Waiting | undefined,
-  shown: { id: string } | undefined,
-  listening: readonly string[],
-): number {
-  return listensFor(waiting?.session ? { id: waiting.session } : shown, listening);
+  by?: string;
 }
 
 /** What is said while Claude waits: at the foot of the page, and in the tab for who looks at another one. */
@@ -723,12 +713,6 @@ export function claudeWaits(ws: Workspace): Waiting | undefined {
     .sort((a, b) => (b.turn?.seq ?? 0) - (a.turn?.seq ?? 0));
   const [latest] = handed;
   if (!latest) return undefined;
-  const by = latest.turn?.by;
-  return {
-    board: latest.id,
-    title: latest.title,
-    message: latest.turn?.message,
-    others: handed.length - 1,
-    ...(by ? { session: by } : {}),
-  };
+  const { message, by } = latest.turn ?? {};
+  return { board: latest.id, title: latest.title, message, others: handed.length - 1, by };
 }

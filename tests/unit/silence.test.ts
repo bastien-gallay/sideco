@@ -106,12 +106,12 @@ describe("the page paints again when a session it shows falls silent: no event c
 describe("the page sends to one session: whether that one listens, not whether some session does (T547)", () => {
   test("another session listening, the one sent to not: the page says it is not heard at once", () => {
     const s = session(thinking());
-    expect(listensFor(s, ["s2"])).toBe(0);
-    expect(listensFor(s, ["s2", "s1"])).toBe(1);
+    expect(listensFor(s.id, ["s2"])).toBe(0);
+    expect(listensFor(s.id, ["s2", "s1"])).toBe(1);
     expect(listensFor(undefined, ["s2", "s1"])).toBe(2);
-    expect(handOverNotice("idle", listensFor(s, ["s2"]))).toBe(
+    expect(handOverNotice("idle", listensFor(s.id, ["s2"]))).toBe(
       "Sent. Claude is not listening: it will read it at your next message in the terminal.",
     );
-    expect(handOverNotice("idle", listensFor(s, ["s1"]))).toBeUndefined();
+    expect(handOverNotice("idle", listensFor(s.id, ["s1"]))).toBeUndefined();
   });
 });

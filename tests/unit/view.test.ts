@@ -697,13 +697,13 @@ describe("claudeWaits says where Claude waits for the human", () => {
     const t = table(KANBAN);
     t.do({ kind: "pass", board: "sprint", to: "human", message: "À toi" }, "agent", "s1");
     const waiting = claudeWaits(t.ws);
-    expect(waiting).toMatchObject({ board: "sprint", session: "s1" });
-    expect(heardBy(waiting, { id: "s2" }, ["s1"])).toBe(1);
-    expect(heardBy(waiting, { id: "s1" }, ["s2"])).toBe(0);
+    expect(waiting).toMatchObject({ board: "sprint", by: "s1" });
+    expect(heardBy(waiting?.by, "s2", ["s1"])).toBe(1);
+    expect(heardBy(waiting?.by, "s1", ["s2"])).toBe(0);
     // Handed over by no session (the CLI with none, a human): the session shown, as before.
     const none = claudeWaits(table(KANBAN).script("pass").ws);
-    expect(none?.session).toBeUndefined();
-    expect(heardBy(none, { id: "s2" }, ["s2"])).toBe(1);
+    expect(none?.by).toBeUndefined();
+    expect(heardBy(none?.by, "s2", ["s2"])).toBe(1);
   });
 
   test("on several boards: the latest hand-over, and how many others", () => {

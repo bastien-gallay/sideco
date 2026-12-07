@@ -399,7 +399,7 @@ const turnBar = h(
         // The page cannot wake a terminal at rest: say what will make Claude read this.
         const notice = handOverNotice(
           to && heardStatus(to, Date.now()),
-          listensFor(to, state.listening),
+          listensFor(to?.id, state.listening),
           locale,
         );
         if (notice) say(notice);
@@ -1217,7 +1217,7 @@ function render(): void {
   const session = currentSession();
   const live = isLive();
   const now = Date.now();
-  const status = agentStatus(session, live ? listensFor(session, state.listening) : 0, now, locale);
+  const status = agentStatus(session, live ? listensFor(session?.id, state.listening) : 0, now, locale);
   // What Claude would be told, for the session the page tells about: the one chosen, else the board's.
   const liveSession = shownSession(state.live, board?.id, state.sessionId ?? undefined);
   const pending = pendingChanges(journalFor(liveSession), liveSession);
@@ -1241,7 +1241,8 @@ function render(): void {
   repaintAtSilence([session, liveSession], now, render);
   paintBoardMenu({ board: board && { id: board.id, title: board.title }, live });
   const waits = live ? claudeWaits(ws) : undefined;
-  paintWaits({ waiting: waits, current: board?.id, listening: heardBy(waits, liveSession, state.listening) });
+  const heard = heardBy(waits?.by, liveSession?.id, state.listening);
+  paintWaits({ waiting: waits, current: board?.id, listening: heard });
   const mine = live ? (state.boardId ?? undefined) : undefined;
   paintUndo({
     undo: live && undoTarget(state.live, mine) !== undefined,
@@ -1272,7 +1273,7 @@ function render(): void {
 
   canvas.hidden = !board;
   home.hidden = Boolean(board);
-  if (!board) paintHome({ boards: boardTiles(ws, live ? claudeWaits(ws)?.board : undefined), live });
+  if (!board) paintHome({ boards: boardTiles(ws, waits?.board), live });
   // The board's visit: measured on arrival; the last look moves on while the board is on screen.
   const newest = state.live.seq;
   if (live && board && newest > 0 && caughtUpYet() && heldSince(readSeen()[board.id] ?? newest)) {
@@ -1437,7 +1438,7 @@ function render(): void {
     pending: pending.count,
     hint: handOverHint(
       liveSession && heardStatus(liveSession, now),
-      listensFor(liveSession, state.listening),
+      listensFor(liveSession?.id, state.listening),
       locale,
     ),
     theirs: turn?.to === "human" ? (turn.message ?? "") : undefined,
@@ -1456,11 +1457,8 @@ function render(): void {
   // A card cited by #ID that was removed, or came back, since its words were painted (T402).
   refreshCited(document, cardBoard);
   // The tab says that Claude waits too: the reader may be looking at another one.
-  const waiting = isLive() ? claudeWaits(state.live) : undefined;
-  const told = shownSession(state.live, board?.id, state.sessionId ?? undefined);
-  const heard = heardBy(waiting, told, state.listening);
   document.title = tabTitle(
-    waiting && waitsNotice(waiting, waiting.board === board?.id, heard, locale),
+    waits && waitsNotice(waits, waits.board === board?.id, heard, locale),
     board?.title,
   );
 }

@@ -100,7 +100,10 @@ export interface Turn {
   to: "agent" | "human";
   /** The session a hand-over to the agent is for; none, and it is for every session the board concerns. */
   target?: string;
-  /** The session that handed the turn to the human, when one did: the one the page says waits (T549). */
+  /**
+   * The session that handed the turn to the human, when one did: the one the page says waits (T549). Not the
+   * board's `writer`, which follows whoever writes on it next.
+   */
   by?: string;
   message?: string;
   seq: number;

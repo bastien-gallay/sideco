@@ -357,7 +357,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
         message: e.message,
         seq: e.seq,
         ...(e.target ? { target: e.target } : {}),
-        ...(e.to === "human" && e.session ? { by: e.session } : {}),
+        ...(e.to === "human" && e.actor === "agent" && e.session ? { by: e.session } : {}),
       };
       break;
     case "SliceAdded":
