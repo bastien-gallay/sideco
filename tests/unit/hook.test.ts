@@ -195,6 +195,19 @@ describe("the session trace", () => {
     expect(session().turns[0]?.ended).toBe(true);
   });
 
+  test("Stop keeps Claude's last words on the turn, clipped, not refused (T377)", async () => {
+    await fire("UserPromptSubmit", { prompt: "go" });
+    await fire("Stop", { last_assistant_message: "  Fini : T2 est livrée.  " });
+    expect(session().turns[0]?.reply).toBe("Fini : T2 est livrée.");
+    await fire("UserPromptSubmit", { prompt: "encore" });
+    await fire("Stop", { last_assistant_message: "y".repeat(5000) });
+    expect(session().turns[1]?.reply).toHaveLength(2000);
+    // A turn that says nothing keeps no words.
+    await fire("UserPromptSubmit", { prompt: "rien" });
+    await fire("Stop", {});
+    expect(session().turns[2]?.reply).toBeUndefined();
+  });
+
   test("a long prompt is clipped, not refused", async () => {
     await fire("UserPromptSubmit", { prompt: "x".repeat(5000) });
     expect(session().turns[0]?.prompt).toHaveLength(2000);

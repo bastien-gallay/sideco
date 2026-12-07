@@ -136,10 +136,12 @@ async function react(
     case "Notification":
       await send([{ kind: "notify", message: clip(str(input.message) ?? "", LIMITS.note) }]);
       return QUIET;
-    case "Stop":
-      await send([{ kind: "turn-end" }]);
-      await capture(server, session, str(input.last_assistant_message) ?? "");
+    case "Stop": {
+      const reply = str(input.last_assistant_message) ?? "";
+      await send([turnEnd(reply)]);
+      await capture(server, session, reply);
       return QUIET;
+    }
     case "SessionEnd":
       await send([{ kind: "session-end" }]);
       return QUIET;
@@ -274,6 +276,12 @@ async function welcome(server: Server): Promise<string> {
       ? "The user has the page open."
       : "The page is not open: run `sideco open` before you model with the user.";
   return `Sideco, the visual companion, is running for this project at ${server.url}. Boards: ${boards}. ${page} Use the \`sideco\` CLI to model with the user there (see the sideco skill).`;
+}
+
+/** The end of a turn, with Claude's last words when it said any (T377): clipped, never refused. */
+function turnEnd(reply: string): WireCommand {
+  const said = reply.trim();
+  return said ? { kind: "turn-end", reply: clip(said, LIMITS.prompt) } : { kind: "turn-end" };
 }
 
 async function capture(server: Server, session: string, reply: string): Promise<void> {

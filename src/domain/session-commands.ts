@@ -19,7 +19,8 @@ export type SessionCommand =
   | { kind: "task-created"; id: string; text: string }
   | { kind: "task-completed"; id: string }
   | { kind: "notify"; message: string }
-  | { kind: "turn-end" }
+  /** `reply`: what Claude said last in the turn, when it said anything (T377). */
+  | { kind: "turn-end"; reply?: string }
   | { kind: "session-end" }
   | { kind: "delivered"; upTo: number };
 
@@ -53,7 +54,10 @@ export function parseSessionCommand(f: Fields): SessionCommand | undefined {
       return { kind, id: text(f, "id", 200) };
     case "notify":
       return { kind, message: text(f, "message", LIMITS.note) };
-    case "turn-end":
+    case "turn-end": {
+      const reply = optional(f, "reply", (x, k) => text(x, k, LIMITS.prompt, true));
+      return reply ? { kind, reply } : { kind };
+    }
     case "session-end":
       return { kind };
     case "delivered":

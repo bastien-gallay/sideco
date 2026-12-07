@@ -46,7 +46,7 @@ export function decideOnSession(ws: Workspace, cmd: SessionCommand, ctx: Context
     case "notify":
       return [{ event: "AgentNotified", message: cmd.message }];
     case "turn-end":
-      return [{ event: "TurnEnded" }];
+      return [{ event: "TurnEnded", ...(cmd.reply ? { reply: cmd.reply } : {}) }];
     case "session-end":
       return [{ event: "SessionEnded" }];
     case "delivered":

@@ -232,7 +232,7 @@ export type SessionEvent =
   | { event: "ToolFinished"; call: string; ok: boolean }
   | { event: "TodosUpdated"; todos: Todo[] }
   | { event: "AgentNotified"; message: string }
-  | { event: "TurnEnded" }
+  | { event: "TurnEnded"; reply?: string }
   | { event: "SessionEnded" }
   | { event: "ChangesDelivered"; upTo: number };
 

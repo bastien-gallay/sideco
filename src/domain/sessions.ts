@@ -21,6 +21,8 @@ export interface SessionTurn {
   startedAt: string;
   tools: ToolCall[];
   ended: boolean;
+  /** What Claude said last in the turn (T377). */
+  reply?: string;
 }
 
 /** The session `sideco changes` reads for when no session is known: nobody's, so no project holds it. */
@@ -118,6 +120,7 @@ export function applyToSession(ws: Workspace, e: SessionRecorded): void {
       break;
     case "TurnEnded":
       closeTurn(turn);
+      if (turn && e.reply) turn.reply = e.reply;
       setStatus(session, "idle");
       break;
     case "SessionEnded":
