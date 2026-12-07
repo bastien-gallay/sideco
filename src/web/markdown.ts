@@ -11,6 +11,7 @@ import { IMAGE_NAME } from "../domain/files-at.ts";
 import { type BoardId, isElementId } from "../domain/ids.ts";
 import { boardLink, isNoteId, linkOf } from "../domain/links.ts";
 import { h } from "./dom.ts";
+import { zoomable } from "./image-zoom.ts";
 
 export type Inline =
   | { kind: "text"; text: string }
@@ -294,7 +295,7 @@ function nodeOf(inline: Inline, boardOf: CardBoard): Node | string {
         ...inline.children.map(inlineNode),
       );
     case "image":
-      return h("img", { src: inline.src, alt: inline.alt, class: "detail-image", loading: "lazy" });
+      return zoomable(h("img", { src: inline.src, alt: inline.alt, class: "detail-image", loading: "lazy" }));
     case "card": {
       // An anchor even when no board holds it, words then: refreshCited makes it a link once one does.
       const cited = boardOf(inline.id);

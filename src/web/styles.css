@@ -3562,6 +3562,38 @@ button.zen-exit {
   border-radius: 6px;
 }
 
+/* A cited image opens at the window's size (T538): a button with nothing of a button but its focus ring. */
+/* The text's width, not the image's: an image at max-width 100% of a button sized by it shrinks to nothing. */
+.image-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+dialog.image-zoom {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+}
+
+dialog.image-zoom::backdrop {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+dialog.image-zoom img {
+  display: block;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
 /* A card cited by #ID that its board removed: struck through, to its board, the reason in its bubble (T402). */
 .card-link.is-removed {
   text-decoration: line-through;

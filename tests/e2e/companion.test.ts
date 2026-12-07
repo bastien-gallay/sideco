@@ -3145,6 +3145,20 @@ describe("the chosen card, read in the right panel", () => {
     await until("the image is served", async () =>
       image.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth === 1),
     );
+    // A click shows it at the window's size, Escape puts it back, and the keys are where they were (T538).
+    const opener = panel().locator("button.image-open");
+    expect(await opener.getAttribute("aria-label")).toBe("Enlarge the image");
+    await opener.click();
+    const zoomed = page.locator("dialog.image-zoom[open] img");
+    await zoomed.waitFor();
+    expect(await zoomed.getAttribute("src")).toBe(path);
+    await page.keyboard.press("Escape");
+    await zoomed.waitFor({ state: "detached" });
+    expect(await opener.evaluate((b) => b === document.activeElement)).toBe(true);
+    // A click anywhere on it puts it back too.
+    await opener.click();
+    await zoomed.click();
+    await page.locator("dialog.image-zoom[open]").waitFor({ state: "detached" });
     await page.locator(".undo button").first().click();
     await image.waitFor({ state: "detached" });
     expect(existsSync(join(dataDir(root), path))).toBe(true);
