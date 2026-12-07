@@ -442,7 +442,9 @@ describe("the agent writes, the page follows", () => {
     }
     // Pressed again and again, the count of those higher brings the reader back to the top.
     await until("back at the top", async () => {
-      if ((await above.count()) === 1) await above.click();
+      // The column slides up after each press; the last one takes the count away mid-slide: a press that finds
+      // it gone is not missed, the loop looks again (T554).
+      if ((await above.count()) === 1) await above.click({ timeout: 500 }).catch(() => undefined);
       return (await page.locator(".unseen-chip.is-above").count()) === 0;
     });
     // The column scrolls alone: the wheel over it goes down its cards, and the board stays where it is.
@@ -1178,7 +1180,11 @@ describe("the human edits, the agent is told", () => {
     // Dropped where it already is: nothing is recorded and the card glides back.
     const home = await centre("E2");
     await dragTo("E2", home.x, home.y + 60);
-    expect(await centre("E2")).toEqual(home);
+    // It glides back from where it was let go: a card still there at the first look has not started yet (T554).
+    await until("E2 back at its place", async () => {
+      const at = await centre("E2");
+      return at.x === home.x && at.y === home.y;
+    });
     expect(await col("E2")).toBe(2);
 
     const first = await centre("E1");
@@ -8566,16 +8572,25 @@ describe("the boards' palette, on a computer (T536)", () => {
     await agent('board new "Palette un" --format kanban --id palette-un\nadd task "Un" --lane todo');
     await agent('board new "Palette deux" --format flow --id palette-deux\nadd action "Deux"');
     try {
+      // The page may still be catching up with the boards the tests before changed: the board known first (T554).
+      await page.locator('select[name="board"] option[value="palette-un"]').waitFor({ state: "attached" });
       await page.evaluate(() => {
         location.hash = "#/b/palette-un";
       });
+      await until(
+        "the board is shown",
+        async () => (await page.locator(".board-picker .board-title").textContent()) === "Palette un",
+      );
       await page.locator(".board-picker select").click();
       const palette = page.locator("dialog.board-palette[open]");
       await palette.waitFor();
       expect(await palette.locator('li[aria-current="true"]').textContent()).toContain("Palette un");
       expect(await palette.locator('li[aria-current="true"] .format-swatches').count()).toBe(1);
       await page.keyboard.type("deux");
-      expect(await palette.locator('li[role="option"]').count()).toBe(1);
+      await until(
+        "the boards that match",
+        async () => (await palette.locator('li[role="option"]').count()) === 1,
+      );
       await page.keyboard.press("Enter");
       await until("the board typed is shown", async () =>
         (await page.evaluate(() => location.hash)).endsWith("palette-deux"),
@@ -8612,7 +8627,15 @@ describe("folders of boards (T520)", () => {
         "the board to file is shown",
         async () => (await page.locator(".board-picker .board-title").textContent()) === "Dossier un",
       );
-      await page.locator(".board-menu summary").click();
+      // The head is painted again as the folder lands: the menu is pressed until it is open (T554).
+      await until("the board's menu open", async () => {
+        if ((await page.locator(".board-menu[open]").count()) === 0)
+          await page
+            .locator(".board-menu summary")
+            .click({ timeout: 500 })
+            .catch(() => undefined);
+        return (await page.locator(".board-menu[open]").count()) === 1;
+      });
       await page
         .locator(".board-menu .menu-items button", { hasText: "Title, question and folder…" })
         .click();
@@ -8633,7 +8656,10 @@ describe("folders of boards (T520)", () => {
       // The board in view is chosen, wherever its folder puts it in the list: Enter alone stays.
       expect(await palette.locator('li[aria-selected="true"]').textContent()).toContain("Dossier un");
       await page.keyboard.type("ranges");
-      expect(await palette.locator('li[role="option"]').count()).toBe(2);
+      await until(
+        "the boards of the folder",
+        async () => (await palette.locator('li[role="option"]').count()) === 2,
+      );
       await page.keyboard.press("Escape");
       await page.evaluate(() => {
         location.hash = "#/boards";
