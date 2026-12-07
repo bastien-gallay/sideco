@@ -4,6 +4,7 @@
  * agent is told it, and does not close a thread under them. It passes, as the
  * focus of the page does: nothing of it enters the journal.
  */
+import { shown } from "../domain/command-fields.ts";
 import { type Command, CommandError } from "../domain/commands.ts";
 import type { Actor, SidecoEvent } from "../domain/events.ts";
 import { WRITING_KINDS, type Writing, type WritingKind, writingKey } from "../domain/writing.ts";
@@ -23,8 +24,9 @@ export function writingOf(raw: unknown, who?: string): Writing | undefined {
   const body = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   const what = WRITING_KINDS.find((k) => k === body.what);
   if (typeof body.board !== "string" || body.board === "" || !what) return undefined;
-  const board = body.board.slice(0, LONGEST);
-  const on = typeof body.on === "string" && body.on !== "" ? body.on.slice(0, LONGEST) : undefined;
+  // Said back to the agent: what would hide or turn it goes, as from any text (T544).
+  const board = shown(body.board.slice(0, LONGEST));
+  const on = typeof body.on === "string" && body.on !== "" ? shown(body.on.slice(0, LONGEST)) : undefined;
   return { board, what, ...(on ? { on } : {}), ...(who ? { who } : {}) };
 }
 

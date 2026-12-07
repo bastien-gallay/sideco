@@ -12,9 +12,11 @@ import { join } from "node:path";
 import { initRoot } from "../../src/cli/client.ts";
 import { text } from "../../src/domain/command-fields.ts";
 import { esc } from "../../src/domain/render/escape.ts";
+import { policyOf } from "../../src/server/answers.ts";
 import { Guide, going } from "../../src/server/go.ts";
 import { companion, Spaces } from "../../src/server/spaces.ts";
 import { workspaces } from "../../src/server/start.ts";
+import { writingOf } from "../../src/server/typing.ts";
 
 const BASE = "http://127.0.0.1:1";
 const SCRIPT = "console.log('the page')";
@@ -71,5 +73,17 @@ describe("what a stranger writes stays words (T544)", () => {
   test("a text loses what would hide or turn what it shows, and keeps its tabs and lines", () => {
     const typed = "a‮b⁦c⁩\u0007d\u001B[31m\te\nf\r\ng\u0085h‏i";
     expect(text({ t: typed }, "t", 100)).toBe("abcd[31m\te\nf\r\ngh‏i");
+  });
+
+  test("a script's hash is the one the browser takes, after its parser made every line break a line feed", () => {
+    expect(policyOf("<script>a\r\nb\rc</script>")).toContain(`script-src ${sha("a\nb\nc")}`);
+  });
+
+  test("where a person writes is said to the agent without what would hide or turn it", () => {
+    expect(writingOf({ board: "b\u202E", what: "reply", on: "N1\u001B[31m" })).toEqual({
+      board: "b",
+      what: "reply",
+      on: "N1[31m",
+    });
   });
 });

@@ -45,10 +45,13 @@ export function referredName(value: string): string | undefined {
  */
 const HIDDEN = /(?![\t\n\r])[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu;
 
+/** A text as it shows, without what would hide or turn it. */
+export const shown = (text: string): string => text.replace(HIDDEN, "");
+
 export function text(f: Fields, key: string, max: number, allowEmpty = false): string {
   const value = f[key];
   if (typeof value !== "string") throw new CommandError(`\`${key}\` must be a string`, key);
-  const trimmed = value.replace(HIDDEN, "").trim();
+  const trimmed = shown(value).trim();
   if (!allowEmpty && trimmed === "") throw new CommandError(`\`${key}\` must not be empty`, key);
   if (trimmed.length > max) throw new CommandError(`\`${key}\` is longer than ${max} characters`, key);
   return trimmed;

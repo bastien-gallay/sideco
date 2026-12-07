@@ -10,7 +10,7 @@
  * The server listens on the loopback interface only, and still refuses requests
  * that a web page on another origin could have made the browser send.
  */
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, normalize, sep } from "node:path";
 import { type Command, parseCommand } from "../domain/commands.ts";
 import { ACTORS, type Actor } from "../domain/events.ts";
@@ -101,7 +101,11 @@ function got(
       return pageAnswer(page.html);
     case "/stream-worker.js":
       return new Response(page.worker, {
-        headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" },
+        headers: {
+          "content-type": "text/javascript; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
       });
     case "/health":
       return json({
@@ -312,6 +316,11 @@ function published(siteDir: string, path: string): Response {
   const file = normalize(join(siteDir, decodeURIComponent(path) || "index.html"));
   if (!file.startsWith(siteDir + sep) || !existsSync(file) || !statSync(file).isFile())
     return json({ error: "not published" }, 404);
-  const type = TYPES[file.split(".").pop() ?? ""] ?? "application/octet-stream";
-  return new Response(Bun.file(file), { headers: { "content-type": type, "cache-control": "no-store" } });
+  const extension = file.split(".").pop() ?? "";
+  const type = TYPES[extension] ?? "application/octet-stream";
+  // What a browser draws runs under the companion's origin: under the pages' policy, its own scripts alone (T544).
+  if (extension === "html" || extension === "svg") return pageAnswer(readFileSync(file, "utf8"), type);
+  return new Response(Bun.file(file), {
+    headers: { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff" },
+  });
 }

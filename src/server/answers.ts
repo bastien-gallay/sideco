@@ -19,11 +19,14 @@ export function sent(text: string, status = 200): Response {
   return new Response(text, { status, headers: JSON_HEADERS });
 }
 
-/** A page the companion writes, allowed its own inline scripts by their hash, and nothing from elsewhere (T544). */
-export function page(html: string): Response {
+/**
+ * A page the companion writes, or one it serves as published, allowed its own inline scripts by their hash, and
+ * nothing from elsewhere (T544).
+ */
+export function page(html: string, type = "text/html; charset=utf-8"): Response {
   return new Response(html, {
     headers: {
-      "content-type": "text/html; charset=utf-8",
+      "content-type": type,
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
       "content-security-policy": policyOf(html),
@@ -32,17 +35,23 @@ export function page(html: string): Response {
 }
 
 const INLINE_SCRIPT = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
-const hashOf = (script: string): string => `'sha256-${createHash("sha256").update(script).digest("base64")}'`;
+/** A script's hash as the browser takes it: after its parser made every line break a line feed, and NUL U+FFFD. */
+const hashOf = (script: string): string => {
+  const parsed = script.replace(/\r\n?/g, "\n").replaceAll("\0", "\uFFFD");
+  return `'sha256-${createHash("sha256").update(parsed).digest("base64")}'`;
+};
 
-/** The last page's policy: the page is the same until the companion restarts, and its script weighs a megabyte. */
-let last = { html: "", policy: "" };
+/** The policies of the pages last served: a page is the same until the companion restarts, and weighs a megabyte. */
+const policies = new Map<string, string>();
+const KEPT_POLICIES = 8;
 
 /**
  * What a page may load. Its styles stay inline: the drawings carry `style` attributes. Images are its own, or
  * the data and blob addresses an export builds; the stream's worker is its own.
  */
 export function policyOf(html: string): string {
-  if (last.html === html) return last.policy;
+  const known = policies.get(html);
+  if (known !== undefined) return known;
   const scripts = [...html.matchAll(INLINE_SCRIPT)].map((found) => hashOf(found[1] ?? ""));
   const policy = [
     "default-src 'self'",
@@ -55,6 +64,7 @@ export function policyOf(html: string): string {
     "base-uri 'none'",
     "form-action 'self'",
   ].join("; ");
-  last = { html, policy };
+  if (policies.size >= KEPT_POLICIES) policies.delete(policies.keys().next().value ?? "");
+  policies.set(html, policy);
   return policy;
 }
