@@ -311,7 +311,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
     return 0;
   }
   if (verb === "archive") {
-    const send = (commands: Command[]) => post(server, actor, session, commands, 5000, true);
+    const send = (commands: Command[]) => post(server, actor, session, commands);
     const board = defaultBoard(read(), args, true);
     console.log(await archive(read(), board, args.flags.get("to"), args.flags.has("dry-run"), send));
     return 0;

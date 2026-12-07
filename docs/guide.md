@@ -64,7 +64,7 @@ What Claude receives is net of back-and-forth: a card added then renamed reads a
 | --- | --- |
 | Click a type in the palette | Adds a card of that type |
 | Double-click a card | Renames it |
-| `⋯` menu, « Title and question… », or double-click the question in the palette | Changes the board's title, the question it asks and its folder; a question emptied gives the workshop's back, a folder emptied takes the board out of it |
+| `⋯` menu, « Title, question and folder… », or double-click the question in the palette | Changes the board's title, the question it asks and its folder; a question emptied gives the workshop's back, a folder emptied takes the board out of it |
 | « How it works », under the question in the palette | Unfolds the workshop's guide: what it is for, how a session runs, what to ask Claude. Marked **New** until this browser first opens it |
 | Drag a card | Moves it to another column, or within its cell. On a `flow` or a `c4-context`, puts it where it is let go; Snap then keeps it there |
 | Select a card | Opens its action bar: rename, detail, a plus when the card leads to another, note for Claude; link, add a linked card, send to top or bottom, mark done and remove are under `⋯` |

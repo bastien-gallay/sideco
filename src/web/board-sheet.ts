@@ -27,7 +27,7 @@ const WORDS: Record<
   }
 > = {
   en: {
-    item: "Title and question…",
+    item: "Title, question and folder…",
     tip: "Double-click to change the question",
     heading: "This board",
     question: "Question it asks",
@@ -37,7 +37,7 @@ const WORDS: Record<
     save: "Save",
   },
   fr: {
-    item: "Titre et question…",
+    item: "Titre, question et dossier…",
     tip: "Double-clic pour changer la question",
     heading: "Ce tableau",
     question: "Question qu'il pose",

@@ -6,7 +6,6 @@
  */
 import { archiving } from "../domain/archive.ts";
 import type { Command } from "../domain/commands.ts";
-import { filedWith } from "../domain/folders.ts";
 import { noBoard } from "../domain/guards.ts";
 import { findBoard, type Workspace } from "../domain/workspace.ts";
 import { UsageError } from "./args.ts";
@@ -21,15 +20,13 @@ export async function archive(
   if (!board || !to) throw new UsageError("usage: sideco archive [--board B] --to ARCHIVE [--dry-run]");
   const from = findBoard(ws, board);
   if (!from) throw noBoard(ws, board);
-  const archive = findBoard(ws, to);
-  if (!archive) throw noBoard(ws, to);
+  if (!findBoard(ws, to)) throw noBoard(ws, to);
   const { take, stay } = archiving(from);
   const stays = stay.map(({ id, open }) => `  ${id} stays: linked to ${open.join(", ")}, still open`);
   if (take.length === 0) return [`nothing to archive on "${board}"`, ...stays].join("\n");
   const cards = `${take.length} card${take.length > 1 ? "s" : ""}`;
   if (dryRun) return [`would archive ${cards} to ${to}: ${take.join(" ")}`, ...stays].join("\n");
-  // An archive with no folder yet goes in its source's (T520): first, so that it joins the cards' arrival there,
-  // and one undo on either board takes all back.
-  const done = await send([...filedWith(from, archive), { kind: "transfer", board, ids: take, to }]);
+  // An archive with no folder yet goes in its source's (T520).
+  const done = await send([{ kind: "transfer", board, ids: take, to, file: true }]);
   return [`archived ${cards} to ${to} (seq ${done.seq}): ${take.join(" ")}`, ...stays].join("\n");
 }

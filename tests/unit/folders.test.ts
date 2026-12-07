@@ -26,10 +26,11 @@ describe("folders of boards", () => {
 
   test("an archive goes in its source's folder only while it has none", () => {
     expect(filedWith({ id: "a", folder: "C4" }, { id: "b" })).toEqual([
-      { kind: "folder", board: "b", folder: "C4" },
+      { event: "BoardFoldered", board: "b", folder: "C4" },
     ]);
     expect(filedWith({ id: "a", folder: "C4" }, { id: "b", folder: "Old" })).toEqual([]);
     expect(filedWith({ id: "a" }, { id: "b" })).toEqual([]);
+    expect(filedWith({ id: "a", folder: "C4" }, undefined)).toEqual([]);
   });
 
   test("a board filed, then taken out: the folder goes with it, the same again records nothing, Undo files it again", () => {

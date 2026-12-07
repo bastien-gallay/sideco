@@ -89,9 +89,12 @@ export function boardTiles(ws: Workspace, waitingOn: string | undefined): BoardT
 /** The name, top left: a way back to every board. */
 export const brand = h("a", { class: "brand", href: HOME_LINK, title: words.all }, "Sideco");
 
+/** What the picker says of a board: no count of cards, so that a card added does not draw the list again. */
+type PickerBoard = Pick<BoardTile, "id" | "title" | "format" | "notes" | "folder">;
+
 export interface BoardPickerModel {
-  /** Each board, its workshop, and how many open notes wait on it (T515). */
-  boards: BoardTile[];
+  /** Each board, its workshop, its folder, and how many open notes wait on it (T515, T520). */
+  boards: PickerBoard[];
   current: string | undefined;
   live: boolean;
 }
@@ -114,7 +117,7 @@ export const pathSaid = words.path;
  * keyboard, a screen reader and a phone keep the list they know. In the list, each board says its notes (T515).
  * Before its name, its workshop's colours, as on its home tile (T519); the list stays text.
  */
-export const paintBoardPicker = region(boardPicker, (m: BoardPickerModel) => {
+const paintPicker = region(boardPicker, (m: BoardPickerModel) => {
   const shown = m.boards.find((b) => b.id === m.current);
   return [
     shown !== undefined && swatches(shown.format),
@@ -149,6 +152,13 @@ export const paintBoardPicker = region(boardPicker, (m: BoardPickerModel) => {
       h("button", { type: "button", class: "quiet", onclick: () => openNewBoard() }, t.newBoardButton),
   ];
 });
+
+/** The picker drawn from the boards' tiles, but for what it shows: a card added does not draw the list again. */
+export const paintBoardPicker = (m: Omit<BoardPickerModel, "boards"> & { boards: BoardTile[] }): void =>
+  paintPicker({
+    ...m,
+    boards: m.boards.map(({ id, title, format, notes, folder }) => ({ id, title, format, notes, folder })),
+  });
 
 export const paintHome = region(home, (m: HomeModel) => {
   const formats = h(

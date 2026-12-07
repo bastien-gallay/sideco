@@ -2126,7 +2126,7 @@ describe("other workshops", () => {
 
   test("a board's title and question are changed from the page (T289, T290)", async () => {
     await page.locator(".board-menu summary").click();
-    await page.locator(".board-menu .menu-items button", { hasText: "Title and question…" }).click();
+    await page.locator(".board-menu .menu-items button", { hasText: "Title, question and folder…" }).click();
     const sheet = page.locator("dialog.board-sheet");
     await sheet.waitFor({ state: "visible" });
     expect(await sheet.locator('input[name="title"]').inputValue()).toBe("Rétro sprint 12");
@@ -8350,12 +8350,20 @@ describe("folders of boards (T520)", () => {
     await agent('board new "Dossier deux" --format kanban --id dossier-deux\nadd task "Deux" --lane todo');
     try {
       await agent('folder "Rangés" --board dossier-deux');
+      // The page may still be catching up with the boards the tests before removed: the board to file listed first.
+      await page.locator('select[name="board"] option[value="dossier-un"]').waitFor({ state: "attached" });
       await page.evaluate(() => {
         location.hash = "#/b/dossier-un";
       });
-      await page.locator("g.card").first().waitFor();
+      // The board shown is the one filed: the sheet opens on the board in view.
+      await until(
+        "the board to file is shown",
+        async () => (await page.locator(".board-picker .board-title").textContent()) === "Dossier un",
+      );
       await page.locator(".board-menu summary").click();
-      await page.locator(".board-menu .menu-items button", { hasText: "Title and question…" }).click();
+      await page
+        .locator(".board-menu .menu-items button", { hasText: "Title, question and folder…" })
+        .click();
       const folder = page.locator('dialog.board-sheet input[name="folder"]');
       expect(
         await page

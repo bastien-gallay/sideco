@@ -81,7 +81,8 @@ export type Command =
   | { kind: "move"; board: string; id: string; col?: number; lane?: string; before?: string }
   | { kind: "remove"; board: string; id: string }
   /** The cards go to board `to` under their ids, whole, with the links between them (T331). */
-  | { kind: "transfer"; board: string; ids: string[]; to: string; lane?: string }
+  /** `file`: board `to`, in no folder yet, goes in this board's, in the same gesture (T520): what an archive does. */
+  | { kind: "transfer"; board: string; ids: string[]; to: string; lane?: string; file?: true }
   /** The cards copied to board `to` under new ids, with the links between them; they stay here (T398). */
   | { kind: "copy"; board: string; ids: string[]; to: string; lane?: string }
   /**
@@ -354,6 +355,7 @@ export function parseCommand(input: unknown): Command {
         ids: list(f, "ids").map((id, i) => idOrName({ id }, "id", `ids[${i}]`)),
         to: boardId({ board: f.to }),
         lane: optional(f, "lane", (x, k) => text(x, k, 40)),
+        ...(kind === "transfer" && f.file === true ? { file: true as const } : {}),
       };
     case "focus":
       return {

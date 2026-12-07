@@ -4,10 +4,12 @@
  * where a card goes is read from placement.ts, and what its lanes and axes may
  * become from lane-decide.ts.
  */
+
 import { pinEmptied, place, placeAdded, placing } from "./by-hand.ts";
 import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Actor, BoardEvent, SidecoEvent } from "./events.ts";
+import { filedWith } from "./folders.ts";
 import { type Format, findType, lanesOf, NOTE_PREFIX } from "./formats.ts";
 import { gathering, topping } from "./groups-decide.ts";
 import { noBoard, requireElement, requireFormat, requireNote } from "./guards.ts";
@@ -160,7 +162,9 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       return stays(board, format, moved) ? unchanged() : { events: [moved] };
     }
     case "transfer":
-      return { events: transfer(ws, board, cmd) };
+      return {
+        events: [...(cmd.file ? filedWith(board, findBoard(ws, cmd.to)) : []), ...transfer(ws, board, cmd)],
+      };
     case "copy":
       return copy(ws, board, cmd);
     case "remove":

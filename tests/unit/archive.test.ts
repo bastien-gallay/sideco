@@ -7,7 +7,6 @@ import { archive } from "../../src/cli/archive.ts";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { archiving } from "../../src/domain/archive.ts";
 import { parseCommand } from "../../src/domain/commands.ts";
-import { filedWith } from "../../src/domain/folders.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
@@ -93,23 +92,18 @@ describe("sideco archive (T442)", () => {
     expect(findBoard(other.ws, "archive")?.folder).toBe("Vieux");
   });
 
-  test("sent as one gesture, one undo on either board takes back the cards and the folder (T520)", () => {
+  test("one gesture: one undo on either board takes back the cards and the folder (T520)", () => {
     for (const from of ["sprint", "archive"]) {
       const hub = new Hub(memoryJournal(), () => new Date(T0));
       hub.dispatch(parseBatch(`${SPRINT}folder "Équipe" --board sprint`, undefined).map(parseCommand), {
         actor: "agent",
       });
       const source = findBoard(hub.workspace, "sprint");
-      const target = findBoard(hub.workspace, "archive");
-      if (!source || !target) throw new Error("no boards");
+      if (!source) throw new Error("no board");
       const take = archiving(source).take;
-      hub.dispatch(
-        [...filedWith(source, target), { kind: "transfer", board: "sprint", ids: take, to: "archive" }],
-        {
-          actor: "agent",
-          together: true,
-        },
-      );
+      hub.dispatch([{ kind: "transfer", board: "sprint", ids: take, to: "archive", file: true }], {
+        actor: "agent",
+      });
       expect(findBoard(hub.workspace, "archive")?.folder).toBe("Équipe");
       hub.dispatch([{ kind: "undo", board: from }], { actor: "agent" });
       expect(findBoard(hub.workspace, "archive")?.elements).toEqual([]);
