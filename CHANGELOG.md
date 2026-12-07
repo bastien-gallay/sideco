@@ -6,6 +6,15 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- What one person writes shows as words to the others, in depth (T544). The
+  page, a link's tab, the list of projects and what is published run no
+  script but their own, under a Content-Security-Policy by hash; JSON is
+  never sniffed as another type; an apostrophe is escaped as the other marks
+  are; and a text written from now on loses its control characters and the
+  marks that turn its direction.
+
 ### Fixed
 
 - A session that `cd`s to another repository no longer falls silent on its
