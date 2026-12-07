@@ -2,6 +2,7 @@
  * The keys of the page, and the marks a card wears, on one sheet: asked for
  * with `?`, or from the palette. Moved out of main.ts (T171) to make room.
  */
+
 import { findFormat } from "../domain/formats.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
@@ -10,6 +11,7 @@ import { keySections } from "./key-sections.ts";
 import { locale, t } from "./locale.ts";
 import type { CardMark, SheetKind } from "./messages.ts";
 import { withMoreKeys } from "./more-keys.ts";
+import { closeOnClickBeside } from "./sheet-close.ts";
 
 /** The keys of the page, in one place: asked for with `?`, or from the palette. */
 export const keysSheet = h("dialog", { class: "sheet keys" });
@@ -24,26 +26,7 @@ keysSheet.addEventListener("keydown", (event) => {
   event.stopPropagation();
   keysSheet.close();
 });
-/** Whether the pointer is beside the sheet, on what dims the page: the event is the dialog's, out of its box. */
-function beside(event: MouseEvent): boolean {
-  const box = keysSheet.getBoundingClientRect();
-  const inside =
-    event.clientX >= box.left &&
-    event.clientX <= box.right &&
-    event.clientY >= box.top &&
-    event.clientY <= box.bottom;
-  return event.target === keysSheet && !inside;
-}
-// A click beside the sheet closes it: pressed there and released there. Words selected in the sheet, the pointer
-// let go beside it, are no such click.
-let pressedBeside = false;
-keysSheet.addEventListener("pointerdown", (event) => {
-  pressedBeside = beside(event);
-});
-keysSheet.addEventListener("click", (event) => {
-  if (pressedBeside && beside(event)) keysSheet.close();
-  pressedBeside = false;
-});
+closeOnClickBeside(keysSheet);
 
 /** How the board shown is laid out, as far as its keys and gestures go. */
 function sheetKind(board: Board | undefined): SheetKind {
