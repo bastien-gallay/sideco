@@ -252,3 +252,29 @@ test("the Binary tab offers each system a release builds, the command naming its
 test("agy is named for what it is where the page offers it", async () => {
   expect(await page.locator("#p-mcp").textContent()).toContain("agy (Antigravity)");
 });
+
+// "On your machine" says each fact in one line; the rest waits behind it, closed (T510).
+test("on your machine, each fact reads in one line, its detail folded under it", async () => {
+  const lines = () =>
+    page.locator("#local .fact").evaluateAll((facts) =>
+      facts.map((fact) => {
+        const line = fact.querySelector(".fact__line");
+        const details = fact.querySelector("details");
+        const height = line?.getBoundingClientRect().height ?? 0;
+        const lineHeight = line ? Number.parseFloat(getComputedStyle(line).lineHeight) : 0;
+        return { lines: Math.round(height / lineHeight), folded: details !== null && !details.open };
+      }),
+    );
+  for (const width of [1440, 768, 390, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect({ width, facts: await lines() }).toEqual({
+      width,
+      facts: Array(4).fill({ lines: 1, folded: true }),
+    });
+  }
+  const first = page.locator("#local .fact details").first();
+  await first.locator("summary").click();
+  expect(await first.evaluate((d) => (d as HTMLDetailsElement).open)).toBe(true);
+  expect(await first.locator("p").isVisible()).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+});

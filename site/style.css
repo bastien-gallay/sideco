@@ -820,6 +820,27 @@ p {
   color: var(--muted);
 }
 
+.fact details {
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.fact summary {
+  width: fit-content;
+  color: var(--faint);
+  cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+
+.fact summary:hover,
+.fact details[open] summary {
+  color: var(--text);
+}
+
+.fact details p {
+  margin-top: 0.5rem;
+}
+
 /* Install */
 
 .section--install {

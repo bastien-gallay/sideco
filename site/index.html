@@ -193,19 +193,43 @@
       <dl class="facts">
         <div class="fact">
           <dt>What is installed</dt>
-          <dd>A skill, an MCP server that Claude Code starts, and hooks that run a local command on the events of a session. Outside a Sideco workspace they exit at once.</dd>
+          <dd>
+            <p class="fact__line">A skill, an MCP server and hooks.</p>
+            <details>
+              <summary>What the server and hooks do</summary>
+              <p>Claude Code starts the MCP server; the hooks run a local command on the events of a session. Outside a Sideco workspace they exit at once.</p>
+            </details>
+          </dd>
         </div>
         <div class="fact">
           <dt>What keeps running</dt>
-          <dd>A server on <code>127.0.0.1</code> only, which refuses requests from another origin and stops by itself 5 minutes after the last page and session leave. One hook stays parked, for 12 hours at most, to wake Claude when you send.</dd>
+          <dd>
+            <p class="fact__line">A server on <code>127.0.0.1</code> only.</p>
+            <details>
+              <summary>What it accepts, and when it stops</summary>
+              <p>It refuses requests from another origin and stops by itself 5 minutes after the last page and session leave. One hook stays parked, for 12 hours at most, to wake Claude when you send.</p>
+            </details>
+          </dd>
         </div>
         <div class="fact">
           <dt>Where it is kept</dt>
-          <dd>Every change is an event in an append-only log, <code>boards.jsonl</code>, under <code>~/.sideco</code>. Undo, redo and the board's history come from it.</dd>
+          <dd>
+            <p class="fact__line">An append-only log, under <code>~/.sideco</code>.</p>
+            <details>
+              <summary>What the log holds</summary>
+              <p>Each project has its own, <code>boards.jsonl</code>, in a folder of its own. Every change is an event in it: undo, redo and the board's history come from it.</p>
+            </details>
+          </dd>
         </div>
         <div class="fact">
           <dt>With your code</dt>
-          <dd>Make a <code>.sideco/</code> folder in the project before its first board, or run <code>sideco data --move</code>: the project keeps its log there, ready to commit with the code.</dd>
+          <dd>
+            <p class="fact__line">Or in the project, to commit with the code.</p>
+            <details>
+              <summary>How to keep it there</summary>
+              <p>Make a <code>.sideco/</code> folder in the project before its first board, or run <code>sideco data --move</code>: the project keeps its log there.</p>
+            </details>
+          </dd>
         </div>
       </dl>
     </div>
