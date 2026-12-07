@@ -6,6 +6,43 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-rc.2] - 2026-12-07
+
+A pre-release: the public demo bounded, and what landed since rc.1.
+
+### Added
+
+- A code of conduct, a private way to report a vulnerability, and issue and
+  pull request templates (S99).
+
+### Changed
+
+- The demo closes to writes past 20,000 events since its last reset: a batch
+  is refused, "The demo is full until its next reset", and reads go on. A
+  batch on the demo holds 20 commands at most, down from 100 (T533).
+- A story map says, for each lane and each activity, how many of its stories
+  are done out of all, "5 faites / 8"; a folded lane says it after its name
+  (T523, T534).
+- The number of an activity's first column carries the whole activity, as
+  Shift and an arrow do from its card (T524); a step dragged onto a folded
+  activity goes last of its steps, from either side (T525).
+- The board picker names a board with its count of open notes (T515).
+- The page's bars are redrawn: at the top a path, Sideco / project / board,
+  its open notes in a chip apart; at the foot, the count of changes not read
+  yet opens the History, and the send button shows its key (T526).
+- The guides are caught up with 0.4 and published on sideco.dev/docs, in
+  English and French (T527, T528).
+
+### Fixed
+
+- A refusal of the domain, such as `sideco archive --to` a board that is not
+  there, is said in one line, never as a stack trace (T522).
+- A release's notes pin its image by the registry's name and the digest of
+  the index it serves, `ghcr.io/<owner>/sideco@sha256:…` (T532).
+- sideco.dev offers the binary of each system a release carries (T508), fits
+  its install commands on a phone (T505), and shows its boards and hero at
+  the size of the page (T506, T509).
+
 ## [0.5.0-rc.1] - 2026-12-06
 
 A pre-release: the first image of Sideco, for a public demo.
@@ -505,6 +542,7 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.5.0-rc.2]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.2
 [0.5.0-rc.1]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.1
 [0.4.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.4.0
 [0.3.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.3.0
