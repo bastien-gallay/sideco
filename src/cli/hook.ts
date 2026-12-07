@@ -93,15 +93,10 @@ async function react(
     post(server, "agent", session, commands, HOOK_TIMEOUT_MS);
 
   switch (event) {
-    case "SessionStart": {
+    case "SessionStart":
       await send([{ kind: "session-start", cwd }, ...named(input)]);
-      if (env.CLAUDE_ENV_FILE)
-        appendFileSync(
-          env.CLAUDE_ENV_FILE,
-          `export SIDECO_SESSION=${shellQuote(session)}\nexport PATH=${shellQuote(BIN_DIR)}:"$PATH"\n`,
-        );
+      exportSession(env, session);
       return { exitCode: 0, stdout: await welcome(server) };
-    }
     case "UserPromptSubmit": {
       await send([...named(input), { kind: "prompt", text: clip(str(input.prompt) ?? "", LIMITS.prompt) }]);
       return context(event, await changes(server, session, false), reminder(server.url, server.links));
@@ -196,6 +191,15 @@ function context(event: string, text: string, lead = ""): HookResult {
 export function reminder(url: string, links: Links): string {
   const card = linkOf(links, "BOARD", "E1");
   return `Sideco runs at ${url}. When a reply cites a board or one of its cards, link it: [E1](${url}/${card}), [BOARD](${url}/${linkOf(links, "BOARD")}).`;
+}
+
+/** The session's id for later `sideco` calls, and the launcher on PATH, so the agent can type `sideco`. */
+function exportSession(env: Record<string, string | undefined>, session: string): void {
+  if (env.CLAUDE_ENV_FILE)
+    appendFileSync(
+      env.CLAUDE_ENV_FILE,
+      `export SIDECO_SESSION=${shellQuote(session)}\nexport PATH=${shellQuote(BIN_DIR)}:"$PATH"\n`,
+    );
 }
 
 async function welcome(server: Server): Promise<string> {
