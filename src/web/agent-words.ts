@@ -57,7 +57,7 @@ const en: AgentWords = {
   handedOverWorking: "Sent. Claude will read it after its current action.",
   handedOverIdle: "Sent. Claude is not listening: it will read it at your next message in the terminal.",
   handedOverSilent: (minutes) =>
-    `Sent. No word from Claude for over ${minutes} min: if it was interrupted, it will read it at your next message in the terminal.`,
+    `Sent. Claude is not listening, and has said nothing for over ${minutes} min: if it was interrupted, it will read it at your next message in the terminal.`,
 };
 
 const fr: AgentWords = {
@@ -84,7 +84,7 @@ const fr: AgentWords = {
   handedOverWorking: "Envoyé. Claude le lira après son action en cours.",
   handedOverIdle: "Envoyé. Claude n'écoute pas : il le lira à ton prochain message dans le terminal.",
   handedOverSilent: (minutes) =>
-    `Envoyé. Aucune nouvelle de Claude depuis plus de ${minutes} min : s'il a été interrompu, il le lira à ton prochain message dans le terminal.`,
+    `Envoyé. Claude n'écoute pas, et ne dit plus rien depuis plus de ${minutes} min : s'il a été interrompu, il le lira à ton prochain message dans le terminal.`,
 };
 
 export const AGENT_WORDS: Record<Locale, AgentWords> = { en, fr };

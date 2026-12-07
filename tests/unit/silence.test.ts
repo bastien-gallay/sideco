@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { describeSessions } from "../../src/domain/project-digest.ts";
 import type { Session } from "../../src/domain/sessions.ts";
 import { heardStatus, SILENT_MS, silenceDue } from "../../src/domain/silence.ts";
-import { agentStatus, handOverHint, handOverNotice } from "../../src/web/agent-status.ts";
+import { agentStatus, handOverHint, handOverNotice, listensFor } from "../../src/web/agent-status.ts";
 import { repaintAtSilence } from "../../src/web/silence-watch.ts";
 import { T0, type Table, table } from "../support.ts";
 
@@ -75,7 +75,7 @@ describe("a turn cut by Esc ends with no event: past SILENT_MS the page no longe
       "Claude will read them after its current action, or at your next message in the terminal if it was interrupted.",
     );
     expect(handOverNotice("silent", 0, "fr")).toBe(
-      "Envoyé. Aucune nouvelle de Claude depuis plus de 5 min : s'il a été interrompu, il le lira à ton prochain message dans le terminal.",
+      "Envoyé. Claude n'écoute pas, et ne dit plus rien depuis plus de 5 min : s'il a été interrompu, il le lira à ton prochain message dans le terminal.",
     );
     expect(handOverNotice("silent", 1)).toBeUndefined();
   });
@@ -100,5 +100,18 @@ describe("the page paints again when a session it shows falls silent: no event c
     repaintAtSilence([session(t), silent], Date.parse(T0) + SILENT_MS, () => painted++);
     await Bun.sleep(30);
     expect(painted).toBe(0);
+  });
+});
+
+describe("the page sends to one session: whether that one listens, not whether some session does (T547)", () => {
+  test("another session listening, the one sent to not: the page says it is not heard at once", () => {
+    const s = session(thinking());
+    expect(listensFor(s, ["s2"])).toBe(0);
+    expect(listensFor(s, ["s2", "s1"])).toBe(1);
+    expect(listensFor(undefined, ["s2", "s1"])).toBe(2);
+    expect(handOverNotice("idle", listensFor(s, ["s2"]))).toBe(
+      "Sent. Claude is not listening: it will read it at your next message in the terminal.",
+    );
+    expect(handOverNotice("idle", listensFor(s, ["s1"]))).toBeUndefined();
   });
 });

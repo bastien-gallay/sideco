@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { STALE_COMMAND, staleSaid, staleToShow } from "../../src/web/stale-notice.ts";
 
-const presence = { listening: 0, run: "r1", build: "b" };
+const presence = { listening: [], run: "r1", build: "b" };
 const started = new Date(2026, 11, 4, 9, 5).toISOString();
 
 describe("the notice of a companion on older code", () => {

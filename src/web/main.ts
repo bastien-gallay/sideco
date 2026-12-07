@@ -108,6 +108,7 @@ import {
   historyStep,
   historyStops,
   keptLines,
+  listensFor,
   mentions,
   pendingChanges,
   recentTurns,
@@ -395,7 +396,11 @@ const turnBar = h(
         });
         passMessage.value = "";
         // The page cannot wake a terminal at rest: say what will make Claude read this.
-        const notice = handOverNotice(to && heardStatus(to, Date.now()), state.listening, locale);
+        const notice = handOverNotice(
+          to && heardStatus(to, Date.now()),
+          listensFor(to, state.listening),
+          locale,
+        );
         if (notice) say(notice);
       },
     },
@@ -1211,7 +1216,7 @@ function render(): void {
   const session = currentSession();
   const live = isLive();
   const now = Date.now();
-  const status = agentStatus(session, live ? state.listening : 0, now, locale);
+  const status = agentStatus(session, live ? listensFor(session, state.listening) : 0, now, locale);
   // What Claude would be told, for the session the page tells about: the one chosen, else the board's.
   const liveSession = shownSession(state.live, board?.id, state.sessionId ?? undefined);
   const pending = pendingChanges(journalFor(liveSession), liveSession);
@@ -1234,7 +1239,11 @@ function render(): void {
   paintStatus(shownStatus(status, state, locale));
   repaintAtSilence([session, liveSession], now, render);
   paintBoardMenu({ board: board && { id: board.id, title: board.title }, live });
-  paintWaits({ waiting: live ? claudeWaits(ws) : undefined, current: board?.id, listening: state.listening });
+  paintWaits({
+    waiting: live ? claudeWaits(ws) : undefined,
+    current: board?.id,
+    listening: state.listening.length,
+  });
   const mine = live ? (state.boardId ?? undefined) : undefined;
   paintUndo({
     undo: live && undoTarget(state.live, mine) !== undefined,
@@ -1428,7 +1437,11 @@ function render(): void {
     board: board?.id,
     live,
     pending: pending.count,
-    hint: handOverHint(liveSession && heardStatus(liveSession, now), state.listening, locale),
+    hint: handOverHint(
+      liveSession && heardStatus(liveSession, now),
+      listensFor(liveSession, state.listening),
+      locale,
+    ),
     theirs: turn?.to === "human" ? (turn.message ?? "") : undefined,
     to: addressed ? sessionName(addressed) : undefined,
     several: state.live.sessions.filter((s) => choosable(s, now)).length > 1,
@@ -1447,7 +1460,7 @@ function render(): void {
   // The tab says that Claude waits too: the reader may be looking at another one.
   const waiting = isLive() ? claudeWaits(state.live) : undefined;
   document.title = tabTitle(
-    waiting && waitsNotice(waiting, waiting.board === board?.id, state.listening, locale),
+    waiting && waitsNotice(waiting, waiting.board === board?.id, state.listening.length, locale),
     board?.title,
   );
 }

@@ -111,12 +111,12 @@ function listen(
 ): () => void {
   const { hub, page, code } = site;
   let toldStale = false;
-  const presence = (listening: number): void => {
+  const presence = (listening: string[]): void => {
     const said: Presence = { listening, run: hub.run, build: page.build, ...staleNote(code) };
     toldStale ||= said.stale === true;
     send(named("presence", said));
   };
-  presence(hub.listening);
+  presence(hub.listeningSessions);
   // A batch is one frame: the page applies it whole, then paints once (T380).
   const stopEvents = hub.subscribe((events) => {
     const last = events.at(-1);
@@ -129,7 +129,7 @@ function listen(
   const keepalive = setInterval(() => {
     send(": keepalive\n\n");
     // A page left open hears once that the code changed under the companion (T394).
-    if (!toldStale && code?.stale()) presence(hub.listening);
+    if (!toldStale && code?.stale()) presence(hub.listeningSessions);
   }, site.keepaliveMs ?? KEEPALIVE_MS);
   return () => {
     stopEvents();

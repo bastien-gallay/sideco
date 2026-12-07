@@ -40,8 +40,8 @@ export interface State {
   selected: string | null;
   /** The element a link is being drawn from. */
   linking: string | null;
-  /** Agent sessions blocked on `sideco wait` right now. */
-  listening: number;
+  /** The sessions listening for a hand-over, by id (T547). */
+  listening: string[];
   connected: boolean;
   /** A save has waited long enough for the companion's answer to be worth saying. */
   saving: boolean;
@@ -67,7 +67,7 @@ export const state: State = {
   sessionId: null,
   selected: null,
   linking: null,
-  listening: 0,
+  listening: [],
   // Assumed until the stream says otherwise, so the first paint does not cry wolf.
   connected: true,
   saving: false,

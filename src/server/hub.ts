@@ -86,7 +86,7 @@ export class Hub {
   readonly events: Recorded[];
   workspace: Workspace;
   private readonly listeners = new Set<Listener>();
-  private readonly presenceListeners = new Set<(listening: number) => void>();
+  private readonly presenceListeners = new Set<(listening: string[]) => void>();
   private readonly waiters = new Map<string, (outcome: WaitOutcome) => void>();
   private readonly closers = new Set<() => void>();
   /** Put aside by a reset: its journal is no longer the space's, it writes nothing more (T498). */
@@ -302,13 +302,18 @@ export class Hub {
     return this.waiters.size;
   }
 
-  onPresence(listener: (listening: number) => void): () => void {
+  /** Which sessions are listening, by id. */
+  get listeningSessions(): string[] {
+    return [...this.waiters.keys()];
+  }
+
+  onPresence(listener: (listening: string[]) => void): () => void {
     this.presenceListeners.add(listener);
     return () => this.presenceListeners.delete(listener);
   }
 
   private announcePresence(): void {
-    for (const listener of this.presenceListeners) listener(this.listening);
+    for (const listener of this.presenceListeners) listener(this.listeningSessions);
   }
 }
 

@@ -59,7 +59,7 @@ describe("a companion older than its code (T394)", () => {
     expect(await stream.next()).toEqual({
       id: undefined,
       event: "presence",
-      data: { listening: 0, run: hub.run, build: PAGE.build, stale: true, started: STARTED.toISOString() },
+      data: { listening: [], run: hub.run, build: PAGE.build, stale: true, started: STARTED.toISOString() },
     });
     await stream.close();
   });

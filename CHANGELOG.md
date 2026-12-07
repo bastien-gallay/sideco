@@ -22,6 +22,12 @@ All notable changes to Sideco are listed here. The format follows
   stood in: from a repository with no workspace, the end of a tool and of the
   turn were lost, and the page said "thinking", then "No word from Claude".
   They now look it up from the folder Claude Code started in.
+- `sideco wait`, and the session parked for the human's hand-over, no longer
+  stop listening when the companion is restarted for more than two minutes
+  (T547). They say once that it is out of reach, wait for it as long as their
+  time lasts, and find it again where it runs. When the page sends, it says
+  whether the session it sends to listens, and no longer whether any session
+  does: another session's listening hid that the one sent to had stopped.
 
 ## [0.5.0-rc.4] - 2026-12-07
 

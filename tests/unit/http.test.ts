@@ -174,7 +174,7 @@ describe("the event stream", () => {
     expect(await stream.next()).toEqual({
       id: undefined,
       event: "presence",
-      data: { listening: 0, run: hub.run, build: BUILD },
+      data: { listening: [], run: hub.run, build: BUILD },
     });
     expect((await say('add event "Payé" --board b', "agent")).status).toBe(200);
     expect(await stream.next()).toMatchObject({
@@ -243,9 +243,12 @@ describe("the event stream", () => {
 
   test("tells the page when an agent starts listening", async () => {
     const stream = frames(await get("/api/events"));
-    expect(await stream.next()).toMatchObject({ event: "presence", data: { listening: 0 } });
+    expect(await stream.next()).toMatchObject({ event: "presence", data: { listening: [] } });
     const waiting = get("/api/wait?session=s1&timeout=5000");
-    expect(await stream.next()).toMatchObject({ event: "presence", data: { listening: 1, build: BUILD } });
+    expect(await stream.next()).toMatchObject({
+      event: "presence",
+      data: { listening: ["s1"], build: BUILD },
+    });
     hub.abandon("s1");
     await waiting;
     await stream.close();

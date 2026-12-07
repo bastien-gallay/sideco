@@ -316,15 +316,15 @@ describe("waiting for the human", () => {
     expect(hub.listening).toBe(0);
   });
 
-  test("the page is told how many sessions are listening", async () => {
+  test("the page is told which sessions are listening (T547)", async () => {
     const { hub, run } = setup();
-    const seen: number[] = [];
+    const seen: string[][] = [];
     hub.onPresence((n) => seen.push(n));
     const a = hub.waitForTurn("s1", 5000);
     const b = hub.waitForTurn("s2", 5000);
     run("pass --to agent", "human");
     await Promise.all([a, b]);
-    expect(seen).toEqual([1, 2, 1, 0]);
+    expect(seen).toEqual([["s1"], ["s1", "s2"], ["s2"], []]);
   });
 });
 

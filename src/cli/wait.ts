@@ -1,14 +1,29 @@
-/** `sideco wait`: listens for the human's hand-over, and says what came. */
-import { listen, type Server } from "./client.ts";
+/**
+ * `sideco wait`: listens for the human's hand-over, through a companion that
+ * restarts (T547). The agent is told once that the companion is gone, on
+ * stderr, and the listening goes on when it is back.
+ */
+import { findServer, type Listening, listen, type Server } from "./client.ts";
+
+export const LOST =
+  "sideco: the companion is out of reach; still listening, until it is back or the time is up";
 
 /** What `sideco wait` prints: the human's hand-over, or that none came. */
 export async function waitForTurn(
-  _root: string,
+  root: string,
   server: Server,
   session: string,
   seconds: number,
+  {
+    warn = (line) => console.error(line),
+    rest,
+  }: { warn?: (line: string) => void } & Pick<Listening, "rest"> = {},
 ): Promise<string> {
-  const waited = await listen(server, session, seconds * 1000);
+  const waited = await listen(server, session, seconds * 1000, {
+    rest,
+    onLost: () => warn(LOST),
+    relocate: () => findServer(root),
+  });
   return waited.outcome === "passed"
     ? waited.text
     : `no hand-over yet (${waited.outcome}); run \`sideco wait\` again to keep listening`;

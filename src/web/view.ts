@@ -20,7 +20,7 @@ import { type Board, findBoard, findElement, type Workspace } from "../domain/wo
 import { MESSAGES } from "./messages.ts";
 import { readerTrail } from "./reader.ts";
 
-export { agentStatus, handOverHint, handOverNotice, type Tone } from "./agent-status.ts";
+export { agentStatus, handOverHint, handOverNotice, listensFor, type Tone } from "./agent-status.ts";
 
 /** What the agent would be told now: the same digest it will read. Without a session, nothing was read yet. */
 export function pendingChanges(events: readonly Recorded[], session: Session | undefined): Changes {

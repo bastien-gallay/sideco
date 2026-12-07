@@ -212,42 +212,73 @@ test("once parked, the listening does not ask for a page again: one that reloads
     watched.push(new URL(String(input)).searchParams.get("watched"));
     return Response.json({ outcome: watched.length < 3 ? "timeout" : "passed", text: "" });
   }) as Fetch;
-  const waited = await listen({ url: "http://127.0.0.1:1", fetch, links: "go" }, "s1", 3 * WAIT_LEG_MS, true);
+  const waited = await listen({ url: "http://127.0.0.1:1", fetch, links: "go" }, "s1", 3 * WAIT_LEG_MS, {
+    watched: true,
+  });
   expect(waited.outcome).toBe("passed");
   expect(watched).toEqual(["1", null, null]);
 });
 
-test("once parked, a request that fails is made again after a pause: a companion restarted is heard again", async () => {
+test("once parked, a companion out of reach is waited for as long as it takes, said once, then heard again (T547)", async () => {
   const url = "http://127.0.0.1:1";
   const pauses: number[] = [];
+  const lost: string[] = [];
   const rest = async (ms: number): Promise<void> => void pauses.push(ms);
-  /** Answers in turn; "down" is a companion out of reach. */
+  /** Answers in turn; "down" is a companion out of reach, "broken" one that answers an error. */
   const companion = (answers: string[]): Fetch =>
     (async () => {
       const outcome = answers.shift() ?? "down";
       if (outcome === "down") throw new Error("connection refused");
+      if (outcome === "broken") return Response.json({ error: "no such space" }, { status: 404 });
       return Response.json({ outcome, text: "" });
     }) as unknown as Fetch;
+  const down = Array.from({ length: 20 }, () => "down");
+  const onLost = () => void lost.push("lost");
 
+  // Twenty pauses: five minutes, more than the two the listening gave a restart before.
   const heard = await listen(
-    { url, fetch: companion(["timeout", "down", "down", "passed"]), links: "go" },
+    { url, fetch: companion(["timeout", ...down, "timeout", "down", "passed"]), links: "go" },
     "s1",
     REWAKE_LIKE_MS,
-    true,
-    rest,
+    { watched: true, rest, onLost },
   );
   expect(heard.outcome).toBe("passed");
-  expect(pauses).toEqual([RETRY_PAUSE_MS, RETRY_PAUSE_MS]);
+  expect(pauses).toHaveLength(21);
+  expect(lost).toEqual(["lost", "lost"]);
 
-  // Out of reach from the start, there is nothing to listen to; gone for good, the listening gives up.
+  // Its time spent while the companion is away, the listening ends as at any time.
   pauses.length = 0;
   expect(
-    listen({ url, fetch: companion([]), links: "go" }, "s1", REWAKE_LIKE_MS, true, rest),
-  ).rejects.toThrow("refused");
-  expect(pauses).toEqual([]);
+    await listen({ url, fetch: companion(["timeout"]), links: "go" }, "s1", WAIT_LEG_MS + 60_000, { rest }),
+  ).toEqual({ outcome: "timeout", text: "" });
+  expect(pauses).toEqual([RETRY_PAUSE_MS, RETRY_PAUSE_MS, RETRY_PAUSE_MS, RETRY_PAUSE_MS]);
+
+  // Out of reach from the start, there is nothing to listen to; a companion that answers an error is not waited for.
+  pauses.length = 0;
+  expect(listen({ url, fetch: companion([]), links: "go" }, "s1", REWAKE_LIKE_MS, { rest })).rejects.toThrow(
+    "refused",
+  );
   expect(
-    listen({ url, fetch: companion(["timeout"]), links: "go" }, "s1", REWAKE_LIKE_MS, true, rest),
-  ).rejects.toThrow("refused");
+    listen({ url, fetch: companion(["timeout", "broken"]), links: "go" }, "s1", REWAKE_LIKE_MS, { rest }),
+  ).rejects.toThrow("no such space");
+  expect(pauses).toEqual([]);
+});
+
+test("a companion started again elsewhere is found again: the listening follows it (T547)", async () => {
+  const asked: number[] = [];
+  const moved = { url: "http://127.0.0.1:2", fetch: polled(["passed"], asked), links: "go" as const };
+  let first = true;
+  const once = (async () => {
+    if (!first) throw new Error("connection refused");
+    first = false;
+    return Response.json({ outcome: "timeout", text: "" });
+  }) as unknown as Fetch;
+  const heard = await listen({ url: "http://127.0.0.1:1", fetch: once, links: "go" }, "s1", REWAKE_LIKE_MS, {
+    rest: async () => {},
+    relocate: async () => moved,
+  });
+  expect(heard.outcome).toBe("passed");
+  expect(asked).toHaveLength(1);
 });
 
 test("listening stops at its time, and at once when the session moves on", async () => {
