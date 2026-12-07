@@ -6,6 +6,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0-rc.3] - 2026-12-07
+
+A pre-release: the public demo hardened, and a calmer right panel.
+
 ### Added
 
 - A boards' palette on a computer (T536). Clicking the board's title, or
@@ -24,6 +28,22 @@ All notable changes to Sideco are listed here. The format follows
   project's page with no board offers **Try a sample board**, a small event
   storming of ordering a coffee whose notes say what to try. Over the first
   board, a box names three gestures until it is closed. In English for now.
+
+### Changed
+
+- The demo bounds what a visitor sends (T541): a request's size, the changes
+  one batch may make, and no session commands; a batch past a bound is
+  refused whole, naming it. A visitor's `/go/` link no longer moves the other
+  visitors' pages.
+- The right panel shows a card's detail before its labels (T537), and takes
+  two widths past 1100px, by a button or `P` then `L`, kept by the browser
+  (T514).
+- An image in a detail or a note grows to the window's size at a click;
+  Escape puts it back (T538).
+- The board picker shows each board with its workshop's colours, as its home
+  tile does (T519).
+- sideco.dev is dressed in the board's own forms and offers the demo in its
+  hero, "Try it in your browser" (T511, T512, T521).
 
 ### Fixed
 
@@ -568,6 +588,7 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.5.0-rc.3]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.3
 [0.5.0-rc.2]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.2
 [0.5.0-rc.1]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.1
 [0.4.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.4.0
