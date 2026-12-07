@@ -41,6 +41,8 @@ interface EditorKind {
   blank?: boolean;
   /** One word: the editor is one line tall. */
   short?: boolean;
+  /** What a note being written is on, a card or a link: Claude is told a note, not a title (T552). */
+  note?: string;
 }
 
 /** What the board does for its editor: once it opened, and to give the keyboard back to a card. */
@@ -122,6 +124,8 @@ class Editor implements CardEditor {
     else this.el.removeAttribute("aria-description");
     this.el.title = kind.lines ? t.saveLines : "";
     this.el.classList.toggle("is-lines", kind.lines);
+    if (kind.note) this.el.dataset.note = kind.note;
+    else delete this.el.dataset.note;
     this.el.style.left = `${Math.min(Math.max(0, frame.width - width - 8), box.left - frame.left)}px`;
     this.el.style.top = `${box.top - frame.top}px`;
     this.el.style.width = `${width}px`;

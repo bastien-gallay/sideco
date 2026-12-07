@@ -3890,6 +3890,11 @@ describe("the card of a discussion, pointed while the reader is on it", () => {
 });
 
 describe("the human's words being written, as Claude sees them (T449)", () => {
+  /** Where the human writes, as Claude is told it when it asks. */
+  const writing = async (): Promise<string> =>
+    ((await (await fetch(`${running.url}/api/changes?session=${SESSION}`)).json()) as { writing?: string })
+      .writing ?? "";
+
   test("a thread the human is replying in is told to Claude, who cannot close it until they are done", async () => {
     const [, who] = await agent(
       `board new "Plume" --id plume\nadd event "Livré" --col 1 --alias l\nnote "Qui livre ?" --on @l`,
@@ -3899,9 +3904,6 @@ describe("the human's words being written, as Claude sees them (T449)", () => {
     const reply = page.locator(`.notes .thread[data-thread="${who}"] .thread-reply [name^=reply-]`);
     await reply.fill("Le transp");
     // Said when Claude asks, apart from the news: what wakes Claude stays quiet while the human types.
-    const writing = async (): Promise<string> =>
-      ((await (await fetch(`${running.url}/api/changes?session=${SESSION}`)).json()) as { writing?: string })
-        .writing ?? "";
     await until("Claude is told where the human writes", async () =>
       (await writing()).includes(`the human is writing: a reply on ${who} (board plume)`),
     );
@@ -3911,6 +3913,35 @@ describe("the human's words being written, as Claude sees them (T449)", () => {
     await until("no longer written", async () => (await writing()) === "");
     await agent(`resolve ${who}`, "plume");
     await agent("board rm plume");
+  });
+
+  test("a note written on a card, from its sheet or by N, is told as a note on that card (T552)", async () => {
+    const [placed] = await agent(`board new "Encre" --id encre\nadd event "Payé" --col 1`);
+    try {
+      await page.locator(".board-picker select").selectOption("encre");
+      await card(placed ?? "").click();
+      await card(placed ?? "").focus();
+      await page.keyboard.press("v");
+      const field = page.locator('.card-sheet [name="note"]');
+      await field.fill("Qui paie");
+      await until("Claude is told the note is on the card", async () =>
+        (await writing()).includes(`the human is writing: a note on ${placed} (board encre)`),
+      );
+      await field.fill("");
+      await until("no longer written", async () => (await writing()) === "");
+      await page.keyboard.press("Escape");
+      await card(placed ?? "").focus();
+      await page.keyboard.press("n");
+      // Written on the board, by N, a note on the card is told so too, not as its title.
+      await page.keyboard.type("Par carte");
+      await until("Claude is told the note by N is on the card", async () =>
+        (await writing()).includes(`the human is writing: a note on ${placed} (board encre)`),
+      );
+    } finally {
+      await page.keyboard.press("Escape");
+      await agent("board rm encre");
+      await leftBoard("encre");
+    }
   });
 });
 

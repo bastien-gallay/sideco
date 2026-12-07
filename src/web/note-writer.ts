@@ -47,6 +47,6 @@ function write(
       void sent.then((ok) => ok && w.shown(on));
       return sent;
     },
-    { name: t.noteOn(on), lines: true, from },
+    { name: t.noteOn(on), lines: true, from, note: on },
   );
 }

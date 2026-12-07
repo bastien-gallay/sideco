@@ -18,7 +18,10 @@ const tab = crypto.randomUUID();
 let said: { key: string; at: number } | undefined;
 let idle: ReturnType<typeof setTimeout> | undefined;
 
-/** Where a field writes, by its name: undefined for a field the agent has no use to know of. */
+/**
+ * Where a field writes, by its name, and what it is on by its `data-on` or `data-note` (T552): undefined for a
+ * field the agent has no use to know of.
+ */
 function whereOf(target: EventTarget | null): Where | undefined {
   if (!(target instanceof HTMLTextAreaElement)) return undefined;
   const board = currentBoard()?.id;
@@ -26,9 +29,15 @@ function whereOf(target: EventTarget | null): Where | undefined {
   const card = state.selected ?? undefined;
   if (target.name.startsWith("reply-"))
     return { board, what: "reply", on: target.name.slice("reply-".length) };
-  if (target.name === "note") return { board, what: "note" };
+  // A card's sheet writes its note on the card (T552); the Notes tab, on the board.
+  if (target.name === "note")
+    return { board, what: "note", ...(target.dataset.on && { on: target.dataset.on }) };
   if (target.name === "detail" && card) return { board, what: "detail", on: card };
-  if (target.classList.contains("card-editor") && card) return { board, what: "title", on: card };
+  // The editor on the board writes a card's title, or a note on a card or a link (T552).
+  if (target.classList.contains("card-editor")) {
+    if (target.dataset.note) return { board, what: "note", on: target.dataset.note };
+    if (card) return { board, what: "title", on: card };
+  }
   return undefined;
 }
 

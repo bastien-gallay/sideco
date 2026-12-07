@@ -61,6 +61,17 @@ describe("where the human is writing, as the companion holds it", () => {
     expect(hub.events.length).toBe(seq);
   });
 
+  test("a note being written on a card or a link is said so, and holds nothing of the card back (T552)", () => {
+    const { hub, run } = setup();
+    hub.typing.set("tab", { board: "sprint", what: "note", on: "T4" });
+    hub.typing.set("other", { board: "sprint", what: "note", on: "T1>T2" });
+    expect(hub.typing.line()).toBe(
+      "the human is writing: a note on T4 (board sprint), a note on T1>T2 (board sprint)",
+    );
+    // Not a title: no warning, the card is Claude's to change meanwhile.
+    expect(run('rename T4 "Publier"').warnings ?? []).toEqual([]);
+  });
+
   test("words left alone stop counting as writing", () => {
     let now = 0;
     const typing = new Typing(() => now);

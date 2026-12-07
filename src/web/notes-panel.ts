@@ -224,6 +224,8 @@ class Panel implements NotesPanel {
       name: "note",
       placeholder: t.notePlaceholder,
       "aria-label": t.newNote,
+      // The card its note goes on, which Claude is told while it is written (T552).
+      ...(on && { "data-on": on }),
     });
     const add = (event: Event): void => {
       event.preventDefault();
