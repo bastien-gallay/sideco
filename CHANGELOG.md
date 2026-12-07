@@ -6,6 +6,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The Session tab shows, under each finished turn, Claude's last words, read
+  as a note is (T377).
+
 ## [0.5.0-rc.6] - 2026-12-07
 
 A pre-release: a card's detail written in its sheet, hand-overs told apart, and the demo's machine its own.

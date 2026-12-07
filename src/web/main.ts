@@ -1300,6 +1300,7 @@ function render(): void {
     turns: recentTurns(session, TURNS_SHOWN).map((turn) => ({
       at: clock(turn.startedAt),
       prompt: turn.prompt,
+      reply: turn.reply,
       hidden: Math.max(0, turn.tools.length - TOOLS_SHOWN),
       tools: turn.tools
         .slice(-TOOLS_SHOWN)

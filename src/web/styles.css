@@ -851,21 +851,24 @@ input[type="text"] {
 /* The detail's small markdown: lists, code and links read as they do in a document. */
 .card-panel-detail ul,
 .card-sheet-detail ul,
-.thread-text ul {
+.thread-text ul,
+.turn-reply ul {
   list-style: disc;
   padding-left: 18px;
 }
 
 .card-panel-detail ol,
 .card-sheet-detail ol,
-.thread-text ol {
+.thread-text ol,
+.turn-reply ol {
   list-style: decimal;
   padding-left: 22px;
 }
 
 .card-panel-detail code,
 .card-sheet-detail code,
-.thread-text code {
+.thread-text code,
+.turn-reply code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.92em;
   padding: 0 3px;
@@ -876,7 +879,8 @@ input[type="text"] {
 
 .card-panel-detail pre,
 .card-sheet-detail pre,
-.thread-text pre {
+.thread-text pre,
+.turn-reply pre {
   margin: 0;
   padding: 6px 8px;
   overflow-x: auto;
@@ -887,7 +891,8 @@ input[type="text"] {
 
 .card-panel-detail pre code,
 .card-sheet-detail pre code,
-.thread-text pre code {
+.thread-text pre code,
+.turn-reply pre code {
   padding: 0;
   border: 0;
   background: none;
@@ -896,7 +901,8 @@ input[type="text"] {
 
 .card-panel-detail a,
 .card-sheet-detail a,
-.thread-text a {
+.thread-text a,
+.turn-reply a {
   color: var(--accent-text);
 }
 
@@ -2797,6 +2803,16 @@ legend {
 .tools b {
   color: var(--ink);
   font-weight: 600;
+}
+
+/* Claude's last words in the turn (T377): read as a note is, scrolled on their own past a few lines. */
+.turn-reply {
+  display: grid;
+  gap: 4px;
+  max-height: 14em;
+  margin-top: 6px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
 }
 
 .mark {

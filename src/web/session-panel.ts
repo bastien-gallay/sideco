@@ -3,8 +3,10 @@
  * each turn with the tools it ran. Out of main.ts (T171).
  */
 import type { Status } from "./agent-status.ts";
+import { cardBoard } from "./cited.ts";
 import { h, region } from "./dom.ts";
 import { t } from "./locale.ts";
+import { markdownNodes } from "./markdown.ts";
 
 /** It scrolls on its own, to its latest step. */
 export const sessionPanel = h("section", {
@@ -22,6 +24,8 @@ interface SessionModel {
     prompt: string;
     hidden: number;
     tools: { tool: string; summary: string; status: string }[];
+    /** What Claude said last in the turn (T377). */
+    reply?: string;
   }[];
 }
 
@@ -70,6 +74,7 @@ export const paintSession = region(sessionPanel, (m: SessionModel) => [
             ),
           ),
         ),
+        turn.reply && h("div", { class: "turn-reply" }, ...markdownNodes(turn.reply, cardBoard)),
       ),
     ),
   ),

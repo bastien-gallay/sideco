@@ -1131,10 +1131,14 @@ describe("the session beside the board", () => {
         .evaluate((el) => el.getBoundingClientRect().width),
     ).toBe(1);
 
-    await hook({ hook_event_name: "Stop", last_assistant_message: "Voilà le premier jet." });
+    await hook({ hook_event_name: "Stop", last_assistant_message: "Voilà le **premier jet**." });
     await page.waitForFunction(
       () => document.querySelector(".status-text")?.textContent === "Claude is idle",
     );
+    // Claude's last words close the turn, read as a note is (T377).
+    const reply = page.locator(".turns li").last().locator(".turn-reply");
+    expect(await reply.textContent()).toBe("Voilà le premier jet.");
+    expect(await reply.locator("strong").textContent()).toBe("premier jet");
   });
 });
 
