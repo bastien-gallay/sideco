@@ -38,15 +38,27 @@ const said: Record<WritingKind, (on: string | undefined) => string> = {
 /** One place written at, as the agent reads it: "a reply on N349". */
 export const sayWriting = (w: Writing): string => said[w.what](w.on);
 
+/** The tabs kept writing at once: past them, the oldest is forgotten (T542). A page says it again as it types. */
+export const TYPING_KEPT = 1000;
+
 export class Typing {
   private readonly at = new Map<string, { where: Writing; until: number }>();
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  /** `tab` writes at `where` from now on; undefined, it writes no more. */
+  /** `tab` writes at `where` from now on; undefined, it writes no more. The stale are forgotten here too (T542). */
   set(tab: string, where: Writing | undefined): void {
-    if (where) this.at.set(tab, { where, until: this.now() + WRITING_MS });
-    else this.at.delete(tab);
+    const now = this.now();
+    for (const [kept, { until }] of this.at) if (until < now) this.at.delete(kept);
+    this.at.delete(tab);
+    if (!where) return;
+    this.at.set(tab, { where, until: now + WRITING_MS });
+    if (this.at.size > TYPING_KEPT) this.at.delete(this.at.keys().next().value ?? "");
+  }
+
+  /** How many tabs are kept writing. */
+  get size(): number {
+    return this.at.size;
   }
 
   /** Everything being written now, each place once. */

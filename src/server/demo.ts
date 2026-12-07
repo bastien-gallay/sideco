@@ -24,6 +24,13 @@ export const DEMO_LIMITS = {
   added: 200,
   /** What a request weighs: a whole batch, at its longest, is a quarter of it (T541). */
   bytes: 1024 * 1024,
+  /** How far behind a page catches up event by event; further, it starts again from a snapshot (T542). */
+  behind: 500,
+  /** The pages one address follows the demo in, and all addresses together (T542). */
+  streamsFrom: 8,
+  streams: 200,
+  /** What a page's stream holds unread before it is let go: the page comes back from where it was (T542). */
+  queued: 8 * 1024 * 1024,
 } as const;
 
 /** Why a batch that turned `before` into `after` goes past the demo's limits, if it does. */

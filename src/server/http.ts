@@ -127,7 +127,7 @@ function got(
       keepOpen();
       return stream(site, request, url);
     case "/api/history":
-      return history(hub, url, sayFor(visitorOf(request)));
+      return history(hub, url, sayFor(visitorOf(request)), visitorOf(request)?.demo === true);
     case "/api/changes":
       return changes(site, url);
     case "/api/wait":
