@@ -51,10 +51,20 @@ export function tabTitle(notice: WaitsNotice | undefined, board: string | undefi
   return [notice?.tab, board, "Sideco"].filter(Boolean).join(" · ");
 }
 
-/** `listens`: whether a session listens for the answer to a wait, which is then said before the latest (T551). */
+/** A turn handed to the human: on which board, by which session if one is known. */
+export interface Wait {
+  board: string;
+  by?: string;
+}
+
+/**
+ * A wait whose session is among `listening` is said before the latest (T551): Claude does nothing until it is
+ * answered. `waiter` names the session of a wait, its own by default; a wait with none is never the one listened for.
+ */
 export function claudeWaits(
   ws: Workspace,
-  listens: (wait: { board: string; by?: string }) => boolean = () => false,
+  listening: readonly string[] = [],
+  waiter: (wait: Wait) => string | undefined = (wait) => wait.by,
 ): Waiting | undefined {
   // A turn handed back on any board ends every wait before it; words in a terminal end the waits of that session
   // alone, or every wait when none is known to have handed over (T550).
@@ -74,7 +84,9 @@ export function claudeWaits(
       (board) => board.turn?.to === "human" && board.turn.seq > Math.max(handedBack, spoke(board.turn.by)),
     )
     .sort((a, b) => (b.turn?.seq ?? 0) - (a.turn?.seq ?? 0));
-  const lead = handed.find((board) => listens({ board: board.id, by: board.turn?.by })) ?? handed[0];
+  const listened = (session: string | undefined): boolean =>
+    session !== undefined && listening.includes(session);
+  const lead = handed.find((board) => listened(waiter({ board: board.id, by: board.turn?.by }))) ?? handed[0];
   if (!lead) return undefined;
   const { message, by } = lead.turn ?? {};
   const also = handed.filter((board) => board !== lead).map((board) => board.title);

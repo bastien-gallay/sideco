@@ -721,14 +721,20 @@ describe("claudeWaits says where Claude waits for the human", () => {
     t.script('board new "Autre" --id autre');
     t.do({ kind: "pass", board: "autre", to: "human", message: "Autre ?" }, "agent", "s2");
     expect(claudeWaits(t.ws)).toMatchObject({ board: "autre", by: "s2", also: ["Sprint 12"] });
-    const listened = claudeWaits(t.ws, (wait) => wait.by === "s1");
+    const listened = claudeWaits(t.ws, ["s1"]);
     expect(listened).toMatchObject({
       board: "sprint",
       by: "s1",
       message: "Sprint ?",
       also: ["Autre"],
     });
-    expect(claudeWaits(t.ws, () => true)).toMatchObject({ board: "autre" });
+    expect(claudeWaits(t.ws, ["s1", "s2"])).toMatchObject({ board: "autre" });
+    // A later wait no known session made never passes before the one listened for.
+    t.script('board new "Trois" --id trois');
+    t.do({ kind: "pass", board: "trois", to: "human" });
+    expect(claudeWaits(t.ws, ["s1"])).toMatchObject({ board: "sprint", also: ["Trois", "Autre"] });
+    expect(claudeWaits(t.ws, ["s1"], (wait) => wait.by ?? "s2")).toMatchObject({ board: "sprint" });
+    expect(claudeWaits(t.ws, ["s2"], (wait) => wait.by ?? "s2")).toMatchObject({ board: "trois" });
     // The "+1" says which boards wait too.
     expect(waitsNotice(listened as Waiting, true, 1, "fr").also).toBe("Claude attend · Autre");
     expect(waitsNotice(listened as Waiting, true, 1, "en").also).toBe("Claude waits · Autre");
