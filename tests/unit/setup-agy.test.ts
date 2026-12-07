@@ -16,13 +16,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { agyHint, planAgyConfig, setupAgy } from "../../src/cli/setup-agy.ts";
+import { planMcpJson } from "../../src/cli/mcp-json.ts";
+import { agyHint, setupAgy } from "../../src/cli/setup-agy.ts";
 
 const BIN = "/plugins/marketplaces/sideco/bin/sideco";
 
 describe("the MCP declaration", () => {
   test("is written where there was none", () => {
-    const plan = planAgyConfig(undefined, BIN);
+    const plan = planMcpJson(undefined, BIN);
     expect(plan.kind).toBe("set");
     if (plan.kind === "set")
       expect(JSON.parse(plan.text)).toEqual({ mcpServers: { sideco: { command: BIN, args: ["mcp"] } } });
@@ -30,7 +31,7 @@ describe("the MCP declaration", () => {
 
   test("keeps the user's other servers and settings", () => {
     const own = JSON.stringify({ mcpServers: { github: { command: "gh-mcp" } }, other: 1 });
-    const plan = planAgyConfig(own, BIN);
+    const plan = planMcpJson(own, BIN);
     if (plan.kind !== "set") throw new Error(plan.kind);
     expect(JSON.parse(plan.text)).toEqual({
       mcpServers: { github: { command: "gh-mcp" }, sideco: { command: BIN, args: ["mcp"] } },
@@ -40,12 +41,12 @@ describe("the MCP declaration", () => {
 
   test("is left alone when it already says the same", () => {
     const same = JSON.stringify({ mcpServers: { sideco: { command: BIN, args: ["mcp"] } } });
-    expect(planAgyConfig(same, BIN).kind).toBe("already");
+    expect(planMcpJson(same, BIN).kind).toBe("already");
   });
 
   test("is not touched when the file is not a JSON object", () => {
-    expect(planAgyConfig("[1, 2", BIN).kind).toBe("unreadable");
-    expect(planAgyConfig(JSON.stringify({ mcpServers: [] }), BIN).kind).toBe("unreadable");
+    expect(planMcpJson("[1, 2", BIN).kind).toBe("unreadable");
+    expect(planMcpJson(JSON.stringify({ mcpServers: [] }), BIN).kind).toBe("unreadable");
   });
 });
 

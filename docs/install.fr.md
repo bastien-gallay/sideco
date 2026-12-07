@@ -54,6 +54,7 @@ Le serveur garde le code avec lequel il a démarré : demande à Claude de lance
 | Essayer un clone sans l'installer | `git clone https://github.com/bastien-gallay/sideco.git ~/sideco`, puis `claude --plugin-dir ~/sideco` |
 | Travailler avec le bac à sable de Claude Code | Lis [Avec le bac à sable de Claude Code](guide.fr.md#avec-le-bac-à-sable-de-claude-code) |
 | Te servir des tableaux depuis agy | `sideco setup agy` dans le projet ; lis [Avec agy](guide.fr.md#avec-agy) |
+| Te servir des tableaux depuis Cursor | `sideco setup cursor` dans le projet ; lis [Avec Cursor](guide.fr.md#avec-cursor) |
 
 ## Le retirer
 

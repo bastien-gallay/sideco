@@ -456,6 +456,24 @@ entrée par outil.
 <sub>Source : essai d'agy du 2026-12-03 (T349). ⚠️ Non essayé : un projet
 sans git, et un `*` à la place du nom de l'outil.</sub>
 
+## Avec Cursor
+
+Cursor se sert des mêmes tableaux par les outils MCP de Sideco. Dans le
+projet, une fois :
+
+```sh
+sideco setup cursor
+```
+
+La commande déclare le relais `sideco mcp` dans `.cursor/mcp.json`, à côté de
+tes propres serveurs ; un fichier qu'elle ne sait pas lire reste tel quel.
+Redémarre ensuite Cursor, ou active le serveur sideco dans Cursor Settings >
+MCP. Elle ne lie aucun skill.
+
+<sub>Source : la forme de `.cursor/mcp.json`, telle que plusieurs sources la
+donnent (T564). ⚠️ Non essayé dans Cursor, dont la documentation n'a pas été
+lue.</sub>
+
 ## Développer
 
 ```sh

@@ -7,6 +7,7 @@ export const HELP = `sideco — a visual companion for Claude Code
   sideco statusline --install         put it in Claude Code's status line (~/.claude/settings.json)
   sideco mcp                          the MCP server, on stdio, for Claude Code and agy (the plugin's manifest starts it)
   sideco setup agy                    let agy use the boards: .agents/mcp_config.json and the skill
+  sideco setup cursor                 let Cursor use the boards: .cursor/mcp.json
   sideco serve [--port N] [--lang L]  run it in the foreground; it listens on 127.0.0.1, or on $SIDECO_HOST
                                       (0.0.0.0 in a container whose port is published on the machine's loopback);
                                       --demo HOST, or $SIDECO_DEMO_HOST: start as the demo of share --demo

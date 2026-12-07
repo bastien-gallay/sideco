@@ -8,6 +8,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco setup cursor` declares Sideco to Cursor in the project's
+  `.cursor/mcp.json`, beside the servers already there (T564).
 - The Session tab shows, under each finished turn, Claude's last words, read
   as a note is (T377).
 - A new board from the cards chosen (T366): « A new board… » in

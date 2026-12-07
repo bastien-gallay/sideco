@@ -47,7 +47,7 @@ import { renumberAll } from "./renumber-all.ts";
 import { resetFrom } from "./reset.ts";
 import { serveForeground } from "./serve.ts";
 import { readSetting } from "./setting.ts";
-import { agyHint, setup } from "./setup-agy.ts";
+import { agyHint, setup } from "./setup.ts";
 import { share } from "./share.ts";
 import { statusText, watchers } from "./status.ts";
 import { statusline } from "./statusline.ts";

@@ -4,7 +4,7 @@
 
 **Turn your coding agent's walls of text into a conversation you can see and reshape.**
 
-A live, structured board beside the terminal: the agent lays out a flow, a backlog or an event storming; you answer right on the card in question; one click hands the turn back, and the agent reads what you changed. Local and MIT. Claude Code, and other agents through MCP (agy: `sideco setup agy`).
+A live, structured board beside the terminal: the agent lays out a flow, a backlog or an event storming; you answer right on the card in question; one click hands the turn back, and the agent reads what you changed. Local and MIT. Claude Code, and other agents through MCP (agy: `sideco setup agy`; Cursor: `sideco setup cursor`).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/sideco-loop-dark.gif">

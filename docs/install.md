@@ -54,6 +54,7 @@ then `sideco url`. A page left open reloads by itself.
 | Try a clone without installing it | `git clone https://github.com/bastien-gallay/sideco.git ~/sideco`, then `claude --plugin-dir ~/sideco` |
 | Use Claude Code's sandbox | Read [With Claude Code's sandbox](guide.md#with-claude-codes-sandbox) |
 | Use the boards from agy | `sideco setup agy` in the project; read [With agy](guide.md#with-agy) |
+| Use the boards from Cursor | `sideco setup cursor` in the project; read [With Cursor](guide.md#with-cursor) |
 
 ## Take it away
 

@@ -221,6 +221,22 @@ one entry per tool.
 <sub>Source: trial of agy on 2026-12-03 (T349). ⚠️ Not tried: a project
 without git, and a `*` in place of the tool's name.</sub>
 
+## With Cursor
+
+Cursor uses the same boards through Sideco's MCP tools. In the project, run
+once:
+
+```sh
+sideco setup cursor
+```
+
+It declares the relay `sideco mcp` in `.cursor/mcp.json`, beside your own
+servers; a file it cannot read is left as it is. Then restart Cursor, or turn
+the sideco server on in Cursor Settings > MCP. It links no skill.
+
+<sub>Source: the `.cursor/mcp.json` shape, as several sources give it (T564).
+⚠️ Not tried in Cursor, whose own documentation was not read.</sub>
+
 ## Share a board
 
 `sideco share HOST --team TEAM --aud AUD [--owner EMAIL]` opens this project's boards, or another's with `--space ID`, to the people a [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/) application lets in. You need a tunnel that brings `HOST` to the companion's port, and that Access application: `TEAM` is the name in `TEAM.cloudflareaccess.com`, `AUD` its tag. The companion believes only the token Access signs; without it, it answers 401.
