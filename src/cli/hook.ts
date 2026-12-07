@@ -15,7 +15,8 @@ import { type Links, linkOf } from "../domain/links.ts";
 import { selfDir } from "../self.ts";
 import { homeDir } from "../server/start.ts";
 import type { WireCommand } from "./argv.ts";
-import { ensureServer, findRoot, findServer, get, listen, post, type Server } from "./client.ts";
+import { ensureServer, findServer, get, listen, post, type Server } from "./client.ts";
+import { sessionRoot, unpin } from "./session-pin.ts";
 import { sessionTitle } from "./session-title.ts";
 
 type Input = Record<string, unknown>;
@@ -44,11 +45,12 @@ const HOOK_TIMEOUT_MS = 1500;
  */
 export const REWAKE_WAIT_MS = 12 * 60 * 60 * 1000;
 export { CONTEXT_LIMIT } from "../domain/framed.ts";
-/** Finds the companion for a directory; `start` says whether it may be started. */
-export type Locate = (cwd: string, start: boolean) => Promise<Server | undefined>;
+/** Finds the companion of a session standing in a directory; `start` says whether it may be started. */
+export type Locate = (cwd: string, start: boolean, session: string) => Promise<Server | undefined>;
 
-const locateCompanion: Locate = async (cwd, start) => {
-  const root = findRoot(cwd);
+const locateCompanion: Locate = async (cwd, start, session) => {
+  // The session's own workspace, wherever a `cd` took it since (T546).
+  const root = sessionRoot(session, cwd, start);
   if (!root) return undefined;
   return start ? ensureServer(root) : findServer(root);
 };
@@ -87,7 +89,7 @@ async function react(
   if (!session) return QUIET;
   const event = str(input.hook_event_name);
   // At a session's start, the wake parked beside it may run first: either may start the companion (T336).
-  const server = await locate(cwd, event === "SessionStart");
+  const server = await locate(cwd, event === "SessionStart", session);
   // A newcomer is greeted once, by the session's start, a project with no board yet included (T529).
   if (!server) return said(greeting(event, rewake, env));
   if (rewake) return unattended(env) ? QUIET : rewakeOnTurn(server, session);
@@ -140,6 +142,7 @@ async function react(
       return QUIET;
     case "SessionEnd":
       await send([{ kind: "session-end" }]);
+      unpin(session);
       return QUIET;
     default:
       return QUIET;
