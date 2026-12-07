@@ -312,8 +312,19 @@ const TYPES: Record<string, string> = {
   json: "application/json; charset=utf-8",
 };
 
+/** A path as it was escaped in the address; undefined for one no browser writes (T548). */
+function decoded(path: string): string | undefined {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return undefined;
+  }
+}
+
 function published(siteDir: string, path: string): Response {
-  const file = normalize(join(siteDir, decodeURIComponent(path) || "index.html"));
+  const said = decoded(path);
+  if (said === undefined) return json({ error: "a malformed path" }, 400);
+  const file = normalize(join(siteDir, said || "index.html"));
   if (!file.startsWith(siteDir + sep) || !existsSync(file) || !statSync(file).isFile())
     return json({ error: "not published" }, 404);
   const extension = file.split(".").pop() ?? "";

@@ -138,6 +138,8 @@ export class Spaces {
     seedJournal(this.options.dataDir(root), seed, actor);
     this.open.get(id)?.hub.close();
     this.open.delete(id);
+    // The sessions it held go with it, as when it closes (T548).
+    this.claims.release(id);
     return this.byId(id);
   }
 

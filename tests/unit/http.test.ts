@@ -388,6 +388,12 @@ describe("the published site", () => {
       expect((await get(path)).status).toBe(404);
     }
   });
+
+  test("says a malformed path is one, never fails on it (T548)", async () => {
+    const answer = await get("/pub/%E0%A4%A.html");
+    expect(answer.status).toBe(400);
+    expect(await answer.json()).toEqual({ error: "a malformed path" });
+  });
 });
 
 describe("showing the page", () => {

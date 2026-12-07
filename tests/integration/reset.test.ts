@@ -130,3 +130,23 @@ test("the seed the repository keeps for the demo goes through the reset whole (T
     "containers",
   ]);
 });
+
+test("the sessions the demo held are let go at its reset, free to speak for another project (T548)", async () => {
+  const { url, server } = await demo();
+  const other = project("other");
+  const otherUrl = `${running?.base}/w/${workspaces()[other]}`;
+  const write = (at: string) =>
+    fetch(`${at}/api/commands`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        actor: "agent",
+        session: "s-held",
+        commands: [{ kind: "create-board", board: `b${Date.now()}`, title: "B", format: "kanban" }],
+      }),
+    });
+  expect((await write(url)).status).toBe(200);
+  expect((await write(otherUrl)).status).not.toBe(200);
+  await reset(server, SEED);
+  expect((await write(otherUrl)).status).toBe(200);
+});

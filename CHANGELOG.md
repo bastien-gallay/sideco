@@ -17,6 +17,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- A malformed path under `/pub/` answers 400 instead of failing with a 500,
+  and the demo's reset lets go of the sessions its space held (T548).
 - A session that `cd`s to another repository no longer falls silent on its
   board (T546). Its hooks looked the workspace up from the folder the session
   stood in: from a repository with no workspace, the end of a tool and of the
