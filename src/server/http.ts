@@ -27,6 +27,7 @@ import { atCommand, BatchError, type Hub } from "./hub.ts";
 import { mcp } from "./mcp.ts";
 import type { PageAt } from "./mcp-boards.ts";
 import type { Page } from "./page.ts";
+import { heardFrom } from "./peer.ts";
 import { repoFile } from "./repo-file.ts";
 import { limitsOf, reader, sayFor, toldTo, visitorBarred, visitorOf } from "./share.ts";
 import { LONGEST, writingOf } from "./typing.ts";
@@ -218,7 +219,11 @@ export function listenWith(
     port,
     // Bun reads up to 128 MB by default: past an image or an agent's longest batch, nothing is read (T541).
     maxRequestBodySize: MAX_BODY_BYTES,
-    fetch: (request, server) => handle(request, () => server.timeout(request, 0)),
+    fetch: (request, server) => {
+      // Where it came from, as the socket says: the share's door reads it (T545).
+      heardFrom(request, server.requestIP(request)?.address);
+      return handle(request, () => server.timeout(request, 0));
+    },
   });
 }
 

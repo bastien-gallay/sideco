@@ -6,6 +6,13 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- The demo's machine is its loopback (T545): in a container, a request from
+  any other address, the host's and the tunnel's included, is a visitor's
+  whatever its headers say, so only a command run inside (`docker exec`)
+  resets, stops or shares the demo; `/health` still answers the gate.
+
 ### Fixed
 
 - A hand-over a session made waits for that session's next words: words typed

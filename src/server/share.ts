@@ -9,6 +9,7 @@ import { whoseTrail } from "../domain/undo.ts";
 import { ACCESS_TOKEN, type Door, type KeysOf, type Signer, signerOf } from "./access.ts";
 import { demoBatch, demoBody, overDemo } from "./demo.ts";
 import type { Within } from "./hub.ts";
+import { fromLoopback } from "./peer.ts";
 import { Refused } from "./refused.ts";
 
 /** The public host a space is shared under, and the door it is behind, as `sideco share` declares them. */
@@ -129,6 +130,15 @@ function tunnelled(request: Request): boolean {
 }
 
 /**
+ * A request from outside this machine: the tunnel's, or one from another address than the loopback, whatever its
+ * headers say (T545). In a container the host and the tunnel come from the bridge's gateway; the gate's `/health`
+ * stays readable from there, as before.
+ */
+function fromOutside(request: Request): boolean {
+  return tunnelled(request) || (!fromLoopback(request) && new URL(request.url).pathname !== "/health");
+}
+
+/**
  * What a public request may not reach: undefined to let it on, else the
  * refusal, or where the host's root sends a guest past the door. Public is
  * one for the shared host, or one the tunnel brought. `space` is the space its
@@ -140,9 +150,9 @@ export async function throughShare(
   space: { id: string; rest: string | undefined } | undefined,
   keys: KeysOf,
 ): Promise<Refusal | Sent | undefined> {
-  const tunnel = tunnelled(request);
-  if (!share) return tunnel ? { error: "nothing is shared", status: 403 } : undefined;
-  if (!tunnel && request.headers.get("host") !== share.host) return undefined;
+  const outside = fromOutside(request);
+  if (!share) return outside ? { error: "nothing is shared", status: 403 } : undefined;
+  if (!outside && request.headers.get("host") !== share.host) return undefined;
   // Access signs every request it lets through: one it did not sign went round the door. The demo has none.
   const signer = isDemo(share) ? {} : await signerOf(request.headers.get(ACCESS_TOKEN), share, keys);
   if (!signer) return { error: "sign in through the door", status: 401 };
