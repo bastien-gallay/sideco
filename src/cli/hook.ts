@@ -6,7 +6,7 @@
  * A hook must never get in the agent's way: with no workspace, no server, or any
  * failure at all, this exits 0 and says nothing.
  */
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { captureCommands, captureDiagrams } from "../domain/capture.ts";
 import { LIMITS } from "../domain/commands.ts";
@@ -89,8 +89,7 @@ async function react(
   // At a session's start, the wake parked beside it may run first: either may start the companion (T336).
   const server = await locate(cwd, event === "SessionStart");
   // A newcomer is greeted once, by the session's start, a project with no board yet included (T529).
-  const greeted = greeting(event, rewake, env);
-  if (!server) return said(greeted);
+  if (!server) return said(greeting(event, rewake, env));
   if (rewake) return unattended(env) ? QUIET : rewakeOnTurn(server, session);
   const send = (commands: WireCommand[]): Promise<unknown> =>
     post(server, "agent", session, commands, HOOK_TIMEOUT_MS);
@@ -99,7 +98,8 @@ async function react(
     case "SessionStart":
       await send([{ kind: "session-start", cwd }, ...named(input)]);
       exportSession(env, session);
-      return said(greeted, event, await welcome(server));
+      // Greeted last: a companion too slow to answer leaves the greeting for the next session.
+      return said(greeting(event, rewake, env), event, await welcome(server));
     case "UserPromptSubmit": {
       await send([...named(input), { kind: "prompt", text: clip(str(input.prompt) ?? "", LIMITS.prompt) }]);
       return context(event, await changes(server, session, false), reminder(server.url, server.links));
@@ -223,11 +223,10 @@ function greeting(
 ): string | undefined {
   if (event !== "SessionStart" || rewake || unattended(env)) return undefined;
   try {
-    const home = homeDir();
-    const mark = join(home, "welcomed");
-    if (existsSync(mark)) return undefined;
+    const home = homeDir({ ...process.env, ...env });
     mkdirSync(home, { recursive: true });
-    writeFileSync(mark, `${new Date().toISOString()}\n`);
+    // Made only if absent: of two sessions starting together, one greets.
+    writeFileSync(join(home, "welcomed"), `${new Date().toISOString()}\n`, { flag: "wx" });
     return GREETING;
   } catch {
     return undefined;

@@ -157,9 +157,14 @@ export const paintHome = region(home, (m: HomeModel) => {
 
 /** The sample board, made at the newcomer's click only: nothing is written to the project unasked (T529). */
 function sample(live: boolean): HTMLElement {
+  let making = false;
+  // A second click while the first is under way would ask for the same board again.
   const make = async (): Promise<void> => {
+    if (making) return;
+    making = true;
     const id = freeId(slugify(SAMPLE_TITLE));
     if (await sendTogether(sampleBoard(id))) openBoard(id);
+    making = false;
   };
   return h(
     "p",

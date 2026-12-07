@@ -586,6 +586,18 @@ describe("the newcomer's greeting (T529)", () => {
     expect(await start(env, null)).toEqual(QUIET);
   });
 
+  test("a companion too slow to answer leaves the greeting for the next session", async () => {
+    const slow: Server = {
+      ...server,
+      fetch: async () => {
+        throw new Error("timed out");
+      },
+    };
+    expect(await start({}, slow)).toEqual(QUIET);
+    expect(existsSync(MARK)).toBe(false);
+    expect(said(await start({}))).toBe(GREETING);
+  });
+
   test("neither a session nobody sits in front of, nor the parked wake, takes the greeting", async () => {
     const env = {};
     expect(await start({ ...env, CLAUDE_CODE_SESSION_ATTENDED: "0" }, null)).toEqual(QUIET);
