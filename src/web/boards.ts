@@ -5,6 +5,7 @@
  * its ceiling.
  */
 
+import { freeBoardId } from "../domain/board-from.ts";
 import { slugify } from "../domain/commands.ts";
 import { byFolder } from "../domain/folders.ts";
 import { type ElementType, FORMATS, type Format, findFormat } from "../domain/formats.ts";
@@ -187,7 +188,7 @@ function sample(live: boolean): HTMLElement {
   const make = async (): Promise<void> => {
     if (making) return;
     making = true;
-    const id = freeId(slugify(SAMPLE_TITLE));
+    const id = freeBoardId(state.live, slugify(SAMPLE_TITLE));
     if (await sendTogether(sampleBoard(id))) openBoard(id);
     making = false;
   };
@@ -271,7 +272,7 @@ export function openNewBoard(formatId = "event-storming"): void {
     const format = new FormData(event.target as HTMLFormElement).get("format");
     const name = title.value.trim();
     if (!name || typeof format !== "string") return;
-    const id = freeId(slugify(name));
+    const id = freeBoardId(state.live, slugify(name));
     const done = await send({ kind: "create-board", board: id, title: name, format });
     if (!done) return;
     newBoardSheet.close();
@@ -321,13 +322,4 @@ export function askToRemove(id: string, removed: (title: string) => void): void 
   );
   removeSheet.showModal();
   keep.focus();
-}
-
-/** A board id not in use yet: the slug, or the slug with the first free number. */
-function freeId(slug: string): string {
-  if (!findBoard(state.live, slug)) return slug;
-  for (let n = 2; ; n++) {
-    const candidate = `${slug.slice(0, 36)}-${n}`;
-    if (!findBoard(state.live, candidate)) return candidate;
-  }
 }
