@@ -830,9 +830,6 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
       tabIcon("notes"),
       t.cardNotes(m.notes),
     ),
-  labelSection(m, speak),
-  m.live && !m.editing && focusButton(m.id, m.inFocus),
-  m.live && !m.editing && m.toTop && topButton(m.id),
   ...(m.editing
     ? [
         detailField,
@@ -859,6 +856,10 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
             m.detail ? t.editDetail : t.addDetail,
           ),
       ]),
+  // Read first: the detail, then what is said about the card (T537).
+  labelSection(m, speak),
+  m.live && !m.editing && focusButton(m.id, m.inFocus),
+  m.live && !m.editing && m.toTop && topButton(m.id),
   linkSection(m.links, m.live, WORDS[locale].links, select),
 ]);
 

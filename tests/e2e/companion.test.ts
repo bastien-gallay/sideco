@@ -2955,6 +2955,18 @@ describe("the chosen card, read in the right panel", () => {
     expect(await panel().locator(".card-panel-detail p").textContent()).toBe(
       "Paiement par carte.Virement refusé.",
     );
+    // Read first: the detail comes before the labels and their field (T537).
+    expect(
+      await panel().evaluate((p) => {
+        const detail = p.querySelector(".card-panel-detail");
+        const labels = p.querySelector(".card-panel-labels");
+        return (
+          !!detail &&
+          !!labels &&
+          !!(detail.compareDocumentPosition(labels) & Node.DOCUMENT_POSITION_FOLLOWING)
+        );
+      }),
+    ).toBe(true);
     await shot("55-card-panel");
   });
 
