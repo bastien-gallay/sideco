@@ -10,8 +10,8 @@ All notable changes to Sideco are listed here. The format follows
 
 - A folded guide for each workshop (T530): « How it works », under the
   question in the palette, says what the workshop is for, how a session runs
-  and what to ask Claude. The first board of a workshop a browser opens marks
-  it **New**. In English for now; its text lives in the workshop's format.
+  and what to ask Claude. It is marked **New** until this browser first opens
+  it. In English for now; its text lives in the workshop's format.
 
 - A newcomer's welcome (T529). The first session after the install says,
   under Claude Code's banner, what to ask Claude and where the guide is. A

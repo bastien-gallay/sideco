@@ -40,15 +40,22 @@ export function workshopGuide(format: Format): Child {
   const { what, how, ask } = format.guide;
   return h(
     "details",
-    { class: "guide", open: opened.has(format.id) },
+    {
+      class: "guide",
+      open: opened.has(format.id),
+      // The browser opens it by itself too: its find in the page does.
+      ontoggle: (event: Event) => toggled(format.id, (event.currentTarget as HTMLDetailsElement).open),
+    },
     h(
       "summary",
       {
-        // On the click, not on `toggle`: a click in the palette may repaint it before a `toggle` would come (a flow
-        // lets go of its chosen card), and the guide opened would be forgotten. Keys open it by a click too.
+        "data-focus": `guide:${format.id}`,
+        // Also on the click: a click in the palette may repaint it before `toggle` comes (a flow lets go of its
+        // chosen card), and the guide opened would be forgotten. Keys open it by a click too.
         onclick: (event: Event) => {
-          const details = (event.currentTarget as HTMLElement).parentElement as HTMLDetailsElement;
-          toggled(format.id, !details.open);
+          const summary = event.currentTarget as HTMLElement;
+          toggled(format.id, !(summary.parentElement as HTMLDetailsElement).open);
+          summary.querySelector(".guide-new")?.remove();
         },
       },
       WORDS.open,

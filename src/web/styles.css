@@ -928,10 +928,6 @@ input[type="text"] {
   font-size: 11px;
 }
 
-.palette .guide[open] .guide-new {
-  display: none;
-}
-
 .types {
   display: grid;
   gap: 2px;

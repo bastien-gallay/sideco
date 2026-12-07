@@ -50,7 +50,8 @@ export function paletteContent(m: PaletteModel, acts: PaletteActs): Child[] {
       },
       boardPurpose(format, { purpose: m.purpose }, locale),
     ),
-    workshopGuide(format),
+    // A plan whose axes the board renamed is no longer the workshop its guide tells of.
+    !m.axes && workshopGuide(format),
     typeList(format, m.live, acts),
     how && h("p", { class: "how" }, how),
     m.snap !== undefined && snapSwitch(m.snap, m.live, acts),
