@@ -38,6 +38,7 @@ import {
   refocusLabelField,
 } from "./card-labels.ts";
 import { linkSection } from "./card-links.ts";
+import { mountCardSheet } from "./card-sheet.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
 import { cardBoard } from "./cited.ts";
 import { type Discussion, discussions, resolvedDiscussions } from "./discussions.ts";
@@ -56,7 +57,7 @@ import { type LinkRow, linkRows } from "./link-rows.ts";
 import { languagePicker, locale, t } from "./locale.ts";
 import { markdownNodes, refreshCited } from "./markdown.ts";
 import { messageField } from "./message-field.ts";
-import { mountNotes } from "./notes-panel.ts";
+import { mountNotes, type NotesHooks } from "./notes-panel.ts";
 import { mountNotices, type Offer } from "./notices.ts";
 import { turnFor } from "./owners-words.ts";
 import { mountPageKeys } from "./page-keys.ts";
@@ -725,12 +726,19 @@ const paintPalette = region(palette, (m: PaletteModel) =>
   }),
 );
 
-const notesPanel = mountNotes(notes, {
+const notesHooks: NotesHooks = {
   say: (text) => say(text),
   handOverAfter,
   selectFromNotes,
   selected: () => state.selected,
   point: () => view.point,
+};
+const notesPanel = mountNotes(notes, notesHooks);
+const cardSheet = mountCardSheet(canvas, {
+  notes: notesHooks,
+  select,
+  toCard: (id) => view.focus(id),
+  repaint: render,
 });
 
 /** Opens the Notes tab, the panel too when folded; given a card, its first discussion is brought into view. */
@@ -879,6 +887,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
             { type: "button", class: "edit-detail", onclick: () => editDetail(m.id, "panel") },
             m.detail ? t.editDetail : t.addDetail,
           ),
+        cardSheet.readButton(m.id),
       ]),
   // Read first: the detail, then what is said about the card (T537).
   labelSection(m, speak),
@@ -1267,6 +1276,7 @@ function render(): void {
     resolved: board ? resolvedDiscussions(board) : [],
     unread: unread.threads,
   });
+  cardSheet.paint(board, live, unread.threads);
   revealThreads(notes, state.selected);
   letGoGone(notes, view.point);
   paintNotesTab(board?.id, board ? discussions(board) : [], live);

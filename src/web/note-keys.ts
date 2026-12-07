@@ -24,7 +24,9 @@ onCardKey("r", (event, on) => {
   else {
     document.getElementById("tab-notes")?.click();
     requestAnimationFrame(() =>
-      document.querySelector<HTMLTextAreaElement>(`textarea[name="reply-${CSS.escape(note)}"]`)?.focus(),
+      document
+        .querySelector<HTMLTextAreaElement>(`.notes textarea[name="reply-${CSS.escape(note)}"]`)
+        ?.focus(),
     );
   }
   return true;

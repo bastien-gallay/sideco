@@ -28,6 +28,8 @@ export interface NotesModel {
   resolved: Discussion[];
   /** The discussions that carry a note Claude has not read. */
   unread: string[];
+  /** The card whose discussions these all are, in its reading sheet (T543): no filter, a new note goes on it. */
+  on?: string;
 }
 
 /** What the panel asks of the page around it. */
@@ -70,8 +72,6 @@ interface Answer {
 }
 
 class Panel implements NotesPanel {
-  /** Replies being typed, per discussion: they survive a repaint, such as Claude answering meanwhile. */
-  private readonly drafts = new Drafts();
   /** The resolved discussions are open to read while the reader keeps them so: a repaint does not fold them back. */
   private resolvedOpen = false;
   /** Per board, the filter the reader chose (T516). Unset, the one that shows what waits for the reader, if any. */
@@ -91,6 +91,8 @@ class Panel implements NotesPanel {
   constructor(
     private readonly host: HTMLElement,
     private readonly hooks: NotesHooks,
+    /** Replies being typed, per discussion: they survive a repaint, such as Claude answering meanwhile. */
+    private readonly drafts: Drafts,
   ) {
     // The reader's view rides with the model: a region paints again only what its model or the view changes (T516).
     const draw = region(host, ({ m, view }: { m: NotesModel; view?: View }) =>
@@ -139,6 +141,7 @@ class Panel implements NotesPanel {
     return [
       h("h2", {}, m.threads.length > 0 ? t.openNotes(m.threads.length) : t.notes),
       m.threads.length > 0 &&
+        !m.on &&
         filterBar(m.threads, filter, (f) => this.choose(() => this.filters.set(boardId, f))),
       h(
         "ul",
@@ -150,7 +153,7 @@ class Panel implements NotesPanel {
         ),
         ...held.map((thread) => this.threadItem(boardId, thread, m, "held")),
       ),
-      m.live && this.newNote(boardId),
+      m.live && this.newNote(boardId, m.on),
       closed.length > 0 && this.closed(boardId, closed, m),
     ];
   }
@@ -166,7 +169,7 @@ class Panel implements NotesPanel {
       const ofCard = m.threads.find((thread) => thread.on?.id === m.selected);
       if (ofCard) this.opened.set(boardId, ofCard.id);
     }
-    const filter = this.filters.get(boardId) ?? firstFilter(m.threads);
+    const filter = m.on ? "all" : (this.filters.get(boardId) ?? firstFilter(m.threads));
     const first = (thread: Discussion) => (thread.on !== undefined && thread.on.id === m.selected ? 0 : 1);
     const ordered = [...m.threads].sort((a, b) => first(a) - first(b));
     const chosen = this.opened.get(boardId);
@@ -186,7 +189,8 @@ class Panel implements NotesPanel {
         class: ["thread", "is-folded", on && on.id === m.selected && "is-current"].filter(Boolean).join(" "),
         "data-thread": thread.id,
         "data-on": on?.id,
-        id: `thread-${thread.id}`,
+        // Its anchor, which goTo follows, is in the Notes tab only: a card's sheet lists the same discussions.
+        id: m.on ? undefined : `thread-${thread.id}`,
         ...pointing(this.hooks.point(), thread.id, false, on?.id),
       },
       threadLine(thread, false, () =>
@@ -215,8 +219,8 @@ class Panel implements NotesPanel {
     };
   }
 
-  private newNote(boardId: string): HTMLElement {
-    const { forget, field } = this.field(boardId, "new", {
+  private newNote(boardId: string, on?: string): HTMLElement {
+    const { forget, field } = this.field(boardId, on ? `new-${on}` : "new", {
       name: "note",
       placeholder: t.notePlaceholder,
       "aria-label": t.newNote,
@@ -224,7 +228,7 @@ class Panel implements NotesPanel {
     const add = (event: Event): void => {
       event.preventDefault();
       const text = field.value.trim();
-      if (text) void send({ kind: "note", board: boardId, text });
+      if (text) void send({ kind: "note", board: boardId, text, ...(on && { target: on }) });
       field.value = "";
       forget();
     };
@@ -312,7 +316,8 @@ class Panel implements NotesPanel {
         // A resolved discussion is named apart: what speaks of an open one never lands on a closed one.
         [resolved ? "data-resolved" : "data-thread"]: thread.id,
         "data-on": on?.id,
-        id: `thread-${thread.id}`,
+        // Its anchor, which goTo follows, is in the Notes tab only: a card's sheet lists the same discussions.
+        id: m.on ? undefined : `thread-${thread.id}`,
         ...pointing(this.hooks.point(), thread.id, resolved, on?.id),
       },
       state === "open" && threadLine(thread, true, () => this.choose(() => this.opened.set(boardId, null))),
@@ -359,4 +364,5 @@ class Panel implements NotesPanel {
   }
 }
 
-export const mountNotes = (host: HTMLElement, hooks: NotesHooks): NotesPanel => new Panel(host, hooks);
+export const mountNotes = (host: HTMLElement, hooks: NotesHooks, drafts = new Drafts()): NotesPanel =>
+  new Panel(host, hooks, drafts);

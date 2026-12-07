@@ -8369,6 +8369,95 @@ describe("the notes read at a glance (T516)", () => {
   });
 });
 
+describe("a card read in a sheet (T543)", () => {
+  test("V reads the chosen card beside it: its detail, its discussions, a note on it; Escape gives the card back", async () => {
+    const [a, b, asked, again] = await agent(
+      'board new "Feuille" --format kanban --id feuille-lecture\nadd story "Lire au large" --lane todo --alias a --detail "**Pourquoi** : lire un détail long sans le panneau étroit."\nadd story "Autre" --lane todo --alias b\nnote "Qui relit ?" --on @a\nnote "Et les images ?" --on @a\nnote "Ailleurs ?" --on @b',
+    );
+    for (const id of [a, b, asked, again]) expect(id).toBeDefined();
+    const sheet = page.locator(".card-sheet");
+    const notesOf = sheet.locator(".note-list > .thread");
+    try {
+      await page.locator(".board-picker select").selectOption("feuille-lecture");
+      await card(a ?? "").click();
+      await card(a ?? "").focus();
+      await page.keyboard.press("v");
+      await sheet.waitFor();
+      expect(await sheet.locator("h2").first().textContent()).toBe(`${a} · Lire au large`);
+      expect(await sheet.locator(".card-sheet-detail strong").textContent()).toBe("Pourquoi");
+      // Its own discussions, one open at a time, with no filter: they are all the card's.
+      expect(await notesOf.count()).toBe(2);
+      expect(await sheet.locator(".note-list > .thread:not(.is-folded)").count()).toBe(1);
+      expect(await sheet.locator(".notes-filter").count()).toBe(0);
+      // The card stays in sight, left of the sheet.
+      await until("the card beside the sheet", async () => {
+        const [c, box] = await Promise.all([card(a ?? "").boundingBox(), sheet.boundingBox()]);
+        return c !== null && box !== null && c.x + c.width <= box.x && c.x >= 0;
+      });
+      // A note written in the sheet is on the card.
+      await sheet.locator('[name="note"]').fill("Écrite dans la feuille");
+      await sheet.locator('[name="note"]').press("Enter");
+      await until("the note is on the card", async () => {
+        const board = (await workspace()).boards.find((x) => x.id === "feuille-lecture");
+        return board?.notes.some((n) => n.text === "Écrite dans la feuille" && n.target === a) ?? false;
+      });
+      await until("three discussions in the sheet", async () => (await notesOf.count()) === 3);
+      // The sheet follows the card chosen on the board.
+      await card(b ?? "").click();
+      await until("the sheet reads the other card", async () =>
+        ((await sheet.locator("h2").first().textContent()) ?? "").startsWith(`${b} ·`),
+      );
+      // Escape closes it and gives that card the keyboard.
+      await sheet.focus();
+      await page.keyboard.press("Escape");
+      await sheet.waitFor({ state: "hidden" });
+      expect(
+        await page.evaluate(() => document.activeElement?.closest("g.card")?.getAttribute("data-id")),
+      ).toBe(b);
+      // From the panel's detail too; V in the sheet closes it.
+      await page.locator("#tab-detail").click();
+      await page.locator(".card-sheet-open").click();
+      await sheet.waitFor();
+      await page.keyboard.press("v");
+      await sheet.waitFor({ state: "hidden" });
+      // V again on the card closes what V opened; its × too.
+      await card(a ?? "").focus();
+      await page.keyboard.press("v");
+      await sheet.waitFor();
+      // Its discussions are anchored once, in the Notes tab, where goTo leads.
+      expect(await page.locator(`#thread-${asked}`).count()).toBe(1);
+      await card(a ?? "").focus();
+      await page.keyboard.press("v");
+      await sheet.waitFor({ state: "hidden" });
+      await page.keyboard.press("v");
+      await sheet.waitFor();
+      await sheet.locator(".card-sheet-close").click();
+      await sheet.waitFor({ state: "hidden" });
+      // Closed, it holds no field: R answers in the Notes tab.
+      expect(await sheet.locator("textarea").count()).toBe(0);
+      await card(a ?? "").focus();
+      await page.keyboard.press("r");
+      await until("the answer field of the Notes tab has the keyboard", async () =>
+        page.evaluate(
+          () =>
+            document.activeElement?.closest(".notes") !== null &&
+            document.activeElement?.tagName === "TEXTAREA",
+        ),
+      );
+      // A card removed under its sheet closes it.
+      await card(b ?? "").focus();
+      await page.keyboard.press("v");
+      await sheet.waitFor();
+      await agent(`rm ${b}`, "feuille-lecture");
+      await sheet.waitFor({ state: "hidden" });
+    } finally {
+      await page.keyboard.press("Escape");
+      await agent("board rm feuille-lecture");
+      await leftBoard("feuille-lecture");
+    }
+  });
+});
+
 // Last: the sample board takes card ids, which the tests above count on.
 describe("a newcomer's welcome (T529)", () => {
   test("the empty home offers a sample board, and its first board says three gestures until closed", async () => {

@@ -47,6 +47,7 @@ const MORE: Record<Locale, More[]> = {
     },
     { after: "E", row: ["T", "Add a label, in the right panel"] },
     { after: "E", row: ["C", "On a label of the right panel: the colour of its key"] },
+    { after: "E", row: ["V", "Read it in a sheet beside it, with its notes"] },
     { after: "L", row: ["O", "Follow its links, O again the next; Shift + O, back to it"] },
     { after: "N", row: ["R", "Answer its note, in the right panel; Shift + R resolves it"] },
     { after: "Space", row: ["X", "Keep it chosen, and choose more"] },
@@ -115,6 +116,7 @@ const MORE: Record<Locale, More[]> = {
     },
     { after: "E", row: ["T", "Ajouter une étiquette, dans le panneau de droite"] },
     { after: "E", row: ["C", "Sur une étiquette à droite : la couleur de sa clé"] },
+    { after: "E", row: ["V", "La lire dans une feuille à côté, avec ses notes"] },
     { after: "L", row: ["O", "Suivre ses liens, O encore le suivant ; Maj + O, y revenir"] },
     { after: "N", row: ["R", "Répondre à sa note, à droite ; Maj + R la résout"] },
     {

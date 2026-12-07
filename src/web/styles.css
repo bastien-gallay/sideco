@@ -850,18 +850,21 @@ input[type="text"] {
 
 /* The detail's small markdown: lists, code and links read as they do in a document. */
 .card-panel-detail ul,
+.card-sheet-detail ul,
 .thread-text ul {
   list-style: disc;
   padding-left: 18px;
 }
 
 .card-panel-detail ol,
+.card-sheet-detail ol,
 .thread-text ol {
   list-style: decimal;
   padding-left: 22px;
 }
 
 .card-panel-detail code,
+.card-sheet-detail code,
 .thread-text code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.92em;
@@ -872,6 +875,7 @@ input[type="text"] {
 }
 
 .card-panel-detail pre,
+.card-sheet-detail pre,
 .thread-text pre {
   margin: 0;
   padding: 6px 8px;
@@ -882,6 +886,7 @@ input[type="text"] {
 }
 
 .card-panel-detail pre code,
+.card-sheet-detail pre code,
 .thread-text pre code {
   padding: 0;
   border: 0;
@@ -890,11 +895,13 @@ input[type="text"] {
 }
 
 .card-panel-detail a,
+.card-sheet-detail a,
 .thread-text a {
   color: var(--accent-text);
 }
 
 .card-panel-detail a.file-link.is-refused,
+.card-sheet-detail a.file-link.is-refused,
 .thread-text a.file-link.is-refused {
   color: var(--muted);
   text-decoration-style: dotted;
@@ -3810,4 +3817,88 @@ dialog.board-palette .palette-none {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
+}
+
+/* A card read in a sheet (T543): anchored right over the canvas, at a reading width, the card in sight beside it.
+   Its detail, then its discussions; its labels and links stay in the right panel. */
+.canvas {
+  --card-sheet-width: clamp(20rem, calc(100% - 24rem), 40rem);
+}
+
+/* The sheet's width kept free on the right, room to scroll even a small board's card out from under it. */
+.canvas.has-sheet .canvas-scroll {
+  padding-right: calc(var(--card-sheet-width) + 24px);
+  scroll-padding-right: calc(var(--card-sheet-width) + 36px);
+}
+
+.card-sheet {
+  --card-sheet-top: 12px;
+  position: absolute;
+  z-index: 6;
+  top: var(--card-sheet-top);
+  right: 12px;
+  width: var(--card-sheet-width);
+  max-height: calc(100% - var(--card-sheet-top) - 12px);
+  overflow-y: auto;
+  padding: 20px 28px 24px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 18px 48px -24px rgb(0 0 0 / 0.45);
+}
+
+/* The bars laid over the board's top keep their place: the sheet starts under them. */
+body:has(.find-bar:not([hidden]), .filter-bar:not([hidden])) .card-sheet {
+  --card-sheet-top: 60px;
+}
+
+.card-sheet:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
+.card-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.card-sheet-title {
+  flex: 1;
+  font-size: 19px;
+  line-height: 1.3;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+
+.card-sheet-close {
+  padding: 0 8px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.card-sheet-detail {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  margin: 14px 0 18px;
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.card-sheet-notes {
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+/* Every discussion of the sheet is on its card: none says so again. */
+.card-sheet-notes .thread-on,
+.card-sheet-notes .thread-line-on {
+  display: none;
+}
+
+.card-sheet-open {
+  justify-self: start;
 }
