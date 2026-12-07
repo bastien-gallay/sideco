@@ -20,7 +20,7 @@ import { VERSION } from "../version.ts";
 import { heldElsewhere } from "./claims.ts";
 import { type CodeAge, staleNote } from "./code-age.ts";
 import { keptImage, servedImage } from "./files.ts";
-import { going } from "./go.ts";
+import { Guide, going } from "./go.ts";
 import { guard } from "./guard.ts";
 import { atCommand, BatchError, type Hub } from "./hub.ts";
 import { mcp } from "./mcp.ts";
@@ -135,17 +135,19 @@ function got(
       return wait(site, request, url);
   }
   if (url.pathname.startsWith("/pub/")) return published(siteDir, url.pathname.slice("/pub/".length));
-  if (url.pathname.startsWith("/go/")) return goFrom(site, url);
+  if (url.pathname.startsWith("/go/")) return goFrom(site, request, url);
   if (url.pathname.startsWith("/files/"))
     return servedImage(site.hub.dataDir, url.pathname.slice("/files/".length));
   return undefined;
 }
 
 /** A link sent to the page already open (T378); its tab speaks as the page does. */
-function goFrom(site: Site, url: URL): Promise<Response> {
+function goFrom(site: Site, request: Request, url: URL): Promise<Response> {
   const path = url.pathname.slice("/go/".length);
   const served = site.page.locale ?? DEFAULT_LOCALE;
-  return going(site.hub.guide, site.hub.workspace, path, site.prefix ?? "", served, site.goWaitMs);
+  // In the demo the open pages are strangers': the link takes the visitor's own tab to the card, and moves none (T541).
+  const guide = visitorOf(request)?.demo ? new Guide() : site.hub.guide;
+  return going(guide, site.hub.workspace, path, site.prefix ?? "", served, site.goWaitMs);
 }
 
 /** The writes: a batch of commands, the page shown, a file opened. */
@@ -213,9 +215,14 @@ export function listenWith(
   return Bun.serve({
     hostname,
     port,
+    // Bun reads up to 128 MB by default: past an image or an agent's longest batch, nothing is read (T541).
+    maxRequestBodySize: MAX_BODY_BYTES,
     fetch: (request, server) => handle(request, () => server.timeout(request, 0)),
   });
 }
+
+/** The most a request carries: an image of 5 MB in base64, or an agent's batch of 500 commands at their longest. */
+export const MAX_BODY_BYTES = 16 * 1024 * 1024;
 
 /** Refuses a session another workspace holds (T314). */
 function refused(site: Site, session: string | undefined): Response | undefined {
@@ -237,12 +244,15 @@ async function commands(site: Site, request: Request): Promise<Response> {
   if (!Array.isArray(batch.commands) || batch.commands.length === 0 || batch.commands.length > 500) {
     return json({ error: "`commands` must be a list of 1 to 500 commands" }, 400);
   }
-  const session =
-    typeof batch.session === "string" && batch.session !== "" ? batch.session.slice(0, 200) : undefined;
-  const refusal = refused(site, session);
-  if (refusal) return refusal;
   // Through the door, a person writes, never as this machine's agent (T315); their e-mail is the author.
   const visitor = visitorOf(request);
+  // A stranger in the demo speaks for no session, and claims none (T541).
+  const session =
+    typeof batch.session === "string" && batch.session !== "" && !visitor?.demo
+      ? batch.session.slice(0, 200)
+      : undefined;
+  const refusal = refused(site, session);
+  if (refusal) return refusal;
 
   let parsed: Command[];
   try {

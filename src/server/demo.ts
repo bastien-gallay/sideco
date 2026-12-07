@@ -20,13 +20,18 @@ export const DEMO_LIMITS = {
   notes: 150,
   batch: 20,
   events: 20_000,
+  /** What one batch adds: a command may make many events, as a card's labels (T541). */
+  added: 200,
+  /** What a request weighs: a whole batch, at its longest, is a quarter of it (T541). */
+  bytes: 1024 * 1024,
 } as const;
 
 /** Why a batch that turned `before` into `after` goes past the demo's limits, if it does. */
 export function overDemo(before: Workspace, after: Workspace): string | undefined {
-  const { boards, removed, cards, links, notes, events } = DEMO_LIMITS;
+  const { boards, removed, cards, links, notes, events, added } = DEMO_LIMITS;
   // Since its last reset, the journal starts again from nothing: its seq counts what came since (T533).
   if (after.seq > events) return "The demo is full until its next reset";
+  if (after.seq - before.seq > added) return `a batch adds ${added} changes at most in the demo`;
   if (after.boards.length > Math.max(boards, before.boards.length))
     return `the demo holds ${boards} boards at most`;
   if (after.removed.length > Math.max(removed, before.removed.length))
@@ -42,3 +47,16 @@ export function overDemo(before: Workspace, after: Workspace): string | undefine
 /** Why a batch of `count` commands is too long for the demo, if it is. */
 export const demoBatch = (count: number): string | undefined =>
   count > DEMO_LIMITS.batch ? `a batch holds ${DEMO_LIMITS.batch} commands at most in the demo` : undefined;
+
+/**
+ * Why a visitor's request is refused before its body is read, if it is (T541): what writes says its length, as a
+ * browser does, and stays within what a batch weighs. A read carries no body.
+ */
+export function demoBody(request: Request): { error: string; status: number } | undefined {
+  if (request.method === "GET" || request.method === "HEAD") return undefined;
+  const length = request.headers.get("content-length");
+  if (length === null) return { error: "say the length of what you send", status: 411 };
+  if (!(Number(length) <= DEMO_LIMITS.bytes))
+    return { error: `a request weighs ${DEMO_LIMITS.bytes} bytes at most in the demo`, status: 413 };
+  return undefined;
+}

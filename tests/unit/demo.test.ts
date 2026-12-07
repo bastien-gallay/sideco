@@ -46,13 +46,37 @@ async function demo() {
     handle(
       new Request(`http://${HOST}/w/${ids.shop}${path}`, {
         method: body === undefined ? "GET" : "POST",
-        headers: { host: HOST, origin: `https://${HOST}`, "content-type": "application/json", ...TUNNEL },
+        headers: {
+          host: HOST,
+          origin: `https://${HOST}`,
+          "content-type": "application/json",
+          ...TUNNEL,
+          // As a browser does: it says the length of what it sends (T541).
+          ...(body === undefined
+            ? {}
+            : { "content-length": String(Buffer.byteLength(JSON.stringify(body))) }),
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
     );
   const write = (script: string, actor = "human") =>
     remote("/api/commands", { actor, commands: parseBatch(script, "commande") });
-  return { ids, handle, server, shop, said, remote, write };
+  /** A request as the tunnel brings it, its headers as given: a browser says the length of what it sends. */
+  const raw = (path: string, init: { method?: string; headers?: Record<string, string>; body?: string }) =>
+    handle(
+      new Request(`http://${HOST}/w/${ids.shop}${path}`, {
+        method: init.method ?? "POST",
+        headers: {
+          host: HOST,
+          origin: `https://${HOST}`,
+          "content-type": "application/json",
+          ...TUNNEL,
+          ...init.headers,
+        },
+        body: init.body,
+      }),
+    );
+  return { ids, handle, server, shop, said, remote, write, raw };
 }
 
 const boards = (from: number, count: number): string =>
@@ -144,7 +168,7 @@ describe("the public demo (T497)", () => {
 
   test("the guide says the limits the code keeps", () => {
     const guide = readFileSync(join(import.meta.dir, "../../docs/guide.fr.md"), "utf8");
-    const { boards, removed, cards, links, notes, batch } = DEMO_LIMITS;
+    const { boards, removed, cards, links, notes, batch, added } = DEMO_LIMITS;
     for (const said of [
       `${boards} tableaux`,
       `${removed} tableaux retirés`,
@@ -152,6 +176,8 @@ describe("the public demo (T497)", () => {
       `${links} liens`,
       `${notes} notes`,
       `${batch} commandes`,
+      `${added} changements`,
+      "1 048 576 octets",
     ])
       expect(guide).toContain(said);
   });
@@ -178,5 +204,91 @@ describe("the public demo (T497)", () => {
 
   test("a batch is short in the demo (T533)", () => {
     expect(DEMO_LIMITS.batch).toBe(20);
+  });
+
+  test("a body is refused before it is read: past what a batch weighs, or of a length it does not say (T541)", async () => {
+    const { raw } = await demo();
+    const body = JSON.stringify({
+      actor: "human",
+      commands: parseBatch('board new "Idées" --id idees', "c"),
+    });
+    const over = await raw("/api/commands", {
+      headers: { "content-length": String(DEMO_LIMITS.bytes + 1) },
+      body,
+    });
+    expect(over.status).toBe(413);
+    expect(await over.json()).toEqual({
+      error: `a request weighs ${DEMO_LIMITS.bytes} bytes at most in the demo`,
+    });
+    const unsaid = await raw("/api/commands", { body });
+    expect(unsaid.status).toBe(411);
+    expect(await unsaid.json()).toEqual({ error: "say the length of what you send" });
+    // Said, and within it, the batch goes through; a read needs no length.
+    expect(
+      (await raw("/api/commands", { headers: { "content-length": String(body.length) }, body })).status,
+    ).toBe(200);
+    expect((await raw("/api/workspace", { method: "GET" })).status).toBe(200);
+  });
+
+  test("a visitor sends no session's commands: those are an agent's (T541)", async () => {
+    const { remote } = await demo();
+    const sent = await remote("/api/commands", {
+      actor: "human",
+      session: "s1",
+      commands: [{ kind: "todos", todos: [{ text: "x", status: "pending" }] }],
+    });
+    expect(sent.status).toBe(403);
+    expect(await sent.json()).toEqual({ error: "the demo takes no session's commands" });
+    // A label's colour is the board's, not a session's: it goes through.
+    const colour = await remote("/api/commands", {
+      actor: "human",
+      commands: [{ kind: "colour-label", key: "type", colour: "blue" }],
+    });
+    expect(colour.status).toBe(200);
+  });
+
+  test("a batch adds a bounded number of events, however few its commands (T541)", async () => {
+    const { remote, write } = await demo();
+    expect(
+      (await write('board new "Idées" --id idees --format kanban\nadd task "Essai" --lane todo')).status,
+    ).toBe(200);
+    const labels = (count: number) => Array.from({ length: count }, (_, n) => `l${n}`);
+    const over = await remote("/api/commands", {
+      actor: "human",
+      commands: [{ kind: "label", board: "idees", id: "T1", labels: labels(DEMO_LIMITS.added + 1) }],
+    });
+    expect(over.status).toBe(400);
+    expect(await over.json()).toMatchObject({
+      error: `a batch adds ${DEMO_LIMITS.added} changes at most in the demo`,
+    });
+    const within = await remote("/api/commands", {
+      actor: "human",
+      commands: [{ kind: "label", board: "idees", id: "T1", labels: labels(10) }],
+    });
+    expect(within.status).toBe(200);
+  });
+
+  test("a link through the demo takes the visitor's own tab to the card, and moves no other page (T541)", async () => {
+    const { raw, write } = await demo();
+    expect(
+      (await write('board new "Idées" --id idees --format kanban\nadd task "Essai" --lane todo')).status,
+    ).toBe(200);
+    const page = await raw("/api/events?snapshot=1", { method: "GET" });
+    const reader = page.body?.getReader();
+    const heard: string[] = [];
+    const listening = (async () => {
+      for (;;) {
+        const chunk = await reader?.read();
+        if (!chunk || chunk.done) return;
+        heard.push(new TextDecoder().decode(chunk.value));
+      }
+    })();
+    const went = await raw("/go/idees/T1", { method: "GET" });
+    expect(went.status).toBe(302);
+    expect(went.headers.get("location")).toContain("idees");
+    await Bun.sleep(50);
+    await reader?.cancel();
+    await listening.catch(() => {});
+    expect(heard.join("")).not.toContain("event: go");
   });
 });

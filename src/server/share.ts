@@ -7,7 +7,7 @@ import type { Command } from "../domain/commands.ts";
 import { personOf } from "../domain/person.ts";
 import { whoseTrail } from "../domain/undo.ts";
 import { ACCESS_TOKEN, type Door, type KeysOf, type Signer, signerOf } from "./access.ts";
-import { demoBatch, overDemo } from "./demo.ts";
+import { demoBatch, demoBody, overDemo } from "./demo.ts";
 import type { Within } from "./hub.ts";
 import { Refused } from "./refused.ts";
 
@@ -150,6 +150,9 @@ export async function throughShare(
   if (space.id !== share.space) return unknownSpace(space.id);
   if (space.rest !== undefined && LOCAL_ONLY.has(space.rest))
     return { error: "only on this machine", status: 403 };
+  // Anyone writes in the demo: what they send is weighed before it is read (T541).
+  const heavy = isDemo(share) ? demoBody(request) : undefined;
+  if (heavy) return heavy;
   visitors.set(request, {
     ...signer,
     owns: share.owner !== undefined && signer.email?.toLowerCase() === share.owner,
@@ -180,7 +183,11 @@ export function visitorBarred(
   if (actor !== "human") return "through the public host, only a person writes";
   if (!handsOver(visitor) && commands.some((command) => command.kind === "pass" && command.to === "agent"))
     return "through the public host, only the owner hands over to Claude";
-  return visitor.demo ? demoBatch(commands.length) : undefined;
+  if (!visitor.demo) return undefined;
+  // A session's commands come from an agent's hooks: a stranger has none to send (T541). A label's colour is the board's.
+  if (commands.some((command) => !("board" in command) && command.kind !== "colour-label"))
+    return "the demo takes no session's commands";
+  return demoBatch(commands.length);
 }
 
 /** The share a body of `POST /api/share` asks for: undefined to stop sharing, else a share or why not. */
