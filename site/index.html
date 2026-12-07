@@ -74,7 +74,7 @@
 
       <figure class="window window--hero">
         <div class="window__bar">
-          <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <svg class="window__mark" aria-hidden="true"><use href="#i-mark"/></svg>
           <span class="window__title">Claude Code + Sideco</span>
           <button class="window__pause" type="button" data-pause>Pause</button>
         </div>
@@ -169,7 +169,7 @@
 
         <figure class="window ws__stage" id="ws-panel" role="tabpanel" aria-live="polite">
           <div class="window__bar">
-            <span class="window__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <svg class="window__mark" aria-hidden="true"><use href="#i-mark"/></svg>
             <span class="window__title" data-ws-title>Event storming</span>
           </div>
           <p class="ws__caption" data-ws-q>What happens in the domain, in what order?</p>
@@ -310,10 +310,15 @@
       <div class="first">
         <h3>Your first board</h3>
         <p>In any project, start Claude Code and ask:</p>
-        <div class="prompt">
-          <span class="prompt__caret" aria-hidden="true">&gt;</span>
-          <span>Let's model the checkout flow on the Sideco board</span>
+        <div class="turnbar" data-copy-root>
+          <div class="turnbar__field"><span class="turnbar__caret" aria-hidden="true">&gt;</span> <span data-copy-text>Let's model the checkout flow on the Sideco board</span></div>
+          <button class="cmd__copy" type="button" data-copy aria-label="Copy the prompt">
+            <svg class="icon icon--copy" aria-hidden="true"><use href="#i-copy"/></svg>
+            <svg class="icon icon--check" aria-hidden="true"><use href="#i-check"/></svg>
+            <span class="cmd__label" data-copy-label>Copy</span>
+          </button>
         </div>
+        <p class="copy-status" role="status"></p>
         <p>Claude creates the workspace, starts a local server and opens the board in your browser. There is nothing else to launch.</p>
       </div>
     </div>

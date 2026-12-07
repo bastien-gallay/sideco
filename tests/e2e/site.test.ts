@@ -328,3 +328,41 @@ test("the send table shows the condition in the text colour and the consequence 
   });
   expect(colours).toEqual(textThenMuted);
 });
+
+// The page wears the board's own forms, not a generic dev tool's (T512): no squared paper behind
+// the hero, the Sideco mark where window dots were, Claude's blue outline on the film it lands.
+test("the hero has no grid, a modest headline, and lands with Claude's outline", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const hero = await page.evaluate(() => {
+    const window = document.querySelector(".window--hero") as HTMLElement;
+    return {
+      grid: [
+        getComputedStyle(document.querySelector(".hero") as Element, "::before").content,
+        getComputedStyle(document.querySelector(".hero") as Element).backgroundImage,
+      ],
+      title: Number.parseFloat(getComputedStyle(document.querySelector(".hero__title") as Element).fontSize),
+      animations: getComputedStyle(window).animationName.split(", "),
+    };
+  });
+  expect(hero.grid).toEqual(["none", "none"]);
+  expect(hero.title).toBeLessThanOrEqual(56);
+  expect(hero.animations).toContain("fresh");
+  await page.setViewportSize({ width: 390, height: 844 });
+});
+
+test("every window bar carries the Sideco mark, and no window dots", async () => {
+  expect(await page.locator(".window__dots").count()).toBe(0);
+  const bars = await page.locator(".window__bar").count();
+  expect(bars).toBeGreaterThan(1);
+  expect(await page.locator(".window__bar .window__mark").count()).toBe(bars);
+});
+
+// "Your first board" ends on the board's turn bar: the words for Claude, and the blue button beside them.
+test("the first board's prompt sits in a turn bar whose blue button copies it", async () => {
+  const bar = page.locator(".first .turnbar");
+  await bar.locator("[data-copy]").click();
+  expect(await page.evaluate(() => getSelection()?.toString().trim())).toBe(
+    "Let's model the checkout flow on the Sideco board",
+  );
+  expect(await page.locator(".first .copy-status").textContent()).toContain("refused");
+});

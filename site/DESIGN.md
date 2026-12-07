@@ -16,9 +16,9 @@ colors:
 typography:
   display:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.35rem, 5.6vw, 4.25rem)"
+    fontSize: "clamp(2.1rem, 4.4vw, 3.4rem)"
     fontWeight: 600
-    lineHeight: 1.04
+    lineHeight: 1.06
     letterSpacing: "-0.035em"
   headline:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
@@ -128,7 +128,10 @@ The site belongs to the canon of developer agent tools: a near-black
 graphite ground, hairline borders, a single sans with a mono reserved for
 what you type, and one accent, Sideco's blue. The chrome stays grey and
 quiet so that the real captures, framed as windows, carry the page. The
-board is shown working, never illustrated.
+board is shown working, never illustrated, and the page borrows its forms
+rather than a generic tool's: the Sideco mark on every window bar, the
+blue outline of what Claude just changed, the turn bar where words for
+Claude sit beside a blue button.
 
 Density is calm: one column of reading width for prose, wide frames for
 captures, long vertical breaths between sections. Structure comes from
@@ -140,7 +143,7 @@ all, only a heading block, then content ruled by hairlines.
 - Dark only: graphite ground, three surface steps, two hairline weights.
 - One accent, blue, for the primary action, prompts, the selected state and focus.
 - Geist for words, Geist Mono only for commands, prompts and step numbers.
-- Real captures inside window chrome: grey dots, a title, no colour.
+- Real captures inside window chrome: the Sideco mark, a title, no other colour.
 - Flat by default; shadow only under the hero window and the command bar.
 
 ## Colors
@@ -167,10 +170,10 @@ A graphite scale with a faint cool cast, lit by a single sky blue.
 - **Graphite, sunk** (`graphite-sunk`): one step down. Inside of windows
   and terminal blocks, where captures and commands sit.
 - **Hairline** (`hairline`): section rules, table rows, the nav border,
-  window bar dividers, the faint grid behind the hero.
+  window bar dividers.
 - **Hairline, strong** (`hairline-strong`): the edge of anything you can
   act on or look into: command bar, ghost button, windows, terminal
-  blocks, window dots.
+  blocks, the turn bar's field.
 - **Text** (`text`), **Muted** (`text-muted`), **Faint** (`text-faint`):
   headings and emphasis; body copy and descriptions; captions, metadata,
   table headers, window titles. Faint holds about 5:1 on the ground.
@@ -180,6 +183,12 @@ A graphite scale with a faint cool cast, lit by a single sky blue.
 **The One Blue Rule.** Blue is the only hue in the chrome. A second
 accent, a gradient wash or a coloured section band breaks the world;
 colour beyond the blue lives only inside the captures and the brand mark.
+
+**The Board's Forms Rule.** When the page needs a motif, it takes one
+from the board it shows, with the meaning it has there: the blue outline
+says Claude just changed something, so it lands on the hero film and
+nowhere a visitor's own gesture changed things. No squared paper, no
+window dots, no device chrome.
 
 **The Mark Is Not the Palette Rule.** The Sideco mark (a dark blue square
 with orange and pale yellow tiles, drawn in the SVG sprite) is an identity
@@ -275,10 +284,9 @@ controls at `sm`, command surfaces (command bar, terminal block) at `md`,
 windows and panels at `lg`. A control set inside a command surface uses
 `inset`; inline code and the focus ring take `xs`. The stylesheet names
 each as `--radius-<tier>` and writes no other radius. Circles appear only
-for window dots and step numerals.
+for step numerals.
 
-The hero carries a faint 48px grid of hairlines, masked into an ellipse
-from the top: the board's own squared paper, never a pattern elsewhere.
+The hero stands on the plain ground: no grid, no pattern.
 
 ## Components
 
@@ -287,7 +295,7 @@ from the top: the board's own squared paper, never a pattern elsewhere.
 - **Primary (copy):** blue fill, blue ink, label weight 600, `inset`
   radius. Hover lifts to `primary-strong`; press scales to 0.96. On
   copy, the icon swaps to a check and the label reads "Copied" for
-  1.6s. There is exactly one filled button on the page.
+  1.6s. There is one filled button per viewport: the hero's, and the turn bar's at the end.
 - **Ghost:** strong-hairline border, text colour, `sm` radius, GitHub
   icon at 1rem. Hover: border to faint, fill to raised.
 - **Arrow link:** text-colour label between two icons; the trailing
@@ -304,12 +312,13 @@ scrollbar, the primary copy button flush right.
 ### Window
 
 Every capture sits in a window: `lg` radius, strong hairline, sunk
-inside, a 2.4rem raised bar with three grey dots and a faint title, and
+inside, a 2.4rem raised bar with the Sideco mark at 1rem and a faint title, and
 an optional raised caption under a hairline. A moving capture carries a
 Pause / Play control at the right of the bar: a small hairline control
 (`inset` radius, 0.75rem, muted) that holds the film where it is. A flat variant uses the
 lighter hairline for supporting strips. The hero window rises 24px out of
-a 6px blur over 1.1s on load.
+a 6px blur over 1.1s on load, then, once settled, takes the board's fresh outline: 3px
+blue, 2px out, fading over 2.4s, as a card does when Claude changes it.
 
 A capture is shown 1:1, never shrunk: a card reads as it does in the
 page. Each is cut from the board at twice its size, to at most the
@@ -326,6 +335,14 @@ A vertical tablist: each item is a name over its question. At rest,
 muted with no border; hover raises it; selected, it gains the raised fill
 and strong hairline, and its name turns blue. Switching cross-fades the
 capture through an 8px blur at 0.35s.
+
+### Turn bar
+
+The board's own bar for handing the turn back, under "Your first board":
+a sunk field with a strong hairline and `inset` radius holding the prompt
+in mono after a blue `>`, and beside it the filled blue copy button of the
+command bar. The button copies the prompt; it is the page's last filled
+control, a viewport away from the hero's.
 
 ### Underline tabs
 
@@ -345,7 +362,8 @@ turn text-colour on hover, the GitHub ghost button on the right.
 ### Motion
 
 One easing everywhere, `cubic-bezier(0.16, 1, 0.3, 1)`, at 0.2s for
-state changes and 0.25 to 0.35s for movement. Under reduced motion every
+state changes and 0.25 to 0.35s for movement; the hero's fresh outline
+alone fades with the board's ease-out over 2.4s. Under reduced motion every
 animation and transition stops and the hero film waits on its first
 picture until Play.
 
@@ -373,4 +391,5 @@ picture until Play.
 - **Don't** use Geist Mono for headings, labels or body prose.
 - **Don't** centre the hero or set the headline over a row of feature cards.
 - **Don't** draw the board as an illustration or mock-up; show a real capture.
-- **Don't** colour the window dots; they stay hairline grey.
+- **Don't** bring back window dots, a hero grid or any chrome the board
+  itself does not have.
