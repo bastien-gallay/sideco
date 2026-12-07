@@ -1034,6 +1034,42 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm rangees-t331");
   });
 
+  test("the cards chosen make a new board of the same workshop; one Undo takes it all back (T366)", async () => {
+    const [a, b, c] = await agent(
+      'board new "Au travail" --format kanban --id travail-t366\nadd task "Un" --lane doing --alias un\nadd task "Deux" --alias deux\nadd task "Trois"\nlink @un @deux',
+    );
+    await page.locator(".board-picker select").selectOption("travail-t366");
+    const board = async (id: string) => (await workspace()).boards.find((x) => x.id === id);
+    const ids = async (id: string) => ((await board(id))?.elements ?? []).map((e) => e.id).join();
+    await card(a).click();
+    await card(b).click({ modifiers: ["Shift"] });
+    const menu = page
+      .locator(".chosen-bar")
+      .getByRole("combobox", { name: "Move the 2 cards chosen to a column or a board" });
+    await menu.selectOption("new:");
+    const ask = page.locator("dialog.board-from");
+    await ask.waitFor();
+    // Named after the first card chosen, to be named otherwise; the keyboard in its title.
+    const title = ask.locator('input[name="title"]');
+    expect(await title.inputValue()).toBe("Un");
+    expect(await page.evaluate(() => document.activeElement?.getAttribute("name"))).toBe("title");
+    await title.fill("Sous-sujet");
+    await ask.getByRole("button", { name: "Create and move 2 cards" }).click();
+    await until("the cards on the new board", async () => (await ids("sous-sujet")) === `${a},${b}`);
+    const made = await board("sous-sujet");
+    expect(made?.format).toBe("kanban");
+    expect(made?.elements.find((e) => e.id === a)?.lane).toBe("doing");
+    expect(made?.edges).toHaveLength(1);
+    expect(await ids("travail-t366")).toBe(c);
+    // One Undo, on the board they left, brings the cards home and takes the new board away (T442).
+    await page.locator(".undo button").first().click();
+    await until("the new board gone", async () => (await board("sous-sujet")) === undefined);
+    expect(await ids("travail-t366")).toBe(`${a},${b},${c}`);
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("R1").waitFor();
+    await agent("board rm travail-t366");
+  });
+
   test("Archive… on the done column says what goes and what stays, then one Undo brings all back (T443)", async () => {
     await agent('board new "Archives" --format kanban --id archives-t443');
     const [story, held, remise] = await agent(

@@ -38,7 +38,9 @@ function partner(ws: Workspace, board: Board, way: Way, who: Who): Partner | und
   if (!mine || mine.blocked) return undefined;
   const here = cardsOf(mine);
   const takesHere = here.taken.length > 0;
-  const other = ws.boards.find((b) => {
+  // A board the same undo took away (T366) is the other half of its redo.
+  const back = ws.removed.filter((b) => way.kind === "redo" && top(b)?.inverse[0]?.event === "BoardRestored");
+  const other = [...ws.boards, ...back].find((b) => {
     const theirs = b.id === board.id ? undefined : top(b);
     if (!theirs || theirs.blocked) return false;
     const there = cardsOf(theirs);
@@ -60,8 +62,8 @@ export function takeBack(ws: Workspace, way: Way, who: Who): Reversal {
   const board = live ?? ws.removed.find((b) => b.id === way.board);
   if (!board) throw noBoard(ws, way.board);
   const reversal = reverse(board, live !== undefined, way, who);
-  const other = live && !reversal.refused ? partner(ws, board, way, who) : undefined;
-  const theirs = other && reverse(other.board, true, way, who);
+  const other = !reversal.refused ? partner(ws, board, way, who) : undefined;
+  const theirs = other && reverse(other.board, ws.boards.includes(other.board), way, who);
   // Their half refused (never, as partner() leaves a blocked gesture out): this board's alone, as before.
   if (!other || !theirs || theirs.refused) {
     heldElsewhere(ws, board.id, reversal.events);

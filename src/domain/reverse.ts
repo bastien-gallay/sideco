@@ -17,6 +17,25 @@ export interface Reversal {
  * Undo and redo say again what the board kept as the way back, marked with the
  * gesture they answer. On a removed board, the only thing to take back is the removal.
  */
+/**
+ * A board an undo takes away, made for cards moved to it (T366), holds only them and their notes: anything else
+ * written there since would go with it, so the undo is refused.
+ */
+function keepsMore(board: Board, inverse: readonly BoardEvent[], kind: string): void {
+  const taken = new Set(inverse.flatMap((back) => (back.event === "ElementRemoved" ? [back.id] : [])));
+  // Only the board made for cards: a board removed by hand, redone, goes as it is.
+  if (taken.size === 0 || !inverse.some((back) => back.event === "BoardRemoved")) return;
+  const onTaken = (target: string | undefined) => target?.split(">").every((id) => taken.has(id)) === true;
+  const more = [
+    ...board.elements.filter((el) => !taken.has(el.id)).map((el) => el.id),
+    ...board.notes.filter((note) => !onTaken(note.target)).map((note) => note.id),
+  ];
+  if (more.length > 0)
+    throw new CommandError(
+      `nothing to ${kind} for now on "${board.id}": the board would go with ${more.join(", ")}`,
+    );
+}
+
 export function reverse(
   board: Board,
   live: boolean,
@@ -45,6 +64,7 @@ export function reverse(
         `nothing to ${cmd.kind} for now on "${board.id}": column ${back.lane} has cards now`,
       );
   }
+  if (live) keepsMore(board, gesture.inverse, cmd.kind);
   const answers = cmd.kind === "undo" ? { undoes: gesture.seq } : { redoes: gesture.seq };
   return { events: gesture.inverse.map((e): BoardEvent => ({ ...e, ...answers })) };
 }

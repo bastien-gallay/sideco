@@ -275,7 +275,11 @@ export function remember(board: Board, e: Happened, inverse: BoardEvent[]): void
     const at = from.findLastIndex((gesture) => gesture.seq === answered);
     if (at !== -1) name = from.splice(at, 1)[0]?.name ?? name;
   }
-  to.push({ seq: e.seq, inverse, name });
+  // Made for the cards another board passes it, in the same gesture (T366): the same undo takes it away after them.
+  const made =
+    e.event === "ElementRestored" && e.joined && answered === undefined && board.createdSeq === e.seq - 1;
+  const away = made ? [{ event: "BoardRemoved", board: board.id, title: board.title } as const] : [];
+  to.push({ seq: e.seq, inverse: [...inverse, ...away], name });
   if (to.length > UNDO_DEPTH) to.shift();
 }
 

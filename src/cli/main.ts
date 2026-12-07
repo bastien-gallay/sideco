@@ -20,6 +20,7 @@ import { VERSION } from "../version.ts";
 import { addressOf, warnIfOld } from "./address.ts";
 import { archive } from "./archive.ts";
 import { type Args, BOARD_VERBS, boardAction, parseArgs, parseBatch, UsageError } from "./argv.ts";
+import { moveToNewBoard } from "./board-from.ts";
 import { openBrowser } from "./browser.ts";
 import { chooseBoard, defaultBoard, named } from "./choose.ts";
 import {
@@ -309,6 +310,14 @@ async function run(verb: string, rest: string[]): Promise<number> {
     const send = (commands: Command[]) => post(server, actor, session, commands);
     const board = defaultBoard(read(), args, true);
     console.log(await archive(read(), board, args.flags.get("to"), args.flags.has("dry-run"), send));
+    return 0;
+  }
+  if (verb === "move" && args.flags.has("to-new-board")) {
+    if (args.flags.has("lane") || args.flags.has("to-board"))
+      throw new UsageError("--to-new-board takes neither --lane nor --to-board");
+    const send = (commands: Command[]) => post(server, actor, session, commands, 5000, true);
+    const [board, title] = [defaultBoard(read(), args, true), args.flags.get("to-new-board")];
+    console.log(await moveToNewBoard(read(), board, args.positional, title, send));
     return 0;
   }
   if (verb === "relabel") {

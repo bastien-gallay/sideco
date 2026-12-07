@@ -11,6 +11,7 @@ import { findFormat, hasColumns, isDone, laneName, lanesOf } from "../domain/for
 import { headOf, kinOf, toJoin } from "../domain/kin.ts";
 import { hasLabel, normalLabel } from "../domain/labels.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
+import { askBoardFrom, NEW_BOARD, newBoardOption } from "./board-from-chosen.ts";
 import { cardOf } from "./card-key.ts";
 import { type Act, WORDS } from "./chosen-words.ts";
 import { h, region } from "./dom.ts";
@@ -381,12 +382,12 @@ function paintLanes(board: Board, cards: number): void {
     : [];
   // The other boards of the project take the cards under their ids (T331): a kanban's done cards to its archive.
   const others = isLive() ? state.live.boards.filter((b) => b.id !== board.id) : [];
-  laneMenu.hidden = lanes.length === 0 && others.length === 0;
+  laneMenu.hidden = !isLive();
   laneMenu.setAttribute("aria-label", w.lane(cards));
-  const now = JSON.stringify([lanes, others.map((b) => [b.id, b.title])]);
+  const now = JSON.stringify([isLive(), lanes, others.map((b) => [b.id, b.title])]);
   if (now === listed) return;
   listed = now;
-  laneMenu.replaceChildren(...laneOptions(w, lanes, others));
+  laneMenu.replaceChildren(...laneOptions(w, lanes, others, isLive() ? newBoardOption() : undefined));
 }
 
 // Shut, a menu takes an arrow or a letter as a choice made on some systems: the cards would go at each key. The
@@ -411,6 +412,7 @@ laneMenu.addEventListener("change", () => {
   const name = laneMenu.selectedOptions[0]?.textContent ?? lane;
   laneMenu.value = "";
   if (!board || lane === "" || !isLive()) return;
+  if (lane === NEW_BOARD) return askBoardFrom(board, chosenCards(board), speak);
   const other = toBoard(lane);
   if (other) {
     const ids = chosenCards(board);

@@ -519,6 +519,25 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect((await sideco(["show", "source", "--brief"])).out).toContain(three);
   });
 
+  test("move --to-new-board makes a board of the same workshop for the cards; one undo takes it all back (T366)", async () => {
+    const { run: sideco } = await project();
+    await sideco(["board", "new", "Source", "--format", "kanban", "--id", "source"]);
+    const add = async (label: string) =>
+      (await sideco(["add", "task", label, "--lane", "doing", "--board", "source"])).out.trim();
+    const [one, two, three] = [await add("Un"), await add("Deux"), await add("Trois")];
+    const moved = await sideco(["move", one, two, "--to-new-board", "Sous sujet", "--board", "source"]);
+    expect(moved.err).toBe("");
+    expect(moved.out.trim()).toBe(`moved ${one}, ${two} to the new board sous-sujet (kanban)`);
+    const made = (await sideco(["show", "sous-sujet", "--lane", "doing", "--brief"])).out;
+    expect(made).toContain(`${one} task "Un"`);
+    expect(made).toContain(`${two} task "Deux"`);
+    expect((await sideco(["show", "source", "--brief"])).out).not.toContain(one);
+    expect((await sideco(["undo", "--board", "source"])).err).toBe("");
+    expect((await sideco(["boards"])).out).not.toContain("sous-sujet");
+    expect((await sideco(["show", "source", "--brief"])).out).toContain(`${one} task "Un"`);
+    expect((await sideco(["show", "source", "--brief"])).out).toContain(three);
+  });
+
   test("a label is renamed on every card of every board, and one undo a board takes it back (S328)", async () => {
     const { run: sideco } = await project();
     // One batch, one process: each step of this file is a real process (T475).

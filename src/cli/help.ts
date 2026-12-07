@@ -42,6 +42,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco rename ID "Title"            sideco detail ID "Text"
   sideco move ID --col N | --lane L [--before ID]   (--before alone: before that card, in its cell)
   sideco move ID... --to-board B [--lane L]   the cards go to board B under their ids, with the links between them
+  sideco move ID... --to-new-board "Title"   the same, to a new board of this board's workshop; one undo takes it all back
   sideco archive [--board B] --to ARCHIVE [--dry-run]   the done cards go to the archive, but those linked to a card still open
   sideco copy ID... --to-board B [--lane L]   a copy of the cards on board B under new ids, with the links between them
   sideco place ID X Y                 on a flow or a C4: the card goes to that point, and the whole diagram is
