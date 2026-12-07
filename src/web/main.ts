@@ -103,6 +103,7 @@ import {
   claudeWaits,
   handOverHint,
   handOverNotice,
+  heardBy,
   historyBoard,
   historyPlace,
   historyStep,
@@ -1239,11 +1240,8 @@ function render(): void {
   paintStatus(shownStatus(status, state, locale));
   repaintAtSilence([session, liveSession], now, render);
   paintBoardMenu({ board: board && { id: board.id, title: board.title }, live });
-  paintWaits({
-    waiting: live ? claudeWaits(ws) : undefined,
-    current: board?.id,
-    listening: listensFor(liveSession, state.listening),
-  });
+  const waits = live ? claudeWaits(ws) : undefined;
+  paintWaits({ waiting: waits, current: board?.id, listening: heardBy(waits, liveSession, state.listening) });
   const mine = live ? (state.boardId ?? undefined) : undefined;
   paintUndo({
     undo: live && undoTarget(state.live, mine) !== undefined,
@@ -1459,10 +1457,8 @@ function render(): void {
   refreshCited(document, cardBoard);
   // The tab says that Claude waits too: the reader may be looking at another one.
   const waiting = isLive() ? claudeWaits(state.live) : undefined;
-  const heard = listensFor(
-    shownSession(state.live, board?.id, state.sessionId ?? undefined),
-    state.listening,
-  );
+  const told = shownSession(state.live, board?.id, state.sessionId ?? undefined);
+  const heard = heardBy(waiting, told, state.listening);
   document.title = tabTitle(
     waiting && waitsNotice(waiting, waiting.board === board?.id, heard, locale),
     board?.title,

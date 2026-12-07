@@ -352,7 +352,13 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       break;
     }
     case "TurnPassed":
-      board.turn = { to: e.to, message: e.message, seq: e.seq, ...(e.target ? { target: e.target } : {}) };
+      board.turn = {
+        to: e.to,
+        message: e.message,
+        seq: e.seq,
+        ...(e.target ? { target: e.target } : {}),
+        ...(e.to === "human" && e.session ? { by: e.session } : {}),
+      };
       break;
     case "SliceAdded":
     case "SliceRemoved":

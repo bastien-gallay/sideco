@@ -35,7 +35,7 @@ const SILENT_MINUTES = SILENT_MS / 60_000;
  * How many of the sessions listening hear `session` (T547): 1 or 0 for a session, all of them for none. A page
  * that counted every session said "listening" while the one it sends to had stopped.
  */
-export function listensFor(session: Session | undefined, listening: readonly string[]): number {
+export function listensFor(session: { id: string } | undefined, listening: readonly string[]): number {
   return session ? Number(listening.includes(session.id)) : listening.length;
 }
 

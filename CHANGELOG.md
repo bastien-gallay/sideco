@@ -30,6 +30,10 @@ All notable changes to Sideco are listed here. The format follows
   time lasts, and find it again where it runs. When the page sends, it says
   whether the session it sends to listens, and no longer whether any session
   does: another session's listening hid that the one sent to had stopped.
+- The notice that Claude waits for you, at the foot of the page and in the
+  tab, says whether the session that handed over listens (T549). A turn
+  handed to the human now keeps that session; before, the page guessed it
+  from the session it showed.
 
 ## [0.5.0-rc.4] - 2026-12-07
 
