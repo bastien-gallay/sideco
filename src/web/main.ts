@@ -149,7 +149,10 @@ const zoomLabel = h(
 const undoGroup = h("div", { class: "undo" });
 /** What is done to the board as a whole: a new one, an export, its removal. Out of the way, one click off. */
 const banner = h("div", { class: "banner", hidden: true });
-const palette = h("section", { class: "palette", "aria-label": t.palette });
+/** The board's title as the page's one h1, heard not seen: the home page has its own (S471, T560). */
+const boardHeading = h("h1", { class: "said-only", hidden: true });
+// Named by its region, the aside (S471, T559): one name, heard once.
+const palette = h("section", { class: "palette" });
 /** The discussions of the board, a tab of the right panel: open ones first, resolved ones folded under. */
 const notes = h("section", {
   class: "notes",
@@ -560,7 +563,9 @@ app.append(
   h(
     "main",
     { class: "work" },
-    h("aside", { class: "left", id: "panel-left" }, folds.left, palette),
+    boardHeading,
+    // Named, so the two side regions are told apart (S471, T559).
+    h("aside", { class: "left", id: "panel-left", "aria-label": t.palette }, folds.left, palette),
     h(
       "section",
       { class: "stage" },
@@ -1215,6 +1220,8 @@ function render(): void {
 
   canvas.hidden = !board;
   home.hidden = Boolean(board);
+  boardHeading.textContent = board?.title ?? "";
+  boardHeading.hidden = !board;
   if (!board) paintHome({ boards: boardTiles(ws, waits?.board), live });
   // The board's visit: measured on arrival; the last look moves on while the board is on screen.
   const newest = state.live.seq;

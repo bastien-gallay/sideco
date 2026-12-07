@@ -25,6 +25,15 @@ All notable changes to Sideco are listed here. The format follows
   and in one pass. On this project's journal (83,150 events) the replay went
   from 198 to 84 ms, the workspace replayed identical.
 
+### Fixed
+
+- The page, for a screen reader and the keyboard (S471, from the audit of
+  T72): the field that cites cards by `#` points at their list only while it
+  is shown, and takes no aria-expanded (T556); Escape in the search gives the
+  keyboard back where it was, not to nothing (T557); a discussion's line and
+  its card's name are targets of 24 px (T558); the palette's region is named
+  (T559); a board's page has one h1, its title, heard not seen (T560).
+
 ## [0.5.0-rc.6] - 2026-12-07
 
 A pre-release: a card's detail written in its sheet, hand-overs told apart, and the demo's machine its own.

@@ -77,15 +77,20 @@ const findBar = h(
 );
 let found: FindHit[] = [];
 let foundAt = -1;
+/** What had the keyboard when the bar opened: it gets it back when nothing found here takes it (S471, T557). */
+let before: HTMLElement | SVGElement | undefined;
 
 function openFind(): void {
+  const active = document.activeElement;
+  if ((active instanceof HTMLElement || active instanceof SVGElement) && !findBar.contains(active))
+    before = active;
   findBar.hidden = false;
   findField.focus();
   findField.select();
 }
 
 /** Closed, the keyboard stays on the card found when it is on the board shown. */
-function closeFind(): void {
+function closeFind(leaving = false): void {
   findBar.hidden = true;
   findField.value = "";
   findCount.textContent = "";
@@ -94,7 +99,18 @@ function closeFind(): void {
   found = [];
   foundAt = -1;
   paintFound();
+  const back = before;
+  before = undefined;
   if (hit?.here) hooks?.view.focus(hit.id);
+  // Leaving for another board, the card found there takes the keyboard once it is shown.
+  else if (!leaving) giveBack(back);
+}
+
+/** The keyboard back where it was, if that still takes it (a toolbar hidden since does not); else to the board. */
+function giveBack(back: HTMLElement | SVGElement | undefined): void {
+  if (back?.isConnected && back !== document.body) back.focus();
+  if (!back || document.activeElement !== back)
+    document.querySelector<SVGGElement>('.sideco-board g.card[tabindex="0"]')?.focus();
 }
 
 /** To the card found: on its board, which the page opens when it is not the one shown. */
@@ -102,7 +118,7 @@ function goToFound(at: number): void {
   const hit = found[at];
   if (!hit) return;
   foundAt = at;
-  closeFind();
+  closeFind(!hit.here);
   // The card's own address: its board opens, and the card is chosen, centred and lit up.
   hooks?.open(hit.board, hit.id);
 }

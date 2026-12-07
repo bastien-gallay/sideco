@@ -1108,12 +1108,15 @@ input[type="text"] {
   padding: 0;
 }
 
+/* A target of 24 px at least, open too (WCAG 2.5.8; S471, T558). */
 .thread-line {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 2px 8px;
   width: 100%;
+  min-height: 24px;
+  align-content: center;
   padding: 0;
   border: none;
   background: none;
@@ -1367,6 +1370,7 @@ kbd {
 
 .thread-on {
   overflow: hidden;
+  min-height: 24px;
   padding: 0;
   border: none;
   background: none;

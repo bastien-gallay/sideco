@@ -33,7 +33,6 @@ const citable = (): Citable[] => citableOf(shown(), currentBoard()?.id);
 /** The field offers the cards as soon as a `#` is typed in it. */
 export function completeCards(field: HTMLTextAreaElement): HTMLTextAreaElement {
   field.setAttribute("aria-autocomplete", "list");
-  field.setAttribute("aria-controls", list.id);
   field.addEventListener("input", () => offer(field));
   // Capture puts this before the field's own keys, registered first: Enter writes the card, Escape
   // puts the list away, and neither goes further, not even to the page's own Escape.
@@ -105,14 +104,16 @@ function paint(now: Offered): void {
   list.style.top = `${box.bottom + 2}px`;
   list.style.minWidth = `${box.width}px`;
   if (!list.isConnected) document.body.append(list);
-  field.setAttribute("aria-expanded", "true");
+  // Pointed at only while it is in the page: an id the page lacks is no list. A text field takes no
+  // aria-expanded: the list it controls and the card chosen in it say enough (S471, T556).
+  field.setAttribute("aria-controls", list.id);
   field.setAttribute("aria-activedescendant", `card-complete-${at}`);
 }
 
 function putAway(): void {
   if (!offered) return;
-  offered.field.setAttribute("aria-expanded", "false");
   offered.field.removeAttribute("aria-activedescendant");
+  offered.field.removeAttribute("aria-controls");
   offered = undefined;
   list.remove();
 }

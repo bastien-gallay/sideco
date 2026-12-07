@@ -3179,12 +3179,17 @@ describe("the chosen card, read in the right panel", () => {
     await field.waitFor({ state: "visible" });
     const before = (await workspace()).seq;
     const offered = page.locator(".card-complete [role=option]");
+    // The field points at the list only while it is shown: an id the page lacks is no list (S471, T556).
+    expect(await field.getAttribute("aria-controls")).toBeNull();
     await field.press("End");
     await field.pressSequentially(" #");
     await offered.first().waitFor();
-    expect(await field.getAttribute("aria-expanded")).toBe("true");
+    expect(await field.getAttribute("aria-controls")).toBe("card-complete");
+    // No aria-expanded: a text field does not take it (axe aria-allowed-attr).
+    expect(await field.getAttribute("aria-expanded")).toBeNull();
     await field.press("Escape");
     await offered.first().waitFor({ state: "detached" });
+    expect(await field.getAttribute("aria-controls")).toBeNull();
     // The list went, the field stayed open.
     expect(await field.isVisible()).toBe(true);
     await field.pressSequentially(placed);
@@ -3527,6 +3532,23 @@ describe("the board from the keyboard", () => {
     expect(await focused()).toBe(id);
   });
 
+  test("Esc with no card found here gives the keyboard back where it was (S471, T557)", async () => {
+    const id = (await page.locator("g.card").first().getAttribute("data-id")) ?? "";
+    await card(id).focus();
+    await page.keyboard.press("/");
+    const field = page.locator(".find-bar input");
+    await field.waitFor({ state: "visible" });
+    await field.press("Escape");
+    await page.locator(".find-bar").waitFor({ state: "hidden" });
+    expect(await focused()).toBe(id);
+    // Words no card of this board holds: the keyboard is not left on nothing either.
+    await page.keyboard.press("/");
+    await field.fill("zzz-nowhere");
+    await field.press("Escape");
+    await page.locator(".find-bar").waitFor({ state: "hidden" });
+    expect(await focused()).toBe(id);
+  });
+
   test("`?` lists the keys of the page", async () => {
     await page.keyboard.press("?");
     const sheet = page.locator("dialog.keys");
@@ -3550,6 +3572,17 @@ describe("the board for who cannot see it", () => {
     );
 
   let [finished, after, before] = ["", "", ""];
+
+  test("a board's page has one h1, its title, heard not seen; the palette's region is named (S471, T559, T560)", async () => {
+    const title = await page.locator(".board-picker .board-title").textContent();
+    // As heard: the home page's h1 is in the page, hidden while a board is shown.
+    const heading = page.getByRole("heading", { level: 1 });
+    expect(await heading.count()).toBe(1);
+    expect(await heading.textContent()).toBe(title);
+    expect(await heading.getAttribute("class")).toContain("said-only");
+    // The two side regions are told apart: the palette by its name.
+    expect(await page.locator("aside#panel-left").getAttribute("aria-label")).toBe("Cards to add");
+  });
 
   test("cards are read lane by lane, each lane a named group, whatever the order they were made in", async () => {
     [finished, after, before] = await agent(
@@ -8407,6 +8440,9 @@ describe("the notes read at a glance (T516)", () => {
       );
       expect(await open.count()).toBe(1);
       expect(await lineOf(other).getAttribute("aria-expanded")).toBe("true");
+      // Open, its line and its card's name are targets of 24 px at least (WCAG 2.5.8; S471, T558).
+      for (const target of [lineOf(other), open.locator(".thread-on")])
+        expect((await target.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(24);
       await until("its card chosen", () => selected(second));
       const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-focus"));
       expect(await focused()).toBe(`thread-line-${other}`);
