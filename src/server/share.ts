@@ -130,12 +130,14 @@ function tunnelled(request: Request): boolean {
 }
 
 /**
- * A request from outside this machine: the tunnel's, or one from another address than the loopback, whatever its
- * headers say (T545). In a container the host and the tunnel come from the bridge's gateway; the gate's `/health`
- * stays readable from there, as before.
+ * A request from outside this machine: the tunnel's; and in the demo, one from another address than the loopback,
+ * whatever its headers say (T545). In a container the host and the tunnel come from the bridge's gateway; the gate's
+ * `GET /health` stays readable from there, as before.
  */
-function fromOutside(request: Request): boolean {
-  return tunnelled(request) || (!fromLoopback(request) && new URL(request.url).pathname !== "/health");
+function fromOutside(request: Request, share: Share | undefined): boolean {
+  if (tunnelled(request)) return true;
+  if (!share || !isDemo(share) || fromLoopback(request)) return false;
+  return !(request.method === "GET" && new URL(request.url).pathname === "/health");
 }
 
 /**
@@ -150,7 +152,7 @@ export async function throughShare(
   space: { id: string; rest: string | undefined } | undefined,
   keys: KeysOf,
 ): Promise<Refusal | Sent | undefined> {
-  const outside = fromOutside(request);
+  const outside = fromOutside(request, share);
   if (!share) return outside ? { error: "nothing is shared", status: 403 } : undefined;
   if (!outside && request.headers.get("host") !== share.host) return undefined;
   // Access signs every request it lets through: one it did not sign went round the door. The demo has none.

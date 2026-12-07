@@ -22,7 +22,7 @@ const PAGE = { html: "<!doctype html>", build: "0123456789abcdef", worker: "/* w
 /** Where the host and the tunnel reach a container from: its bridge's gateway. */
 const GATEWAY = "172.19.0.1";
 
-async function demo() {
+async function demo(shared = true) {
   const root = initRoot(join(realpathSync(mkdtempSync(join(tmpdir(), "sideco-loopback-"))), "shop"));
   const spaces = new Spaces({ page: PAGE, base: BASE, dataDir: (dir) => join(dir, ".sideco") });
   const handle = companion(spaces);
@@ -34,7 +34,7 @@ async function demo() {
       handle(new Request(url, { ...init, headers: { ...(init?.headers as object), host: "127.0.0.1:1" } })),
     links: "go",
   };
-  await share(server, root, parseArgs([HOST, "--demo"]));
+  if (shared) await share(server, root, parseArgs([HOST, "--demo"]));
   /** A request with this machine's headers, no tunnel's, from `address`. */
   const from = (address: string, path: string, body?: unknown) => {
     const text = body === undefined ? undefined : JSON.stringify(body);
@@ -71,6 +71,24 @@ describe("the machine is its loopback (T545)", () => {
     const answer = await from(GATEWAY, "/health");
     expect(answer.status).toBe(200);
     expect(((await answer.json()) as { ok: boolean }).ok).toBe(true);
+  });
+
+  test("from the bridge's gateway, the demo is a visitor's: it reads, and may not hand over", async () => {
+    const { id, from } = await demo();
+    const answer = await from(GATEWAY, `/w/${id}/api/reader`);
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toMatchObject({ handsOver: false });
+  });
+
+  test("a container serving no demo stays its owner's, from the gateway too", async () => {
+    const { id, from } = await demo(false);
+    expect((await from(GATEWAY, "/api/spaces")).status).toBe(200);
+    expect((await from(GATEWAY, `/w/${id}/api/reader`)).status).toBe(200);
+  });
+
+  test("only GET /health is let through from the gateway", async () => {
+    const { from } = await demo();
+    expect((await from(GATEWAY, "/health", {})).status).toBe(403);
   });
 
   test("from the loopback, inside the container, the machine still acts", async () => {
