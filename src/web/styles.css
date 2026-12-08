@@ -2532,32 +2532,12 @@ kbd {
   color: var(--muted);
 }
 
-/* The sample board, offered while there is none (T529): its button, and what it is. */
-.home > .sample {
+/* What the empty home offers to make (T529, T375): the sample board, the templates; a button, and what it makes. */
+.home > .offer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-
-/* The templates, offered with it (T375): a button and what its boards are for, one a line. */
-.home > .templates ul {
-  display: grid;
-  gap: 8px;
-  margin: 8px 0 24px;
-  padding: 0;
-  list-style: none;
-}
-
-.home > .templates li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.home > .templates span {
-  color: var(--muted);
 }
 
 .board-tiles {

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { UsageError } from "../../src/cli/args.ts";
@@ -38,6 +38,18 @@ test("a template Sideco ships is taken by its name, unless a folder of that name
   ]);
   const here = folder({ "x.model.json": SPRINT });
   expect(readTemplate(here).map((f) => f.name)).toEqual(["x.model.json"]);
+});
+
+test("a folder of the project named as a template, with no model in it, does not hide that template", () => {
+  const project = mkdtempSync(join(tmpdir(), "sideco-project-"));
+  mkdirSync(join(project, "design"));
+  const before = process.cwd();
+  process.chdir(project);
+  try {
+    expect(readTemplate("design")).toHaveLength(3);
+  } finally {
+    process.chdir(before);
+  }
 });
 
 test("an empty template path is refused with the usage", () => {

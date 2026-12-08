@@ -27,7 +27,7 @@ export const HELP = `sideco — a visual companion for Claude Code
                                     or in the project's .sideco/ when it has one
   sideco init --template NAME|DIR     and make there the boards of a template: product (story map, kanban,
                                     impact / effort) or design (C4 context, event storming, flow), all empty, or a
-                                    folder of .model.json files as export --format json writes them; one batch
+                                    folder of .model.json files as export --format json writes them; one batch, ids taken given anew
   sideco data                         the projects whose boards are under ~/.sideco, their weight, a folder gone
   sideco data --relink ID FOLDER      a project whose folder is gone, found again where it moved
   sideco data --move                  this project's boards from its .sideco/ to ~/.sideco, or back

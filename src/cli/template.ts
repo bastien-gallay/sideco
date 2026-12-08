@@ -1,8 +1,7 @@
 /**
- * `sideco init --template DIR` (T375): the boards of a template made in a project, in
- * one batch. A template is a folder of model files, as `sideco export --format json`
- * writes them, read in the order of their names; another kind of file is left for
- * later (S473), and said nothing of.
+ * `sideco init --template NAME|DIR` (T375): the boards of a template made in a project, in one batch. A template is
+ * one Sideco ships, by its name, or a folder of model files, as `sideco export --format json` writes them, read in the
+ * order of their names; another kind of file there is left for later (S473), and said nothing of.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -22,9 +21,10 @@ export const TEMPLATE_MS = 30_000;
 export function readTemplate(dir: string): TemplateFile[] {
   if (!dir) throw new UsageError("usage: sideco init --template NAME|DIR");
   const folder = statSync(dir, { throwIfNoEntry: false })?.isDirectory();
-  const shipped = folder ? undefined : findTemplate(dir);
-  if (shipped) return [...shipped.files];
   const names = folder ? readdirSync(dir).filter((name) => MODEL_FILE.test(name)) : [];
+  // A folder of the project named design, with no model in it, does not hide the template of that name.
+  const shipped = names.length === 0 ? findTemplate(dir) : undefined;
+  if (shipped) return [...shipped.files];
   if (names.length === 0)
     throw new UsageError(
       `${dir} is not a template: ${TEMPLATES.map((t) => t.id).join(" or ")}, or a folder of .model.json files, as export --format json writes`,

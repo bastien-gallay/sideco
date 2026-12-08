@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { findFormat } from "../../src/domain/formats.ts";
 import { templateCommands } from "../../src/domain/template.ts";
-import { findTemplate, TEMPLATES } from "../../src/domain/templates.ts";
+import { findTemplate, shippedCommands, TEMPLATES } from "../../src/domain/templates.ts";
 import { table } from "../support.ts";
 
 test("Sideco ships two templates, Product and Design, each a set of empty boards (S52, D42)", () => {
@@ -15,7 +15,6 @@ for (const template of TEMPLATES)
     const t = table();
     const { boards, commands } = templateCommands(t.ws, template.files);
     for (const command of commands) t.do(command);
-    expect(boards).toEqual([...template.boards]);
     for (const id of boards) {
       expect(findFormat(t.board(id).format)).toBeDefined();
       expect(t.board(id).elements).toEqual([]);
@@ -23,6 +22,13 @@ for (const template of TEMPLATES)
   });
 
 test("the boards of each template, in order", () => {
-  expect(findTemplate("product")?.boards).toEqual(["journey", "work", "what-next"]);
-  expect(findTemplate("design")?.boards).toEqual(["context", "domain", "paths"]);
+  const boardsOf = (id: string) => templateCommands(table().ws, findTemplate(id)?.files ?? []).boards;
+  expect(boardsOf("product")).toEqual(["journey", "work", "what-next"]);
+  expect(boardsOf("design")).toEqual(["context", "domain", "paths"]);
 });
+
+for (const template of TEMPLATES)
+  test(`the page plans the ${template.id} template as init does, with no decide`, () => {
+    for (const ws of [table().ws, table(`board new "Work" --format kanban --id work\nadd story "Un"`).ws])
+      expect(shippedCommands(ws, template)).toEqual(templateCommands(ws, template.files));
+  });

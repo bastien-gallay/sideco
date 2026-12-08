@@ -20,8 +20,8 @@ import "./file-links.ts";
 import "./space-picker.ts";
 import { discussions } from "./discussions.ts";
 import { openNotes, pickerLabel } from "./picker-label.ts";
-import { isLive, openBoard, send, sendTogether, state } from "./store.ts";
-import { templateOffer } from "./template-offer.ts";
+import { isLive, openBoard, send, state } from "./store.ts";
+import { offer, templateOffers } from "./template-offer.ts";
 
 interface Words {
   all: string;
@@ -173,7 +173,7 @@ export const paintHome = region(home, (m: HomeModel) => {
       h("h1", {}, t.emptyTitle),
       h("p", {}, t.emptyHint),
       sample(m.live),
-      templateOffer(m.live),
+      ...templateOffers(m.live),
       formats,
     ];
   return [
@@ -189,27 +189,11 @@ export const paintHome = region(home, (m: HomeModel) => {
 });
 
 /** The sample board, made at the newcomer's click only: nothing is written to the project unasked (T529). */
-function sample(live: boolean): HTMLElement {
-  let making = false;
-  // A second click while the first is under way would ask for the same board again.
-  const make = async (): Promise<void> => {
-    if (making) return;
-    making = true;
+const sample = (live: boolean): HTMLElement =>
+  offer(SAMPLE.button, SAMPLE.says, live, () => {
     const id = freeBoardId(state.live, slugify(SAMPLE_TITLE));
-    if (await sendTogether(sampleBoard(id))) openBoard(id);
-    making = false;
-  };
-  return h(
-    "p",
-    { class: "sample" },
-    h(
-      "button",
-      { type: "button", class: "primary", disabled: !live, onclick: () => void make() },
-      SAMPLE.button,
-    ),
-    h("span", {}, SAMPLE.says),
-  );
-}
+    return { commands: sampleBoard(id), open: id };
+  });
 
 function boardTile(b: BoardTile): HTMLElement {
   const format = findFormat(b.format);
