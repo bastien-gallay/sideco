@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { parseCommand } from "../../src/domain/commands.ts";
+import { levelTwo } from "../../src/domain/level-two.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
-import { containersGesture } from "../../src/web/containers.ts";
+import { containersGesture, containersMade } from "../../src/web/containers.ts";
 
 function context(): Hub {
   const hub = new Hub(memoryJournal(), () => new Date(0));
@@ -23,29 +24,48 @@ function ctx(hub: Hub) {
   return board;
 }
 
+const made = (hub: Hub, system = "Y1") => {
+  const gesture = containersGesture(hub.workspace, ctx(hub), system, "fr");
+  const two = gesture && containersMade(hub.workspace, gesture);
+  if (!two) throw new Error("nothing made");
+  hub.dispatch(two.commands, { actor: "human", together: true });
+  return two.board;
+};
+
 describe("the gesture that makes or opens a system's containers (T569)", () => {
-  test("a system that opens no board makes its containers, as board new --from does, titled by its name", () => {
+  test("a system that opens no board makes them with what board new --from sends, titled by its name", () => {
     const hub = context();
-    const made = containersGesture(hub.workspace, ctx(hub), "Y1", "fr");
-    expect(made?.label).toBe("Créer ses conteneurs");
-    expect(made?.commands[0]).toMatchObject({
-      kind: "create-board",
+    const gesture = containersGesture(hub.workspace, ctx(hub), "Y1", "fr");
+    expect(gesture).toEqual({
+      label: "Créer ses conteneurs",
+      context: "ctx",
+      system: "Y1",
       title: "Conteneurs de Banque",
-      origin: "Y1",
     });
-    hub.dispatch(made?.commands ?? [], { actor: "human", together: true });
-    expect(findBoard(hub.workspace, made?.board ?? "")?.origin).toBe("Y1");
+    const sent = gesture && containersMade(hub.workspace, gesture);
+    expect(sent).toEqual(levelTwo(hub.workspace, ctx(hub), "Conteneurs de Banque", "Y1"));
+    const board = made(hub);
+    expect(findBoard(hub.workspace, board)?.origin).toBe("Y1");
+    expect(findBoard(hub.workspace, board)?.elements.map((e) => e.label)).toEqual(["Dev", "Banque"]);
   });
 
-  test("made, the same gesture opens that board and sends nothing", () => {
+  test("made, the same gesture opens that board", () => {
     const hub = context();
-    const made = containersGesture(hub.workspace, ctx(hub), "Y1", "en");
-    hub.dispatch(made?.commands ?? [], { actor: "human", together: true });
-    expect(containersGesture(hub.workspace, ctx(hub), "Y1", "en")).toEqual({
+    const board = made(hub);
+    expect(containersGesture(hub.workspace, ctx(hub), "Y1", "en")).toMatchObject({
       label: "Open its containers",
-      board: made?.board ?? "",
-      commands: [],
+      opens: board,
     });
+  });
+
+  test("two systems of one name each get a board of their own, under a free id", () => {
+    const hub = context();
+    hub.dispatch([parseCommand({ kind: "add", board: "ctx", type: "system", label: "Banque" })], {
+      actor: "human",
+    });
+    const [one, two] = [made(hub, "Y1"), made(hub, "Y2")];
+    expect(one).not.toBe(two);
+    expect(findBoard(hub.workspace, two)?.origin).toBe("Y2");
   });
 
   test("no gesture on a person, nor off a c4-context", () => {

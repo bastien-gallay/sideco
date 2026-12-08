@@ -1135,35 +1135,31 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm ctx-s13");
   });
 
-  test("under ⋯ a system makes its containers, then the same gesture opens them (T569)", async () => {
+  test("a system makes its containers from its panel, then ⋯ opens them, sending nothing (T569)", async () => {
     const [system] = await agent(
       'board new "Contexte" --format c4-context --id ctx-t569\nadd system "Caisse"',
     );
     await page.locator(".board-picker select").selectOption("ctx-t569");
-    const gesture = async () => {
-      await card(system).click();
-      await page.locator(".card-tools .card-more summary").click();
-      return page.locator(".card-tools .card-more button.card-containers");
-    };
-    await (await gesture()).click();
+    const on = async () => (await page.locator(".board-picker select").inputValue()) as string;
     const made = async () => (await workspace()).boards.find((b) => b.origin === system)?.id;
-    await until("its containers made", async () => (await made()) !== undefined);
+    await card(system).click();
+    const row = page.locator(".card-panel-opens button");
+    await until("the panel offers to make them", async () =>
+      /containers|conteneurs/.test((await row.textContent()) ?? ""),
+    );
+    await row.click();
     await until(
-      "and opened",
-      async () => (await page.locator(".board-picker select").inputValue()) === (await made()),
+      "its containers made, and opened",
+      async () => (await made()) !== undefined && (await on()) === (await made()),
     );
     await page.locator(".board-origin button").click();
-    await until(
-      "back on the context",
-      async () => (await page.locator(".board-picker select").inputValue()) === "ctx-t569",
-    );
-    const boards = (await workspace()).boards.length;
-    await (await gesture()).click();
-    await until(
-      "opened, not made again",
-      async () => (await page.locator(".board-picker select").inputValue()) === (await made()),
-    );
-    expect((await workspace()).boards.length).toBe(boards);
+    await until("back on the context", async () => (await on()) === "ctx-t569");
+    const seq = (await workspace()).seq;
+    await card(system).click();
+    await page.locator(".card-tools .card-more summary").click();
+    await page.locator(".card-tools .card-more button.card-containers").click();
+    await until("opened, not made again", async () => (await on()) === (await made()));
+    expect((await workspace()).seq).toBe(seq);
     // Back on the board the tests after this one read, where the suite has it.
     if ((await page.locator(".board-picker select option[value='commande']").count()) > 0) {
       await page.locator(".board-picker select").selectOption("commande");

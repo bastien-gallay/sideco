@@ -3,25 +3,34 @@
  * says the board it opens. Their words and the card's mark are in origin-words.ts.
  */
 import type { Origin } from "../domain/origin.ts";
-import type { ContainersGesture } from "./containers.ts";
+import { type ContainersGesture, containersMade } from "./containers.ts";
 import { h, region } from "./dom.ts";
 import { locale } from "./locale.ts";
 import { opensSaid, originSaid } from "./origin-words.ts";
-import { openBoard, sendTogether } from "./store.ts";
+import { openBoard, sendTogether, state } from "./store.ts";
 
-/** Makes a system's containers if it opens no board yet, in one gesture, then opens them (T569). */
+let making = false;
+
+/**
+ * Opens a system's containers, made first if it opens no board yet, in one gesture (T569). A second click while
+ * the first is under way would ask for the same board again: it waits.
+ */
 export async function runContainers(gesture: ContainersGesture): Promise<void> {
-  if (gesture.commands.length === 0 || (await sendTogether(gesture.commands))) openBoard(gesture.board);
+  if (gesture.opens) return openBoard(gesture.opens);
+  const made = making ? undefined : containersMade(state.live, gesture);
+  if (!made) return;
+  making = true;
+  if (await sendTogether(made.commands)) openBoard(made.board);
+  making = false;
 }
+
+/** A row of a card's panel: one quiet button. */
+const panelRow = (label: string, onclick: () => void) =>
+  h("p", { class: "card-panel-opens" }, h("button", { type: "button", class: "quiet", onclick }, label));
 
 /** In a system's panel, the same gesture as under its ⋯ (T569). */
 export const containersRow = (gesture: ContainersGesture | undefined) =>
-  gesture !== undefined &&
-  h(
-    "p",
-    { class: "card-panel-opens" },
-    h("button", { type: "button", class: "quiet", onclick: () => runContainers(gesture) }, gesture.label),
-  );
+  gesture !== undefined && panelRow(gesture.label, () => void runContainers(gesture));
 
 /**
  * The mark of a card that opens a board: taken before the board takes the pointer, which would choose the card or
@@ -53,13 +62,4 @@ export const paintBoardOrigin = region(boardOrigin, (o: Origin | undefined) => {
 
 /** In a card's panel, the board it opens: a click opens it. */
 export const opensRow = (opens: { id: string; title: string } | undefined) =>
-  opens !== undefined &&
-  h(
-    "p",
-    { class: "card-panel-opens" },
-    h(
-      "button",
-      { type: "button", class: "quiet", onclick: () => openBoard(opens.id) },
-      opensSaid(opens.title, locale),
-    ),
-  );
+  opens !== undefined && panelRow(opensSaid(opens.title, locale), () => openBoard(opens.id));

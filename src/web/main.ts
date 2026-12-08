@@ -890,7 +890,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
   m.live && !m.editing && m.toTop && topButton(m.id),
   linkSection(m.links, m.live, WORDS[locale].links, select),
   // The board it opens is named; a system that opens none offers to make its containers (T569).
-  m.opens ? opensRow(m.opens) : containersRow(m.containers),
+  m.opens ? opensRow(m.opens) : m.live && containersRow(m.containers),
 ]);
 
 editFromPanel(cardPanel, () => state.selected && detailEdit.open(state.selected, "panel"));
