@@ -563,8 +563,32 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     );
     expect(shown).toMatch(/-> Y\d+ "utilise"/);
     expect(shown).toMatch(/Y\d+ -> X\d+ "publie"/);
+    // Each copy is on the new board, and no id of level 1 is.
+    const copies = [...made.out.matchAll(/→ ([A-Z]+\d+)/g)].map((m) => m[1] ?? "");
+    const brief = (await sideco(["show", "conteneurs", "--brief"])).out;
+    const ctxBrief = (await sideco(["show", "ctx", "--brief"])).out;
+    for (const id of copies) {
+      expect(brief).toContain(`${id} `);
+      expect(ctxBrief).not.toContain(`${id} `);
+    }
     const refused = await sideco(["board", "new", "Autre", "--from", "ctx", "--format", "kanban"]);
     expect(refused.err).toContain("--from makes a c4-container");
+    const banque = (await sideco(["add", "system", "Banque", "--board", "ctx"])).out.trim();
+    expect((await sideco(["board", "new", "Trois", "--from", "ctx"])).err).toContain("several systems");
+    const chosen = await sideco([
+      "board",
+      "new",
+      "Trois",
+      "--from",
+      "ctx",
+      "--system",
+      banque,
+      "--id",
+      "trois",
+    ]);
+    expect(chosen.out).toContain(`made trois (c4-container) from ctx, ${banque} the system detailed`);
+    const batch = await sideco(["apply"], { stdin: 'board new "Quatre" --from ctx' });
+    expect(batch.err).toContain("runs alone");
   });
 
   test("a label is renamed on every card of every board, and one undo a board takes it back (S328)", async () => {

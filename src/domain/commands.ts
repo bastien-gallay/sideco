@@ -436,5 +436,5 @@ function detailOf(f: Fields): { id: string; detail: string } {
   if (typeof given !== "object" || given === null || Array.isArray(given))
     throw new CommandError("`detailOf` must be {id, detail}", "detailOf");
   const fields = given as Fields;
-  return { id: idOrName(fields, "id", "detailOf.id"), detail: text(fields, "detail", LIMITS.detail, true) };
+  return { id: elementId(fields, "id"), detail: text(fields, "detail", LIMITS.detail, true) };
 }

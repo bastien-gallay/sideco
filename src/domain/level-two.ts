@@ -35,7 +35,13 @@ function detailed(context: Board, named: string | undefined): string {
 function pointingBack(detail: string, context: string, id: string, address: string): string {
   const back = `[↑ ${context} · ${id}](${address})`;
   const room = LIMITS.detail - back.length - 2;
-  const kept = detail.slice(0, Math.max(0, room)).trimEnd();
+  // By code points, the room by UTF-16 units: an emoji at the cut is kept whole or left out, never halved.
+  let kept = "";
+  for (const point of detail) {
+    if (kept.length + point.length > room) break;
+    kept += point;
+  }
+  kept = kept.trimEnd();
   return kept ? `${kept}\n\n${back}` : back;
 }
 

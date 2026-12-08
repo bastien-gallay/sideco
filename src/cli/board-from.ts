@@ -8,7 +8,7 @@ import type { Command } from "../domain/commands.ts";
 import { noBoard } from "../domain/guards.ts";
 import { levelTwo } from "../domain/level-two.ts";
 import { findBoard, type Workspace } from "../domain/workspace.ts";
-import { addressOf } from "./address.ts";
+import { addressOf, warnIfOld } from "./address.ts";
 import { type Args, UsageError } from "./args.ts";
 import { defaultBoard } from "./choose.ts";
 import type { Posted, Server } from "./client.ts";
@@ -60,6 +60,7 @@ async function containersOf(ws: Workspace, args: Args, send: Send, server: Serve
   const address = (card: string) => addressOf(server.url, context, card, server.links);
   const made = levelTwo(ws, context, title, args.flags.get("system"), address, args.flags.get("id"));
   const copies = ((await send(made.commands)).minted[1] ?? "").split(" ");
+  warnIfOld(server);
   const pairs = context.elements.map((e, i) => `${e.id} → ${copies[i] ?? "?"}`).join(", ");
   return `made ${made.board} (c4-container) from ${context.id}, ${made.system} the system detailed: ${pairs}`;
 }

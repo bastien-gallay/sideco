@@ -76,6 +76,7 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         }
         if (at(0) !== "new")
           throw new UsageError('usage: board new "Title" [--format F] [--id ID] | board rm ID');
+        if (flags.has("from")) throw new UsageError("`board new --from` runs alone: not in a batch (S8)");
         const command = boardMade(need(1, "a title"), flags.get("id"), flags.get("format"));
         return { command, board: "board" in command ? command.board : undefined };
       }

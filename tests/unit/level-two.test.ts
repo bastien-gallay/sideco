@@ -83,6 +83,28 @@ describe("a container diagram from a context (S8)", () => {
     expect(detail).toEndWith(`(${back("Y1")})`);
   });
 
+  test("a detail cut where an emoji stands keeps it whole or leaves it out", () => {
+    const h = hub();
+    h.dispatch([parseCommand({ kind: "annotate", board: "ctx", id: "Y1", detail: "🚀".repeat(1000) })], {
+      actor: "agent",
+    });
+    const detail = made(h).board.elements.find((e) => e.type === "system")?.detail ?? "";
+    expect(detail.length).toBeLessThanOrEqual(LIMITS.detail);
+    expect(detail.split("\n\n")[0]).toMatch(/^(🚀)+$/u);
+  });
+
+  test("a copy's detailOf names a card copied, by its id: else it is refused, never lost", () => {
+    const h = hub();
+    h.dispatch([parseCommand({ kind: "create-board", board: "two", title: "Two", format: "c4-container" })], {
+      actor: "agent",
+    });
+    const copy = (id: string) =>
+      parseCommand({ kind: "copy", board: "ctx", ids: ["P1"], to: "two", detailOf: { id, detail: "d" } });
+    expect(() => copy("@dev")).toThrow();
+    expect(() => h.dispatch([copy("Y1")], { actor: "agent" })).toThrow(/not among the cards copied/);
+    expect(findBoard(h.workspace, "two")?.elements).toEqual([]);
+  });
+
   test("with several systems the one detailed is named; unnamed, the error lists them", () => {
     const h = hub(`${CONTEXT}\nadd system "Banque"`);
     expect(() => levelTwo(h.workspace, ctx(h), "Conteneurs", undefined, back)).toThrow(/Y1, Y2/);

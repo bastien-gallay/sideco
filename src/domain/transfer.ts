@@ -140,6 +140,8 @@ export function heldElsewhere(
  */
 export function copy(ws: Workspace, from: Board, cmd: Transfer): { events: BoardEvent[]; minted: string } {
   const { to, cards } = crossing(ws, from, cmd);
+  if (cmd.detailOf && !cmd.ids.includes(cmd.detailOf.id))
+    throw new CommandError(`${cmd.detailOf.id} is not among the cards copied: its detail would go nowhere`);
   const next = minter(ws);
   const copied = cards.map((card) => ({ ...card, id: next(card.type.prefix) }));
   const idOf = new Map(copied.map(({ el, id }) => [el.id, id]));
