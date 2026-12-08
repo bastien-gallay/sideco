@@ -34,6 +34,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- `sideco mcp` ends the session it made up when its client goes, by stdin
+  closed or by a signal: an agent other than Claude Code (agy, Cursor) no
+  longer keeps the companion running for 12 h after it left (T567).
 - The page, for a screen reader and the keyboard (S471, from the audit of
   T72): the field that cites cards by `#` points at their list only while it
   is shown, and takes no aria-expanded (T556); Escape in the search gives the

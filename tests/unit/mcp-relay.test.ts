@@ -33,7 +33,9 @@ function companion(): Server {
       if (failing === "refused")
         throw Object.assign(new Error("Unable to connect"), { code: "ECONNREFUSED" });
       if (failing === "reset") throw Object.assign(new Error("socket closed"), { code: "ECONNRESET" });
-      sessions.push(new Headers(init?.headers).get("x-sideco-session") ?? "");
+      // The calls relayed, not the end of the relay's own session at its close (T567).
+      if (String(url).endsWith("/mcp"))
+        sessions.push(new Headers(init?.headers).get("x-sideco-session") ?? "");
       if (failing === "cut")
         return new Response(new ReadableStream({ start: (c) => c.error(new Error("connection reset")) }));
       return handle(new Request(url, { ...init, headers: { ...init?.headers, host: "127.0.0.1:1" } }));

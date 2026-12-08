@@ -6,7 +6,8 @@
  * The project is the client's first root when it offers roots, else CLAUDE_PROJECT_DIR,
  * else the directory it was started in. The session is SIDECO_SESSION or
  * CLAUDE_CODE_SESSION_ID, else one of the relay's own; agy names its own on each call,
- * which the companion prefers (D6). A companion that went away is started again.
+ * which the companion prefers (D6). A companion that went away is started again. A session
+ * of its own is ended when the client goes, so the companion can stop by itself (T567).
  *
  * A call is sent again only when it cannot have run: the connection was refused, or the
  * tool only reads. One that may have written is never replayed (T350).
@@ -14,7 +15,7 @@
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { answerTo, PROJECT_METHODS, readsOnly, SESSION_HEADER } from "../server/start.ts";
-import { ensureServer, findRoot, initRoot, type Server } from "./client.ts";
+import { ensureServer, findRoot, initRoot, post, type Server } from "./client.ts";
 import { cut, watchCards } from "./mcp-watch.ts";
 
 /** Finds, or starts, the companion of the project in `dir`. */
@@ -27,6 +28,8 @@ interface Relay {
   write: (line: string) => void;
   /** How long a tool call waits for the client's roots; ROOTS_WAIT_MS unless a test says otherwise. */
   rootsWaitMs?: number;
+  /** Aborted when the relay must go with stdin still open: a signal (T567). */
+  stop?: AbortSignal;
 }
 
 type Message = { id?: unknown; method?: unknown; params?: Record<string, unknown>; result?: unknown };
@@ -45,16 +48,29 @@ export const ROOTS_WAIT_MS = 10_000;
 export async function relay(input: AsyncIterable<string>, io: Relay): Promise<void> {
   const relaying = new Relaying(io);
   const running = new Set<Promise<void>>();
-  try {
+  const reading = (async () => {
     for await (const line of input) {
       if (line.trim() === "") continue;
       const taken = relaying.take(line).finally(() => running.delete(taken));
       running.add(taken);
     }
     await Promise.all(running);
+  })();
+  // Stopped first, the reading is no longer awaited: a later failure of it must not go unhandled.
+  reading.catch(() => undefined);
+  try {
+    await Promise.race([reading, stopped(io.stop)]);
   } finally {
-    relaying.close();
+    await relaying.close();
   }
+}
+
+/** Settled when `stop` is aborted; never without one. */
+function stopped(stop: AbortSignal | undefined): Promise<void> {
+  return new Promise((resolve) => {
+    if (stop?.aborted) resolve();
+    stop?.addEventListener("abort", () => resolve(), { once: true });
+  });
 }
 
 const failure = (id: unknown, message: string, code = -32603): string =>
@@ -63,6 +79,8 @@ const failure = (id: unknown, message: string, code = -32603): string =>
 /** One relay's state: the project it speaks for, its companion, and the client's roots once it says them. */
 class Relaying {
   private readonly session: string;
+  /** Whether the session is the relay's own, made up here: no hook ends it, so the relay does (T567). */
+  private readonly own: boolean;
   private dir: string;
   private server: Server | undefined;
   /** Settled when the project is known: at once, or when a client that offers roots has said them. */
@@ -75,7 +93,9 @@ class Relaying {
 
   constructor(private readonly io: Relay) {
     const { env, cwd } = io;
-    this.session = env.SIDECO_SESSION || env.CLAUDE_CODE_SESSION_ID || `mcp-${randomUUID().slice(0, 8)}`;
+    const given = env.SIDECO_SESSION || env.CLAUDE_CODE_SESSION_ID;
+    this.own = !given;
+    this.session = given || `mcp-${randomUUID().slice(0, 8)}`;
     this.dir = env.CLAUDE_PROJECT_DIR || cwd;
   }
 
@@ -107,8 +127,11 @@ class Relaying {
     void watchCards(() => this.server, this.io.write, this.watching.signal);
   }
 
-  close(): void {
+  /** The client is gone: stop hearing the cards, and end the relay's own session where it was opened. */
+  async close(): Promise<void> {
     this.watching?.abort();
+    if (!this.own || !this.server) return;
+    await post(this.server, "agent", this.session, [{ kind: "session-end" }]).catch(() => undefined);
   }
 
   private awaitRoots(): void {
@@ -211,11 +234,15 @@ function firstRoot(result: unknown): string | undefined {
 
 /** `sideco mcp`: relays stdin to the companion of the project, as long as the client keeps it open. */
 export async function mcpFromStdin(): Promise<number> {
+  // A client may end the relay by a signal rather than by closing stdin: it still ends its session.
+  const stop = new AbortController();
+  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.once(signal, () => stop.abort());
   await relay(lines(Bun.stdin.stream()), {
     env: process.env,
     cwd: process.cwd(),
     reach: (dir) => ensureServer(initRoot(findRoot(dir) ?? dir)),
     write: (line) => process.stdout.write(`${line}\n`),
+    stop: stop.signal,
   });
   return 0;
 }
