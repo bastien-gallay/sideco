@@ -8,11 +8,14 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
-- `sideco init --template DIR` makes the boards of a template in the project,
-  in one batch: a folder of `.model.json` files, as `sideco export --format json`
-  writes them, read in the order of their names. A board or a card id the
-  project already holds is given anew, links and tasks' stories following
-  (T375).
+- A new project starts from a template, its boards made in one batch (T375):
+  « Start with Product » or « Start with Design » on the empty home page, or
+  `sideco init --template product|design|DIR`. Product is an empty story map,
+  kanban and impact / effort board; Design an empty C4 context, event storming
+  and flow. A folder of `.model.json` files, as `sideco export --format json`
+  writes them, is a template of your own, read in the order of the files'
+  names. A board or a card id the project already holds is given anew, links
+  and tasks' stories following.
 - `sideco board new "Title" --from CONTEXT` starts the container diagram of a
   C4 context: every card and link copied under new ids, the new board
   detailing the system, `--system ID` when there are several (S8).

@@ -26,12 +26,22 @@ test("a template folder is read in the order of its file names, its model files 
 test("a folder without a model file, or a name that is no folder, is refused and says what a template is", () => {
   expect(() => readTemplate(folder({ "README.md": "# about" }))).toThrow(UsageError);
   expect(() => readTemplate(join(tmpdir(), "no-such-template-folder"))).toThrow(
-    /is not a template: a folder of \.model\.json files/,
+    /is not a template: product or design, or a folder of \.model\.json files/,
   );
 });
 
+test("a template Sideco ships is taken by its name, unless a folder of that name is here", () => {
+  expect(readTemplate("product").map((f) => f.name)).toEqual([
+    "1-journey.model.json",
+    "2-work.model.json",
+    "3-next.model.json",
+  ]);
+  const here = folder({ "x.model.json": SPRINT });
+  expect(readTemplate(here).map((f) => f.name)).toEqual(["x.model.json"]);
+});
+
 test("an empty template path is refused with the usage", () => {
-  expect(() => readTemplate("")).toThrow("usage: sideco init --template DIR");
+  expect(() => readTemplate("")).toThrow("usage: sideco init --template NAME|DIR");
 });
 
 test("a model file that is not JSON is refused by its name", () => {

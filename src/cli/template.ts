@@ -9,6 +9,7 @@ import { join } from "node:path";
 import type { Command } from "../domain/commands.ts";
 import type { Actor } from "../domain/events.ts";
 import { type TemplateFile, templateCommands } from "../domain/template.ts";
+import { findTemplate, TEMPLATES } from "../domain/templates.ts";
 import type { Workspace } from "../domain/workspace.ts";
 import { UsageError } from "./args.ts";
 
@@ -17,15 +18,16 @@ const MODEL_FILE = /\.model\.json$/;
 /** How long the companion has for a template's boards: several boards in one batch, decided and journaled together. */
 export const TEMPLATE_MS = 30_000;
 
-/** The model files of a template folder, by name. */
+/** The model files of a template: a folder, by name, else one Sideco ships, by its id. */
 export function readTemplate(dir: string): TemplateFile[] {
-  if (!dir) throw new UsageError("usage: sideco init --template DIR");
-  const names = statSync(dir, { throwIfNoEntry: false })?.isDirectory()
-    ? readdirSync(dir).filter((name) => MODEL_FILE.test(name))
-    : [];
+  if (!dir) throw new UsageError("usage: sideco init --template NAME|DIR");
+  const folder = statSync(dir, { throwIfNoEntry: false })?.isDirectory();
+  const shipped = folder ? undefined : findTemplate(dir);
+  if (shipped) return [...shipped.files];
+  const names = folder ? readdirSync(dir).filter((name) => MODEL_FILE.test(name)) : [];
   if (names.length === 0)
     throw new UsageError(
-      `${dir} is not a template: a folder of .model.json files, as export --format json writes`,
+      `${dir} is not a template: ${TEMPLATES.map((t) => t.id).join(" or ")}, or a folder of .model.json files, as export --format json writes`,
     );
   return names.sort().map((name) => ({ name, model: parsed(name, readFileSync(join(dir, name), "utf8")) }));
 }

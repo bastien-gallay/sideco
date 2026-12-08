@@ -8709,6 +8709,26 @@ describe("a newcomer's welcome (T529)", () => {
       await agent("board rm ordering-a-coffee");
     }
   });
+
+  test("the empty home offers the templates; one click makes its boards and opens the first (T375)", async () => {
+    const left = (await workspace()).boards.map((b) => `board rm ${b.id}`);
+    if (left.length > 0) await agent(left.join("\n"));
+    const tab = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    try {
+      await tab.goto(running.url);
+      await tab.getByRole("button", { name: "Start with Product" }).click();
+      await tab.waitForFunction(() => location.hash.endsWith("/b/journey"));
+      const boards = (await workspace()).boards.map((b) => [b.id, b.format, b.elements.length]);
+      expect(boards).toEqual([
+        ["journey", "story-map", 0],
+        ["work", "kanban", 0],
+        ["what-next", "impact-effort", 0],
+      ]);
+    } finally {
+      await tab.close();
+      await agent("board rm journey\nboard rm work\nboard rm what-next");
+    }
+  });
 });
 
 describe("a workshop's folded guide (T530)", () => {

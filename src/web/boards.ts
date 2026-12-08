@@ -21,6 +21,7 @@ import "./space-picker.ts";
 import { discussions } from "./discussions.ts";
 import { openNotes, pickerLabel } from "./picker-label.ts";
 import { isLive, openBoard, send, sendTogether, state } from "./store.ts";
+import { templateOffer } from "./template-offer.ts";
 
 interface Words {
   all: string;
@@ -168,7 +169,13 @@ export const paintHome = region(home, (m: HomeModel) => {
     ...FORMATS.map((format) => formatCard(format.id, () => openNewBoard(format.id), !m.live)),
   );
   if (m.boards.length === 0)
-    return [h("h1", {}, t.emptyTitle), h("p", {}, t.emptyHint), sample(m.live), formats];
+    return [
+      h("h1", {}, t.emptyTitle),
+      h("p", {}, t.emptyHint),
+      sample(m.live),
+      templateOffer(m.live),
+      formats,
+    ];
   return [
     h("h1", {}, words.boards),
     // A row of tiles for each folder, under its name (T520).
