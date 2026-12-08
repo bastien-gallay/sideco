@@ -35,6 +35,8 @@ function sheetKind(board: Board | undefined): SheetKind {
   return byLayout<SheetKind>(format.layout, {
     timeline: () => "timeline",
     graph: () => "graph",
+    // Its keys are a graph's until the page takes an arrow for its message (S371).
+    sequence: () => "graph",
     columns: () => (format.grid ? "grid" : format.ownLanes ? "kanban" : "lanes"),
   });
 }

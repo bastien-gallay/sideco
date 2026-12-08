@@ -107,6 +107,12 @@ export interface Connector {
   unwritten?: true;
   /** A plain relation: drawn with no arrow (T332). */
   undirected?: true;
+  /** Drawn dashed: a lifeline, or a return of a sequence (S371). */
+  dashed?: true;
+  /** The message card the arrow draws, on a sequence: the arrow is that card, not a link (S371). */
+  message?: string;
+  /** How wide its name may be written: cut to it, on a ground of its own, so that no line strikes it through (S371). */
+  labelWidth?: number;
 }
 
 export interface Scene {

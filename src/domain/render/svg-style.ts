@@ -28,6 +28,7 @@ export const SVG_STYLE = `
 .lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
 .conn path { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
 .conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
+.conn-label-ground { fill: var(--sideco-bg, #FFFFFF); }
 .sideco-arrow { fill: var(--sideco-conn, #6E7781); }
 .card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
 .card-id { font-size: 10px; font-weight: 700; }

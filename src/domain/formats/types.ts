@@ -11,7 +11,9 @@ export type LayoutKind =
   /** Columns are named lanes; elements stack in each. */
   | "columns"
   /** Positions follow the edges: a layered, top-down graph. */
-  | "graph";
+  | "graph"
+  /** Participants in columns, each with its lifeline; messages in rows, drawn as arrows across (S371). */
+  | "sequence";
 
 /** `sticky` is a paper note, `sharp` a square-cornered alarm, `box` a process step. */
 /** C4's (S449): `person` a silhouette, `cylinder` a database, `external` a box shaded in its tone. */
@@ -36,6 +38,8 @@ export interface ElementType {
     /** The card made is a part of this one, counted done among its parts: a kanban's task of a story (S323). */
     splits?: true;
   };
+  /** Only for `sequence` layouts: a card of this kind is a message, drawn as an arrow from its sender to its receiver, dashed for a return. */
+  arrow?: "solid" | "dashed";
   /** The kinds a card of this one holds: attached to it, they are drawn inside it, as a frame round them (S456). */
   frames?: string[];
   /** A card of this kind linked to another of it says the same: a retro's observations, gathered as one idea (S327). */

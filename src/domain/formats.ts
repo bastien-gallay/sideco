@@ -39,7 +39,12 @@ export const byLayout = <T>(layout: LayoutKind, answers: { readonly [K in Layout
 
 /** Where a card's cell is: a column of a timeline, a lane of a board of columns; a graph has no cells. */
 export const cellAxis = (format: Format): "col" | "lane" | undefined =>
-  byLayout(format.layout, { timeline: () => "col", columns: () => "lane", graph: () => undefined });
+  byLayout(format.layout, {
+    timeline: () => "col",
+    columns: () => "lane",
+    graph: () => undefined,
+    sequence: () => undefined,
+  });
 
 /** The prefix reserved for notes, on every board. */
 export const NOTE_PREFIX = "N";

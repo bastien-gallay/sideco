@@ -427,6 +427,7 @@ function formatsText(): string {
       timeline: () => "place with --col N",
       columns: () => `place with --lane ${f.lanes.map((l) => l.id).join("|")}`,
       graph: () => "placed by their links (--from ID)",
+      sequence: () => "participants side by side; a message linked from its sender to its receiver",
     });
     // A lane is spelled out only when its name does not say what it stands for.
     const lanes = f.lanes.flatMap((l) =>

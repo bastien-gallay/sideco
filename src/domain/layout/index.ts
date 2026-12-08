@@ -2,6 +2,7 @@
  * From a board to its scene. The format picks the layout; this module is the only
  * place that knows there are several.
  */
+
 import { byLayout, type ElementType, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, formerly, type Locale, WORDS } from "../i18n.ts";
 import { kinMark, kinOf, kinSaid } from "../kin.ts";
@@ -42,6 +43,7 @@ import {
   WRAP_LINES,
   wrap,
 } from "./scene.ts";
+import { layoutSequence } from "./sequence.ts";
 import {
   dropStep,
   layoutTimeline,
@@ -75,6 +77,8 @@ export function layoutBoard(board: Board, locale: Locale = DEFAULT_LOCALE, seen?
     },
     timeline: () => linked(board, layoutTimeline(board, format, card, locale, seen)),
     columns: () => linked(board, layoutColumns(board, format, card, locale, seen)),
+    // Its names are placed between their lifelines already: no pass moves them.
+    sequence: () => layoutSequence(board, format, card),
   });
 }
 
@@ -97,6 +101,7 @@ export function locate(board: Board, x: number, y: number, moving?: string, seen
     timeline: () => locateInTimeline(board, format, x, y, moving, seen),
     columns: () => locateInColumns(board, format, x, y, moving, seen),
     graph: () => ({ kind: "none" }),
+    sequence: () => ({ kind: "none" }),
   });
 }
 
@@ -155,7 +160,7 @@ function tintsOf(labels: readonly string[] | undefined, colours: Chosen): { tint
   return { tints: Object.fromEntries(chosen.map((key) => [key, colours[key] ?? ""])) };
 }
 
-function cardMaker(
+export function cardMaker(
   board: Board,
   format: Format,
   locale: Locale,
