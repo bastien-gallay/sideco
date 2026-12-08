@@ -27,6 +27,9 @@ All notable changes to Sideco are listed here. The format follows
   board's head says ↑ and the card's name, which goes back to it.
   Renumbered, retyped or moved, the card keeps its board; removed, the link
   waits for it to come back.
+- In the page, a system of a C4 context makes its containers in one gesture,
+  under ⋯ or in its panel, as `sideco board new --from` does; made, the same
+  gesture opens them, never a second board (T569).
 - `sideco setup cursor` declares Sideco to Cursor in the project's
   `.cursor/mcp.json`, beside the servers already there (T564).
 - A card joined to a message by `@` in Claude Code (T563): the companion

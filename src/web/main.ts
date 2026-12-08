@@ -41,6 +41,7 @@ import { linkSection } from "./card-links.ts";
 import { mountCardSheet } from "./card-sheet.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
 import { cardBoard } from "./cited.ts";
+import { type ContainersGesture, containersGesture } from "./containers.ts";
 import { DetailEdit } from "./detail-edit.ts";
 import { type Discussion, discussions, resolvedDiscussions } from "./discussions.ts";
 import { clock, h, region, stepShown } from "./dom.ts";
@@ -60,7 +61,7 @@ import { markdownNodes, refreshCited } from "./markdown.ts";
 import { messageField } from "./message-field.ts";
 import { mountNotes, type NotesHooks } from "./notes-panel.ts";
 import { mountNotices, type Offer } from "./notices.ts";
-import { boardOrigin, opensRow, paintBoardOrigin } from "./origin-links.ts";
+import { boardOrigin, containersRow, opensRow, paintBoardOrigin } from "./origin-links.ts";
 import { turnFor } from "./owners-words.ts";
 import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
@@ -846,6 +847,8 @@ interface CardPanelModel extends LabelsModel {
   toTop: boolean;
   /** The board it opens, one at most (S13). */
   opens: { id: string; title: string } | undefined;
+  /** On a system of a C4 context, its containers to make, while it opens no board (T569). */
+  containers: ContainersGesture | undefined;
 }
 
 // A card given a new id keeps the words being written on it, and the keyboard (T224).
@@ -886,7 +889,8 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
   m.live && !m.editing && focusButton(m.id, m.inFocus),
   m.live && !m.editing && m.toTop && topButton(m.id),
   linkSection(m.links, m.live, WORDS[locale].links, select),
-  opensRow(m.opens),
+  // The board it opens is named; a system that opens none offers to make its containers (T569).
+  m.opens ? opensRow(m.opens) : containersRow(m.containers),
 ]);
 
 editFromPanel(cardPanel, () => state.selected && detailEdit.open(state.selected, "panel"));
@@ -1305,6 +1309,7 @@ function render(): void {
       links: linkRows(board, chosen.id),
       toTop: toTop(board, chosen.id),
       opens: opensOf(ws, chosen.id),
+      containers: containersGesture(ws, board, chosen.id, locale),
     });
   }
 

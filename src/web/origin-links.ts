@@ -3,10 +3,25 @@
  * says the board it opens. Their words and the card's mark are in origin-words.ts.
  */
 import type { Origin } from "../domain/origin.ts";
+import type { ContainersGesture } from "./containers.ts";
 import { h, region } from "./dom.ts";
 import { locale } from "./locale.ts";
 import { opensSaid, originSaid } from "./origin-words.ts";
-import { openBoard } from "./store.ts";
+import { openBoard, sendTogether } from "./store.ts";
+
+/** Makes a system's containers if it opens no board yet, in one gesture, then opens them (T569). */
+export async function runContainers(gesture: ContainersGesture): Promise<void> {
+  if (gesture.commands.length === 0 || (await sendTogether(gesture.commands))) openBoard(gesture.board);
+}
+
+/** In a system's panel, the same gesture as under its ⋯ (T569). */
+export const containersRow = (gesture: ContainersGesture | undefined) =>
+  gesture !== undefined &&
+  h(
+    "p",
+    { class: "card-panel-opens" },
+    h("button", { type: "button", class: "quiet", onclick: () => runContainers(gesture) }, gesture.label),
+  );
 
 /**
  * The mark of a card that opens a board: taken before the board takes the pointer, which would choose the card or

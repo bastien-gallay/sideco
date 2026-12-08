@@ -9,8 +9,11 @@ import { findFormat, findType, isDone } from "../domain/formats.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 import { ADD_LINKED } from "./add-linked.ts";
 import { type Ends, endsOf, KEYS, TO_END } from "./cell-ends.ts";
+import { type ContainersGesture, containersGesture } from "./containers.ts";
 import { h } from "./dom.ts";
 import { locale, t } from "./locale.ts";
+import { runContainers } from "./origin-links.ts";
+import { shown } from "./store.ts";
 import { placeTools, type Rect } from "./tools-place.ts";
 
 /** The ⋯ of the toolbar stays open through repaints while its card stays chosen. */
@@ -42,6 +45,8 @@ export interface CardShown {
   ends: Ends;
   /** The buttons that make a card this one leads to, between the detail and the note. */
   leads: HTMLElement[];
+  /** On a system of a C4 context: make its containers, or open them (T569). */
+  containers?: ContainersGesture;
 }
 
 /** What the toolbar shows of the card `id`; `lead` makes the card it leads to, where its kind leads to one. */
@@ -55,6 +60,7 @@ export function cardShown(board: Board, id: string, lead: () => void): CardShown
     done: el !== undefined && isDone(board, el),
     ends: endsOf(board, id),
     leads: next ? [leadButton(next.label[locale], lead)] : [],
+    containers: containersGesture(shown(), board, id, locale),
   };
 }
 
@@ -99,6 +105,22 @@ function endButtons(ends: Ends, send: (command: Command) => void): HTMLElement[]
   });
 }
 
+/** Under ⋯ of a system of a C4 context, its containers to make or open (T569). */
+const containersButton = (gesture: ContainersGesture | undefined, chosen: (act: () => void) => void) =>
+  gesture
+    ? [
+        h(
+          "button",
+          {
+            type: "button",
+            class: "card-containers",
+            onclick: () => chosen(() => void runContainers(gesture)),
+          },
+          gesture.label,
+        ),
+      ]
+    : [];
+
 /** The actions taken less often wait under ⋯, their keys still at hand. */
 function moreMenu(card: CardShown, menu: MoreMenu, host: HTMLElement, on: CardActions): HTMLElement {
   // An action chosen in the list closes it: the list does not stay over the board it changed.
@@ -137,6 +159,7 @@ function moreMenu(card: CardShown, menu: MoreMenu, host: HTMLElement, on: CardAc
       { class: "menu-items" },
       h("button", { ...keyed(t.link, "L"), onclick: () => chosen(on.link) }, t.link),
       h("button", { ...keyed(linked, "A"), onclick: () => chosen(on.linked) }, linked),
+      ...containersButton(card.containers, chosen),
       ...endButtons(card.ends, (command) => chosen(() => on.move(command))),
       h("button", { ...keyed(doneLabel, "D"), onclick: () => chosen(on.done) }, doneLabel),
       h(
