@@ -283,7 +283,7 @@ export interface Waited {
 /** Once parked, a companion out of reach is asked for again after this pause, for as long as the listening lasts. */
 export const RETRY_PAUSE_MS = 15_000;
 
-/** How a listening is done: what it asks of the page, how it rests, what it says, where it finds the companion again. */
+/** How a listening is done: how it rests, what it says, where it finds the companion again, whether it asks again at first. */
 export interface Listening {
   rest?: (ms: number) => Promise<unknown>;
   /** A clock that never goes back: the time a lost poll was open is counted by it. */

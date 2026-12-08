@@ -302,7 +302,6 @@ async function welcome(server: Server): Promise<string> {
   return `Sideco, the visual companion, is running for this project at ${server.url}. Boards: ${boards}. ${page} Use the \`sideco\` CLI to model with the user there (see the sideco skill).`;
 }
 
-/** The end of a turn, with Claude's last words when it said any (T377): clipped, never refused. */
 /**
  * A turn's end. One an API error cut, as a machine going to sleep does, fires StopFailure, not Stop:
  * it ends the turn too, with no words of Claude's to keep, and its own wake is parked (T568).
@@ -320,6 +319,7 @@ async function endTurn(
   return QUIET;
 }
 
+/** The end of a turn, with Claude's last words when it said any (T377): clipped, never refused. */
 function turnEnd(reply: string): WireCommand {
   const said = reply.trim();
   return said ? { kind: "turn-end", reply: clip(said, LIMITS.prompt) } : { kind: "turn-end" };

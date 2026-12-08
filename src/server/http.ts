@@ -301,9 +301,6 @@ async function wait(site: Site, request: Request, url: URL): Promise<Response> {
   const refusal = refused(site, session);
   if (refusal) return refusal;
   const timeout = Math.min(Math.max(Number(url.searchParams.get("timeout")) || 0, 0), MAX_WAIT_MS);
-  // Asked by the wakes of a Sideco before 0.5 (T568): they took no page for nobody to hand over.
-  if (url.searchParams.get("watched") === "1" && hub.watching === 0)
-    return json({ outcome: "unwatched", text: "" });
   request.signal.addEventListener("abort", () => hub.abandon(session));
   const outcome = await hub.waitForTurn(session, timeout);
   const text = outcome === "passed" ? hub.changesFor(session, true).text : "";

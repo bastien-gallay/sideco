@@ -10,9 +10,9 @@ import { homeDir } from "../server/start.ts";
 
 export const MAX_BYTES = 256 * 1024;
 
-/** Where the hooks of a home write their lines: the home the hook was given, else this process's. */
+/** Where the hooks of a home write their lines: the home of the hook's env over this process's, as its greeting reads it. */
 export const hookLogPath = (env: Record<string, string | undefined>): string =>
-  join(homeDir(env.SIDECO_HOME ? env : process.env), "hooks.log");
+  join(homeDir({ ...process.env, ...env }), "hooks.log");
 
 /** Writes one line; a log that cannot be written is left be, as the hook must never fail for it. */
 export function logHook(

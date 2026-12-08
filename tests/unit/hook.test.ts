@@ -411,12 +411,15 @@ describe("bringing the human's changes back to the agent", () => {
 
   test("the wake leaves a line in hooks.log, what came of it and never the hand-over's words (T568)", async () => {
     hub.subscribe(() => {});
-    const parked = fire("Stop", {}, { rewake: true });
+    // A home of its own: the run's log is shared by every test.
+    const env = { SIDECO_HOME: join(dir, "home") };
+    mkdirSync(env.SIDECO_HOME);
+    const parked = fire("Stop", {}, { rewake: true, env });
     await Bun.sleep(5);
     human('pass "Mot de passe 1234" --to agent');
     expect((await parked).exitCode).toBe(2);
-    const log = readFileSync(hookLogPath({}), "utf8");
-    expect(log).toMatch(/Stop rewake s1 waits\n.*Stop rewake s1 passed\n$/);
+    const log = readFileSync(hookLogPath(env), "utf8");
+    expect(log).toMatch(/^\S+ Stop rewake s1 waits\n\S+ Stop rewake s1 passed\n$/);
     expect(log).not.toContain("1234");
   });
 

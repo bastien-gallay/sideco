@@ -323,17 +323,9 @@ describe("the agent's side of the loop", () => {
     expect(await (await get("/api/changes?session=s1")).json()).toMatchObject({ text: "" });
   });
 
-  test("a wait that needs a watcher returns at once when no page is open", async () => {
+  test("a wait parks with no page open: another session may hand over, a page may come (T568)", async () => {
     await say(ORDERING);
-    expect(await (await get("/api/wait?session=s1&timeout=5000&watched=1")).json()).toEqual({
-      outcome: "unwatched",
-      text: "",
-    });
-    const page = frames(await get("/api/events"));
-    expect(await (await get("/api/wait?session=s1&timeout=20&watched=1")).json()).toMatchObject({
-      outcome: "timeout",
-    });
-    await page.close();
+    expect(await (await get("/api/wait?session=s1&timeout=20")).json()).toMatchObject({ outcome: "timeout" });
   });
 
   test("a wait that times out says so and delivers nothing", async () => {
