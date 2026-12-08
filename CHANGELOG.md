@@ -34,6 +34,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- A turn passed after the machine slept woke Claude again (T568). A turn an
+  API error cut, as sleep does, now ends and parks its wake (StopFailure); a
+  wake started with no page open parks all the same; one whose first poll
+  fails asks again; and `hooks.log`, under the home of Sideco, tells what
+  each wake did, never what a message says.
 - `sideco mcp` ends the session it made up when its client goes, by stdin
   closed or by a signal: an agent other than Claude Code (agy, Cursor) no
   longer keeps the companion running for 12 h after it left (T567).

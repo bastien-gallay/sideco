@@ -32,6 +32,7 @@ export const HOOK_EVENTS = [
   "TaskCompleted",
   "Notification",
   "Stop",
+  "StopFailure",
   "SessionEnd",
 ] as const;
 
@@ -139,12 +140,9 @@ async function react(
     case "Notification":
       await send([{ kind: "notify", message: clip(str(input.message) ?? "", LIMITS.note) }]);
       return QUIET;
-    case "Stop": {
-      const reply = str(input.last_assistant_message) ?? "";
-      await send([turnEnd(reply)]);
-      await capture(server, session, reply);
-      return QUIET;
-    }
+    case "Stop":
+    case "StopFailure":
+      return endTurn(server, session, event, input, send);
     case "SessionEnd":
       await send([{ kind: "session-end" }]);
       return QUIET;
@@ -305,6 +303,23 @@ async function welcome(server: Server): Promise<string> {
 }
 
 /** The end of a turn, with Claude's last words when it said any (T377): clipped, never refused. */
+/**
+ * A turn's end. One an API error cut, as a machine going to sleep does, fires StopFailure, not Stop:
+ * it ends the turn too, with no words of Claude's to keep, and its own wake is parked (T568).
+ */
+async function endTurn(
+  server: Server,
+  session: string,
+  event: string,
+  input: Input,
+  send: (commands: WireCommand[]) => Promise<unknown>,
+): Promise<HookResult> {
+  const reply = event === "Stop" ? (str(input.last_assistant_message) ?? "") : "";
+  await send([turnEnd(reply)]);
+  if (reply) await capture(server, session, reply);
+  return QUIET;
+}
+
 function turnEnd(reply: string): WireCommand {
   const said = reply.trim();
   return said ? { kind: "turn-end", reply: clip(said, LIMITS.prompt) } : { kind: "turn-end" };

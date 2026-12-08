@@ -123,6 +123,23 @@
         ]
       }
     ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/sideco\" hook",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/sideco\" hook --rewake",
+            "asyncRewake": true,
+            "timeout": 43500
+          }
+        ]
+      }
+    ],
     "SessionEnd": [
       {
         "hooks": [

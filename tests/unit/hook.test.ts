@@ -209,6 +209,21 @@ describe("the session trace", () => {
     expect(session().turns[2]?.reply).toBeUndefined();
   });
 
+  test("a turn an API error cut (StopFailure) ends too, the error not kept as Claude's words, and its wake parks (T568)", async () => {
+    hub.subscribe(() => {});
+    await fire("UserPromptSubmit", { prompt: "go" });
+    const failure = { last_assistant_message: "API Error: Your computer went to sleep mid-response" };
+    await fire("StopFailure", failure);
+    expect(session().status).toBe("idle");
+    expect(session().turns[0]?.ended).toBe(true);
+    expect(session().turns[0]?.reply).toBeUndefined();
+    const parked = fire("StopFailure", failure, { rewake: true });
+    await Bun.sleep(5);
+    expect(hub.listening).toBe(1);
+    human('board new "Commande" --id commande\npass --to agent');
+    expect((await parked).exitCode).toBe(2);
+  });
+
   test("a long prompt is clipped, not refused", async () => {
     await fire("UserPromptSubmit", { prompt: "x".repeat(5000) });
     expect(session().turns[0]?.prompt).toHaveLength(2000);

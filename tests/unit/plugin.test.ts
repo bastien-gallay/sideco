@@ -81,9 +81,14 @@ describe("hooks/hooks.json", () => {
     }
   });
 
-  test("a background hook that can wake Claude is parked at a turn's end, a session's start and an idle prompt (T336)", () => {
+  test("a background hook that can wake Claude is parked at a turn's end, one an API error cut, a session's start and an idle prompt (T336, T568)", () => {
     const waking = entries(hooksFile()).filter(([, hook]) => hook.asyncRewake);
-    expect(waking.map(([event]) => event).sort()).toEqual(["Notification", "SessionStart", "Stop"]);
+    expect(waking.map(([event]) => event).sort()).toEqual([
+      "Notification",
+      "SessionStart",
+      "Stop",
+      "StopFailure",
+    ]);
     for (const [, hook] of waking) {
       expect(hook.command).toEndWith("hook --rewake");
       expect((hook.timeout ?? 0) * 1000).toBeGreaterThan(REWAKE_WAIT_MS);
