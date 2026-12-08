@@ -58,6 +58,13 @@ describe("copy --to-board (T398)", () => {
     expect(() => t.script("copy T1 --to-board retro", "agent", "sprint")).toThrow('no "task"');
   });
 
+  test("a kind the other board has not is refused by naming the kinds it takes, their letters with them (S472)", () => {
+    const t = table(`${TWO}board new "Rétro" --format retro --id retro\n`);
+    expect(() => t.script("copy T1 --to-board retro", "agent", "sprint")).toThrow(
+      'Retrospective has no "task": T1 cannot go there; it takes point (Q) and action (T)',
+    );
+  });
+
   test("what the terminal is told: each card and its copy, then the links left behind", () => {
     const t = table(TWO);
     const sprint = on(t, "sprint");

@@ -93,8 +93,9 @@ test("each format takes the letters of the project map", () => {
 
 /**
  * The letters' rule (S472, D43, O2): a workshop reuses the kinds that exist first; a single letter only for a kind
- * cited often and handled in number; any other kind two letters; a letter given up is never given again. The single
- * letters still free are listed here, so that taking one is a decision this test makes visible.
+ * cited often and handled in number; any other kind two letters, three for the rarest once two no longer suffice
+ * (D47: src/domain/ids.ts takes two until then); a letter given up is never given again. The single letters still
+ * free are listed here, so that taking one is a decision this test makes visible.
  */
 const FREE_LETTERS = ["L", "M", "U", "W", "Z"];
 

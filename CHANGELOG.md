@@ -48,6 +48,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- A card copied or moved to a workshop that has not its kind is refused by
+  naming the kinds that workshop takes, with their letters: « Retrospective
+  has no "task": T1 cannot go there; it takes point (Q) and action (T) »
+  (S472).
 - The companion replays its journal 2.4 times faster at start (T555): each
   event checked every way back of the other authors, cutting their keys apart
   each time; what they write is now worked out once, read without cutting,
