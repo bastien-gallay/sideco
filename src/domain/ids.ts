@@ -3,8 +3,9 @@
  *
  * Each is a branded string: a plain string becomes one only through the function
  * that checks its rule, so a value typed `BoardId` or `ElementId` has been
- * checked. An element id is unique within its board only: whatever points at an
- * element from outside its board carries both.
+ * checked. An element id is given once in the whole project, removed boards
+ * included (by letter since 0.2.0, by prefix since T412): it names its card on
+ * every board, though a link still carries the board, which says where to look.
  */
 
 declare const brand: unique symbol;

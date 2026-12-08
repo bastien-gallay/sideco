@@ -1,7 +1,7 @@
 /**
  * The address of a board in the page, and of a card on it: `#/b/BOARD` and
- * `#/b/BOARD/ID`. An element id is unique only within its board, so a card's
- * link always carries the board. The page reads it, and the CLI prints it.
+ * `#/b/BOARD/ID`. An element id is given once in the whole project, and a card's
+ * link carries its board too: where to look. The page reads it, and the CLI prints it.
  */
 import { type BoardId, type ElementId, isBoardId, isElementId } from "./ids.ts";
 
