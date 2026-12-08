@@ -200,7 +200,12 @@ async function rewakeOnTurn(
 ): Promise<HookResult> {
   note("waits");
   const onLost = (): void => note("lost the companion");
-  const waited = await listen(server, session, REWAKE_WAIT_MS, { watched: true, relocate, onLost });
+  const waited = await listen(server, session, REWAKE_WAIT_MS, {
+    watched: true,
+    relocate,
+    onLost,
+    retryFirst: true,
+  });
   // What came of it, the hand-over's words left out (T568).
   note(waited.outcome === "passed" && waited.text === "" ? "passed, nothing to tell" : waited.outcome);
   // Never woken for nothing: an empty turn costs Claude a turn, and can wake it again and again (T387).

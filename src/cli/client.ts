@@ -294,6 +294,11 @@ export interface Listening {
   onLost?: () => void;
   /** The companion as it runs now, if it answers: started again, it may be at another address. */
   relocate?: () => Promise<Server | undefined>;
+  /**
+   * A first poll that fails is asked again, as once parked: a wake started in the few seconds a
+   * sleeping machine wakes for spends that poll asleep, and died of it (T568). Else it throws.
+   */
+  retryFirst?: boolean;
 }
 
 /** Longer than a leg by this much, a poll is taken as lost: a companion that holds it and never answers. */
@@ -315,7 +320,7 @@ export async function listen(
   totalMs: number,
   options: Listening = {},
 ): Promise<Waited> {
-  const { watched = false, now = () => performance.now(), onLost } = options;
+  const { watched = false, now = () => performance.now(), onLost, retryFirst = false } = options;
   const who = `session=${encodeURIComponent(session)}`;
   let left = Math.max(0, Math.round(totalMs));
   let parked = false;
@@ -324,7 +329,7 @@ export async function listen(
     const leg = Math.min(left, WAIT_LEG_MS);
     const query = `${who}${watched && !parked ? "&watched=1" : ""}&timeout=${leg}`;
     const asked = now();
-    const waited = await heard(server, query, leg + LEG_GRACE_MS, parked);
+    const waited = await heard(server, query, leg + LEG_GRACE_MS, parked || retryFirst);
     if (waited) {
       parked = true;
       lost = false;
@@ -355,18 +360,18 @@ async function comeBack(
 /**
  * One long poll: undefined when a companion once parked with does not answer it, out of reach or answering an
  * error, as an old one still holding the space during a restart does (409). Not parked yet, it throws: there is
- * nothing to listen to.
+ * nothing to listen to, unless `patient` says to ask again.
  */
 async function heard(
   server: Server,
   query: string,
   timeoutMs: number,
-  parked: boolean,
+  patient: boolean,
 ): Promise<Waited | undefined> {
   try {
     return await get<Waited>(server, `/api/wait?${query}`, timeoutMs);
   } catch (error) {
-    if (!parked) throw error;
+    if (!patient) throw error;
     return undefined;
   }
 }

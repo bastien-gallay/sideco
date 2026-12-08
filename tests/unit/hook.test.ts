@@ -529,14 +529,7 @@ describe("a hook never gets in the agent's way", () => {
         expect(result).toEqual(QUIET);
       }
     }
-    expect(
-      await runHook(
-        { session_id: "s1", cwd: "/repo", hook_event_name: "Stop" },
-        {},
-        true,
-        async () => broken,
-      ),
-    ).toEqual(QUIET);
+    // The wake, though, waits for a companion out of reach as once parked: listen's tests say so (T568).
   });
 
   test("an input without a session, or an event this build does not know: silence, nothing recorded", async () => {

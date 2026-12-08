@@ -278,6 +278,27 @@ test("once parked, a companion out of reach is waited for as long as it takes, s
   expect(pauses).toEqual([]);
 });
 
+test("a wake's first poll that fails is asked again, as once parked: started asleep, it no longer dies (T568)", async () => {
+  const pauses: number[] = [];
+  const lost: string[] = [];
+  let calls = 0;
+  // Out of reach twice, as a machine that sleeps again during the poll, then a hand-over.
+  const fetch = (async () => {
+    calls += 1;
+    if (calls <= 2) throw new Error("connection refused");
+    return Response.json({ outcome: "passed", text: "The human passed you the turn." });
+  }) as unknown as Fetch;
+  const heard = await listen({ url: "http://127.0.0.1:1", fetch, links: "go" }, "s1", REWAKE_LIKE_MS, {
+    watched: true,
+    retryFirst: true,
+    rest: async (ms) => void pauses.push(ms),
+    onLost: () => void lost.push("lost"),
+  });
+  expect(heard.outcome).toBe("passed");
+  expect(pauses).toEqual([RETRY_PAUSE_MS, RETRY_PAUSE_MS]);
+  expect(lost).toEqual(["lost"]);
+});
+
 test("a companion started again elsewhere is found again: the listening follows it (T547)", async () => {
   const asked: number[] = [];
   const moved = { url: "http://127.0.0.1:2", fetch: polled(["passed"], asked), links: "go" as const };
