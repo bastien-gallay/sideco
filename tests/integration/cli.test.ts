@@ -538,6 +538,35 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect((await sideco(["show", "source", "--brief"])).out).toContain(three);
   });
 
+  test("board new --from makes the container diagram of a context: every card copied, the system pointing back (S8)", async () => {
+    const { run: sideco } = await project();
+    const context = await sideco(["apply"], {
+      stdin: [
+        'board new "Contexte" --format c4-context --id ctx',
+        'add person "Dev" --alias dev',
+        'add system "Sideco" --detail "Le compagnon." --alias sideco',
+        'add external "GitHub" --alias gh',
+        'link @dev @sideco "utilise"',
+        'link @sideco @gh "publie"',
+      ].join("\n"),
+    });
+    expect(context.err).toBe("");
+    const made = await sideco(["board", "new", "Conteneurs", "--from", "ctx"]);
+    expect(made.err).toBe("");
+    expect(made.out.trim()).toMatch(
+      /^made conteneurs \(c4-container\) from ctx, Y\d+ the system detailed: P\d+ → P\d+, Y\d+ → Y\d+, X\d+ → X\d+$/,
+    );
+    const shown = (await sideco(["show", "conteneurs"])).out;
+    expect(shown).toMatch(/person "Dev"/);
+    expect(shown).toMatch(
+      /system "Sideco" — Le compagnon\.\s+\[↑ ctx · Y\d+\]\(http:\/\/127\.0\.0\.1:\d+\/w\/[^)]+\/go\/ctx\/Y\d+\)/,
+    );
+    expect(shown).toMatch(/-> Y\d+ "utilise"/);
+    expect(shown).toMatch(/Y\d+ -> X\d+ "publie"/);
+    const refused = await sideco(["board", "new", "Autre", "--from", "ctx", "--format", "kanban"]);
+    expect(refused.err).toContain("--from makes a c4-container");
+  });
+
   test("a label is renamed on every card of every board, and one undo a board takes it back (S328)", async () => {
     const { run: sideco } = await project();
     // One batch, one process: each step of this file is a real process (T475).

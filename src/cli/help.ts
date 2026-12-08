@@ -33,6 +33,7 @@ export const HELP = `sideco — a visual companion for Claude Code
 Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco formats                      the workshops and their card types
   sideco board new "Title" [--format F] [--id ID]
+  sideco board new "Title" --from CONTEXT [--system ID]   the container diagram of a C4 context: all of it copied
   sideco board rm ID                  remove a board; its history stays in the journal
   sideco retitle "Title"              give the board a new title; its id stays
   sideco boards

@@ -83,8 +83,18 @@ export type Command =
   /** The cards go to board `to` under their ids, whole, with the links between them (T331). */
   /** `file`: board `to`, in no folder yet, goes in this board's, in the same gesture (T520): what an archive does. */
   | { kind: "transfer"; board: string; ids: string[]; to: string; lane?: string; file?: true }
-  /** The cards copied to board `to` under new ids, with the links between them; they stay here (T398). */
-  | { kind: "copy"; board: string; ids: string[]; to: string; lane?: string }
+  /**
+   * The cards copied to board `to` under new ids, with the links between them; they stay here (T398).
+   * `detailOf`: the card whose copy takes that detail in place of its own (S8).
+   */
+  | {
+      kind: "copy";
+      board: string;
+      ids: string[];
+      to: string;
+      lane?: string;
+      detailOf?: { id: string; detail: string };
+    }
   /**
    * Puts cards of a diagram where they are said to go, and the whole diagram by hand (S344).
    * `span`: the width the board has on the page, so that the other cards keep the places it shows.
@@ -356,6 +366,7 @@ export function parseCommand(input: unknown): Command {
         to: boardId({ board: f.to }),
         lane: optional(f, "lane", (x, k) => text(x, k, 40)),
         ...(kind === "transfer" && f.file === true ? { file: true as const } : {}),
+        ...(kind === "copy" && f.detailOf !== undefined ? { detailOf: detailOf(f) } : {}),
       };
     case "focus":
       return {
@@ -417,4 +428,13 @@ export function parseCommand(input: unknown): Command {
       throw new CommandError(`unknown command kind: ${JSON.stringify(kind)}`);
     }
   }
+}
+
+/** The detail one card's copy takes (S8): an object of the card's id and the detail. */
+function detailOf(f: Fields): { id: string; detail: string } {
+  const given = f.detailOf;
+  if (typeof given !== "object" || given === null || Array.isArray(given))
+    throw new CommandError("`detailOf` must be {id, detail}", "detailOf");
+  const fields = given as Fields;
+  return { id: idOrName(fields, "id", "detailOf.id"), detail: text(fields, "detail", LIMITS.detail, true) };
 }

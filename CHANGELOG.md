@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco board new "Title" --from CONTEXT` starts the container diagram of a
+  C4 context: every card and link copied under new ids, the system detailed
+  pointing back at its card on level 1, `--system ID` when there are several
+  (S8).
 - `sideco setup cursor` declares Sideco to Cursor in the project's
   `.cursor/mcp.json`, beside the servers already there (T564).
 - A card joined to a message by `@` in Claude Code (T563): the companion

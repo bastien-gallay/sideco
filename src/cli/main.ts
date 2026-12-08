@@ -312,9 +312,8 @@ async function run(verb: string, rest: string[]): Promise<number> {
     console.log(await archive(read(), board, args.flags.get("to"), args.flags.has("dry-run"), send));
     return 0;
   }
-  const made = await makingBoard(verb, args, read, (commands) =>
-    post(server, actor, session, commands, 5000, true),
-  );
+  const together = (commands: Command[]) => post(server, actor, session, commands, 5000, true);
+  const made = await makingBoard(verb, args, read, together, server);
   if (made !== undefined) {
     console.log(made);
     return 0;
