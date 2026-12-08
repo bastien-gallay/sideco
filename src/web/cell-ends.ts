@@ -4,7 +4,7 @@
  * of a grid, a step and a kind of a timeline; a diagram has none.
  */
 import type { Command } from "../domain/commands.ts";
-import { findFormat } from "../domain/formats.ts";
+import { cellAxis, findFormat } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
 import { laneStack } from "../domain/layout/folded.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
@@ -25,8 +25,9 @@ export const KEYS: Record<Locale, { top: string; foot: string }> = {
 export function toEnd(board: Board, id: string, top: boolean): Command | undefined {
   const format = findFormat(board.format);
   const el = findElement(board, id);
-  if (!format || !el || format.layout === "graph") return undefined;
-  const timeline = format.layout === "timeline";
+  const axis = format && cellAxis(format);
+  if (!el || !axis) return undefined;
+  const timeline = axis === "col";
   // Folded, a lane's ends are the cards it shows first and last, its tasks under their story (T480).
   const cell =
     board.view === "folded" && el.lane !== undefined

@@ -2,7 +2,7 @@
  * From a board to its scene. The format picks the layout; this module is the only
  * place that knows there are several.
  */
-import { type ElementType, type Format, findFormat, findType, wearsDone } from "../formats.ts";
+import { byLayout, type ElementType, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, formerly, type Locale, WORDS } from "../i18n.ts";
 import { kinMark, kinOf, kinSaid } from "../kin.ts";
 import { kindOf } from "../model.ts";
@@ -64,18 +64,22 @@ export function layoutBoard(board: Board, locale: Locale = DEFAULT_LOCALE, seen?
   const format = findFormat(board.format);
   if (!format) return EMPTY;
   const card = cardMaker(board, format, locale, typeof seen === "object" ? seen.colours : undefined);
-  if (format.layout === "graph" && board.byHand) return placeConnectorLabels(layoutByHand(board, card));
-  if (format.layout === "graph") {
-    const relations = format.relations === true;
-    // A board with frames stays one column: a frame is not cut across columns (S456).
-    const graph = layoutFramed(board, card, relations) ?? layoutGraph(board, card, spanOf(seen), relations);
-    return placeConnectorLabels(graph);
-  }
+  return byLayout(format.layout, {
+    graph: () => {
+      if (board.byHand) return placeConnectorLabels(layoutByHand(board, card));
+      const relations = format.relations === true;
+      // A board with frames stays one column: a frame is not cut across columns (S456).
+      return placeConnectorLabels(
+        layoutFramed(board, card, relations) ?? layoutGraph(board, card, spanOf(seen), relations),
+      );
+    },
+    timeline: () => linked(board, layoutTimeline(board, format, card, locale, seen)),
+    columns: () => linked(board, layoutColumns(board, format, card, locale, seen)),
+  });
+}
 
-  const scene =
-    format.layout === "timeline"
-      ? layoutTimeline(board, format, card, locale, seen)
-      : layoutColumns(board, format, card, locale, seen);
+/** A scene of cells with the board's links drawn between its cards, card to card. */
+function linked(board: Board, scene: Scene): Scene {
   const byId = new Map(scene.cards.map((c) => [c.id, c]));
   for (const edge of board.edges) {
     const a = byId.get(edge.src);
@@ -88,9 +92,12 @@ export function layoutBoard(board: Board, locale: Locale = DEFAULT_LOCALE, seen?
 /** What a point of the scene means on this board: a cell, a slot in a lane, or nothing. */
 export function locate(board: Board, x: number, y: number, moving?: string, seen?: Seen): Target {
   const format = findFormat(board.format);
-  if (format?.layout === "timeline") return locateInTimeline(board, format, x, y, moving, seen);
-  if (format?.layout === "columns") return locateInColumns(board, format, x, y, moving, seen);
-  return { kind: "none" };
+  if (!format) return { kind: "none" };
+  return byLayout<Target>(format.layout, {
+    timeline: () => locateInTimeline(board, format, x, y, moving, seen),
+    columns: () => locateInColumns(board, format, x, y, moving, seen),
+    graph: () => ({ kind: "none" }),
+  });
 }
 
 /**

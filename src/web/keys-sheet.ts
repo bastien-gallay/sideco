@@ -3,7 +3,7 @@
  * with `?`, or from the palette. Moved out of main.ts (T171) to make room.
  */
 
-import { findFormat } from "../domain/formats.ts";
+import { byLayout, findFormat } from "../domain/formats.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
 import { ownKeys, pieces } from "./key-notation.ts";
@@ -31,10 +31,12 @@ closeOnClickBeside(keysSheet);
 /** How the board shown is laid out, as far as its keys and gestures go. */
 function sheetKind(board: Board | undefined): SheetKind {
   const format = findFormat(board?.format ?? "");
-  if (!format || format.layout === "timeline") return "timeline";
-  if (format.layout === "graph") return "graph";
-  if (format.grid) return "grid";
-  return format.ownLanes ? "kanban" : "lanes";
+  if (!format) return "timeline";
+  return byLayout<SheetKind>(format.layout, {
+    timeline: () => "timeline",
+    graph: () => "graph",
+    columns: () => (format.grid ? "grid" : format.ownLanes ? "kanban" : "lanes"),
+  });
 }
 
 /** Each mark drawn as the card draws it, in a box of its own; the words beside it say what it means. */

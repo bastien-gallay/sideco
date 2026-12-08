@@ -11,7 +11,7 @@ import type { Command } from "../domain/commands.ts";
 import { type Changes, describeChanges } from "../domain/digest.ts";
 import type { Recorded } from "../domain/events.ts";
 import { type Found, findInWorkspace, queryWords } from "../domain/find.ts";
-import { findFormat, findType, laneName, lanesOf } from "../domain/formats.ts";
+import { cellAxis, findFormat, findType, laneName, lanesOf } from "../domain/formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
 import { laneStack } from "../domain/layout/folded.ts";
 import { type Band, headingOf, type Seen, stepOf, type Target, vacancy } from "../domain/layout/index.ts";
@@ -314,18 +314,19 @@ export function readingGroups(
   const format = findFormat(board.format);
   const downThenAcross = (a: Placed, b: Placed): number => a.y - b.y || a.x - b.x;
   const run = (cards: readonly Placed[]): string[] => [...cards].sort(downThenAcross).map((c) => c.id);
-  if (!format || format.layout === "graph") return [{ label: undefined, ids: run(scene.cards) }];
+  const axis = format && cellAxis(format);
+  if (!axis) return [{ label: undefined, ids: run(scene.cards) }];
   const placeOf = new Map(board.elements.map((e) => [e.id, e]));
   const groups: ReadingGroup[] = [];
   const keys: { key: string; label: string }[] =
-    format.layout === "timeline"
+    axis === "col"
       ? [...new Set(board.elements.map((e) => e.col ?? 1))]
           .sort((a, b) => a - b)
           .map((col) => ({ key: String(col), label: MESSAGES[locale].step(col) }))
       : scene.bands.filter((b) => b.kind === "lane").map((b) => ({ key: b.id, label: b.label }));
   const keyOf = (id: string): string | undefined => {
     const el = placeOf.get(id);
-    return format.layout === "timeline" ? String(el?.col ?? 1) : el?.lane;
+    return axis === "col" ? String(el?.col ?? 1) : el?.lane;
   };
   for (const { key, label } of keys) {
     const ids = run(scene.cards.filter((c) => keyOf(c.id) === key));
@@ -372,9 +373,10 @@ export function readingOrder(cards: readonly Placed[]): string[] {
 export function keyMove(board: Board, id: string, direction: Direction): Command | undefined {
   const format = findFormat(board.format);
   const el = findElement(board, id);
-  if (!format || !el || format.layout === "graph") return undefined;
+  const axis = format && cellAxis(format);
+  if (!format || !el || !axis) return undefined;
   if (format.grid) return gridMove(board, format.lanes, format.grid.perRow, el, direction);
-  const timeline = format.layout === "timeline";
+  const timeline = axis === "col";
   const siblings = timeline
     ? board.elements.filter((other) => other.col === el.col && other.type === el.type)
     : laneStack(board, el.lane).map(({ e }) => e);
@@ -475,13 +477,13 @@ export function keyAdd(board: Board, id: string, direction: Direction): AddPlace
   const el = findElement(board, id);
   if (!format || !el) return undefined;
   const type = el.type;
-  if (format.layout === "graph")
-    return direction === "right" || direction === "down" ? { type, from: id } : undefined;
+  const axis = cellAxis(format);
+  if (!axis) return direction === "right" || direction === "down" ? { type, from: id } : undefined;
   if (format.grid) {
     const lane = gridCell(format.lanes, format.grid.perRow, el.lane, direction);
     return lane ? { type, lane } : undefined;
   }
-  const timeline = format.layout === "timeline";
+  const timeline = axis === "col";
   const place = timeline ? { col: el.col } : { lane: el.lane };
   if (direction === "up") return { type, ...place, before: id };
   if (direction === "down") {

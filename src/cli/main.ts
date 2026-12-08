@@ -10,7 +10,7 @@ import { type Command, CommandError } from "../domain/commands.ts";
 import { describeApplied } from "../domain/describe.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
 import { filesAt } from "../domain/files-at.ts";
-import { FORMATS } from "../domain/formats.ts";
+import { byLayout, FORMATS } from "../domain/formats.ts";
 import { asLocale, DEFAULT_LOCALE, LOCALES, type Locale } from "../domain/i18n.ts";
 import { describeFind, describeLabels, describeSessions } from "../domain/project-digest.ts";
 import { latestSession, NO_SESSION } from "../domain/sessions.ts";
@@ -423,12 +423,11 @@ async function watched(server: Server, withinMs: number): Promise<boolean> {
 
 function formatsText(): string {
   return FORMATS.map((f) => {
-    const place =
-      f.layout === "timeline"
-        ? "place with --col N"
-        : f.layout === "columns"
-          ? `place with --lane ${f.lanes.map((l) => l.id).join("|")}`
-          : "placed by their links (--from ID)";
+    const place = byLayout(f.layout, {
+      timeline: () => "place with --col N",
+      columns: () => `place with --lane ${f.lanes.map((l) => l.id).join("|")}`,
+      graph: () => "placed by their links (--from ID)",
+    });
     // A lane is spelled out only when its name does not say what it stands for.
     const lanes = f.lanes.flatMap((l) =>
       l.hint ? [`    ${l.id.padEnd(10)} ${l.label.en}: ${l.hint.en}`] : [],

@@ -12,7 +12,7 @@ import { IMPACT_EFFORT } from "./formats/impact-effort.ts";
 import { KANBAN } from "./formats/kanban.ts";
 import { RETRO } from "./formats/retro.ts";
 import { STORY_MAP } from "./formats/story-map.ts";
-import type { ElementType, Format } from "./formats/types.ts";
+import type { ElementType, Format, LayoutKind } from "./formats/types.ts";
 import type { Locale } from "./i18n.ts";
 import { idParts } from "./ids.ts";
 
@@ -29,6 +29,17 @@ export const FORMATS: readonly Format[] = [
   C4_CONTAINER,
   CLASS_DIAGRAM,
 ];
+
+/**
+ * One answer per layout, each a thunk: a layout added is refused by the compiler wherever the code must say what
+ * it does there, rather than taken silently for another (T581, before the sequence of S371).
+ */
+export const byLayout = <T>(layout: LayoutKind, answers: { readonly [K in LayoutKind]: () => T }): T =>
+  answers[layout]();
+
+/** Where a card's cell is: a column of a timeline, a lane of a board of columns; a graph has no cells. */
+export const cellAxis = (format: Format): "col" | "lane" | undefined =>
+  byLayout(format.layout, { timeline: () => "col", columns: () => "lane", graph: () => undefined });
 
 /** The prefix reserved for notes, on every board. */
 export const NOTE_PREFIX = "N";
