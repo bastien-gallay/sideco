@@ -45,13 +45,16 @@ export const BOARD_ACTIONS = {
     run(context, { kind: "remove-board", board });
     return `removed board ${board}`;
   },
-  // The card the board details (S13); with none, the board lets its card go.
-  origin: (context: ToolContext, args: Args): string =>
-    run(context, {
+  // The card the board details (S13); clear, the board lets its card go. Neither is refused: never cleared by omission.
+  origin: (context: ToolContext, args: Args): string => {
+    const card = args.clear === true ? "" : text(args, "card");
+    if (card === undefined) throw new Refused("origin needs the card the board details, or clear: true");
+    return run(context, {
       kind: "origin",
       board: boardOf(context.hub.workspace, text(args, "board")).id,
-      card: text(args, "card") ?? "",
-    }),
+      card,
+    });
+  },
   retitle: (context: ToolContext, args: Args): string =>
     run(context, {
       kind: "retitle",

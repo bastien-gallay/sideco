@@ -15,7 +15,9 @@ import { openBoard } from "./store.ts";
 function onMark(event: Event): void {
   const mark = event.target instanceof Element ? event.target.closest<SVGAElement>("a.card-opens") : null;
   const board = mark?.dataset.board;
-  if (!board) return;
+  // A click with a key held is the browser's: a new tab, a new window.
+  const modified = event instanceof MouseEvent && (event.metaKey || event.ctrlKey || event.shiftKey);
+  if (!board || modified) return;
   event.stopPropagation();
   event.preventDefault();
   if (event.type === "click") openBoard(board);

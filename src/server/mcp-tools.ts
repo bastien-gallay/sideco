@@ -63,6 +63,7 @@ const BOARDS: Tool = {
       brief: { type: "boolean", description: "show: the cards without their details." },
       notes: { type: "boolean", description: "show: the open notes and nothing else." },
       words: { type: "string", description: "find: the words every card found holds." },
+      clear: { type: "boolean", description: "origin: the board lets its card go." },
     },
     required: ["action"],
   },

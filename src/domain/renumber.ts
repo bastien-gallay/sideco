@@ -38,9 +38,10 @@ export function renumbering(
   };
 }
 
-export function renumber(board: Board, e: Renumbered): void {
+/** Gives the element its new id; false when it could not, gone or the id taken, and nothing changed. */
+export function renumber(board: Board, e: Renumbered): boolean {
   const el = board.elements.find((x) => x.id === e.id);
-  if (!el || board.elements.some((x) => x.id === e.to)) return;
+  if (!el || board.elements.some((x) => x.id === e.to)) return false;
   const follow = (id: string): string => (id === e.id ? e.to : id);
   // Taken back, the element is given its id again: it leaves the retired ids and the former ones.
   const former = el.formerIds?.includes(e.to)
@@ -64,6 +65,7 @@ export function renumber(board: Board, e: Renumbered): void {
   for (const trail of Object.values(board.trails))
     for (const gesture of [...trail.undo, ...trail.redo])
       gesture.inverse = gesture.inverse.map((back) => followed(back, follow));
+  return true;
 }
 
 /** The notes on the element, or on a link of it (T333), name its new id. */

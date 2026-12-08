@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { parseCommand } from "../../src/domain/commands.ts";
 import { detailedIn, originOf } from "../../src/domain/origin.ts";
-import { findBoard } from "../../src/domain/workspace.ts";
+import { findBoard, replay } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
 import { T0 } from "../support.ts";
@@ -12,13 +12,14 @@ add person "Dev"
 add system "Sideco"
 add system "Banque"`;
 
-function hub(): Hub {
-  const h = new Hub(memoryJournal(), () => new Date(T0));
+function hub(journal = memoryJournal()): Hub {
+  const h = new Hub(journal, () => new Date(T0));
   h.dispatch(parseBatch(CONTEXT, undefined).map(parseCommand), { actor: "agent" });
   return h;
 }
 
 const run = (h: Hub, ...commands: unknown[]) => h.dispatch(commands.map(parseCommand), { actor: "agent" });
+const ctx = (h: Hub) => board(h, "ctx");
 const board = (h: Hub, id: string) => {
   const found = findBoard(h.workspace, id);
   if (!found) throw new Error(`no ${id}`);
@@ -70,7 +71,7 @@ describe("a board that knows the card it details (S13)", () => {
     expect(board(h, "two").origin).toBe("Y1");
   });
 
-  test("the card renumbered or retyped, the origin follows its new id", () => {
+  test("the card renumbered, the origin follows its new id", () => {
     const h = hub();
     run(h, made("two", "Y1"));
     run(h, { kind: "renumber", board: "ctx", id: "Y1" });
@@ -99,6 +100,40 @@ describe("a board that knows the card it details (S13)", () => {
     expect(originOf(h.workspace, board(h, "two"))).toEqual({ card: "Y1" });
     run(h, { kind: "undo", board: "ctx" });
     expect(originOf(h.workspace, board(h, "two"))?.board).toBe("ctx");
+  });
+
+  test("retyped, the card keeps its board too: a retype gives the next id of its new letter", () => {
+    const h = hub();
+    run(h, made("two", "P1"));
+    run(h, { kind: "renumber", board: "ctx", id: "P1", type: "system" });
+    expect(board(h, "two").origin).toMatch(/^Y\d+$/);
+  });
+
+  test("an undo after the card was renumbered gives the board the card under its new id, never a gone one", () => {
+    const h = hub();
+    run(h, made("two", "Y1"));
+    run(h, { kind: "origin", board: "two", card: "Y2" });
+    run(h, { kind: "renumber", board: "ctx", id: "Y1" });
+    const now = ctx(h).elements.find((e) => e.label === "Sideco")?.id ?? "";
+    run(h, { kind: "undo", board: "two" });
+    expect(board(h, "two").origin).toBe(now);
+  });
+
+  test("an undo that would give a board a card another took meanwhile is refused", () => {
+    const h = hub();
+    run(h, made("two", "Y1"), made("three"));
+    run(h, { kind: "origin", board: "two", card: "Y2" });
+    run(h, { kind: "origin", board: "three", card: "Y1" });
+    expect(() => run(h, { kind: "undo", board: "two" })).toThrow(/Y1 opens "three" already/);
+  });
+
+  test("the journal replayed gives each board its card again", () => {
+    const journal = memoryJournal();
+    const h = hub(journal);
+    run(h, made("two", "Y1"));
+    run(h, { kind: "renumber", board: "ctx", id: "Y1" });
+    const again = replay(journal.load());
+    expect(findBoard(again, "two")?.origin).toBe(board(h, "two").origin);
   });
 
   test("a board removed lets its card go; brought back while another board took it, refused", () => {

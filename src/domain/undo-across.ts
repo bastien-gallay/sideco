@@ -75,5 +75,7 @@ export function takeBack(ws: Workspace, way: Way, who: Who): Reversal {
   const [first, then] = other.takesHere ? [reversal, theirs] : [theirs, reversal];
   const [onto, leaving] = other.takesHere ? [other.board, board] : [board, other.board];
   heldElsewhere(ws, onto.id, then.events, leaving.id);
+  originHeld(ws, board, reversal.events);
+  originHeld(ws, other.board, theirs.events);
   return { events: [...first.events, ...then.events] };
 }

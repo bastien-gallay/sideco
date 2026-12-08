@@ -219,8 +219,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       break;
     }
     case "ElementRenumbered":
-      renumber(board, e);
-      followNewId(ws, e.id, e.to);
+      if (renumber(board, e)) followNewId(ws, e.id, e.to);
       break;
     case "ElementRestored": {
       if (findElement(board, e.id)) break;

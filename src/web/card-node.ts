@@ -4,7 +4,7 @@
  * keeps the nodes, and says where each one is and how it stands.
  */
 import { cardName, type Scene } from "../domain/layout/scene.ts";
-import { detailedIn } from "../domain/origin.ts";
+import { opensOf } from "../domain/origin.ts";
 import { chipText } from "../domain/render/labels.ts";
 import { cardMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
@@ -87,8 +87,7 @@ export function drawCard(node: CardNode, card: Card, marks: Marks): void {
   const { x: _x, y: _y, cut: _cut, ...look } = card;
   cutCard(node.g, card);
   // The board it opens (S13), read here: the scene is the board's, the board it opens is the project's.
-  const board = detailedIn(shown(), card.id);
-  const opens = board && { id: board.id, title: board.title };
+  const opens = opensOf(shown(), card.id);
   const signature = JSON.stringify({ ...look, ...marks, opens });
   if (node.signature === signature) return;
   node.g.innerHTML =

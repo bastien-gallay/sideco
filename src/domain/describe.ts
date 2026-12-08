@@ -240,8 +240,7 @@ function cellLines(
   );
 }
 
-/** One card: its line, where it is, its links, and its threads, closed ones included. */
-/** One card; with the workspace, the board it opens (S13). */
+/** One card: its line, where it is, the board it opens with the workspace (S13), its links, and its threads, closed ones included. */
 export function describeCard(board: Board, id: string, ws?: Workspace): string {
   const e = findElement(board, id);
   if (!e) throw new CommandError(`no card ${id} on "${board.id}"`);

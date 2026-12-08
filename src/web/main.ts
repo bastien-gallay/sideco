@@ -7,12 +7,12 @@
 import { findFormat } from "../domain/formats.ts";
 import { formerly, WORDS } from "../domain/i18n.ts";
 import { readPair } from "../domain/model.ts";
-import { detailedIn, originOf } from "../domain/origin.ts";
+import { opensOf, originOf } from "../domain/origin.ts";
 import { SVG_STYLE } from "../domain/render/svg.ts";
 import { readerOf, shownSession, TURNS_SHOWN } from "../domain/sessions.ts";
 import { heardStatus } from "../domain/silence.ts";
 import { foldsTasks } from "../domain/viewing.ts";
-import { findBoard, type Workspace } from "../domain/workspace.ts";
+import { findBoard } from "../domain/workspace.ts";
 import { arrived, keepChosen, noteArrived } from "./address.ts";
 import { type Status, shownStatus } from "./agent-status.ts";
 import { axesNamed, ownAxes } from "./axis-words.ts";
@@ -125,12 +125,6 @@ import {
 } from "./view.ts";
 import { watchWriting } from "./writing.ts";
 import { mountZen } from "./zen.ts";
-
-/** The board a card opens, by its id and title, for its panel (S13). */
-const boardOpened = (ws: Workspace, card: string): { id: string; title: string } | undefined => {
-  const opens = detailedIn(ws, card);
-  return opens && { id: opens.id, title: opens.title };
-};
 
 const TOOLS_SHOWN = 8;
 
@@ -1310,7 +1304,7 @@ function render(): void {
       inFocus: board.focus?.ids.includes(chosen.id) ?? false,
       links: linkRows(board, chosen.id),
       toTop: toTop(board, chosen.id),
-      opens: boardOpened(ws, chosen.id),
+      opens: opensOf(ws, chosen.id),
     });
   }
 

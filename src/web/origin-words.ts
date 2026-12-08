@@ -45,5 +45,5 @@ export function opensMark(
   locale: Locale,
 ): string {
   const said = esc(WORDS[locale].mark(board.title));
-  return `<a class="card-opens" href="${esc(boardLink(board.id as BoardId))}" data-board="${esc(board.id)}" aria-label="${said}"><title>${said}</title><rect x="${card.w - 24}" y="${card.h - 22}" width="22" height="20" fill="transparent"/><text x="${card.w - 13}" y="${card.h - 7}">↘</text></a>`;
+  return `<a class="card-opens" href="${esc(boardLink(board.id as BoardId))}" data-board="${esc(board.id)}" tabindex="-1" aria-label="${said}"><title>${said}</title><rect x="${card.w - 24}" y="${card.h - 22}" width="22" height="20" fill="transparent"/><text x="${card.w - 13}" y="${card.h - 7}">↘</text></a>`;
 }

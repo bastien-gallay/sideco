@@ -104,6 +104,19 @@ describe("the writing tools say what the command line says (T350)", () => {
     expect(hub.events.at(-1)).toMatchObject({ actor: "agent", session: SESSION });
   });
 
+  test("sideco_boards: new on a card, origin set and cleared, never cleared by a card left out (S13)", async () => {
+    expect(
+      (await call("sideco_boards", { action: "new", title: "Détail", format: "flow", card: "E1" })).isError,
+    ).toBe(false);
+    expect(findBoard(hub.workspace, "detail")?.origin).toBe("E1");
+    expect((await call("sideco_boards", { action: "origin", board: "detail" })).isError).toBe(true);
+    expect(findBoard(hub.workspace, "detail")?.origin).toBe("E1");
+    await call("sideco_boards", { action: "origin", board: "detail", clear: true });
+    expect(findBoard(hub.workspace, "detail")?.origin).toBeUndefined();
+    await call("sideco_boards", { action: "origin", board: "detail", card: "E1" });
+    expect(findBoard(hub.workspace, "detail")?.origin).toBe("E1");
+  });
+
   test("a card's own board is found: no board needed when the card says it", async () => {
     hub.dispatch([parseCommand({ kind: "create-board", board: "autre", title: "Autre", format: "flow" })], {
       actor: "human",

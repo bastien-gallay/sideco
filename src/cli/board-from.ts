@@ -51,6 +51,8 @@ async function containersOf(ws: Workspace, args: Args, send: Send): Promise<stri
   const [title, from] = [args.positional[1]?.trim(), args.flags.get("from") ?? ""];
   if (!title) throw new UsageError('usage: board new "Title" --from CONTEXT [--system ID] [--id ID]');
   const format = args.flags.get("format");
+  if (args.flags.has("on"))
+    throw new UsageError("--from gives the board its card, the system: not with --on");
   if (format !== undefined && format !== "c4-container")
     throw new UsageError(`--from makes a c4-container board, not a ${format} one`);
   const context = findBoard(ws, from);

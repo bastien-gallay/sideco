@@ -37,9 +37,25 @@ export function checkOrigin(ws: Workspace, board: string, card: string): void {
     throw new CommandError(`${card} opens "${other.id}" already: one card, one board (clear it there first)`);
 }
 
-/** A card given a new id: the board it opens follows it, live or removed, as its links and notes do. */
+/**
+ * A card given a new id: the board it opens follows it, live or removed, as its links and notes do; and so does
+ * every way back that would give a board that card again, so that an undo never names a card gone.
+ */
 export function followNewId(ws: Workspace, from: string, to: string): void {
-  for (const b of [...ws.boards, ...ws.removed]) if (b.origin === from) b.origin = to;
+  for (const b of [...ws.boards, ...ws.removed]) {
+    if (b.origin === from) b.origin = to;
+    for (const trail of Object.values(b.trails))
+      for (const gesture of [...trail.undo, ...trail.redo])
+        gesture.inverse = gesture.inverse.map((back) =>
+          back.event === "BoardOriginSet" && back.origin === from ? { ...back, origin: to } : back,
+        );
+  }
+}
+
+/** The board a card opens, by its id and title: what the page draws and says of it. */
+export function opensOf(ws: Workspace, card: string): { id: string; title: string } | undefined {
+  const board = detailedIn(ws, card);
+  return board && { id: board.id, title: board.title };
 }
 
 /**
