@@ -12,6 +12,7 @@ import { glyph } from "../domain/model.ts";
 import { LABEL_COLOUR_NAMES, NOMS_DES_COULEURS } from "../domain/render/labels.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { findSession, type Workspace } from "../domain/workspace.ts";
+import { boardEnglish, boardFrench } from "./board-event-words.ts";
 import { BY, DOES, nameOf } from "./person.ts";
 import { type Reader, readerNow } from "./reader.ts";
 import { clip, sessionName } from "./said-line.ts";
@@ -128,17 +129,10 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean, reader:
   const does = (verb: string, third = `${verb}s`): string => `${who} ${you ? verb : third}`;
   switch (e.event) {
     case "BoardCreated":
-      return `${does("create")} the board “${e.title}”`;
     case "BoardRetitled":
-      return `${does("rename")} the board to “${e.title}”`;
     case "BoardPurposed":
-      return e.purpose
-        ? `${does("ask")} the board “${e.purpose}”`
-        : `${does("give")} the board its workshop's question back`;
     case "BoardFoldered":
-      return e.folder
-        ? `${does("file")} the board in “${e.folder}”`
-        : `${does("take")} the board out of its folder`;
+      return boardEnglish(e, does);
     case "LaneNamed":
       return e.label
         ? `${does("name")} the ${col} ${lane(e.lane, true)} “${e.label}”`
@@ -287,17 +281,10 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean, reader: 
   const verb = (second: string, third: string): string => `${who} ${you ? second : third}`;
   switch (e.event) {
     case "BoardCreated":
-      return `${verb("crées", "crée")} le tableau « ${e.title} »`;
     case "BoardRetitled":
-      return `${verb("renommes", "renomme")} le tableau en « ${e.title} »`;
     case "BoardPurposed":
-      return e.purpose
-        ? `${verb("poses", "pose")} au tableau la question « ${e.purpose} »`
-        : `${verb("rends", "rend")} au tableau la question de son atelier`;
     case "BoardFoldered":
-      return e.folder
-        ? `${verb("ranges", "range")} le tableau dans « ${e.folder} »`
-        : `${verb("sors", "sort")} le tableau de son dossier`;
+      return boardFrench(e, verb);
     case "LaneNamed":
       return e.label
         ? `${verb("nommes", "nomme")} ${la} ${lane(e.lane, true)} « ${e.label} »`
