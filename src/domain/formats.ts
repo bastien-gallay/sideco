@@ -160,6 +160,10 @@ export function kindNow(formatId: string, typeId: string): string {
   return (format && findType(format, typeId)?.id) ?? typeId;
 }
 
+/** A workshop's refusal of a kind it has not, naming those it takes with their letters (S472). */
+export const noKind = (format: Format, kind: string): string =>
+  `${format.name.en} has no "${kind}" (types: ${format.types.map((t) => `${t.id} (${t.prefix})`).join(", ")})`;
+
 export function typeOfId(format: Format, elementId: string): ElementType | undefined {
   return format.types.find((t) => t.prefix === idParts(elementId).prefix);
 }

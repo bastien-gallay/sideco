@@ -6,7 +6,7 @@
  */
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent, Recorded } from "./events.ts";
-import { type Format, findType, kindNow } from "./formats.ts";
+import { type Format, findType, kindNow, noKind } from "./formats.ts";
 import { requireElement } from "./guards.ts";
 import { claim, mint, remember } from "./minting.ts";
 import type { Board, Workspace } from "./workspace.ts";
@@ -29,7 +29,7 @@ export function renumbering(
   const el = requireElement(board, cmd.id);
   const kind = cmd.type ?? el.type;
   const type = findType(format, kind);
-  if (!type) throw new CommandError(`${format.name.en} has no "${kind}"`);
+  if (!type) throw new CommandError(noKind(format, kind));
   const to = cmd.to === undefined ? mint(ws, type.prefix) : claim(ws, type, cmd.to, format);
   const retyped = kind === el.type ? {} : { type: kind };
   return {

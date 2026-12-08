@@ -58,6 +58,25 @@ describe("move --to-board", () => {
     expect(on(t, "sprint").elements).toHaveLength(3);
   });
 
+  test("a card whose kind takes another letter there is not moved, its id would lie; the copy takes that letter (S472)", () => {
+    const t = table(`board new "Domaine" --id domaine
+add system "Banque" --col 1
+board new "Contexte" --format c4-context --id contexte`);
+    expect(() => t.script("move X1 --to-board contexte", "agent", "domaine")).toThrow(
+      'X1 cannot move to "contexte": a system there takes the letter Y; copy it instead, the copy takes that letter',
+    );
+    t.script("copy X1 --to-board contexte", "agent", "domaine");
+    expect(on(t, "contexte").elements.map((e) => [e.id, e.type])).toEqual([["Y1", "system"]]);
+  });
+
+  test("a card under a letter its kind took before still moves: the letter is that kind's (S472)", () => {
+    const t = table(`board new "Flux" --format flow --id flux
+board new "Autre" --format flow --id autre`);
+    t.do({ kind: "add", board: "flux", type: "action", label: "Ancienne", id: "S9" });
+    t.script("move S9 --to-board autre", "agent", "flux");
+    expect(on(t, "autre").elements.map((e) => e.id)).toEqual(["S9"]);
+  });
+
   // Once two undos, one per board, with the cards on no board between them: one undo now (T442).
   test("one undo, on either board, takes them back home; one redo sends them again", () => {
     for (const where of ["sprint", "archive"]) {

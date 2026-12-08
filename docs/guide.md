@@ -113,7 +113,7 @@ The name in the first column is the one the `sideco` command takes, as in `sidec
 | `c4-container` | What is the system made of, and who talks to what? | Link from another card |
 | `class-diagram` | Which objects, with which properties, and how do they hold together? | Link from another card |
 
-A card's letters say its kind on every board of the project: `P` is a person or an actor wherever it is, `S` a story. A workshop shares the kinds it has in common with another, so a card copied or moved between them keeps its id; a kind the other workshop has not is refused, and the refusal names the kinds it takes.
+A card's letters stand for one concept in the whole project: `P` is a person or an actor wherever it is, `S` a story. A card goes to another workshop that has its kind. Moved, it keeps its id, so the move is refused where its kind takes another letter (an event storming's system is `X`, a C4's `Y`): copy it instead, and the copy takes that letter under a new id. A kind the other workshop has not is refused, and the refusal names the kinds it takes.
 
 A `flow` or a `c4-context` can also go **Snap**: its cards stay where you put them. Drag a card, nudge it with `Shift` and an arrow, press the Snap button of the palette, or have Claude run `sideco place ID X Y`: the whole diagram stays where it stands. A link added then moves no card and is drawn as a curve; a card added goes under the one it comes from. Releasing Snap, or `sideco placing auto`, gives the placing back to the links, and the places come back with Snap. The [guide détaillé](guide.fr.md#les-ateliers) says more.
 

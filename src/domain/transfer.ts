@@ -8,8 +8,9 @@
 
 import { CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
-import { type ElementType, type Format, findType, lanesOf } from "./formats.ts";
+import { type ElementType, findType, lanesOf, noKind } from "./formats.ts";
 import { noBoard, requireElement, requireFormat } from "./guards.ts";
+import { idParts } from "./ids.ts";
 import { minter } from "./minting.ts";
 import { parentOf } from "./parent.ts";
 import { placeNew } from "./placement.ts";
@@ -39,10 +40,7 @@ export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board
   const cards = [...new Set(cmd.ids)].map((id) => {
     const el = requireElement(from, id);
     const type = findType(format, el.type);
-    if (!type)
-      throw new CommandError(
-        `${format.name.en} has no "${el.type}": ${el.id} cannot go there; it takes ${kinds(format)}`,
-      );
+    if (!type) throw new CommandError(`${noKind(format, el.type)}: ${el.id} cannot go there`);
     const lane = cmd.lane ?? (lanesOf(to).includes(el.lane) ? el.lane : undefined);
     const place = placeNew(to, format, type, {
       col: keepCol ? el.col : undefined,
@@ -53,14 +51,21 @@ export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board
   return { to, cards };
 }
 
-/** The kinds a workshop takes, with their letters: « point (Q) and action (T) » (S472). */
-function kinds(format: Format): string {
-  const each = format.types.map((t) => `${t.id} (${t.prefix})`);
-  return each.length > 1 ? `${each.slice(0, -1).join(", ")} and ${each.at(-1)}` : (each[0] ?? "nothing");
+/**
+ * A card moved keeps its id, so its letter must be its kind's there too: an event storming's system X1 would read as
+ * an external on a C4 context, whose system is Y (S472). A letter the kind took before is still its own.
+ */
+function keepsItsLetter(id: string, type: ElementType, board: string): void {
+  const { prefix } = idParts(id);
+  if (prefix === type.prefix || type.formerPrefixes?.includes(prefix)) return;
+  throw new CommandError(
+    `${id} cannot move to "${board}": a ${type.id} there takes the letter ${type.prefix}; copy it instead, the copy takes that letter`,
+  );
 }
 
 export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[] {
   const { to, cards: taken } = crossing(ws, from, cmd);
+  for (const { el, type } of taken) keepsItsLetter(el.id, type, to.id);
   const moving = new Set(taken.map(({ el }) => el.id));
   const { fell, left } = parentsOnMove(from, to, moving);
   const restored = taken.map(

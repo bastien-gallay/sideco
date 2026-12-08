@@ -10,7 +10,7 @@ import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Actor, BoardEvent, SidecoEvent } from "./events.ts";
 import { filedWith } from "./folders.ts";
-import { type Format, findType, lanesOf, NOTE_PREFIX } from "./formats.ts";
+import { type Format, findType, lanesOf, NOTE_PREFIX, noKind } from "./formats.ts";
 import { gathering, topping } from "./groups-decide.ts";
 import { noBoard, requireElement, requireFormat, requireNote } from "./guards.ts";
 import { colourLabel } from "./label-colour.ts";
@@ -300,10 +300,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
 
 function add(ws: Workspace, board: Board, format: Format, cmd: BoardCommand & { kind: "add" }) {
   const type = findType(format, cmd.type);
-  if (!type) {
-    const allowed = format.types.map((t) => t.id).join(", ");
-    throw new CommandError(`${format.name.en} has no "${cmd.type}" (types: ${allowed})`);
-  }
+  if (!type) throw new CommandError(noKind(format, cmd.type));
   if (cmd.from) requireElement(board, cmd.from);
   const id = cmd.id === undefined ? mint(ws, type.prefix) : claim(ws, type, cmd.id, format);
   const anchor = cmd.before === undefined ? undefined : requireElement(board, cmd.before);

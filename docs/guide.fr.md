@@ -207,7 +207,7 @@ Un atelier est une donnée (un fichier par atelier dans `src/domain/formats/`, l
 | `c4-container` | De quoi le système est-il fait, et qui parle à quoi ? (C4, niveau 2) | graphe | `person` `P`, `container` `CT`, `database` `DB`, `system` `Y`, `external` `X` |
 | `class-diagram` | Quels objets, avec quelles propriétés, et comment se tiennent-ils ? | graphe | `class` `CL` |
 
-Les lettres d'un identifiant disent la sorte de la carte sur tout tableau du projet : `P` est une personne ou un acteur où qu'il soit, `S` une story. Un atelier partage avec un autre les sortes qu'ils ont en commun : une carte copiée ou déplacée de l'un à l'autre garde son identifiant ; une sorte que l'autre atelier n'a pas est refusée, et le refus nomme les sortes qu'il prend.
+Les lettres d'un identifiant valent un seul concept dans tout le projet : `P` est une personne ou un acteur où qu'il soit, `S` une story. Une carte passe dans un autre atelier qui a sa sorte. Déplacée, elle garde son identifiant : le déplacement est donc refusé là où sa sorte prend une autre lettre (le système d'un event storming est `X`, celui d'un C4 `Y`) ; copie-la plutôt, la copie prend cette lettre sous un nouvel identifiant. Une sorte que l'autre atelier n'a pas est refusée, et le refus nomme les sortes qu'il prend.
 
 Un `flow` trop long pour tenir en hauteur se replie, si la fenêtre est assez large, en colonnes côte à côte : on lit la première de haut en bas, puis la flèche monte par l'allée et reprend en haut de la suivante. Le repli ne coupe qu'à un endroit où une seule flèche passe, jamais sous une boucle qui remonte, et suit la largeur de la fenêtre ; les exports gardent une seule colonne.
 
