@@ -611,12 +611,10 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     await stream.body?.cancel().catch(() => {});
   });
 
-  test("the --rewake hook returns at once with no page open, and in an unattended session", async () => {
+  test("the --rewake hook returns at once in an unattended session", async () => {
     const { hook, url } = await project(COMMANDE);
     await hook({ hook_event_name: "SessionStart", source: "startup" });
     const started = performance.now();
-    expect(await hook({ hook_event_name: "Stop" }, {}, true)).toEqual({ code: 0, out: "", err: "" });
-
     const page = new AbortController();
     const stream = await fetch(`${url()}/api/events`, { signal: page.signal });
     const headless = { CLAUDE_CODE_SESSION_ATTENDED: "0", CLAUDE_CODE_ENTRYPOINT: "sdk-cli" };

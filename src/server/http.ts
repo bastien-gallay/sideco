@@ -301,7 +301,7 @@ async function wait(site: Site, request: Request, url: URL): Promise<Response> {
   const refusal = refused(site, session);
   if (refusal) return refusal;
   const timeout = Math.min(Math.max(Number(url.searchParams.get("timeout")) || 0, 0), MAX_WAIT_MS);
-  // A hand-over comes from a page; with none open, a caller that says so is not kept waiting.
+  // Asked by the wakes of a Sideco before 0.5 (T568): they took no page for nobody to hand over.
   if (url.searchParams.get("watched") === "1" && hub.watching === 0)
     return json({ outcome: "unwatched", text: "" });
   request.signal.addEventListener("abort", () => hub.abandon(session));

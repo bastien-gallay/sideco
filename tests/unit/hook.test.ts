@@ -328,9 +328,18 @@ describe("bringing the human's changes back to the agent", () => {
     expect(told).toContain("sideco show");
   });
 
-  test("with no page open nobody can hand over, so nothing is parked", async () => {
-    expect(await fire("Stop", {}, { rewake: true })).toEqual(QUIET);
-    expect(hub.listening).toBe(0);
+  test("with no page open the wake parks all the same: another session may hand over (T568)", async () => {
+    await fire("SessionStart");
+    const parked = fire("Stop", {}, { rewake: true });
+    await Bun.sleep(5);
+    expect(hub.listening).toBe(1);
+    hub.dispatch(parseBatch('pass "Relis E1" --to agent --for s1', "commande").map(parseCommand), {
+      actor: "agent" as Actor,
+      session: "s2",
+    });
+    const woken = await parked;
+    expect(woken.exitCode).toBe(2);
+    expect(woken.stderr).toContain("Relis E1");
   });
 
   test("an unattended session (claude -p) is never parked: it must be free to exit", async () => {
@@ -441,8 +450,8 @@ describe("bringing the human's changes back to the agent", () => {
     expect(woken.exitCode).toBe(2);
     expect(woken.stderr).toContain("The human passed you the turn.");
     expect(asked).toEqual([WAIT_LEG_MS, WAIT_LEG_MS, WAIT_LEG_MS]);
-    // A page is asked for when parking, not after: one that reloads meanwhile does not unpark the hook.
-    expect(watched).toEqual(["1", null, null]);
+    // No page is asked for: one that is not there, or reloads, never ends the wake (T568).
+    expect(watched).toEqual([null, null, null]);
   });
 
   test("a parked hook leaves quietly when the human types in the terminal instead", async () => {

@@ -285,8 +285,6 @@ export const RETRY_PAUSE_MS = 15_000;
 
 /** How a listening is done: what it asks of the page, how it rests, what it says, where it finds the companion again. */
 export interface Listening {
-  /** Ends at once when no page is open to pass the turn from: asked when parking only. */
-  watched?: boolean;
   rest?: (ms: number) => Promise<unknown>;
   /** A clock that never goes back: the time a lost poll was open is counted by it. */
   now?: () => number;
@@ -306,10 +304,11 @@ const LEG_GRACE_MS = 30_000;
 
 /**
  * Listens for the human's hand-over for up to `totalMs`, one long poll after
- * another. Ends early on any answer but "timeout": the turn was passed, the
- * session moved on, or (`watched`) no page is open to pass it from.
+ * another. Ends early on any answer but "timeout": the turn was passed, or the
+ * session moved on. It never asks for a page: another session may hand over
+ * too, and a page may come later, its tab asleep with the machine (T568).
  *
- * A page is asked for when parking only. Once parked, the listening outlives
+ * Once parked, the listening outlives
  * what comes and goes: a page that reloads, a companion that restarts, however
  * long it takes (T547): a listening that gave up unseen left the page sending
  * to nobody.
@@ -320,14 +319,14 @@ export async function listen(
   totalMs: number,
   options: Listening = {},
 ): Promise<Waited> {
-  const { watched = false, now = () => performance.now(), onLost, retryFirst = false } = options;
+  const { now = () => performance.now(), onLost, retryFirst = false } = options;
   const who = `session=${encodeURIComponent(session)}`;
   let left = Math.max(0, Math.round(totalMs));
   let parked = false;
   let lost = false;
   for (;;) {
     const leg = Math.min(left, WAIT_LEG_MS);
-    const query = `${who}${watched && !parked ? "&watched=1" : ""}&timeout=${leg}`;
+    const query = `${who}&timeout=${leg}`;
     const asked = now();
     const waited = await heard(server, query, leg + LEG_GRACE_MS, parked || retryFirst);
     if (waited) {

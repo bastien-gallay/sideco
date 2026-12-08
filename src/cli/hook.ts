@@ -190,7 +190,8 @@ function parkWake(
 
 /**
  * Parks until the human hands over the turn, then wakes the agent with what
- * changed. Only while a page is open: nobody else can hand over.
+ * changed. With no page open too: another session may hand over, and a page
+ * asleep with the machine may come back (T568).
  */
 async function rewakeOnTurn(
   server: Server,
@@ -201,7 +202,6 @@ async function rewakeOnTurn(
   note("waits");
   const onLost = (): void => note("lost the companion");
   const waited = await listen(server, session, REWAKE_WAIT_MS, {
-    watched: true,
     relocate,
     onLost,
     retryFirst: true,

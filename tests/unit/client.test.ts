@@ -206,17 +206,15 @@ test("listening longer than a request can stay open is done in legs, each short 
   expect(WAIT_LEG_MS).toBeLessThan(300_000);
 });
 
-test("once parked, the listening does not ask for a page again: one that reloads must not end it", async () => {
+test("the listening never asks for a page: one that is not there, or reloads, must not end it (T568)", async () => {
   const watched: (string | null)[] = [];
   const fetch = (async (input: string | URL | Request) => {
     watched.push(new URL(String(input)).searchParams.get("watched"));
     return Response.json({ outcome: watched.length < 3 ? "timeout" : "passed", text: "" });
   }) as Fetch;
-  const waited = await listen({ url: "http://127.0.0.1:1", fetch, links: "go" }, "s1", 3 * WAIT_LEG_MS, {
-    watched: true,
-  });
+  const waited = await listen({ url: "http://127.0.0.1:1", fetch, links: "go" }, "s1", 3 * WAIT_LEG_MS);
   expect(waited.outcome).toBe("passed");
-  expect(watched).toEqual(["1", null, null]);
+  expect(watched).toEqual([null, null, null]);
 });
 
 test("once parked, a companion out of reach is waited for as long as it takes, said once, then heard again (T547)", async () => {
@@ -240,7 +238,7 @@ test("once parked, a companion out of reach is waited for as long as it takes, s
     { url, fetch: companion(["timeout", ...down, "timeout", "down", "passed"]), links: "go" },
     "s1",
     REWAKE_LIKE_MS,
-    { watched: true, rest, onLost },
+    { rest, onLost },
   );
   expect(heard.outcome).toBe("passed");
   expect(pauses).toHaveLength(21);
@@ -289,7 +287,6 @@ test("a wake's first poll that fails is asked again, as once parked: started asl
     return Response.json({ outcome: "passed", text: "The human passed you the turn." });
   }) as unknown as Fetch;
   const heard = await listen({ url: "http://127.0.0.1:1", fetch, links: "go" }, "s1", REWAKE_LIKE_MS, {
-    watched: true,
     retryFirst: true,
     rest: async (ms) => void pauses.push(ms),
     onLost: () => void lost.push("lost"),
