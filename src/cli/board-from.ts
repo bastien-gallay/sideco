@@ -6,14 +6,31 @@ import { boardFrom, movedToNew } from "../domain/board-from.ts";
 import type { Command } from "../domain/commands.ts";
 import { noBoard } from "../domain/guards.ts";
 import { findBoard, type Workspace } from "../domain/workspace.ts";
-import { UsageError } from "./args.ts";
+import { type Args, UsageError } from "./args.ts";
+import { defaultBoard } from "./choose.ts";
+
+type Send = (commands: Command[]) => Promise<unknown>;
+
+/** The verbs that make a board and fill it in one gesture: what they said, or undefined for any other verb. */
+export async function makingBoard(
+  verb: string,
+  args: Args,
+  read: () => Workspace,
+  send: Send,
+): Promise<string | undefined> {
+  if (verb !== "move" || !args.flags.has("to-new-board")) return undefined;
+  if (args.flags.has("lane") || args.flags.has("to-board"))
+    throw new UsageError("--to-new-board takes neither --lane nor --to-board");
+  const [board, title] = [defaultBoard(read(), args, true), args.flags.get("to-new-board")];
+  return moveToNewBoard(read(), board, args.positional, title, send);
+}
 
 export async function moveToNewBoard(
   ws: Workspace,
   from: string | undefined,
   ids: readonly string[],
   title: string | undefined,
-  send: (commands: Command[]) => Promise<unknown>,
+  send: Send,
 ): Promise<string> {
   if (ids.length === 0 || !title?.trim())
     throw new UsageError('usage: move ID... --to-new-board "Title" [--board B]');
