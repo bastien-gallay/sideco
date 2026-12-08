@@ -207,6 +207,7 @@ Where two sources disagreed, these won (Bastien, 2026-11-24).
 | Rule | What holds | Source |
 | --- | --- | --- |
 | Ids | An id is unique in the project, one letter per concept, and stable unless a renumbering is asked for (`sideco renumber`). | `tests/unit/formats.test.ts` |
+| Letters | A new workshop reuses the kinds that exist first, under their letters, as `c4-container` takes the person, the system and the external of `c4-context`. A single letter only goes to a kind cited often in a sentence and handled in number, as a message or an event; any other kind takes two capitals, its initial first where it can (`CT`, `DB`, `CL`). A letter a kind gave up stays with its old cards and is never given to another kind. The single letters still free are listed in the test, so that taking one is a decision (S472, D43). | `tests/unit/formats.test.ts` |
 | Undo | A column inserted is undone like any other change. A change is never overwritten without saying so: only the human may force it, after a warning. | `src/domain/undo.ts` |
 
 ### Aggregates and contexts

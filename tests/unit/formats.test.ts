@@ -91,6 +91,35 @@ test("each format takes the letters of the project map", () => {
   expect(letters).toEqual(LETTERS);
 });
 
+/**
+ * The letters' rule (S472, D43, O2): a workshop reuses the kinds that exist first; a single letter only for a kind
+ * cited often and handled in number; any other kind two letters; a letter given up is never given again. The single
+ * letters still free are listed here, so that taking one is a decision this test makes visible.
+ */
+const FREE_LETTERS = ["L", "M", "U", "W", "Z"];
+
+/** Letters given up then given to another kind before the rule (D43): an old card may still wear them. */
+const GIVEN_AGAIN_BEFORE_THE_RULE = ["A", "G", "P", "R", "S", "T", "X"];
+
+test("the single letters still free are the five the rule left, N kept for the notes (S472)", () => {
+  const taken = new Set(FORMATS.flatMap((f) => f.types.map((t) => t.prefix)).filter((p) => p.length === 1));
+  const free = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(
+    (letter) => !taken.has(letter) && letter !== NOTE_PREFIX && !retired().has(letter),
+  );
+  expect(free).toEqual(FREE_LETTERS);
+});
+
+test("a letter a kind gave up is never given to another kind, but those given before the rule (S472)", () => {
+  const current = new Map(FORMATS.flatMap((f) => f.types.map((t) => [t.prefix, t.id] as const)));
+  const givenAgain = [...retired()].filter((letter) => current.has(letter)).sort();
+  expect(givenAgain).toEqual(GIVEN_AGAIN_BEFORE_THE_RULE);
+});
+
+/** Every letter a kind minted before and gave up since. */
+function retired(): Set<string> {
+  return new Set(FORMATS.flatMap((f) => f.types.flatMap((t) => t.formerPrefixes ?? [])));
+}
+
 test("a kind keeps the letters it minted before, never one another kind of its format holds", () => {
   for (const format of FORMATS) {
     const current = new Set(format.types.map((t) => t.prefix));
