@@ -313,14 +313,9 @@ export async function listen(
   server: Server,
   session: string,
   totalMs: number,
-  {
-    watched = false,
-    rest = (ms) => Bun.sleep(ms),
-    now = () => performance.now(),
-    onLost,
-    relocate,
-  }: Listening = {},
+  options: Listening = {},
 ): Promise<Waited> {
+  const { watched = false, now = () => performance.now(), onLost } = options;
   const who = `session=${encodeURIComponent(session)}`;
   let left = Math.max(0, Math.round(totalMs));
   let parked = false;
@@ -342,12 +337,19 @@ export async function listen(
     if (!lost) onLost?.();
     lost = true;
     if (left <= 0) return { outcome: "timeout", text: "" };
-    const pause = Math.min(RETRY_PAUSE_MS, left);
-    await rest(pause);
-    left -= pause;
-    // Asked again where it runs now, else where it ran.
-    server = (await relocate?.().catch(() => undefined)) ?? server;
+    ({ server, left } = await comeBack(server, left, options));
   }
+}
+
+/** A pause after a lost poll, then the companion asked for where it runs now, else where it ran. */
+async function comeBack(
+  server: Server,
+  left: number,
+  { rest = (ms) => Bun.sleep(ms), relocate }: Listening,
+): Promise<{ server: Server; left: number }> {
+  const pause = Math.min(RETRY_PAUSE_MS, left);
+  await rest(pause);
+  return { server: (await relocate?.().catch(() => undefined)) ?? server, left: left - pause };
 }
 
 /**
