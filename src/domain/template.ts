@@ -13,8 +13,9 @@
 import { freeBoardId } from "./board-from.ts";
 import { type Command, CommandError } from "./commands.ts";
 import { decide } from "./decide.ts";
-import type { Recorded } from "./events.ts";
+import type { Actor, Recorded } from "./events.ts";
 import { fromModel, modelSlug } from "./export/model.ts";
+import { versionMark } from "./journal-version.ts";
 import { apply, type Workspace } from "./workspace.ts";
 
 /** One file of a template: its name, to say which one is wrong, and what it holds. */
@@ -27,19 +28,27 @@ export interface TemplateFile {
 export function templateCommands(
   ws: Workspace,
   files: readonly TemplateFile[],
+  actor: Actor = "agent",
 ): { boards: string[]; commands: Command[] } {
   if (files.length === 0) throw new CommandError("a template holds at least one model file");
   // Each board is planned on the project as the boards before it leave it, so that no id is given twice.
   const planned = structuredClone(ws);
-  const made = files.map((file) => planBoard(planned, file));
+  // A new project's journal says no version yet: the companion marks it before the first board, and so does the plan.
+  const mark = versionMark(planned, [{ kind: "create-board", board: "", title: "", format: "" }]);
+  if (mark) apply(planned, { seq: planned.seq + 1, ts: "", actor: "system", ...mark } as Recorded);
+  const made = files.map((file) => planBoard(planned, file, actor));
   return { boards: made.map((m) => m.board), commands: made.flatMap((m) => m.commands) };
 }
 
-function planBoard(planned: Workspace, file: TemplateFile): { board: string; commands: Command[] } {
+function planBoard(
+  planned: Workspace,
+  file: TemplateFile,
+  actor: Actor,
+): { board: string; commands: Command[] } {
   try {
     const board = freeBoardId(planned, modelSlug(file.model, file.name));
     const commands = fromModel(file.model, board, planned);
-    for (const command of commands) play(planned, command);
+    for (const command of commands) play(planned, command, actor);
     return { board, commands };
   } catch (error) {
     if (error instanceof CommandError) throw new CommandError(`${file.name}: ${error.message}`);
@@ -51,9 +60,9 @@ function planBoard(planned: Workspace, file: TemplateFile): { board: string; com
  * A command played on the plan as the companion will play it; a refusal is the file's. The companion's own draft
  * (Hub.dispatch, src/server/hub.ts) also resolves aliases and marks gestures: a model's commands use neither.
  */
-function play(planned: Workspace, command: Command): void {
-  const decision = decide(planned, command, { actor: "agent" });
+function play(planned: Workspace, command: Command, actor: Actor): void {
+  const decision = decide(planned, command, { actor });
   if (decision.refused) throw new CommandError(decision.refused.replace(/^refused: /, ""));
   for (const event of decision.events)
-    apply(planned, { seq: planned.seq + 1, ts: "", actor: "agent", ...event } as Recorded);
+    apply(planned, { seq: planned.seq + 1, ts: "", actor, ...event } as Recorded);
 }

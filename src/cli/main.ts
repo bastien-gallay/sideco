@@ -53,7 +53,7 @@ import { statusText, watchers } from "./status.ts";
 import { statusline } from "./statusline.ts";
 import { closeProject, stopServer } from "./stop.ts";
 import { takeBack } from "./take-back.ts";
-import { fromTemplate } from "./template.ts";
+import { fromTemplate, readTemplate, TEMPLATE_MS } from "./template.ts";
 import { waitForTurn } from "./wait.ts";
 
 /** Every verb that is not a board command; with `BOARD_VERBS`, the whole CLI. */
@@ -151,6 +151,8 @@ async function run(verb: string, rest: string[]): Promise<number> {
       console.log(HELP);
       return 0;
     case "init": {
+      // A template is read before anything is written: a wrong folder leaves no workspace and no companion.
+      if (args.flags.has("template")) readTemplate(args.flags.get("template") ?? "");
       const root = initRoot(findRoot(cwd) ?? cwd);
       console.log(`workspace ready: ${dataDir(root)}`);
       // With a template, its boards are made on the companion, below.
@@ -304,8 +306,8 @@ async function run(verb: string, rest: string[]): Promise<number> {
       return 0;
     case "init":
       console.log(
-        await fromTemplate(args.flags.get("template") ?? "", read(), (commands) =>
-          post(server, actor, session, commands),
+        await fromTemplate(args.flags.get("template") ?? "", read(), actor, (commands) =>
+          post(server, actor, session, commands, TEMPLATE_MS, true),
         ),
       );
       return 0;

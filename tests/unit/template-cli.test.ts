@@ -30,16 +30,25 @@ test("a folder without a model file, or a name that is no folder, is refused and
   );
 });
 
+test("an empty template path is refused with the usage", () => {
+  expect(() => readTemplate("")).toThrow("usage: sideco init --template DIR");
+});
+
 test("a model file that is not JSON is refused by its name", () => {
   expect(() => readTemplate(folder({ "a.model.json": "{ not json" }))).toThrow(/a\.model\.json is not JSON/);
 });
 
 test("the boards of a template are sent in one batch, and named with their links", async () => {
   const sent: Command[][] = [];
-  const said = await fromTemplate(folder({ "a.model.json": SPRINT }), table().ws, async (commands) => {
-    sent.push(commands);
-    return { seq: 7 };
-  });
+  const said = await fromTemplate(
+    folder({ "a.model.json": SPRINT }),
+    table().ws,
+    "agent",
+    async (commands) => {
+      sent.push(commands);
+      return { seq: 7 };
+    },
+  );
   expect(sent).toHaveLength(1);
   expect(said).toBe("made 1 board from the template (seq 7): sprint-12");
 });

@@ -7,14 +7,19 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Command } from "../domain/commands.ts";
+import type { Actor } from "../domain/events.ts";
 import { type TemplateFile, templateCommands } from "../domain/template.ts";
 import type { Workspace } from "../domain/workspace.ts";
 import { UsageError } from "./args.ts";
 
 const MODEL_FILE = /\.model\.json$/;
 
+/** How long the companion has for a template's boards: several boards in one batch, decided and journaled together. */
+export const TEMPLATE_MS = 30_000;
+
 /** The model files of a template folder, by name. */
 export function readTemplate(dir: string): TemplateFile[] {
+  if (!dir) throw new UsageError("usage: sideco init --template DIR");
   const names = statSync(dir, { throwIfNoEntry: false })?.isDirectory()
     ? readdirSync(dir).filter((name) => MODEL_FILE.test(name))
     : [];
@@ -37,9 +42,10 @@ function parsed(name: string, text: string): unknown {
 export async function fromTemplate(
   dir: string,
   ws: Workspace,
+  actor: string,
   send: (commands: Command[]) => Promise<{ seq: number }>,
 ): Promise<string> {
-  const { boards, commands } = templateCommands(ws, readTemplate(dir));
+  const { boards, commands } = templateCommands(ws, readTemplate(dir), actor as Actor);
   const done = await send(commands);
   const count = `${boards.length} board${boards.length > 1 ? "s" : ""}`;
   return `made ${count} from the template (seq ${done.seq}): ${boards.join(", ")}`;
