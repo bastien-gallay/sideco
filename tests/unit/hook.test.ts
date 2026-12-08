@@ -21,6 +21,7 @@ import {
   sessionDir,
   summarize,
 } from "../../src/cli/hook.ts";
+import { hookLogPath } from "../../src/cli/hook-log.ts";
 import { parseCommand } from "../../src/domain/commands.ts";
 import type { Actor } from "../../src/domain/events.ts";
 import { homeDir } from "../../src/server/home.ts";
@@ -382,6 +383,17 @@ describe("bringing the human's changes back to the agent", () => {
     expect(hub.listening).toBe(1);
     human("pass --to agent");
     expect((await parked).exitCode).toBe(2);
+  });
+
+  test("the wake leaves a line in hooks.log, what came of it and never the hand-over's words (T568)", async () => {
+    hub.subscribe(() => {});
+    const parked = fire("Stop", {}, { rewake: true });
+    await Bun.sleep(5);
+    human('pass "Mot de passe 1234" --to agent');
+    expect((await parked).exitCode).toBe(2);
+    const log = readFileSync(hookLogPath({}), "utf8");
+    expect(log).toMatch(/Stop rewake s1 waits\n.*Stop rewake s1 passed\n$/);
+    expect(log).not.toContain("1234");
   });
 
   test("a hand-over from another session with no words still says it was passed (T387)", async () => {

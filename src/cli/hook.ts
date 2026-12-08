@@ -16,6 +16,7 @@ import { selfDir } from "../self.ts";
 import { homeDir } from "../server/start.ts";
 import type { WireCommand } from "./argv.ts";
 import { ensureServer, findRoot, findServer, get, listen, post, type Server } from "./client.ts";
+import { logHook } from "./hook-log.ts";
 import { sessionTitle } from "./session-title.ts";
 
 type Input = Record<string, unknown>;
@@ -72,6 +73,8 @@ export async function runHook(
     return await react(input, env, rewake, locate);
   } catch (error) {
     if (env.SIDECO_DEBUG) console.error(error);
+    const event = `${str(input.hook_event_name) ?? "hook"}${rewake ? " rewake" : ""}`;
+    logHook(env, { event, session: str(input.session_id), said: `error: ${String(error)}` });
     return QUIET;
   }
 }
@@ -92,7 +95,7 @@ async function react(
   // A newcomer is greeted once, by the session's start, a project with no board yet included (T529).
   if (!server) return said(greeting(event, rewake, env));
   // Parked for hours, it finds the companion again wherever a restart put it (T547).
-  if (rewake) return unattended(env) ? QUIET : rewakeOnTurn(server, session, () => locate(where, false));
+  if (rewake) return parkWake(env, event, server, session, () => locate(where, false));
   const send = (commands: WireCommand[]): Promise<unknown> =>
     post(server, "agent", session, commands, HOOK_TIMEOUT_MS);
 
@@ -172,6 +175,19 @@ function unattended(env: Record<string, string | undefined>): boolean {
   return env.CLAUDE_CODE_SESSION_ATTENDED === "0" || env.CLAUDE_CODE_ENTRYPOINT === "sdk-cli";
 }
 
+/** The wake parked beside a hook, its steps written to hooks.log; never for a session nobody sits at. */
+function parkWake(
+  env: Record<string, string | undefined>,
+  event: string | undefined,
+  server: Server,
+  session: string,
+  relocate: () => Promise<Server | undefined>,
+): Promise<HookResult> | HookResult {
+  if (unattended(env)) return QUIET;
+  const note = (said: string): void => logHook(env, { event: `${event} rewake`, session, said });
+  return rewakeOnTurn(server, session, relocate, note);
+}
+
 /**
  * Parks until the human hands over the turn, then wakes the agent with what
  * changed. Only while a page is open: nobody else can hand over.
@@ -180,8 +196,13 @@ async function rewakeOnTurn(
   server: Server,
   session: string,
   relocate: () => Promise<Server | undefined>,
+  note: (said: string) => void,
 ): Promise<HookResult> {
-  const waited = await listen(server, session, REWAKE_WAIT_MS, { watched: true, relocate });
+  note("waits");
+  const onLost = (): void => note("lost the companion");
+  const waited = await listen(server, session, REWAKE_WAIT_MS, { watched: true, relocate, onLost });
+  // What came of it, the hand-over's words left out (T568).
+  note(waited.outcome === "passed" && waited.text === "" ? "passed, nothing to tell" : waited.outcome);
   // Never woken for nothing: an empty turn costs Claude a turn, and can wake it again and again (T387).
   if (waited.outcome !== "passed" || waited.text === "") return QUIET;
   return { exitCode: 2, stderr: frameChanges(waited.text) };
