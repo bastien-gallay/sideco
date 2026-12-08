@@ -242,7 +242,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
       const { board, card } = named(read(), args);
       const server = card ? await findServer(root) : undefined;
       // An image a detail cites, by the path Claude reads it at (T345).
-      const [head, ...rest] = filesAt(shown(board, card, args), dataDir(root)).split("\n");
+      const [head, ...rest] = filesAt(shown(read(), board, card, args), dataDir(root)).split("\n");
       console.log(
         [head, ...(server ? [`  ${addressOf(server.url, board, card, server.links)}`] : []), ...rest].join(
           "\n",
@@ -313,7 +313,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
     return 0;
   }
   const together = (commands: Command[]) => post(server, actor, session, commands, 5000, true);
-  const made = await makingBoard(verb, args, read, together, server);
+  const made = await makingBoard(verb, args, read, together);
   if (made !== undefined) {
     console.log(made);
     return 0;
@@ -366,12 +366,12 @@ const GLOBAL_FLAGS = new Set(["--as", "--session"]);
 
 /** True for `--as`/`--session` and their values, which are not part of the command itself. */
 /** A board as text: all of it, the part the flags name, or one card. */
-function shown(board: Board, card: string | undefined, args: Args): string {
+function shown(ws: Workspace, board: Board, card: string | undefined, args: Args): string {
   const col = args.flags.get("col");
   if (col !== undefined && !/^\d+$/.test(col))
     throw new UsageError(`--col takes a whole number, got "${col}"`);
   try {
-    if (card) return describeCard(board, card);
+    if (card) return describeCard(board, card, ws);
     return describeBoard(board, {
       lane: args.flags.get("lane"),
       col: col === undefined ? undefined : Number(col),

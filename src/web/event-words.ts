@@ -132,6 +132,7 @@ function english(e: Said, to: string, lane: LaneCalled, across: boolean, reader:
     case "BoardRetitled":
     case "BoardPurposed":
     case "BoardFoldered":
+    case "BoardOriginSet":
       return boardEnglish(e, does);
     case "LaneNamed":
       return e.label
@@ -284,6 +285,7 @@ function french(e: Said, to: string, lane: LaneCalled, across: boolean, reader: 
     case "BoardRetitled":
     case "BoardPurposed":
     case "BoardFoldered":
+    case "BoardOriginSet":
       return boardFrench(e, verb);
     case "LaneNamed":
       return e.label

@@ -18,6 +18,7 @@ import { applyToLanes } from "./lanes-apply.ts";
 import { moveLinkNotes } from "./link-notes.ts";
 import { remember } from "./minting.ts";
 import { type Board, type Element, kindOf, type Workspace } from "./model.ts";
+import { followNewId } from "./origin.ts";
 import { attachedByLink, detachedByUnlink } from "./parent.ts";
 import { renumber } from "./renumber.ts";
 import { applyToSession, follow, type Session, type SessionRecorded } from "./sessions.ts";
@@ -81,6 +82,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       trails: {},
       createdSeq: e.seq,
       changedSeq: e.seq,
+      ...(e.origin ? { origin: e.origin } : {}),
       ...(e.actor === "agent" && e.session ? { writer: e.session } : {}),
     });
     return;
@@ -126,6 +128,10 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
     case "BoardFoldered":
       if (e.folder) board.folder = e.folder;
       else delete board.folder;
+      break;
+    case "BoardOriginSet":
+      if (e.origin) board.origin = e.origin;
+      else delete board.origin;
       break;
     case "LaneNamed":
     case "LaneHinted":
@@ -214,6 +220,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
     }
     case "ElementRenumbered":
       renumber(board, e);
+      followNewId(ws, e.id, e.to);
       break;
     case "ElementRestored": {
       if (findElement(board, e.id)) break;

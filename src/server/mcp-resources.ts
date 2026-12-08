@@ -67,6 +67,6 @@ export function readResource(
   if (!address || !board || id === undefined || !board.elements.some((e) => e.id === id))
     throw new NoCard(`no card at ${String(uri)}: resources/list gives each card's address`);
   return {
-    contents: [{ uri: address, mimeType: MIME, text: filesAt(describeCard(board, id), dataDir) }],
+    contents: [{ uri: address, mimeType: MIME, text: filesAt(describeCard(board, id, ws), dataDir) }],
   };
 }

@@ -42,12 +42,16 @@ const NO_CHANGE = "no change from the human since you last asked";
 const BOARDS: Tool = {
   name: "sideco_boards",
   description:
-    "The Sideco boards the user and you edit together. list: every board, one line each. show: one board, or a part of it (lane, col, brief, notes), or one card with its links and threads; reading a board follows it, so you are told the user's changes there. find: the cards that hold every word, on all boards or one. new: a board, with a title, a format and an id; rm removes one, its history kept; retitle: its id stays. url: the address of a board or a card, to cite it as a link; none, the page's. open: shows the page to the user, once, before your first write; a page already open is left alone.",
+    "The Sideco boards the user and you edit together. list: every board, one line each. show: one board, or a part of it (lane, col, brief, notes), or one card with its links and threads; reading a board follows it, so you are told the user's changes there. find: the cards that hold every word, on all boards or one. new: a board, with a title, a format, an id, and the card it details if any; rm removes one, its history kept; retitle: its id stays. origin: the card the board details, one card one board; no card lets it go. url: the address of a board or a card, to cite it as a link; none, the page's. open: shows the page to the user, once, before your first write; a page already open is left alone.",
   inputSchema: {
     type: "object",
     properties: {
       board: { type: "string", description: "A board id, as list gives it." },
-      card: { type: "string", description: "show, url: one card, by its id (E1, C2…)." },
+      card: {
+        type: "string",
+        description:
+          "show, url: one card, by its id (E1, C2…). new, origin: the card the board details (S13).",
+      },
       title: { type: "string", description: "new, retitle: the board's title." },
       format: {
         type: "string",
@@ -158,7 +162,7 @@ function show({ hub, session }: ToolContext, args: Args): string {
     throw new Refused(`no card "${given}": a card id is its letters and number, as show gives it (E1, C2)`);
   const board = boardOf(ws, text(args, "board"), [card]);
   const shown = card
-    ? describeCard(board, card)
+    ? describeCard(board, card, ws)
     : describeBoard(board, {
         lane: text(args, "lane"),
         col: typeof args.col === "number" ? args.col : undefined,

@@ -32,7 +32,7 @@ export const HELP = `sideco — a visual companion for Claude Code
 
 Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco formats                      the workshops and their card types
-  sideco board new "Title" [--format F] [--id ID]
+  sideco board new "Title" [--format F] [--id ID] [--on ID]   --on: the card it details (S13)
   sideco board new "Title" --from CONTEXT [--system ID]   the container diagram of a C4 context: all of it copied
   sideco board rm ID                  remove a board; its history stays in the journal
   sideco retitle "Title"              give the board a new title; its id stays
@@ -76,6 +76,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco session name "Name"          name this session, so the page can tell it from another
   sideco purpose "Question?"          ask this board its own question; "" gives the workshop's back
   sideco folder "Name"                file this board in a folder of the project, one level deep; "" takes it out
+  sideco origin ID | --clear          this board details card ID, of another board: one card, one board (S13)
   sideco lane hint LANE "What for"     say what a column stands for on this board; "" gives the workshop's back
   sideco axis x|y "Name" [Low] [High] name an axis of a plan and its ends (left/bottom, right/top); "" gives it back
   sideco lane add "Name" [--before L] a kanban column, or a story map's lane across, of this board's own; lane rm L (empty) · lane move L [--before L]

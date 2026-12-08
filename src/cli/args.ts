@@ -63,6 +63,7 @@ const SWITCHES: ReadonlySet<string> = new Set([
   "--directed",
   "--stop",
   "--demo",
+  "--clear",
 ]);
 
 /** Every flag takes a value, `--col 3` or `--col=3`, but the switches: `--brief`. */

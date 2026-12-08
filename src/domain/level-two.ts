@@ -1,10 +1,10 @@
 /**
  * A C4 container diagram from a context (S8): level 2 starts with all of level 1, copied under new ids with
  * the links between the cards, on a c4-container board where the system detailed is the frame its containers
- * will go in. Its detail points back at level 1; the links to it wait on it, to go to a container later.
+ * will go in. The board details the system (S13): the system opens it, one board only; the links to the frame
+ * wait on it, to go to a container later.
  */
 import { freeBoardId } from "./board-from.ts";
-import { LIMITS } from "./command-fields.ts";
 import { type Command, CommandError, slugify } from "./commands.ts";
 import type { Board, Workspace } from "./workspace.ts";
 
@@ -31,27 +31,12 @@ function detailed(context: Board, named: string | undefined): string {
   );
 }
 
-/** Its detail, and under it the address of the card at level 1: the detail clipped to make room, never the address. */
-function pointingBack(detail: string, context: string, id: string, address: string): string {
-  const back = `[↑ ${context} · ${id}](${address})`;
-  const room = LIMITS.detail - back.length - 2;
-  // By code points, the room by UTF-16 units: an emoji at the cut is kept whole or left out, never halved.
-  let kept = "";
-  for (const point of detail) {
-    if (kept.length + point.length > room) break;
-    kept += point;
-  }
-  kept = kept.trimEnd();
-  return kept ? `${kept}\n\n${back}` : back;
-}
-
-/** The level 2 of `context`, titled `title`; `address` gives a level 1 card's link, as `sideco url` prints it. */
+/** The level 2 of `context`, titled `title`: a board that details the system, which opens it (S13). */
 export function levelTwo(
   ws: Workspace,
   context: Board,
   title: string,
   system: string | undefined,
-  address: (id: string) => string,
   given?: string,
 ): LevelTwo {
   if (context.format !== "c4-context")
@@ -59,19 +44,17 @@ export function levelTwo(
       `${context.id} is a ${context.format} board: a container diagram starts from a c4-context`,
     );
   const id = detailed(context, system);
-  const detail = context.elements.find((e) => e.id === id)?.detail ?? "";
   const board = given ?? freeBoardId(ws, slugify(title));
   return {
     board,
     system: id,
     commands: [
-      { kind: "create-board", board, title, format: "c4-container" },
+      { kind: "create-board", board, title, format: "c4-container", origin: id },
       {
         kind: "copy",
         board: context.id,
         ids: context.elements.map((e) => e.id),
         to: board,
-        detailOf: { id, detail: pointingBack(detail, context.id, id, address(id)) },
       },
     ],
   };

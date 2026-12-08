@@ -31,6 +31,8 @@ export function writes(e: BoardEvent): string[] {
       return ["purpose"];
     case "BoardFoldered":
       return ["folder"];
+    case "BoardOriginSet":
+      return ["origin"];
     case "LaneNamed":
       return [`lane:${e.lane}.label`];
     case "LaneHinted":

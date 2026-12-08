@@ -538,7 +538,7 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect((await sideco(["show", "source", "--brief"])).out).toContain(three);
   });
 
-  test("board new --from makes the container diagram of a context: every card copied, the system pointing back (S8)", async () => {
+  test("board new --from makes the container diagram of a context: every card copied, the board detailing the system (S8, S13)", async () => {
     const { run: sideco } = await project();
     const context = await sideco(["apply"], {
       stdin: [
@@ -558,8 +558,12 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     );
     const shown = (await sideco(["show", "conteneurs"])).out;
     expect(shown).toMatch(/person "Dev"/);
-    expect(shown).toMatch(
-      /system "Sideco" — Le compagnon\.\s+\[↑ ctx · Y\d+\]\(http:\/\/127\.0\.0\.1:\d+\/w\/[^)]+\/go\/ctx\/Y\d+\)/,
+    const system = /from ctx, (Y\d+) the system/.exec(made.out)?.[1] ?? "";
+    expect(shown).toContain(`details: ${system}\n`);
+    expect(shown).toMatch(/system "Sideco" — Le compagnon\.\n/);
+    expect((await sideco(["show", system])).out).toContain('opens conteneurs "Conteneurs"');
+    expect((await sideco(["board", "new", "Encore", "--from", "ctx"])).err).toContain(
+      `${system} opens "conteneurs" already`,
     );
     expect(shown).toMatch(/-> Y\d+ "utilise"/);
     expect(shown).toMatch(/Y\d+ -> X\d+ "publie"/);
@@ -589,6 +593,27 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect(chosen.out).toContain(`made trois (c4-container) from ctx, ${banque} the system detailed`);
     const batch = await sideco(["apply"], { stdin: 'board new "Quatre" --from ctx' });
     expect(batch.err).toContain("runs alone");
+  });
+
+  test("a board says the card it details, set by board new --on or origin, cleared by origin --clear (S13)", async () => {
+    const { run: sideco } = await project();
+    const made = await sideco(["apply"], {
+      stdin: ['board new "Carte" --format kanban --id cartes', 'add story "Paiement" --lane todo'].join("\n"),
+    });
+    const story = made.out.trim().split(" ").at(-1) ?? "";
+    expect(
+      (await sideco(["board", "new", "Détail", "--format", "flow", "--id", "detail", "--on", story])).err,
+    ).toBe("");
+    expect((await sideco(["show", "detail"])).out).toContain(`details: ${story}`);
+    expect((await sideco(["boards"])).out).toMatch(new RegExp(`detail .*"Détail"  details ${story}`));
+    expect((await sideco(["board", "new", "Autre", "--format", "flow", "--on", story])).err).toContain(
+      `${story} opens "detail" already`,
+    );
+    expect((await sideco(["origin", "--clear", "--board", "detail"])).err).toBe("");
+    expect((await sideco(["show", "detail"])).out).not.toContain("details:");
+    expect((await sideco(["origin", story, "--board", "detail"])).err).toBe("");
+    expect((await sideco(["show", story])).out).toContain('opens detail "Détail"');
+    expect((await sideco(["origin", story, "--board", "cartes"])).err).toContain("its own card");
   });
 
   test("a label is renamed on every card of every board, and one undo a board takes it back (S328)", async () => {

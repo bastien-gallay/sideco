@@ -10,7 +10,7 @@ type Verb = (second: string, third: string) => string;
 /** The events done to a board itself. */
 export type OnBoard = Extract<
   Recorded,
-  { event: "BoardCreated" | "BoardRetitled" | "BoardPurposed" | "BoardFoldered" }
+  { event: "BoardCreated" | "BoardRetitled" | "BoardPurposed" | "BoardFoldered" | "BoardOriginSet" }
 >;
 
 /** In English, what was done to the board. */
@@ -28,6 +28,10 @@ export function boardEnglish(e: OnBoard, does: Does): string {
       return e.folder
         ? `${does("file")} the board in “${e.folder}”`
         : `${does("take")} the board out of its folder`;
+    case "BoardOriginSet":
+      return e.origin
+        ? `${does("make")} the board the detail of ${e.origin}`
+        : `${does("let")} the board's card go`;
   }
 }
 
@@ -46,5 +50,9 @@ export function boardFrench(e: OnBoard, verb: Verb): string {
       return e.folder
         ? `${verb("ranges", "range")} le tableau dans « ${e.folder} »`
         : `${verb("sors", "sort")} le tableau de son dossier`;
+    case "BoardOriginSet":
+      return e.origin
+        ? `${verb("fais", "fait")} du tableau le détail de ${e.origin}`
+        : `${verb("détaches", "détache")} le tableau de sa carte`;
   }
 }

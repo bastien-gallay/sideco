@@ -8,6 +8,7 @@
  */
 import type { BoardEvent } from "./events.ts";
 import { noBoard } from "./guards.ts";
+import { originHeld } from "./origin.ts";
 import { type Reversal, reverse } from "./reverse.ts";
 import { heldElsewhere } from "./transfer.ts";
 import { type Gesture, type Who, whoseTrail } from "./undo.ts";
@@ -67,6 +68,7 @@ export function takeBack(ws: Workspace, way: Way, who: Who): Reversal {
   // Their half refused (never, as partner() leaves a blocked gesture out): this board's alone, as before.
   if (!other || !theirs || theirs.refused) {
     heldElsewhere(ws, board.id, reversal.events);
+    originHeld(ws, board, reversal.events);
     return reversal;
   }
   // The half that takes the cards off goes first: a card is never on two boards.

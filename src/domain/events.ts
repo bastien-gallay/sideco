@@ -52,7 +52,10 @@ export interface Point {
 export type BoardEvent = Lineage & BoardFact;
 
 type BoardFact =
-  | { event: "BoardCreated"; board: string; title: string; format: string }
+  /** `origin`: the card the board details (S13). */
+  | { event: "BoardCreated"; board: string; title: string; format: string; origin?: string }
+  /** The board details that card from now on (S13); an empty one lets its card go. */
+  | { event: "BoardOriginSet"; board: string; origin: string }
   | { event: "BoardRetitled"; board: string; title: string }
   /** The board asks its own question; an empty one gives the workshop's back. */
   | { event: "BoardPurposed"; board: string; purpose: string }
@@ -272,6 +275,7 @@ const BOARD_EVENTS: ReadonlySet<string> = new Set<BoardEvent["event"]>([
   "BoardRetitled",
   "BoardPurposed",
   "BoardFoldered",
+  "BoardOriginSet",
   "LaneNamed",
   "LaneAdded",
   "LaneHinted",

@@ -7,6 +7,9 @@ import { findFormat } from "./formats.ts";
 import type { Board } from "./workspace.ts";
 
 /** What an event did, in the words of the CLI that would do it. */
+/** The card a board details from now on (S13), as the command that says it. */
+const originNamed = (origin: string): string => (origin ? `origin ${origin}` : "origin --clear");
+
 export function nameOf(board: Board, e: BoardEvent): string {
   const q = (text: string): string => JSON.stringify(text);
   switch (e.event) {
@@ -18,6 +21,8 @@ export function nameOf(board: Board, e: BoardEvent): string {
       return `purpose ${q(e.purpose)}`;
     case "BoardFoldered":
       return `folder ${q(e.folder)}`;
+    case "BoardOriginSet":
+      return originNamed(e.origin);
     case "LaneNamed":
       return `lane ${e.lane} ${q(e.label)}`;
     case "LaneHinted":

@@ -120,6 +120,8 @@ export interface Board {
   id: string;
   title: string;
   format: string;
+  /** The card this board details, by its id, unique in the project (S13): one card, one board. */
+  origin?: string;
   /** The lanes this board calls its own way, by lane id; the others keep the name their workshop gives. */
   lanes: Record<string, string>;
   /** The question the board answers, where it asks its own. */

@@ -104,6 +104,8 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
       return [{ event: "BoardPurposed", board: b, purpose: board.purpose ?? "" }];
     case "BoardFoldered":
       return [{ event: "BoardFoldered", board: b, folder: board.folder ?? "" }];
+    case "BoardOriginSet":
+      return [{ event: "BoardOriginSet", board: b, origin: board.origin ?? "" }];
     case "LaneNamed":
       return [{ event: "LaneNamed", board: b, lane: e.lane, label: board.lanes[e.lane] ?? "" }];
     case "LaneHinted":

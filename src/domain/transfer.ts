@@ -15,13 +15,7 @@ import { parentOf } from "./parent.ts";
 import { placeNew } from "./placement.ts";
 import { type Board, type Element, findBoard, findElement, type Workspace } from "./workspace.ts";
 
-type Transfer = {
-  board: string;
-  ids: string[];
-  to: string;
-  lane?: string;
-  detailOf?: { id: string; detail: string };
-};
+type Transfer = { board: string; ids: string[]; to: string; lane?: string };
 
 /** A card on its way to another board: its kind there, and its place. */
 export interface Crossing {
@@ -140,22 +134,11 @@ export function heldElsewhere(
  */
 export function copy(ws: Workspace, from: Board, cmd: Transfer): { events: BoardEvent[]; minted: string } {
   const { to, cards } = crossing(ws, from, cmd);
-  if (cmd.detailOf && !cmd.ids.includes(cmd.detailOf.id))
-    throw new CommandError(`${cmd.detailOf.id} is not among the cards copied: its detail would go nowhere`);
   const next = minter(ws);
   const copied = cards.map((card) => ({ ...card, id: next(card.type.prefix) }));
   const idOf = new Map(copied.map(({ el, id }) => [el.id, id]));
   const added = copied.flatMap(({ el, id, type, col, lane }): BoardEvent[] => [
-    {
-      event: "ElementAdded",
-      board: to.id,
-      id,
-      type: type.id,
-      label: el.label,
-      col,
-      lane,
-      detail: cmd.detailOf?.id === el.id ? cmd.detailOf.detail : el.detail,
-    },
+    { event: "ElementAdded", board: to.id, id, type: type.id, label: el.label, col, lane, detail: el.detail },
     ...(el.labels ?? []).map((label): BoardEvent => ({ event: "ElementLabeled", board: to.id, id, label })),
   ]);
   // A link between the copies stays a link, as any link written now (T455).

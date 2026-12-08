@@ -10,6 +10,7 @@ import { CommandError } from "./commands.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
 import { type Kin, kinOf } from "./kin.ts";
 import { arrowOf, type Note, type Pair, pairKey, samePair } from "./model.ts";
+import { detailedIn } from "./origin.ts";
 import {
   DEFAULT_LANE,
   laneKind,
@@ -109,6 +110,8 @@ export function describeBoard(board: Board, part: Part = {}): string {
   const lines = [heading(board, said)];
   if (board.purpose) lines.push(`question: ${quote(board.purpose)}`);
   if (board.folder) lines.push(`folder: ${quote(board.folder)}`);
+  // The card it details (S13): by its id, given once in the project, which `sideco show ID` finds.
+  if (board.origin) lines.push(`details: ${board.origin}`);
   const narrowed = part.lane !== undefined || part.col !== undefined;
   const elements = partOf(board, part);
   const shown = new Set(elements.map((e) => e.id));
@@ -238,7 +241,8 @@ function cellLines(
 }
 
 /** One card: its line, where it is, its links, and its threads, closed ones included. */
-export function describeCard(board: Board, id: string): string {
+/** One card; with the workspace, the board it opens (S13). */
+export function describeCard(board: Board, id: string, ws?: Workspace): string {
   const e = findElement(board, id);
   if (!e) throw new CommandError(`no card ${id} on "${board.id}"`);
   const format = findFormat(board.format);
@@ -247,6 +251,8 @@ export function describeCard(board: Board, id: string): string {
   if (format?.layout === "timeline") lines.push(`  in col ${e.col}${lane ? `, lane ${lane}` : ""}`);
   else if (format?.layout === "columns")
     lines.push(`  in lane ${e.lane} (${laneName(format, board, e.lane, "en")})`);
+  const opens = ws && detailedIn(ws, id);
+  if (opens) lines.push(`  opens ${opens.id} ${quote(opens.title)}`);
   const kin = kinOf(board, id);
   if (!kin.gathered && kin.children.length > 0)
     lines.push(
@@ -274,8 +280,9 @@ export function quote(text: string): string {
 export function describeBoards(ws: Workspace): string {
   if (ws.boards.length === 0) return 'no board yet; create one with `sideco board new "Title"`';
   const filed = (b: Board): string => (b.folder ? `  in "${b.folder}"` : "");
+  const details = (b: Board): string => (b.origin ? `  details ${b.origin}` : "");
   return ws.boards
-    .map((b) => `${b.id}  ${b.format}  ${b.elements.length} cards  "${b.title}"${filed(b)}`)
+    .map((b) => `${b.id}  ${b.format}  ${b.elements.length} cards  "${b.title}"${filed(b)}${details(b)}`)
     .join("\n");
 }
 

@@ -33,7 +33,7 @@ const titleOf = (args: Args, action: string): string => {
 /** sideco_boards' actions that write, say the address and show the page. */
 export const BOARD_ACTIONS = {
   new: (context: ToolContext, args: Args): string => {
-    const made = boardMade(titleOf(args, "new"), text(args, "id"), text(args, "format"));
+    const made = boardMade(titleOf(args, "new"), text(args, "id"), text(args, "format"), text(args, "card"));
     const id = "board" in made ? made.board : "";
     run(context, made);
     const board = chosen(context.hub.workspace, id);
@@ -45,6 +45,13 @@ export const BOARD_ACTIONS = {
     run(context, { kind: "remove-board", board });
     return `removed board ${board}`;
   },
+  // The card the board details (S13); with none, the board lets its card go.
+  origin: (context: ToolContext, args: Args): string =>
+    run(context, {
+      kind: "origin",
+      board: boardOf(context.hub.workspace, text(args, "board")).id,
+      card: text(args, "card") ?? "",
+    }),
   retitle: (context: ToolContext, args: Args): string =>
     run(context, {
       kind: "retitle",

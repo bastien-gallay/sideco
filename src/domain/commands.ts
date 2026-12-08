@@ -38,7 +38,10 @@ import { laneOfSlice } from "./story-lanes.ts";
 export { CommandError, LIMITS, referredName };
 
 export type Command =
-  | { kind: "create-board"; board: string; title: string; format: string }
+  /** `origin`: the card the board details, by its id (S13). */
+  | { kind: "create-board"; board: string; title: string; format: string; origin?: string }
+  /** The card the board details from now on (S13); an empty one lets its card go. */
+  | { kind: "origin"; board: string; card: string }
   | { kind: "retitle"; board: string; title: string }
   /** An empty purpose gives the workshop's question back. */
   | { kind: "purpose"; board: string; purpose: string }
@@ -83,18 +86,8 @@ export type Command =
   /** The cards go to board `to` under their ids, whole, with the links between them (T331). */
   /** `file`: board `to`, in no folder yet, goes in this board's, in the same gesture (T520): what an archive does. */
   | { kind: "transfer"; board: string; ids: string[]; to: string; lane?: string; file?: true }
-  /**
-   * The cards copied to board `to` under new ids, with the links between them; they stay here (T398).
-   * `detailOf`: the card whose copy takes that detail in place of its own (S8).
-   */
-  | {
-      kind: "copy";
-      board: string;
-      ids: string[];
-      to: string;
-      lane?: string;
-      detailOf?: { id: string; detail: string };
-    }
+  /** The cards copied to board `to` under new ids, with the links between them; they stay here (T398). */
+  | { kind: "copy"; board: string; ids: string[]; to: string; lane?: string }
   /**
    * Puts cards of a diagram where they are said to go, and the whole diagram by hand (S344).
    * `span`: the width the board has on the page, so that the other cards keep the places it shows.
@@ -173,9 +166,19 @@ function pairOf(f: Fields, key: string): Pair {
   return { src: idOrName(ends, "src"), dst: idOrName(ends, "dst") };
 }
 
-/** A board made with its title: its id made from the title, an event storming, unless they are given (T463). */
-export function boardMade(title: string, id?: string, format?: string): Command {
-  return { kind: "create-board", board: id ?? slugify(title), title, format: format ?? "event-storming" };
+/**
+ * A board made with its title: its id made from the title, an event storming, unless they are given (T463);
+ * `origin`, the card it details (S13).
+ */
+export function boardMade(title: string, id?: string, format?: string, origin?: string): Command {
+  const board = id ?? slugify(title);
+  return {
+    kind: "create-board",
+    board,
+    title,
+    format: format ?? "event-storming",
+    ...(origin ? { origin } : {}),
+  };
 }
 
 export function slugify(title: string): BoardId {
@@ -192,6 +195,13 @@ export function slugify(title: string): BoardId {
   return id;
 }
 
+/** The card a board is made to detail, when one is given (S13). */
+const originGiven = (f: Fields): { origin?: string } =>
+  f.origin === undefined ? {} : { origin: elementId(f, "origin") };
+
+/** The card a board details from now on, or none: "" lets it go (S13). */
+const cardOrNone = (f: Fields): string => (f.card === "" ? "" : elementId(f, "card"));
+
 export function parseCommand(input: unknown): Command {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     throw new CommandError("a command is a JSON object with a `kind`");
@@ -205,7 +215,10 @@ export function parseCommand(input: unknown): Command {
         board: boardId(f),
         title: text(f, "title", LIMITS.title),
         format: text(f, "format", 40),
+        ...originGiven(f),
       };
+    case "origin":
+      return { kind, board: boardId(f), card: cardOrNone(f) };
     case "purpose":
       return { kind, board: boardId(f), purpose: text(f, "purpose", LIMITS.title, true) };
     case "folder":
@@ -366,7 +379,6 @@ export function parseCommand(input: unknown): Command {
         to: boardId({ board: f.to }),
         lane: optional(f, "lane", (x, k) => text(x, k, 40)),
         ...(kind === "transfer" && f.file === true ? { file: true as const } : {}),
-        ...(kind === "copy" && f.detailOf !== undefined ? { detailOf: detailOf(f) } : {}),
       };
     case "focus":
       return {
@@ -428,13 +440,4 @@ export function parseCommand(input: unknown): Command {
       throw new CommandError(`unknown command kind: ${JSON.stringify(kind)}`);
     }
   }
-}
-
-/** The detail one card's copy takes (S8): an object of the card's id and the detail. */
-function detailOf(f: Fields): { id: string; detail: string } {
-  const given = f.detailOf;
-  if (typeof given !== "object" || given === null || Array.isArray(given))
-    throw new CommandError("`detailOf` must be {id, detail}", "detailOf");
-  const fields = given as Fields;
-  return { id: elementId(fields, "id"), detail: text(fields, "detail", LIMITS.detail, true) };
 }

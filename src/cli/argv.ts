@@ -77,7 +77,7 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         if (at(0) !== "new")
           throw new UsageError('usage: board new "Title" [--format F] [--id ID] | board rm ID');
         if (flags.has("from")) throw new UsageError("`board new --from` runs alone: not in a batch (S8)");
-        const command = boardMade(need(1, "a title"), flags.get("id"), flags.get("format"));
+        const command = boardMade(need(1, "a title"), flags.get("id"), flags.get("format"), flags.get("on"));
         return { command, board: "board" in command ? command.board : undefined };
       }
       case "colour": {
@@ -91,6 +91,10 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         return { command: { kind: "name-session", name: need(1, "a name") } };
       case "purpose":
         return { command: { kind: "purpose", board: target(), purpose: said(0, "a question") } };
+      case "origin": {
+        const card = flags.has("clear") ? "" : need(0, "the id of the card it details, or --clear");
+        return { command: { kind: "origin", board: target(), card } };
+      }
       case "folder":
         return {
           command: { kind: "folder", board: target(), folder: said(0, "a folder", "to take it out") },
@@ -232,6 +236,7 @@ export const BOARD_VERBS: ReadonlySet<string> = new Set([
   "retitle",
   "purpose",
   "folder",
+  "origin",
   "session",
   "lane",
   "axis",

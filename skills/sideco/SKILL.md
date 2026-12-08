@@ -119,7 +119,7 @@ sideco wait
 | what went well or not, what to keep, stop, try | `retro` | `--lane went-well`, `went-badly`, `keep`, `drop` or `try`; an action from a point: `add action "…" --from Q1`; points that say the same: `gather Q1 Q2` (one pile, the oldest on top; `top Q2` puts another there; `ungather Q2`) |
 | what to do first, for what it brings and costs | `impact-effort` | `--lane quick`, `bet`, `fill` or `avoid` |
 | who uses the system, what it depends on (C4 level 1) | `c4-context` | `--from ID --edge "uses"`; the detail is the description |
-| what the system is made of, who talks to what (C4 level 2) | `c4-container` | as `c4-context`; `container` CT, `database` DB; its technology: `label CT1 tech:Bun`, shown `[Container: Bun]`; from level 1: `board new "Title" --from CONTEXT [--system Y1]` copies every card and link, the system pointing back at level 1; the system detailed is a frame round its containers and databases: `attach CT1 Y1` |
+| what the system is made of, who talks to what (C4 level 2) | `c4-container` | as `c4-context`; `container` CT, `database` DB; its technology: `label CT1 tech:Bun`, shown `[Container: Bun]`; from level 1: `board new "Title" --from CONTEXT [--system Y1]` copies every card and link onto a board that details the system; the system detailed is a frame round its containers and databases: `attach CT1 Y1` |
 | which objects, their properties, how they hold together | `class-diagram` | `add class "Board" --detail "id: string"`, one property per line; `--from ID --edge "contains"` |
 
 `sideco formats` lists every card type with its id prefix, and what each lane of `impact-effort` stands for (`quick`: high impact for a low effort; `avoid`: the reverse).

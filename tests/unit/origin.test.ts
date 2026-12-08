@@ -1,0 +1,112 @@
+import { describe, expect, test } from "bun:test";
+import { parseBatch } from "../../src/cli/argv.ts";
+import { parseCommand } from "../../src/domain/commands.ts";
+import { detailedIn, originOf } from "../../src/domain/origin.ts";
+import { findBoard } from "../../src/domain/workspace.ts";
+import { Hub } from "../../src/server/hub.ts";
+import { memoryJournal } from "../../src/server/journal.ts";
+import { T0 } from "../support.ts";
+
+const CONTEXT = `board new "Contexte" --format c4-context --id ctx
+add person "Dev"
+add system "Sideco"
+add system "Banque"`;
+
+function hub(): Hub {
+  const h = new Hub(memoryJournal(), () => new Date(T0));
+  h.dispatch(parseBatch(CONTEXT, undefined).map(parseCommand), { actor: "agent" });
+  return h;
+}
+
+const run = (h: Hub, ...commands: unknown[]) => h.dispatch(commands.map(parseCommand), { actor: "agent" });
+const board = (h: Hub, id: string) => {
+  const found = findBoard(h.workspace, id);
+  if (!found) throw new Error(`no ${id}`);
+  return found;
+};
+const made = (board: string, origin?: string) => ({
+  kind: "create-board",
+  board,
+  title: board,
+  format: "c4-container",
+  ...(origin ? { origin } : {}),
+});
+
+describe("a board that knows the card it details (S13)", () => {
+  test("a board made on a card says it, and the card says the board it opens", () => {
+    const h = hub();
+    run(h, made("two", "Y1"));
+    expect(board(h, "two").origin).toBe("Y1");
+    expect(originOf(h.workspace, board(h, "two"))).toEqual({ card: "Y1", board: "ctx", label: "Sideco" });
+    expect(detailedIn(h.workspace, "Y1")?.id).toBe("two");
+    expect(detailedIn(h.workspace, "Y2")).toBeUndefined();
+  });
+
+  test("one for one: a card that opens a board already is refused, with that board's name", () => {
+    const h = hub();
+    run(h, made("two", "Y1"));
+    expect(() => run(h, made("three", "Y1"))).toThrow(/Y1 opens "two" already/);
+    run(h, made("three"));
+    expect(() => run(h, { kind: "origin", board: "three", card: "Y1" })).toThrow(/Y1 opens "two" already/);
+    // A board takes one card: given another, it lets the first go.
+    run(h, { kind: "origin", board: "two", card: "Y2" });
+    expect(detailedIn(h.workspace, "Y1")).toBeUndefined();
+    run(h, { kind: "origin", board: "three", card: "Y1" });
+    expect(board(h, "three").origin).toBe("Y1");
+  });
+
+  test("refused: a card on no board, a board's own card", () => {
+    const h = hub();
+    expect(() => run(h, made("two", "Y9"))).toThrow(/no card Y9/);
+    expect(() => run(h, { kind: "origin", board: "ctx", card: "Y1" })).toThrow(/its own card/);
+  });
+
+  test("cleared, the origin goes; undo brings it back", () => {
+    const h = hub();
+    run(h, made("two", "Y1"));
+    run(h, { kind: "origin", board: "two", card: "" });
+    expect(board(h, "two").origin).toBeUndefined();
+    run(h, { kind: "undo", board: "two" });
+    expect(board(h, "two").origin).toBe("Y1");
+  });
+
+  test("the card renumbered or retyped, the origin follows its new id", () => {
+    const h = hub();
+    run(h, made("two", "Y1"));
+    run(h, { kind: "renumber", board: "ctx", id: "Y1" });
+    const renumbered = board(h, "two").origin ?? "";
+    expect(renumbered).toMatch(/^Y\d+$/);
+    expect(renumbered).not.toBe("Y1");
+    expect(detailedIn(h.workspace, renumbered)?.id).toBe("two");
+  });
+
+  test("the card moved to another board keeps its id, and the origin finds it there", () => {
+    const h = hub();
+    run(h, made("two", "Y1"), {
+      kind: "create-board",
+      board: "ailleurs",
+      title: "Ailleurs",
+      format: "c4-context",
+    });
+    run(h, { kind: "transfer", board: "ctx", ids: ["Y1"], to: "ailleurs" });
+    expect(originOf(h.workspace, board(h, "two"))?.board).toBe("ailleurs");
+  });
+
+  test("the card removed, the origin stays and says so; back, the link is back", () => {
+    const h = hub();
+    run(h, made("two", "Y1"));
+    run(h, { kind: "remove", board: "ctx", id: "Y1" });
+    expect(originOf(h.workspace, board(h, "two"))).toEqual({ card: "Y1" });
+    run(h, { kind: "undo", board: "ctx" });
+    expect(originOf(h.workspace, board(h, "two"))?.board).toBe("ctx");
+  });
+
+  test("a board removed lets its card go; brought back while another board took it, refused", () => {
+    const h = hub();
+    run(h, made("two", "Y1"));
+    run(h, { kind: "remove-board", board: "two" });
+    expect(detailedIn(h.workspace, "Y1")).toBeUndefined();
+    run(h, made("three", "Y1"));
+    expect(() => run(h, { kind: "undo", board: "two" })).toThrow(/Y1 opens "three" already/);
+  });
+});

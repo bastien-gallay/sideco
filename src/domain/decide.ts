@@ -19,6 +19,7 @@ import { decideOnLanes } from "./lane-decide.ts";
 import { noteLink, notesFollow } from "./link-notes.ts";
 import { claim, mint } from "./minting.ts";
 import { kindOf } from "./model.ts";
+import { checkOrigin } from "./origin.ts";
 import { attaching, fromCard } from "./parent-decide.ts";
 import { besideIn, move, placeNew, stays } from "./placement.ts";
 import { linked, relink } from "./relink.ts";
@@ -83,7 +84,11 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       throw new CommandError(`board "${cmd.board}" already exists; write to it, or choose another id`);
     }
     requireFormat(cmd.format);
-    return { events: [{ event: "BoardCreated", board: cmd.board, title: cmd.title, format: cmd.format }] };
+    if (cmd.origin) checkOrigin(ws, cmd.board, cmd.origin);
+    const origin = cmd.origin ? { origin: cmd.origin } : {};
+    return {
+      events: [{ event: "BoardCreated", board: cmd.board, title: cmd.title, format: cmd.format, ...origin }],
+    };
   }
 
   const board = findBoard(ws, cmd.board);
@@ -95,6 +100,10 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
     case "purpose":
       if ((board.purpose ?? "") === cmd.purpose) return unchanged();
       return { events: [{ event: "BoardPurposed", board: b, purpose: cmd.purpose }] };
+    case "origin":
+      if ((board.origin ?? "") === cmd.card) return unchanged();
+      if (cmd.card) checkOrigin(ws, b, cmd.card);
+      return { events: [{ event: "BoardOriginSet", board: b, origin: cmd.card }] };
     case "folder":
       if ((board.folder ?? "") === cmd.folder) return unchanged();
       return { events: [{ event: "BoardFoldered", board: b, folder: cmd.folder }] };
