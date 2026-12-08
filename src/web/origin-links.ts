@@ -1,0 +1,48 @@
+/**
+ * A board's card in the page (S13): the head of a board says the card it details and opens it; a card's panel
+ * says the board it opens. Their words and the card's mark are in origin-words.ts.
+ */
+import type { Origin } from "../domain/origin.ts";
+import { h, region } from "./dom.ts";
+import { locale } from "./locale.ts";
+import { opensSaid, originSaid } from "./origin-words.ts";
+import { openBoard } from "./store.ts";
+
+/**
+ * The mark of a card that opens a board: taken before the board takes the pointer, which would choose the card or
+ * carry it. Pressed, nothing else hears it; clicked, the board opens.
+ */
+function onMark(event: Event): void {
+  const mark = event.target instanceof Element ? event.target.closest<SVGAElement>("a.card-opens") : null;
+  const board = mark?.dataset.board;
+  if (!board) return;
+  event.stopPropagation();
+  event.preventDefault();
+  if (event.type === "click") openBoard(board);
+}
+for (const type of ["pointerdown", "mousedown", "click"]) window.addEventListener(type, onMark, true);
+
+/** Beside the board's name, at the head of the page: the card it details, a click away. */
+export const boardOrigin = h("span", { class: "board-origin" });
+
+export const paintBoardOrigin = region(boardOrigin, (o: Origin | undefined) => {
+  if (!o) return [];
+  const { text, title } = originSaid(o, locale);
+  const from = o.board;
+  return from
+    ? [h("button", { type: "button", class: "quiet", title, onclick: () => openBoard(from, o.card) }, text)]
+    : [h("span", { class: "hint", title }, text)];
+});
+
+/** In a card's panel, the board it opens: a click opens it. */
+export const opensRow = (opens: { id: string; title: string } | undefined) =>
+  opens !== undefined &&
+  h(
+    "p",
+    { class: "card-panel-opens" },
+    h(
+      "button",
+      { type: "button", class: "quiet", onclick: () => openBoard(opens.id) },
+      opensSaid(opens.title, locale),
+    ),
+  );

@@ -2176,6 +2176,27 @@ kbd {
   stroke-width: 4;
 }
 
+/* The board a card opens (S13): ↘ on its foot's right corner, a link; the pointer takes it as a link. */
+.card-opens text {
+  fill: var(--accent-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.card-opens {
+  cursor: pointer;
+}
+
+/* The card the board details (S13), beside its name: a way back up, never wrapped. */
+.board-origin {
+  white-space: nowrap;
+}
+
+.board-origin:empty {
+  display: none;
+}
+
 /* A change of yours Claude has not read: a dot on the card's corner, ringed so it reads on any card colour. */
 .card-unread circle {
   fill: var(--warn);

@@ -1104,6 +1104,36 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm travail-t443");
     await agent("board rm archives-t443");
   });
+
+  test("a card opens the board that details it by its mark, and the board's head goes back to it (S13)", async () => {
+    const [system] = await agent(
+      'board new "Contexte" --format c4-context --id ctx-s13\nadd system "Banque"',
+    );
+    await agent(`board new "Détail" --format c4-container --id detail-s13 --on ${system}`);
+    await page.locator(".board-picker select").selectOption("ctx-s13");
+    const mark = card(system).locator("a.card-opens");
+    await mark.waitFor();
+    await mark.click();
+    await until(
+      "the board it opens",
+      async () => (await page.locator(".board-picker select").inputValue()) === "detail-s13",
+    );
+    const up = page.locator(".board-origin button");
+    expect(await up.textContent()).toBe("↑ Banque");
+    await up.click();
+    await until(
+      "back on its card",
+      async () => (await page.locator(".board-picker select").inputValue()) === "ctx-s13",
+    );
+    expect(await page.locator(".card-panel-opens button").textContent()).toContain("Détail");
+    // Back on the board the tests after this one read, where the suite has it.
+    if ((await page.locator(".board-picker select option[value='commande']").count()) > 0) {
+      await page.locator(".board-picker select").selectOption("commande");
+      await card("R1").waitFor();
+    }
+    await agent("board rm detail-s13");
+    await agent("board rm ctx-s13");
+  });
 });
 
 describe("the session beside the board", () => {

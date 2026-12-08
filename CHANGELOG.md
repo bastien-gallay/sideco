@@ -14,7 +14,9 @@ All notable changes to Sideco are listed here. The format follows
 - A board knows the card it details, and the card the board it opens: one
   card, one board (S13). `sideco board new "Title" --on ID` makes one,
   `sideco origin ID` and `sideco origin --clear` set it on a board, and
-  `sideco show` and `sideco boards` say it, as `sideco_boards` does.
+  `sideco show` and `sideco boards` say it, as `sideco_boards` does. In the
+  page, the card wears ↘, which opens its board, and its panel names it; the
+  board's head says ↑ and the card's name, which goes back to it.
   Renumbered, retyped or moved, the card keeps its board; removed, the link
   waits for it to come back.
 - `sideco setup cursor` declares Sideco to Cursor in the project's

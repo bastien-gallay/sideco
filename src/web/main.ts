@@ -7,11 +7,12 @@
 import { findFormat } from "../domain/formats.ts";
 import { formerly, WORDS } from "../domain/i18n.ts";
 import { readPair } from "../domain/model.ts";
+import { detailedIn, originOf } from "../domain/origin.ts";
 import { SVG_STYLE } from "../domain/render/svg.ts";
 import { readerOf, shownSession, TURNS_SHOWN } from "../domain/sessions.ts";
 import { heardStatus } from "../domain/silence.ts";
 import { foldsTasks } from "../domain/viewing.ts";
-import { findBoard } from "../domain/workspace.ts";
+import { findBoard, type Workspace } from "../domain/workspace.ts";
 import { arrived, keepChosen, noteArrived } from "./address.ts";
 import { type Status, shownStatus } from "./agent-status.ts";
 import { axesNamed, ownAxes } from "./axis-words.ts";
@@ -59,6 +60,7 @@ import { markdownNodes, refreshCited } from "./markdown.ts";
 import { messageField } from "./message-field.ts";
 import { mountNotes, type NotesHooks } from "./notes-panel.ts";
 import { mountNotices, type Offer } from "./notices.ts";
+import { boardOrigin, opensRow, paintBoardOrigin } from "./origin-links.ts";
 import { turnFor } from "./owners-words.ts";
 import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
@@ -123,6 +125,12 @@ import {
 } from "./view.ts";
 import { watchWriting } from "./writing.ts";
 import { mountZen } from "./zen.ts";
+
+/** The board a card opens, by its id and title, for its panel (S13). */
+const boardOpened = (ws: Workspace, card: string): { id: string; title: string } | undefined => {
+  const opens = detailedIn(ws, card);
+  return opens && { id: opens.id, title: opens.title };
+};
 
 const TOOLS_SHOWN = 8;
 
@@ -544,7 +552,7 @@ app.append(
     "header",
     { class: "top" },
     // The top is the board's (S336): which one, then the view of it. What Claude does is at the foot.
-    h("nav", { class: "top-board", "aria-label": pathSaid }, brand, boardPicker, boardMenu),
+    h("nav", { class: "top-board", "aria-label": pathSaid }, brand, boardPicker, boardOrigin, boardMenu),
     h(
       "div",
       { class: "top-view" },
@@ -842,6 +850,8 @@ interface CardPanelModel extends LabelsModel {
   links: LinkRow[];
   /** In a pile, not on top: it can be put there (T460). */
   toTop: boolean;
+  /** The board it opens, one at most (S13). */
+  opens: { id: string; title: string } | undefined;
 }
 
 // A card given a new id keeps the words being written on it, and the keyboard (T224).
@@ -882,6 +892,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
   m.live && !m.editing && focusButton(m.id, m.inFocus),
   m.live && !m.editing && m.toTop && topButton(m.id),
   linkSection(m.links, m.live, WORDS[locale].links, select),
+  opensRow(m.opens),
 ]);
 
 editFromPanel(cardPanel, () => state.selected && detailEdit.open(state.selected, "panel"));
@@ -1181,6 +1192,7 @@ function render(): void {
     current: board?.id,
     live,
   });
+  paintBoardOrigin(board && originOf(ws, board));
   paintSessionPicker(sessionChoices(ws.sessions, session));
   paintStatus(shownStatus(status, state, locale));
   repaintAtSilence([session, liveSession], now, render);
@@ -1298,6 +1310,7 @@ function render(): void {
       inFocus: board.focus?.ids.includes(chosen.id) ?? false,
       links: linkRows(board, chosen.id),
       toTop: toTop(board, chosen.id),
+      opens: boardOpened(ws, chosen.id),
     });
   }
 

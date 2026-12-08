@@ -4,6 +4,7 @@
  * keeps the nodes, and says where each one is and how it stands.
  */
 import { cardName, type Scene } from "../domain/layout/scene.ts";
+import { detailedIn } from "../domain/origin.ts";
 import { chipText } from "../domain/render/labels.ts";
 import { cardMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
@@ -11,6 +12,8 @@ import { changedMark, ringMarkup, unreadMark } from "./card-marks.ts";
 import { svg } from "./dom.ts";
 import type { Keep } from "./keep-focus.ts";
 import { locale, t } from "./locale.ts";
+import { opensMark } from "./origin-words.ts";
+import { shown } from "./store.ts";
 import { placeSaid } from "./story-place.ts";
 import { cardLinks } from "./view.ts";
 
@@ -83,13 +86,17 @@ export function keptOnBoard(
 export function drawCard(node: CardNode, card: Card, marks: Marks): void {
   const { x: _x, y: _y, cut: _cut, ...look } = card;
   cutCard(node.g, card);
-  const signature = JSON.stringify({ ...look, ...marks });
+  // The board it opens (S13), read here: the scene is the board's, the board it opens is the project's.
+  const board = detailedIn(shown(), card.id);
+  const opens = board && { id: board.id, title: board.title };
+  const signature = JSON.stringify({ ...look, ...marks, opens });
   if (node.signature === signature) return;
   node.g.innerHTML =
     ringMarkup(card) +
     cardMarkup(card) +
     (marks.isUnread ? unreadMark() : "") +
-    (marks.isNew ? changedMark(card.h) : "");
+    (marks.isNew ? changedMark(card.h) : "") +
+    (opens ? opensMark(card, opens, locale) : "");
   node.signature = signature;
   cutCard(node.g, card);
 }
