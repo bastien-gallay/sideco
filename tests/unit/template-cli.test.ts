@@ -1,0 +1,45 @@
+import { expect, test } from "bun:test";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { UsageError } from "../../src/cli/args.ts";
+import { fromTemplate, readTemplate } from "../../src/cli/template.ts";
+import type { Command } from "../../src/domain/commands.ts";
+import { toModel } from "../../src/domain/export/model.ts";
+import { KANBAN, table } from "../support.ts";
+
+/** A folder holding these files, each written as JSON unless it is a string. */
+function folder(files: Record<string, unknown>): string {
+  const dir = mkdtempSync(join(tmpdir(), "sideco-template-"));
+  for (const [name, body] of Object.entries(files))
+    writeFileSync(join(dir, name), typeof body === "string" ? body : JSON.stringify(body));
+  return dir;
+}
+
+const SPRINT = toModel(table(KANBAN).board());
+
+test("a template folder is read in the order of its file names, its model files only", () => {
+  const dir = folder({ "2-b.model.json": SPRINT, "1-a.model.json": SPRINT, "README.md": "# about" });
+  expect(readTemplate(dir).map((f) => f.name)).toEqual(["1-a.model.json", "2-b.model.json"]);
+});
+
+test("a folder without a model file, or a name that is no folder, is refused and says what a template is", () => {
+  expect(() => readTemplate(folder({ "README.md": "# about" }))).toThrow(UsageError);
+  expect(() => readTemplate(join(tmpdir(), "no-such-template-folder"))).toThrow(
+    /is not a template: a folder of \.model\.json files/,
+  );
+});
+
+test("a model file that is not JSON is refused by its name", () => {
+  expect(() => readTemplate(folder({ "a.model.json": "{ not json" }))).toThrow(/a\.model\.json is not JSON/);
+});
+
+test("the boards of a template are sent in one batch, and named with their links", async () => {
+  const sent: Command[][] = [];
+  const said = await fromTemplate(folder({ "a.model.json": SPRINT }), table().ws, async (commands) => {
+    sent.push(commands);
+    return { seq: 7 };
+  });
+  expect(sent).toHaveLength(1);
+  expect(said).toBe("made 1 board from the template (seq 7): sprint-12");
+});

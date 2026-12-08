@@ -8,6 +8,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco init --template DIR` makes the boards of a template in the project,
+  in one batch: a folder of `.model.json` files, as `sideco export --format json`
+  writes them, read in the order of their names. A board or a card id the
+  project already holds is given anew, links and tasks' stories following
+  (T375).
 - `sideco board new "Title" --from CONTEXT` starts the container diagram of a
   C4 context: every card and link copied under new ids, the new board
   detailing the system, `--system ID` when there are several (S8).

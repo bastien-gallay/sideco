@@ -53,6 +53,7 @@ import { statusText, watchers } from "./status.ts";
 import { statusline } from "./statusline.ts";
 import { closeProject, stopServer } from "./stop.ts";
 import { takeBack } from "./take-back.ts";
+import { fromTemplate } from "./template.ts";
 import { waitForTurn } from "./wait.ts";
 
 /** Every verb that is not a board command; with `BOARD_VERBS`, the whole CLI. */
@@ -152,7 +153,9 @@ async function run(verb: string, rest: string[]): Promise<number> {
     case "init": {
       const root = initRoot(findRoot(cwd) ?? cwd);
       console.log(`workspace ready: ${dataDir(root)}`);
-      return 0;
+      // With a template, its boards are made on the companion, below.
+      if (!args.flags.has("template")) return 0;
+      break;
     }
     case "serve":
       return serveForeground(resolve(args.flags.get("root") ?? findRoot(cwd) ?? cwd), args, language(args));
@@ -298,6 +301,13 @@ async function run(verb: string, rest: string[]): Promise<number> {
     }
     case "import":
       console.log(await importModel(args, read(), (commands) => post(server, actor, session, commands)));
+      return 0;
+    case "init":
+      console.log(
+        await fromTemplate(args.flags.get("template") ?? "", read(), (commands) =>
+          post(server, actor, session, commands),
+        ),
+      );
       return 0;
   }
 
