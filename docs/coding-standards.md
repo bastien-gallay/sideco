@@ -186,6 +186,18 @@ Words with two senses, kept apart on purpose: `export --format` is the
 format of an export, not a workshop; the letter `T` is shared by the kanban
 task and the retro action, a question left to the core workshops (S441).
 
+Verbs whose command or event still says something else. The verb is the
+word of the CLI, the MCP tools and the page; the code follows it when a card
+touches it (S485, from the R4 study of the domain).
+
+| Verb | What it does | Command | Event |
+| --- | --- | --- | --- |
+| `ungather` | Takes a card out of its group | `ungather` | `ElementScattered` |
+| `unresolve` | Opens a resolved note again | `unresolve` | `NoteReopened` |
+| `done`, `undone` | Marks a card done, or no longer done | `mark` | `ElementMarked` |
+| `retype` | Gives a card another kind, and the next id of its letter | `renumber` | `ElementRenumbered` |
+| `rename` (a card), `retitle` (a board) | Changes the title of a card, or of a board: the same word, Title, for both | `rename`, `retitle` | `ElementRenamed`, `BoardRetitled` |
+
 A new concept gets its word here before it gets a type in the code.
 
 ### Settled rules
