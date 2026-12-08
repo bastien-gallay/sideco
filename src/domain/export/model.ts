@@ -10,7 +10,7 @@
  * ignored on the way in. Version 4 says each card's `parent`, a task's story (T455); in an older
  * file, a link from a story to its task is read as the task's parent, as the journal reads it.
  */
-import { type Command, CommandError, type Spot } from "../commands.ts";
+import { type Command, CommandError, type Spot, slugify } from "../commands.ts";
 import { addsLanes, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { idParts, isElementId } from "../ids.ts";
 import { heldBy, highestUsed } from "../minting.ts";
@@ -97,6 +97,12 @@ export function toModel(board: Board): Model {
       ...(edge.label ? { label: edge.label } : {}),
     })),
   };
+}
+
+/** The id a model's board is made under, not yet free: the slug of its title, or of its file's name, extensions left out. */
+export function modelSlug(model: unknown, fileName: string): string {
+  const title = (model as { title?: unknown } | null)?.title;
+  return slugify(typeof title === "string" ? title : fileName.replace(/^.*\//, "").replace(/\..*$/, ""));
 }
 
 /**

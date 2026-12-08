@@ -46,6 +46,11 @@ test("in a project that is not empty, a board id or a card id already held is gi
   expect(t.board("parcours-2").edges).toEqual([expect.objectContaining({ src: "J2", dst: "S2" })]);
 });
 
+test("a model with no title makes its board under its file's name, extensions left out", () => {
+  const model = { ...toModel(table(KANBAN).board()), title: undefined };
+  expect(templateCommands(table().ws, [{ name: "sprint.model.json", model }]).boards).toEqual(["sprint"]);
+});
+
 test("the workspace given is left as it was: the boards are only planned", () => {
   const t = table();
   templateCommands(t.ws, filesOf(MAP, KANBAN));

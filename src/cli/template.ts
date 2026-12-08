@@ -15,20 +15,14 @@ const MODEL_FILE = /\.model\.json$/;
 
 /** The model files of a template folder, by name. */
 export function readTemplate(dir: string): TemplateFile[] {
-  const names = isFolder(dir) ? readdirSync(dir).filter((name) => MODEL_FILE.test(name)) : [];
+  const names = statSync(dir, { throwIfNoEntry: false })?.isDirectory()
+    ? readdirSync(dir).filter((name) => MODEL_FILE.test(name))
+    : [];
   if (names.length === 0)
     throw new UsageError(
       `${dir} is not a template: a folder of .model.json files, as export --format json writes`,
     );
   return names.sort().map((name) => ({ name, model: parsed(name, readFileSync(join(dir, name), "utf8")) }));
-}
-
-function isFolder(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 function parsed(name: string, text: string): unknown {

@@ -11,10 +11,10 @@
  */
 
 import { freeBoardId } from "./board-from.ts";
-import { type Command, CommandError, slugify } from "./commands.ts";
+import { type Command, CommandError } from "./commands.ts";
 import { decide } from "./decide.ts";
 import type { Recorded } from "./events.ts";
-import { fromModel } from "./export/model.ts";
+import { fromModel, modelSlug } from "./export/model.ts";
 import { apply, type Workspace } from "./workspace.ts";
 
 /** One file of a template: its name, to say which one is wrong, and what it holds. */
@@ -31,20 +31,13 @@ export function templateCommands(
   if (files.length === 0) throw new CommandError("a template holds at least one model file");
   // Each board is planned on the project as the boards before it leave it, so that no id is given twice.
   const planned = structuredClone(ws);
-  const boards: string[] = [];
-  const commands: Command[] = [];
-  for (const file of files) {
-    const made = planBoard(planned, file);
-    boards.push(made.board);
-    commands.push(...made.commands);
-  }
-  return { boards, commands };
+  const made = files.map((file) => planBoard(planned, file));
+  return { boards: made.map((m) => m.board), commands: made.flatMap((m) => m.commands) };
 }
 
 function planBoard(planned: Workspace, file: TemplateFile): { board: string; commands: Command[] } {
   try {
-    const title = (file.model as { title?: unknown } | null)?.title;
-    const board = freeBoardId(planned, slugify(typeof title === "string" ? title : file.name));
+    const board = freeBoardId(planned, modelSlug(file.model, file.name));
     const commands = fromModel(file.model, board, planned);
     for (const command of commands) play(planned, command);
     return { board, commands };
@@ -54,7 +47,10 @@ function planBoard(planned: Workspace, file: TemplateFile): { board: string; com
   }
 }
 
-/** A command played on the plan as the companion will play it; a refusal is the file's. */
+/**
+ * A command played on the plan as the companion will play it; a refusal is the file's. The companion's own draft
+ * (Hub.dispatch, src/server/hub.ts) also resolves aliases and marks gestures: a model's commands use neither.
+ */
 function play(planned: Workspace, command: Command): void {
   const decision = decide(planned, command, { actor: "agent" });
   if (decision.refused) throw new CommandError(decision.refused.replace(/^refused: /, ""));
