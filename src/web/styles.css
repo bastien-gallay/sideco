@@ -815,7 +815,8 @@ input[type="text"] {
   box-sizing: border-box;
   width: 100%;
   min-height: 96px;
-  overflow: hidden;
+  /* Fit leaves no room to scroll; a height not yet fitted shows a bar rather than hiding words. */
+  overflow-y: auto;
   margin: 8px 0 6px;
   padding: 8px 10px;
   border: 1px solid var(--accent-text);

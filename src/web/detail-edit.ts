@@ -32,6 +32,13 @@ export interface DetailEditHooks {
   keys: string;
 }
 
+/** The nearest box above `el` that scrolls: the panel, or the card's sheet, where the detail is written. */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  for (let at = el.parentElement; at; at = at.parentElement)
+    if (/(auto|scroll)/.test(getComputedStyle(at).overflowY)) return at;
+  return null;
+}
+
 export class DetailEdit {
   readonly field: HTMLTextAreaElement;
   /** The card whose detail is being written, and where the keyboard was when it was asked for. */
@@ -53,6 +60,13 @@ export class DetailEdit {
       hooks.say,
     );
     this.field.addEventListener("input", () => this.fit());
+    // Narrowed or widened, its lines wrap anew: the field fits them again (T628). Its own height, which fit sets, is no reason.
+    let width = 0;
+    new ResizeObserver(() => {
+      if (this.field.clientWidth === width) return;
+      width = this.field.clientWidth;
+      this.fit();
+    }).observe(this.field);
     this.field.addEventListener("keydown", (event) => this.onKey(event));
   }
 
@@ -77,7 +91,12 @@ export class DetailEdit {
     this.fit();
     this.field.focus();
     this.field.setSelectionRange(0, 0);
-    this.field.scrollTop = 0;
+    // The field does not scroll, its panel does: the panel shows its first line.
+    const scroller = scrollerOf(this.field);
+    const above = scroller
+      ? scroller.getBoundingClientRect().top - this.field.getBoundingClientRect().top
+      : 0;
+    if (scroller && above > 0) scroller.scrollTop -= above;
   }
 
   /** The field, what its keys do, and its buttons: painted where the detail is written. */
@@ -144,9 +163,13 @@ export class DetailEdit {
     this.edit = undefined;
   }
 
+  /** The field as tall as its words, measured once folded: the panel that scrolls keeps its place meanwhile (T628). */
   private fit(): void {
+    const scroller = scrollerOf(this.field);
+    const kept = scroller?.scrollTop ?? 0;
     this.field.style.height = "auto";
     this.field.style.height = `${this.field.scrollHeight + 2}px`;
+    if (scroller) scroller.scrollTop = kept;
   }
 
   private onKey(event: KeyboardEvent): void {

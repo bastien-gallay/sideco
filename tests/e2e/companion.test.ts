@@ -9400,13 +9400,27 @@ describe("a long detail written in the panel (T628)", () => {
         text.setSelectionRange(text.value.length, text.value.length);
       });
       await page.keyboard.type("\nLa fin");
-      const [fieldBox, panelBox] = await Promise.all([
-        field.boundingBox(),
-        page.locator(".card-panel").boundingBox(),
-      ]);
-      expect((fieldBox?.y ?? 0) + (fieldBox?.height ?? 0)).toBeLessThanOrEqual(
-        (panelBox?.y ?? 0) + (panelBox?.height ?? 0) + 24,
-      );
+      const panel = page.locator(".card-panel");
+      const [fieldBox, panelBox] = await Promise.all([field.boundingBox(), panel.boundingBox()]);
+      if (!fieldBox || !panelBox) throw new Error("the field or its panel is not drawn");
+      // The field's last line, where the caret is, lies inside the panel's view.
+      const end = fieldBox.y + fieldBox.height;
+      expect(end).toBeLessThanOrEqual(panelBox.y + panelBox.height + 24);
+      expect(end).toBeGreaterThan(panelBox.y);
+
+      // Typed in the middle, on a line in sight, a letter leaves the panel where it was: the field folded to be
+      // measured moves nothing.
+      const before = await field.evaluate((f) => {
+        const text = f as HTMLTextAreaElement;
+        const middle = text.value.indexOf("Ligne 30");
+        text.setSelectionRange(middle, middle);
+        const p = text.closest(".card-panel") as HTMLElement;
+        const lineY = text.offsetTop + (text.offsetHeight * 29) / text.value.split("\n").length;
+        p.scrollTop = lineY - p.clientHeight / 2;
+        return p.scrollTop;
+      });
+      await page.keyboard.type("x");
+      expect(Math.abs((await panel.evaluate((p) => p.scrollTop)) - before)).toBeLessThanOrEqual(2);
       await page.keyboard.press("Escape");
     } finally {
       await agent("board rm long-detail");
