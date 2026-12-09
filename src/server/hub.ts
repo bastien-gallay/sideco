@@ -104,7 +104,7 @@ export class Hub {
     this.workspace = replay(this.events);
     // The tools of the turns no page shows weigh four fifths of a long trace: they go at a start (T570).
     const shown = forThePage(this.workspace);
-    if (journal.trim?.(shown)) {
+    if (this.events.some((e) => !shown(e)) && journal.trim?.(shown)) {
       this.events = this.events.filter(shown);
       this.workspace = replay(this.events);
     }

@@ -19,15 +19,15 @@ import { Refused } from "./refused.ts";
 /** The files of a journal, in its folder. */
 export const JOURNAL_FILES = ["boards.jsonl", "sessions.jsonl"] as const;
 
+/** Past this weight, a start drops from the session trace what no page shows (T570): a few days of work. */
+export const SESSIONS_CAP = 8 * 1024 * 1024;
+
 /**
  * Two files, one order. Board events, and what is true of the whole project (the
  * colour of a label's key), go to `boards.jsonl`, which is meant to be
  * committed: it is the design history. Session events (prompts, commands run) go
  * to `sessions.jsonl`, which stays on this machine. `seq` orders them together.
  */
-/** Past this weight, a start drops from the session trace what no page shows (T570): a few days of work. */
-export const SESSIONS_CAP = 8 * 1024 * 1024;
-
 export function openJournal(dir: string, { sessionsCap = SESSIONS_CAP } = {}): Journal {
   const boards = join(dir, JOURNAL_FILES[0]);
   const sessions = join(dir, JOURNAL_FILES[1]);
@@ -36,15 +36,9 @@ export function openJournal(dir: string, { sessionsCap = SESSIONS_CAP } = {}): J
     // Only the companion that holds the project writes the trace (its server.json says so): nothing lands between read and rename.
     trim(keep) {
       if (!existsSync(sessions) || statSync(sessions).size <= sessionsCap) return false;
-      const kept = readFileSync(sessions, "utf8")
-        .split("\n")
-        .filter((line) => {
-          if (line.trim() === "") return false;
-          const event = upcast(JSON.parse(line));
-          return event === undefined || keep(event);
-        });
+      const kept = lines(sessions).filter(({ event }) => event === undefined || keep(event));
       const fresh = `${sessions}.trimmed`;
-      writeFileSync(fresh, kept.length > 0 ? `${kept.join("\n")}\n` : "");
+      writeFileSync(fresh, kept.map(({ line }) => `${line}\n`).join(""));
       renameSync(fresh, sessions);
       return true;
     },
@@ -81,22 +75,24 @@ const CONFLICTED = "holds a git conflict marker; keep one side of the conflict, 
 const DAMAGED = "is not valid JSON; the journal is damaged at that line";
 
 function read(path: string): Recorded[] {
+  return lines(path).flatMap(({ event }) => (event ? [event] : []));
+}
+
+/** Each line of the file as written, with the event it reads as; none for a name this build does not know. */
+function lines(path: string): { line: string; event: Recorded | undefined }[] {
   if (!existsSync(path)) return [];
-  const events: Recorded[] = [];
-  readFileSync(path, "utf8")
+  return readFileSync(path, "utf8")
     .split("\n")
-    .forEach((line, index) => {
-      if (line.trim() === "") return;
+    .flatMap((line, index) => {
+      if (line.trim() === "") return [];
       let raw: unknown;
       try {
         raw = JSON.parse(line);
       } catch {
         throw new JournalError(`${path}:${index + 1} ${CONFLICT.test(line) ? CONFLICTED : DAMAGED}`);
       }
-      const event = upcast(raw);
-      if (event) events.push(event);
+      return [{ line, event: upcast(raw) }];
     });
-  return events;
 }
 
 function write(path: string, events: readonly Recorded[]): void {

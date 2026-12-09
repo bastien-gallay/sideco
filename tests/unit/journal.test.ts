@@ -151,6 +151,15 @@ describe("a session trace kept within bounds (T570)", () => {
     expect(readFileSync(join(dir, "sessions.jsonl"), "utf8")).toBe(before);
   });
 
+  test("past the cap with nothing a page hides, the trace is not rewritten", () => {
+    openJournal(dir).append(mixed().journal);
+    const sessions = join(dir, "sessions.jsonl");
+    appendFileSync(sessions, "\n");
+    const before = readFileSync(sessions, "utf8");
+    new Hub(openJournal(dir, { sessionsCap: 1 }));
+    expect(readFileSync(sessions, "utf8")).toBe(before);
+  });
+
   test("a line a newer Sideco wrote stays, though this one cannot read it", () => {
     openJournal(dir).append(long().journal);
     appendFileSync(join(dir, "sessions.jsonl"), `${JSON.stringify({ seq: 9999, event: "FromTheFuture" })}\n`);

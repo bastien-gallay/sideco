@@ -162,6 +162,8 @@ const isTool = (e: Recorded): boolean => e.event === "ToolStarted" || e.event ==
  * Whether a page is sent `e`. Every fact is, but of the tools each session ran
  * only those of the turns its panel shows: four fifths of a journal are tools.
  * Travelling back in time, an older turn shows its prompt and not its tools.
+ * The journal keeps no more past its cap (T570): a page that would show the
+ * tools of older turns needs the journal to keep them first.
  */
 export function forThePage(ws: Workspace): (e: Recorded) => boolean {
   const since = new Map(ws.sessions.map((s) => [s.id, s.turns.at(-TURNS_SHOWN)?.startedSeq ?? 0]));
