@@ -119,6 +119,9 @@ function marginGround(group: Element, left: number): Element[] {
   return [ground];
 }
 
+/** Whether a group of the frozen headings names something, past the strip it lies on. */
+const named = (group: Element): boolean => group.querySelector("text") !== null;
+
 /** The corner of the frozen headings, over the rows' names and the step numbers that pass under it (T633). */
 function corner(left: number, top: number): SVGGElement {
   const g = svg("g", { class: "heads-corner" });
@@ -177,11 +180,12 @@ export function liftHeadings(
       );
     }
   });
-  if (lanes.childElementCount > 0) heads.append(lanes);
+  // The margin is drawn where it names something: a row or a lane; the corner with it, over the step numbers.
+  const margin = named(lanes) || named(rows);
+  if (margin) heads.append(lanes);
   if (steps.childElementCount > 1) heads.append(steps);
-  if (rows.childElementCount > 0) heads.append(rows);
-  if (Number.isFinite(top) && Number.isFinite(left) && rows.childElementCount + lanes.childElementCount > 1)
-    heads.append(corner(left, top));
+  if (named(rows)) heads.append(rows);
+  if (margin && Number.isFinite(top)) heads.append(corner(left, top));
   return { top: Number.isFinite(top) ? top : laneTop, left: Number.isFinite(left) ? left : 0 };
 }
 
@@ -217,6 +221,10 @@ export function holdInView(at: Held): void {
   // On a story map, once the activities have scrolled under the numbers, each step says its activity and step card.
   const backbone = scene.backbone !== undefined && sy > scene.backbone - frozen.top;
   steps?.classList.toggle("shows-backbone", backbone);
+  // The corner as tall as the strip of the steps, which says their activity and step card once scrolled (T633).
+  heads
+    .querySelector(".heads-corner rect")
+    ?.setAttribute("height", String(frozen.top + (backbone ? BACKBONE_H : 0)));
   holdSteps(at);
   for (const rows of heads.querySelectorAll(".heads-rows"))
     rows.setAttribute("transform", `translate(${sx} 0)`);

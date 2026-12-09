@@ -5071,7 +5071,7 @@ describe("a story map cut into lanes", () => {
     const stories = (lane: string) =>
       Array.from({ length: 12 }, (_, i) => `add story "${lane} ${i}" --col 1 --lane ${lane}`).join("\n");
     await agent(
-      `board new "Défile" --format story-map --id defile-t633\nadd activity "Acheter" --col 1\nadd task "Chercher" --col 1\nlane add "Lot un, un nom long qui court sur les colonnes du tableau"\nlane add "Lot deux"\n${stories("lane-1")}\n${stories("lane-2")}`,
+      `board new "Défile" --format story-map --id defile-t633\nadd activity "Acheter" --col 1\nadd task "Chercher" --col 1\nadd task "Loin, pour défiler de côté" --col 12\nlane add "Lot un, un nom long qui court sur les colonnes du tableau"\nlane add "Lot deux"\n${stories("lane-1")}\n${stories("lane-2")}`,
     );
     try {
       await page.goto(`${running.url}/#/b/defile-t633`);
@@ -5100,13 +5100,29 @@ describe("a story map cut into lanes", () => {
         const first = (sel: string) => Math.min(...all.map((e, i) => (e.matches(sel) ? i : all.length)));
         return {
           steps: first(".heads-steps"),
+          rows: first(".heads-rows:not(.heads-lanes)"),
           corner: first(".heads-corner"),
           names: last(".slice-label, .slice-head, .slice-tally"),
         };
       });
       expect(over.names).toBeGreaterThan(-1);
       expect(over.steps).toBeGreaterThan(over.names);
-      expect(over.corner).toBeGreaterThan(over.names);
+      // The rows' names stay over the step numbers, and the corner over both.
+      expect(over.rows).toBeGreaterThan(over.steps);
+      expect(over.corner).toBeGreaterThan(over.rows);
+      // The keyboard lands on a name under the heading, as a lane moved by its keys does: the board scrolls it clear.
+      await lane.evaluate((l) => (l as SVGElement).focus({ preventScroll: true }));
+      await until("the name focused comes out from under the heading", async () => {
+        const strip = page.locator(".heads-steps .heads-strip").first();
+        const [h, n] = [await strip.boundingBox(), await lane.boundingBox()];
+        return !!h && !!n && n.y >= h.y + h.height;
+      });
+      // The corner follows the scroll, sideways too, and keeps over the margin.
+      await page.locator(".canvas-scroll").evaluate((c) => c.scrollBy(80, 0));
+      await until("the corner follows a sideways scroll", async () => {
+        const moved = await page.locator(".heads-corner").getAttribute("transform");
+        return /translate\((?!0 )[\d.]+ [\d.]+\)/.test(moved ?? "");
+      });
     } finally {
       await agent("board rm defile-t633");
     }

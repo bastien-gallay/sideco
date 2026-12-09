@@ -239,8 +239,23 @@ function laneActions(hooks: LaneNameHooks): LaneActions {
   };
 }
 
+/**
+ * A story map's lane name the keyboard lands on, under the columns' heading that covers it as the board scrolls
+ * (T633): the board scrolls it clear, as far as the scroll padding a card is brought to keeps.
+ */
+function clearOfHeading(event: FocusEvent): void {
+  const label = (event.target as Element | null)?.closest?.("text.slice-label");
+  const scroll = label?.closest<HTMLElement>(".canvas-scroll");
+  if (!label || !scroll) return;
+  const under =
+    scroll.getBoundingClientRect().top + (Number.parseFloat(getComputedStyle(scroll).scrollPaddingTop) || 0);
+  const top = label.getBoundingClientRect().top;
+  if (top < under) scroll.scrollBy(0, top - under);
+}
+
 export function laneNames(root: SVGSVGElement, hooks: LaneNameHooks): LaneNames {
   const onLane = laneActions(hooks);
+  root.addEventListener("focusin", clearOfHeading);
   root.addEventListener("keydown", (event) => {
     const label = (event.target as Element | null)?.closest?.<SVGTextElement>(LANE_NAME);
     const lane = label?.dataset.lane;
