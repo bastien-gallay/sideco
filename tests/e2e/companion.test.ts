@@ -6266,7 +6266,8 @@ describe("side panels folded away", () => {
         .filter(([, d]) => d > 0)
         .map(([p]) => p);
     });
-    expect(eased.filter((p) => p === "all" || p.startsWith("grid-template"))).toEqual([]);
+    // Nothing of the work area is eased: its columns, or the widths they are drawn from.
+    expect(eased).toEqual([]);
   });
 
   test("each folds into a rail, by its button or a key, and stays so after a reload", async () => {

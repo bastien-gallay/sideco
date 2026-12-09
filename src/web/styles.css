@@ -585,6 +585,7 @@ input[type="text"] {
 
 /* ── Work area ────────────────────────────────────────────────────────────── */
 
+/* No transition (T629): the panels' width eased frame by frame laid the whole board out again at each. */
 .work {
   --left: 216px;
   --right: 340px;
@@ -592,7 +593,6 @@ input[type="text"] {
   display: grid;
   grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
   min-height: 0;
-  /* A panel folds or opens at once (T629): its width eased frame by frame laid the whole board out again at each. */
 }
 
 /* Wide, the right panel reads a long detail or a thread (T514): only where the window has the room.

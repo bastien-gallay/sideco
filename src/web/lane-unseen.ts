@@ -26,7 +26,8 @@ const WORDS: Record<
 };
 const w = WORDS[locale];
 
-type Side = "above" | "below";
+const SIDES = ["above", "below"] as const;
+type Side = (typeof SIDES)[number];
 
 /** How much of its window a count pressed scrolls a column by: not all of it, so the reader keeps their place. */
 const MOST_OF = 0.8;
@@ -38,20 +39,20 @@ let shown: Board | undefined;
 let listening: HTMLElement | undefined;
 let later: () => void = () => {};
 
-/** A column that counts what it hides, measured: where it is on screen, and its zoom. */
+/** A column that counts what it hides, measured: its lane, what it hides on which sides, where it is, its zoom. */
 interface Measured {
-  column: SVGRectElement;
+  lane: string;
+  shows: NonNullable<ReturnType<typeof laneSeen>>;
+  sides: Side[];
   name: string;
   box: DOMRect;
   zoom: number;
 }
 
 /** The count of one side of a column, drawn anew or brought up to date, where the column was measured on screen. */
-function chip(side: Side, { column, name, box, zoom }: Measured, canvas: DOMRect): string {
-  const lane = column.dataset.laneBox ?? "";
+function chip(side: Side, { lane, shows, name, box, zoom }: Measured, canvas: DOMRect): string {
   const key = `${lane}|${side}`;
-  const shows = laneSeen(lane);
-  const cards = shows?.[side] ?? 0;
+  const cards = shows[side];
   const button = chips.get(key) ?? h("button", { type: "button" });
   if (!chips.has(key)) {
     chips.set(key, button);
@@ -65,7 +66,7 @@ function chip(side: Side, { column, name, box, zoom }: Measured, canvas: DOMRect
   button.setAttribute("aria-label", said);
   button.title = said;
   button.textContent = `${side === "above" ? "↑" : "↓"} ${cards}`;
-  button.onclick = () => scrollLane(lane, (side === "above" ? -MOST_OF : MOST_OF) * (shows?.room ?? 0));
+  button.onclick = () => scrollLane(lane, (side === "above" ? -MOST_OF : MOST_OF) * shows.room);
   return key;
 }
 
@@ -73,25 +74,21 @@ function chip(side: Side, { column, name, box, zoom }: Measured, canvas: DOMRect
 function counts(canvas: HTMLElement, scroll: HTMLElement, board: Board): Set<string> {
   const kept = new Set<string>();
   const format = findFormat(board.format);
-  const box = canvas.getBoundingClientRect();
+  const canvasBox = canvas.getBoundingClientRect();
   // A column says what is out of view only where it scrolls alone: a kanban's, a retro's, on screen.
   // Every column measured first, every count written after: one layout, not one a column (T629).
-  const measured = [...scroll.querySelectorAll<SVGRectElement>("rect.lane-bg[data-lane-box]")]
-    .filter((column) =>
-      ["above", "below"].some((side) => (laneSeen(column.dataset.laneBox ?? "")?.[side as Side] ?? 0) > 0),
-    )
-    .map((column): Measured => {
-      const at = column.getBoundingClientRect();
-      return {
-        column,
-        name: laneName(format, board, column.dataset.laneBox ?? "", locale),
-        box: at,
-        zoom: at.height / (Number(column.getAttribute("height")) || at.height),
-      };
-    });
-  for (const m of measured)
-    for (const side of ["above", "below"] as const)
-      if ((laneSeen(m.column.dataset.laneBox ?? "")?.[side] ?? 0) > 0) kept.add(chip(side, m, box));
+  const measured = [...scroll.querySelectorAll<SVGRectElement>("rect.lane-bg[data-lane-box]")].flatMap(
+    (column): Measured[] => {
+      const lane = column.dataset.laneBox ?? "";
+      const shows = laneSeen(lane);
+      const sides = SIDES.filter((side) => (shows?.[side] ?? 0) > 0);
+      if (!shows || sides.length === 0) return [];
+      const box = column.getBoundingClientRect();
+      const zoom = box.height / (Number(column.getAttribute("height")) || box.height);
+      return [{ lane, shows, sides, name: laneName(format, board, lane, locale), box, zoom }];
+    },
+  );
+  for (const m of measured) for (const side of m.sides) kept.add(chip(side, m, canvasBox));
   return kept;
 }
 
