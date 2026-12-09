@@ -131,7 +131,8 @@ describe("the demo's stream (T542)", () => {
     for (let n = 0; n < 1000 && !done; n++)
       done = (await reader?.read().catch(() => ({ done: true })))?.done ?? true;
     expect(done).toBe(true);
-  });
+    // Several megabytes go through the hub: under a second alone, 6.7 s in a loaded suite (T597).
+  }, 30_000);
 
   test("the places being written are forgotten once stale, and bounded", () => {
     let now = 0;

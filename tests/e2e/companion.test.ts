@@ -4713,6 +4713,9 @@ describe("a kanban's own lanes, from the page", () => {
   });
 
   test("a lane dragged by its heading lands where it is dropped, its cards with it", async () => {
+    // Prêt, put back just before, is in the journal before it is on the page: measured sooner,
+    // Doing is still where it stood without Prêt, and the drag starts from nothing (T597).
+    await page.locator(".layer-heads .lane-label", { hasText: /^Prêt$/ }).waitFor();
     const doing = await heading("Doing");
     const todo = await heading("To do");
     await page.mouse.move(doing.x + 60, doing.y + doing.height / 2);
@@ -4952,7 +4955,11 @@ describe("a story map cut into lanes", () => {
     await name(/To sort/).waitFor();
     await page.locator("button", { hasText: "Undo" }).first().click();
     await name(/To sort/).waitFor({ state: "detached" });
-    expect(await settled(one)).toEqual(before);
+    // The page moves the story back after it takes the name away: until it is back, not at once (T597).
+    await until("the story is back where it was", async () => {
+      const now = await settled(one);
+      return now.x === before.x && now.y === before.y;
+    });
     await agent('lane add "Lot 1"', BOARD);
     // A lane's name is a stop of the keyboard, said as a kanban's; To sort is named as any other.
     await name(/To sort/).focus();
@@ -4972,8 +4979,8 @@ describe("a story map cut into lanes", () => {
     await page.keyboard.press("ArrowUp");
     await until("Lot 1 has the keyboard", () => name("Lot 1").evaluate((n) => n === document.activeElement));
     // A story carried into another band takes its lane.
-    const lot = await name("Lot 1").boundingBox();
-    if (!lot) throw new Error("no lane Lot 1");
+    // Where Lot 1 stays once the page has drawn Lot 2 under it, not where it was a frame before (T597).
+    const lot = await steady(name("Lot 1"), "lane Lot 1");
     await dragTo(one, (await centre(one)).x, lot.y + lot.height / 2);
     await until("the story is in Lot 1", async () => (await laneOfOne()) === (await idOf("Lot 1")));
     // The page has it there before a key moves it on: the keys read the board as drawn, and a card says its lane.
