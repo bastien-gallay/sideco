@@ -48,43 +48,78 @@ export function onBoardScroll(scroll: HTMLElement, hooks: ScrollHooks): void {
 
 /**
  * How far to scroll for a span, from `start` to `end`, to show whole between `low` and `high`: as little as
- * needed, its start kept in sight when it is longer than the room.
+ * needed, its start kept in sight when it is longer than the room; or to its middle, when `centred`.
  */
-export function shiftToSee(start: number, end: number, low: number, high: number): number {
+export function shiftToSee(start: number, end: number, low: number, high: number, centred = false): number {
+  if (centred) return (start + end - low - high) / 2;
+  // Already across the whole room: it stays where the reader has it.
+  if (start <= low && end >= high) return 0;
   if (start < low) return start - low;
   if (end > high) return Math.min(end - high, start - low);
   return 0;
 }
 
 /**
- * A card of the board brought whole into sight: one place for every gesture that shows a card. Its scroller is
- * scrolled by hand, its scroll-padding kept as the margin from the edge the card came by (T373): Firefox's
- * scrollIntoView left an SVG card short, under the right panel (T619).
+ * A scroll-padding in pixels: a `calc()` with a percentage, as the card sheet's (T543), comes back unresolved from
+ * getComputedStyle, so it is measured, as the width of a hidden box in the scroller.
  */
-export function bringInSight(el: Element | null | undefined): void {
-  const scroller = el?.closest<HTMLElement>(".canvas-scroll");
-  if (!el || !scroller) {
-    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+function px(scroller: HTMLElement, value: string): number {
+  if (/^-?[\d.]+px$/.test(value)) return Number.parseFloat(value);
+  if (value === "auto" || value === "") return 0;
+  const probe = document.createElement("div");
+  probe.style.cssText = `position: absolute; visibility: hidden; height: 0; width: ${value}`;
+  scroller.append(probe);
+  const width = probe.getBoundingClientRect().width;
+  probe.remove();
+  return width;
+}
+
+/**
+ * A card of the board brought whole into sight, or to the middle when `centred`: one place for every gesture that
+ * shows a card. Its scroller is scrolled by hand, its scroll-padding kept as the margin from the edge the card came
+ * by (T373): Firefox's scrollIntoView left an SVG card short, under the right panel (T619).
+ */
+export function bringInSight(el: Element | null | undefined, centred = false): void {
+  if (!el) return;
+  const scroller = el.closest<HTMLElement>(".canvas-scroll");
+  if (!scroller) {
+    const at = centred ? "center" : "nearest";
+    el.scrollIntoView({ block: at, inline: at });
     return;
   }
+  // The scroller itself in sight first, should the page around it scroll, as scrollIntoView would have it.
+  scroller.scrollIntoView({ block: "nearest", inline: "nearest" });
   const card = el.getBoundingClientRect();
   const frame = scroller.getBoundingClientRect();
   const padding = getComputedStyle(scroller);
-  const px = (value: string): number => Number.parseFloat(value) || 0;
+  // Along one axis: the scroller's room, from its inner edge, less its padding at both ends.
+  const along = (
+    start: number,
+    end: number,
+    edge: number,
+    room: number,
+    before: string,
+    after: string,
+  ): number =>
+    shiftToSee(start, end, edge + px(scroller, before), edge + room - px(scroller, after), centred);
   const left = frame.left + scroller.clientLeft;
   const top = frame.top + scroller.clientTop;
   scroller.scrollBy({
-    left: shiftToSee(
+    left: along(
       card.left,
       card.right,
-      left + px(padding.scrollPaddingLeft),
-      left + scroller.clientWidth - px(padding.scrollPaddingRight),
+      left,
+      scroller.clientWidth,
+      padding.scrollPaddingLeft,
+      padding.scrollPaddingRight,
     ),
-    top: shiftToSee(
+    top: along(
       card.top,
       card.bottom,
-      top + px(padding.scrollPaddingTop),
-      top + scroller.clientHeight - px(padding.scrollPaddingBottom),
+      top,
+      scroller.clientHeight,
+      padding.scrollPaddingTop,
+      padding.scrollPaddingBottom,
     ),
   });
 }

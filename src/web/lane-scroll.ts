@@ -115,11 +115,14 @@ export function windowed(board: Board, view: View, held: readonly (string | null
     // No column scrolls alone here: no window was given, so none is found stale and painted again for.
     last = undefined;
     given = undefined;
+    // A card asked for is not kept for a later painting, where it would pull a column the reader scrolled since.
+    wanted = undefined;
     return view;
   }
   given = tallNow();
   if (given === undefined) {
     last = undefined;
+    wanted = undefined;
     return view;
   }
   const skip = skips.get(board.id) ?? new Map<string, number>();

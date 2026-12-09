@@ -2903,6 +2903,38 @@ describe("talking it through, note by note", () => {
     });
   });
 
+  test("a card read in a sheet comes whole into sight left of the sheet, from far on the right (T619)", async () => {
+    const [far] = await agent(
+      `board new "Feuille loin" --id feuille-loin\nadd event "Tout à droite" --col 16 --alias d\nnote "Et là ?" --on @d`,
+    );
+    await page.locator(".board-picker select").selectOption("feuille-loin");
+    await page.locator("#tab-notes").click();
+    await page
+      .locator(
+        `.notes .thread.is-folded[data-on="${far}"] .thread-line, .notes .thread:not(.is-folded)[data-on="${far}"] .thread-on`,
+      )
+      .click();
+    await until("the card chosen", async () => (await card(far ?? "").count()) === 1);
+    const scroll = page.locator(".canvas-scroll");
+    // The keyboard on the card, the board scrolled back to its start: the sheet opens and brings the card back.
+    await card(far ?? "").evaluate((g: SVGGElement) => g.focus({ preventScroll: true }));
+    await scroll.evaluate((el) => el.scrollTo({ left: 0 }));
+    await page.keyboard.press("v");
+    const sheet = page.locator(".card-sheet");
+    await sheet.waitFor();
+    await until("the card whole, left of the sheet", async () => {
+      const [c, box, seen] = await Promise.all([
+        card(far ?? "").boundingBox(),
+        sheet.boundingBox(),
+        scroll.boundingBox(),
+      ]);
+      return c !== null && box !== null && seen !== null && c.x >= seen.x && c.x + c.width <= box.x;
+    });
+    await page.keyboard.press("Escape");
+    await agent("board rm feuille-loin");
+    await leftBoard("feuille-loin");
+  });
+
   test("each click on a note brings its card back, even after its column was scrolled away by hand (T621)", async () => {
     const adds = Array.from(
       { length: 24 },
@@ -2940,7 +2972,10 @@ describe("talking it through, note by note", () => {
       await page.mouse.wheel(0, -400);
       return !(await inSight());
     });
-    await page.waitForTimeout(400);
+    await until(
+      "the column at rest",
+      async () => (await page.locator(".is-scrolling, .is-wheeling").count()) === 0,
+    );
     await on.click();
     await until("brought back by the second click", inSight);
     await agent("board rm retour");

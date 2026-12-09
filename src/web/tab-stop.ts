@@ -3,6 +3,7 @@
  * to card inside it. Which card it is, whether the reader chose it, and the card just added that takes the
  * keyboard once drawn.
  */
+import { bringInSight } from "./board-scroll.ts";
 
 /** What the stop needs of the board: the node of a card, drawn or not. */
 export interface TabStopHooks {
@@ -67,8 +68,7 @@ export class TabStop {
     this.moveTo(id);
     this.chosen = true;
     g.focus({ preventScroll: true });
-    const at = centred ? "center" : "nearest";
-    g.scrollIntoView({ block: at, inline: at });
+    bringInSight(g, centred);
   }
 
   private moveTo(id: string): void {

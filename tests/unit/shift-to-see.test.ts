@@ -16,3 +16,7 @@ test("a card before the near edge comes back to it", () => {
 test("a card longer than the room keeps its start in sight", () => {
   expect(shiftToSee(300, 1300, 240, 916)).toBe(60);
 });
+
+test("a card centred goes to the middle of the room", () => {
+  expect(shiftToSee(900, 1060, 240, 916, true)).toBe(402);
+});
