@@ -294,6 +294,17 @@ const JOINED_VERB: Partial<Record<Happened["event"], string>> = {
   NoteResolved: "resolve",
 };
 
+/** Whether `e` is an undo or a redo: its gesture has a name already. */
+const taken = (e: Happened): boolean => e.undoes !== undefined || e.redoes !== undefined;
+
+/** The ids said in a joined name: past them, how many more (`resolve N1 N2 N5 +2`), as an archive closes dozens. */
+const NAMED_IDS = 3;
+function named(name: string, id: string): string {
+  const [verb = "", ...said] = name.split(" ");
+  const more = said.at(-1)?.startsWith("+") ? Number(said.pop()?.slice(1)) : 0;
+  return said.length < NAMED_IDS ? [verb, ...said, id].join(" ") : [verb, ...said, `+${more + 1}`].join(" ");
+}
+
 /**
  * The name of a gesture that `e` joins: a link laid again says so, and a closed thread opened to answer it
  * is the answer (T448, T453). Otherwise the gesture keeps the name of its first event.
@@ -302,7 +313,8 @@ function joinedName(board: Board, name: string, e: Happened): string {
   if (e.event === "EdgeAdded") return relaid(name, e) ?? name;
   // Points gathered in one gesture are named together, `gather Q1 Q2 Q3` (T456), and threads closed, `resolve N1 N2` (T618).
   const verb = JOINED_VERB[e.event];
-  if (verb && "id" in e) return name.startsWith(`${verb} `) ? `${name} ${e.id}` : name;
+  // Undone or redone, the gesture keeps the name it was given.
+  if (verb && "id" in e) return name.startsWith(`${verb} `) && !taken(e) ? named(name, e.id) : name;
   return e.event === "NoteAdded" ? nameOf(board, e) : name;
 }
 

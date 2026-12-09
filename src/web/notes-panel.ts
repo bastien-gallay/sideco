@@ -141,7 +141,10 @@ class Panel implements NotesPanel {
       (m.live && this.drafts.get(boardId, thread.id).trim() !== "" ? held : closed).push(thread);
     return [
       h("h2", {}, m.threads.length > 0 ? t.openNotes(m.threads.length) : t.notes),
-      m.live && !m.on && m.threads.length > 1 && resolveAllButton(boardId, m.threads.length, this.hooks.say),
+      m.live &&
+        !m.on &&
+        m.threads.length > 1 &&
+        resolveAllButton(boardId, m.threads.length, this.hooks.say, () => this.typedIn(boardId, m.threads)),
       m.threads.length > 0 &&
         !m.on &&
         filterBar(m.threads, filter, (f) => this.choose(() => this.filters.set(boardId, f))),
@@ -242,6 +245,15 @@ class Panel implements NotesPanel {
       field,
       h("button", { type: "submit", class: "quiet" }, t.addNote),
     );
+  }
+
+  /** The answers typed in these threads and not sent, as replies, their fields emptied. */
+  private typedIn(boardId: string, threads: Discussion[]): Command[] {
+    return threads.flatMap((thread) => {
+      const text = this.drafts.get(boardId, thread.id).trim();
+      this.drafts.delete(boardId, thread.id);
+      return text ? [{ kind: "reply" as const, board: boardId, to: thread.id, text }] : [];
+    });
   }
 
   private closed(boardId: string, threads: Discussion[], m: NotesModel): HTMLElement {

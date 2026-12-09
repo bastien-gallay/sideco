@@ -45,6 +45,19 @@ describe("resolve --all", () => {
     expect(closed()).toEqual(["N4"]);
   });
 
+  test("keeps its name through an undo and a redo, and names a long one by its first ids", () => {
+    const { run, board } = setup();
+    run('note "Cinq"\nnote "Six"\nnote "Sept"', "agent");
+    run("resolve --all");
+    const name = () => board()?.trails.human?.undo.at(-1)?.name;
+    expect(name()).toBe("resolve N1 N2 N5 +2");
+    run("undo");
+    run("redo");
+    run("undo");
+    run("redo");
+    expect(name()).toBe("resolve N1 N2 N5 +2");
+  });
+
   test("changes nothing on a board with no open thread", () => {
     const { run } = setup();
     run("resolve --all");
