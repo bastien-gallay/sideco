@@ -28,6 +28,12 @@ All notable changes to Sideco are listed here. The format follows
   job asks itself whether its commit was tested already, rather than
   waiting on a job that asks (T625).
 
+### Fixed
+
+- `⌘↵` / `Ctrl+Enter` hands the turn to Claude from any field of the page: the
+  field keeps what was typed first, a title or a label, then the turn goes. The
+  detail, where the chord saves, and the dialogs keep it for themselves (T615).
+
 ## [0.6.0] - 2026-12-09
 
 A coffee shop to learn from and the sequence workshop made whole. Start a

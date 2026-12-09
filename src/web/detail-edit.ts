@@ -9,6 +9,7 @@ import { completeCards } from "./card-complete.ts";
 import { askDetail } from "./chosen-more.ts";
 import { h } from "./dom.ts";
 import { t } from "./locale.ts";
+import { OWN_CHORD } from "./own-chord.ts";
 import { pasteImages } from "./paste-image.ts";
 import { send } from "./store.ts";
 import { keptLines } from "./view.ts";
@@ -43,6 +44,8 @@ export class DetailEdit {
         h("textarea", {
           name: "detail",
           class: "card-panel-editor",
+          // ⌘↵ saves the detail, where Enter breaks the line: the chord is its own (T615).
+          [OWN_CHORD]: "",
           rows: 3,
           "aria-describedby": "detail-keys",
         }),

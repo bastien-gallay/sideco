@@ -13,6 +13,7 @@ import { cardOf } from "./card-key.ts";
 import { lead, tell } from "./chords.ts";
 import { cardNode } from "./lane-scroll.ts";
 import { locale } from "./locale.ts";
+import { OWN_CHORD } from "./own-chord.ts";
 import { toPicker } from "./picker-keys.ts";
 import { isWide, ROOM, toggleWidth } from "./right-width.ts";
 import { state } from "./store.ts";
@@ -43,6 +44,27 @@ export interface PageKeys {
 export const KEYS_NAMED: `page.${keyof PageKeys}` extends (typeof PAGE_GESTURES)[number] ? true : never =
   true;
 
+/**
+ * ⌘↵ in a field hands the turn over from there too (T615): the field first does with the Enter what it
+ * does (a title saved, a label added), then, once what it sent is kept, the turn goes. Listened in the
+ * capture, as most fields stop their Enter; a field marked OWN_CHORD, or one in a dialog, keeps the chord.
+ */
+function mountSendFromFields(on: PageKeys): void {
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      const chord =
+        event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
+      const field = event.target;
+      if (!chord || event.isComposing || !typing(field) || document.querySelector("dialog[open]")) return;
+      if (field instanceof Element && field.closest(`[${OWN_CHORD}]`)) return;
+      // After the field's own keys, which run once this capture is over.
+      setTimeout(on.send);
+    },
+    true,
+  );
+}
+
 /** A text being typed has its own keys, and a question asked in a dialog comes first. */
 function typing(target: EventTarget | null): boolean {
   if (document.querySelector("dialog[open]")) return true;
@@ -71,7 +93,7 @@ function chord(key: string, shift: boolean, on: PageKeys): (() => unknown) | und
   if (shift) return undefined;
   if (key === "k") return on.find;
   if (key === "y") return on.redo;
-  // Sending is one chord from anywhere but a text being typed: the word in the field goes with it.
+  // Sending is one chord from anywhere: from a text being typed, mountSendFromFields hears it (T615).
   if (key === "enter") return on.send;
   return undefined;
 }
@@ -83,6 +105,7 @@ function chord(key: string, shift: boolean, on: PageKeys): (() => unknown) | und
 export function mountPageKeys(keys: PageKeys): void {
   const on = counted(keys);
   mountLeads(on);
+  mountSendFromFields(on);
   window.addEventListener("keydown", (event) => {
     if (event.altKey || typing(event.target)) return;
     const held = event.ctrlKey || event.metaKey;

@@ -9199,3 +9199,76 @@ describe("folders of boards (T520)", () => {
     }
   });
 });
+
+describe("⌘↵ from any field of the page (T615)", () => {
+  /** A board of its own for each field: the turn handed over on it is the one the test reads. */
+  async function boardWith(id: string): Promise<string> {
+    const [made] = await agent(
+      `board new "Saisie ${id}" --id ${id} --format kanban\nadd task "Avant" --lane todo`,
+    );
+    await page.locator(".board-picker select").selectOption(id);
+    await card(made ?? "").waitFor();
+    return made ?? "";
+  }
+  const boardOf = async (id: string) => (await workspace()).boards.find((b) => b.id === id);
+  const handedOver = (id: string) => async () => (await boardOf(id))?.turn?.to === "agent";
+
+  test("in a card's title, it saves the title, then hands the turn to Claude", async () => {
+    const id = await boardWith("saisie-titre");
+    try {
+      await card(id).dblclick();
+      const editor = page.locator("textarea.card-editor");
+      await editor.fill("Renommée");
+      await editor.press("ControlOrMeta+Enter");
+      await until(
+        "the title saved and the turn Claude's",
+        async () =>
+          (await elementOf("saisie-titre", id))?.label === "Renommée" && (await handedOver("saisie-titre")()),
+      );
+    } finally {
+      await agent("board rm saisie-titre");
+      await leftBoard("saisie-titre");
+    }
+  });
+
+  test("in the field of a card's labels, it adds them, then hands the turn to Claude", async () => {
+    const id = await boardWith("saisie-label");
+    try {
+      await card(id).click();
+      await page.getByRole("tab", { name: "Detail" }).click();
+      const field = page.locator(".label-field");
+      await field.fill("urgent");
+      await field.press("ControlOrMeta+Enter");
+      await until(
+        "the label added and the turn Claude's",
+        async () =>
+          ((await elementOf("saisie-label", id))?.labels ?? []).includes("urgent") &&
+          (await handedOver("saisie-label")()),
+      );
+    } finally {
+      await agent("board rm saisie-label");
+      await leftBoard("saisie-label");
+    }
+  });
+
+  test("in a card's detail, it saves the detail alone: the chord is the detail's own", async () => {
+    const id = await boardWith("saisie-detail");
+    try {
+      await card(id).focus();
+      await page.keyboard.press("e");
+      const field = page.locator("textarea.card-panel-editor");
+      await field.waitFor({ state: "visible" });
+      await field.fill("Une règle");
+      await field.press("ControlOrMeta+Enter");
+      await until(
+        "the detail saved",
+        async () => (await elementOf("saisie-detail", id))?.detail === "Une règle",
+      );
+      await page.waitForTimeout(200);
+      expect((await boardOf("saisie-detail"))?.turn?.to).not.toBe("agent");
+    } finally {
+      await agent("board rm saisie-detail");
+      await leftBoard("saisie-detail");
+    }
+  });
+});

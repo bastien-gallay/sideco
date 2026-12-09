@@ -378,7 +378,7 @@ let passOn: string | undefined;
 const theirTurn = (): string => turnFor(locale, readerNow(), t.theirTurn);
 /** Through a public host, the owner alone sends the turn (T470): the companion says so once. */
 let mayHandOver = true;
-/** ⌘↵ in a field of the Notes tab: once its words are saved, the turn goes to Claude with them (T208); with none, at once (T407). */
+/** ⌘↵ in a field: once its words are saved, the turn goes to Claude with them (T208, T615); with none, at once (T407). */
 function handOverAfter(sending: boolean): void {
   // With nothing to send, any count will do: the turn goes at once.
   const before = sending ? state.gestures : -1;
@@ -1160,7 +1160,8 @@ mountPageKeys({
   redo: () => void redo(),
   send: () => {
     if (passButton.disabled) return false;
-    passButton.form?.requestSubmit(passButton);
+    // Once what a field sent with the chord is kept (T615): with nothing sent, at once.
+    handOverAfter(false);
     return true;
   },
 });

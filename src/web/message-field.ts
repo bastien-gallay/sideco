@@ -5,6 +5,7 @@
  */
 import { completeCards } from "./card-complete.ts";
 import { h, type Props } from "./dom.ts";
+import { OWN_CHORD } from "./own-chord.ts";
 import { pasteImages } from "./paste-image.ts";
 import { rovingCard } from "./roving-card.ts";
 
@@ -19,6 +20,8 @@ export function messageField(
     placeholder,
     "aria-label": label,
     maxlength: 1000,
+    // Enter, with or without ⌘, sends the form, which hands over.
+    [OWN_CHORD]: "",
     onkeydown: (event: Event) => {
       const { key, shiftKey, isComposing } = event as KeyboardEvent;
       if (key !== "Enter" || shiftKey || isComposing) return;
@@ -58,6 +61,7 @@ export function wordsField(
 ): HTMLTextAreaElement {
   const field = h("textarea", {
     class: "words",
+    [OWN_CHORD]: "",
     rows: 1,
     maxlength: 1000,
     ...props,
