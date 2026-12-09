@@ -184,6 +184,7 @@ Claude runs `sideco` for you: in a session, the plugin puts it on the path of th
 | `sideco link SRC DST --undirected`, `--directed` | A link without a head, or with one again |
 | `sideco note "Text" --on 'SRC>DST'` | A note on a link, by its pair; quote the pair, or the shell reads `>` as a redirection |
 | `sideco renumber ID`, `sideco retype ID TYPE` | Give a card another id, or another type; Claude only, the page has no gesture for them |
+| `sideco usage on\|off\|show\|purge` | A journal of which gestures and commands you use, never what they say, to learn what Sideco is used for: off unless you turn it on, one file a month under `~/.sideco/usage/`, nothing leaves the machine; `show` counts them, `purge` deletes them |
 | `sideco help` | Lists every command, those Claude uses to write a board included |
 
 To type them in your own terminal, work from a clone and link its launcher: `ln -s ~/sideco/bin/sideco ~/.local/bin/sideco`. The [guide détaillé](guide.fr.md#la-ligne-de-commande), in French, describes the whole command line.

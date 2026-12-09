@@ -378,6 +378,7 @@ Les fichiers d'un projet sont rangés dans `~/.sideco/<id>/` (`$SIDECO_HOME` pou
 | --- | --- | --- |
 | `boards.jsonl` | L'histoire des tableaux | ✅ à versionner |
 | `sessions.jsonl` | La trace des sessions : prompts, outils lancés, tâches | ❌ ignoré (local) |
+| `~/.sideco/usage/` | Le journal d'usage, si `sideco usage on` l'a allumé : le nom des gestes et des commandes, jamais leur texte, un fichier par mois ; `sideco usage show` les compte, `purge` les efface | ❌ hors du projet |
 | `server.json` | L'adresse du compagnon en cours | ❌ ignoré |
 | `site/` | Le site publié | ❌ ignoré |
 

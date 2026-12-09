@@ -17,6 +17,7 @@ import { isWide, ROOM, toggleWidth } from "./right-width.ts";
 import { state } from "./store.ts";
 import { LETTERED, letterOfTab, type Tab, tabOfLetter } from "./tab-keys.ts";
 import { tabName } from "./tabs.ts";
+import { counted, listenVia, startCounting } from "./usage.ts";
 
 export interface PageKeys {
   /** `/` or Ctrl+K: the search. False where there is no board to search: the key is then the browser's. */
@@ -70,8 +71,14 @@ function chord(key: string, shift: boolean, on: PageKeys): (() => unknown) | und
   return undefined;
 }
 
-/** Listens to the keys of the page. A key whose action answers false was not taken: the browser keeps it. */
-export function mountPageKeys(on: PageKeys): void {
+/**
+ * Listens to the keys of the page. A key whose action answers false was not taken: the browser keeps it.
+ * Each is counted for the usage journal, with how every command is asked for (T576).
+ */
+export function mountPageKeys(keys: PageKeys): void {
+  const on = counted(keys);
+  listenVia(document);
+  startCounting();
   mountLeads(on);
   window.addEventListener("keydown", (event) => {
     if (event.altKey || typing(event.target)) return;

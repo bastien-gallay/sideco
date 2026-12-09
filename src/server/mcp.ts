@@ -14,6 +14,7 @@ import { heldElsewhere } from "./claims.ts";
 import { pageOf, type Site } from "./http.ts";
 import { listResources, NoCard, readResource } from "./mcp-resources.ts";
 import { type PageAt, runTool, TOOLS } from "./mcp-tools.ts";
+import { noteCall } from "./usage-http.ts";
 
 /** How an MCP client reads a board in full, said at the foot of the human's changes. */
 const READ_HINT = "`sideco_boards` with action show";
@@ -124,6 +125,7 @@ async function called(site: Site, session: string, params: Params, page: PageAt)
   hub.meet(session, site.root);
   const args = typeof params.arguments === "object" && params.arguments !== null ? params.arguments : {};
   const { text, isError } = await runTool(tool, { hub, session, page }, args as Params);
+  noteCall(site.usage, `${tool.name}.${String((args as Params).action)}`, isError === true);
   const told = hub.changesFor(session, true).text;
   return {
     content: [{ type: "text", text: told ? `${text}\n\n${frameChanges(told, 0, READ_HINT)}` : text }],

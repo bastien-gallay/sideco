@@ -31,6 +31,7 @@ export const HELP = `sideco — a visual companion for Claude Code
   sideco data                         the projects whose boards are under ~/.sideco, their weight, a folder gone
   sideco data --relink ID FOLDER      a project whose folder is gone, found again where it moved
   sideco data --move                  this project's boards from its .sideco/ to ~/.sideco, or back
+  sideco usage on|off|show|purge      note which gestures and commands you use, never their text, on this machine only
   sideco status                       boards, sessions, server
 
 Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)

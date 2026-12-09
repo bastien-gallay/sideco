@@ -22,6 +22,7 @@ import { postCommands } from "./post.ts";
 import type { Frame } from "./relay.ts";
 import { heldAfter, type Renumbering } from "./renumbered.ts";
 import { connect } from "./stream.ts";
+import { viaNow } from "./usage.ts";
 
 export interface State {
   /** The events held: the recent ones the page opened with, and the past once fetched. */
@@ -415,7 +416,7 @@ export const sendTogether = (commands: Command[]): Promise<(string | null)[] | u
 async function post(commands: Command[], together = false): Promise<(string | null)[] | undefined> {
   if (!isLive()) return undefined;
   inFlight++;
-  const posted = await postCommands(JSON.stringify({ actor: "human", commands, together }), {
+  const posted = await postCommands(JSON.stringify({ actor: "human", commands, together, via: viaNow() }), {
     fetch: (input, init) => fetch(input, init),
     timeoutMs: SEND_TIMEOUT_MS,
     slowMs: SLOW_MS,

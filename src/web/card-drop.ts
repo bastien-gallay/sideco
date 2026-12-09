@@ -18,6 +18,7 @@ import { foldDrop, inPlace, outAtFoot } from "./fold-attach.ts";
 import { seen } from "./lane-fold.ts";
 import { locale, t } from "./locale.ts";
 import { send, sendTogether } from "./store.ts";
+import { markVia } from "./usage.ts";
 import { type Direction, keyMove } from "./view.ts";
 
 export function dropCommand(
@@ -48,6 +49,7 @@ export function sendDrop(
   target: Target,
   to: { x: number; y: number; span?: number },
 ) {
+  markVia("drag");
   if (target.kind === "slot" && carryChosen(board, id, target.lane, target.before)) return;
   const command = dropCommand(board, id, target, to);
   if (command && !inPlace(board, command)) void sendMoved(board, command);

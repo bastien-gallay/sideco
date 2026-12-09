@@ -54,6 +54,7 @@ import { statusline } from "./statusline.ts";
 import { closeProject, stopServer } from "./stop.ts";
 import { takeBack } from "./take-back.ts";
 import { fromTemplate, readTemplate, TEMPLATE_MS } from "./template.ts";
+import { usage } from "./usage.ts";
 import { waitForTurn } from "./wait.ts";
 
 /** Every verb that is not a board command; with `BOARD_VERBS`, the whole CLI. */
@@ -141,6 +142,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
   if (verb === "mcp") return mcpFromStdin();
   if (verb === "statusline") return statusline(rest.includes("--install"));
   if (verb === "setup") return setup(rest, process.cwd());
+  if (verb === "usage") return usage(rest);
   const args = parseArgs(rest);
   const cwd = process.cwd();
 

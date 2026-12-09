@@ -23,6 +23,7 @@ import type { Page } from "./page.ts";
 import { Refused } from "./refused.ts";
 import { seedJournal } from "./reset.ts";
 import { isDemo, type Refusal, type Share, shareOf, throughShare, unknownSpace } from "./share.ts";
+import { Usage } from "./usage.ts";
 
 /**
  * What the companion and a command line must agree on to talk. A command line
@@ -65,6 +66,9 @@ export class Spaces {
 
   /** The keys a public request's token is checked with (T467). */
   readonly keys: KeysOf;
+
+  /** The gestures of every project, noted when the human turned it on (T576). */
+  private readonly usage = new Usage();
 
   constructor(private readonly options: SpacesOptions) {
     this.keys = options.accessKeys ?? accessKeys();
@@ -113,6 +117,7 @@ export class Spaces {
       claim,
       code,
       publicHost: () => (this.shared?.space === id ? this.shared.host : undefined),
+      usage: this.usage,
     });
     const url = `${base}${prefix}`;
     const port = Number(new URL(base).port);
@@ -165,12 +170,14 @@ export class Spaces {
 
   /** Closes every space, as `sideco stop` asks (T326): the companion stops with the last. */
   closeAll(): void {
+    this.usage.flush();
     if (this.open.size === 0) this.options.onEmpty?.();
     for (const id of [...this.open.keys()]) this.closeOne(id);
   }
 
   /** Takes the notes away: an older command line must not find a companion that is gone. */
   close(): void {
+    this.usage.flush();
     for (const space of this.open.values()) rmSync(noteOf(this.options.dataDir(space.root)), { force: true });
   }
 }

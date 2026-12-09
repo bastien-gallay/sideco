@@ -31,6 +31,8 @@ import { heardFrom } from "./peer.ts";
 import { repoFile } from "./repo-file.ts";
 import { limitsOf, reader, sayFor, toldTo, visitorBarred, visitorOf } from "./share.ts";
 import { LONGEST, writingOf } from "./typing.ts";
+import type { Usage } from "./usage.ts";
+import { batchNoter, usagePosted } from "./usage-http.ts";
 
 /** Where this workspace's page is, and how to show it: `/api/open` and the MCP tools say it alike (T463). */
 export function pageOf(site: Site, url: URL): PageAt {
@@ -60,6 +62,8 @@ export interface Site {
   publicHost?: () => string | undefined;
   /** How often an open stream hears a keepalive; KEEPALIVE_MS unless a test says otherwise. */
   keepaliveMs?: number;
+  /** Where the gestures are noted, when the human turned it on (T576); none in a test that does not ask. */
+  usage?: Usage;
 }
 
 export interface ServerOptions extends Site {
@@ -158,6 +162,8 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
   switch (url.pathname) {
     case "/api/commands":
       return commands(site, request);
+    case "/api/usage":
+      return usagePosted(site.usage, request);
     // A tool call may wait for the human (sideco_turn's wait, T351): longer than the idle timeout.
     case "/mcp":
       keepOpen();
@@ -260,7 +266,8 @@ async function commands(site: Site, request: Request): Promise<Response> {
   const refusal = refused(site, session);
   if (refusal) return refusal;
 
-  let parsed: Command[];
+  let parsed: Command[] = [];
+  const note = batchNoter(site.usage, visitor, actor as Actor, batch.via);
   try {
     parsed = batch.commands.map((raw, index) => atCommand(index, () => parseCommand(raw)));
     const barred = visitor && visitorBarred(visitor, actor, parsed);
@@ -268,6 +275,7 @@ async function commands(site: Site, request: Request): Promise<Response> {
     const together = batch.together === true;
     const context = { actor: actor as Actor, session, together, author: visitor?.email };
     const done = hub.dispatch(parsed, context, limitsOf(visitor));
+    note(parsed, hub.workspace, "ok");
     const { warnings } = done;
     return json({
       seq: hub.workspace.seq,
@@ -276,8 +284,10 @@ async function commands(site: Site, request: Request): Promise<Response> {
       ...(warnings.length > 0 ? { warnings } : {}),
     });
   } catch (error) {
-    if (error instanceof BatchError)
+    if (error instanceof BatchError) {
+      note(parsed, hub.workspace, "refused");
       return json({ error: toldTo(visitor, error.message), index: error.index }, 400);
+    }
     throw error;
   }
 }
