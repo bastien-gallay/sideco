@@ -63,3 +63,8 @@ export function linkChosen(board: Board, src: string, dst: string, say: (words: 
     if (saved !== undefined) say(t.wired(link, false));
   });
 }
+
+/** A wire released on a card (S326): the link laid, or cut; whether it was saved. */
+export async function wireReleased(board: Board, src: string, dst: string, cut: boolean): Promise<boolean> {
+  return (await send({ kind: cut ? "unlink" : "link", board: board.id, src, dst })) !== undefined;
+}

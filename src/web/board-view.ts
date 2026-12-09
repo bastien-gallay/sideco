@@ -42,7 +42,7 @@ import { mountLaneFold, seen } from "./lane-fold.ts";
 import { LANE_NAME, laneNamed, laneNames, offersAt } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
 import { linkHandle } from "./link-handle.ts";
-import { linkChosen, linkFrom } from "./link-hint.ts";
+import { linkChosen, linkFrom, wireReleased } from "./link-hint.ts";
 import { locale, t } from "./locale.ts";
 import { type MoveHooks, moveBy as sendMove } from "./move-by.ts";
 import { type NoteWriting, writeNoteOn, writeNoteOnLink } from "./note-writer.ts";
@@ -373,8 +373,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       isLive() && !editor.writing() ? scene.cards.find((c) => c.id === state.selected) : undefined,
     toScene,
     linked: (src, dst) => board?.edges.some((e) => e.src === src && e.dst === dst) ?? false,
-    pulled: async (src, dst, cut) =>
-      !!board && saved(send({ kind: cut ? "unlink" : "link", board: board.id, src, dst })),
+    pulled: async (src, dst, cut) => !!board && wireReleased(board, src, dst, cut),
     say: hooks.announce,
   });
 
