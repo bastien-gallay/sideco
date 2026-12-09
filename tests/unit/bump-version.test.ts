@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { bump, SAYINGS, VERSION_FILES } from "../../scripts/bump-version.ts";
+import { bump, isAfter, SAYINGS, VERSION_FILES } from "../../scripts/bump-version.ts";
 import { VERSION } from "../../src/version.ts";
 
 const files = {
@@ -61,6 +61,19 @@ describe("a version refused", () => {
     expect(() => bump(files, "v0.7", "2026-12-20")).toThrow("X.Y.Z");
   });
 
+  test("is one that does not come after the current one", () => {
+    expect(() => bump(files, "0.5.1", "2026-12-20")).toThrow("does not come after 0.6.0");
+  });
+
+  test("is one dated otherwise than YYYY-MM-DD", () => {
+    expect(() => bump(files, "0.7.0", "20261220")).toThrow("YYYY-MM-DD");
+  });
+
+  test("is one whose link the changelog already holds", () => {
+    const linked = { ...files, "CHANGELOG.md": `${files["CHANGELOG.md"]}[0.7.0]: https://example.org\n` };
+    expect(() => bump(linked, "0.7.0", "2026-12-20")).toThrow("already holds 0.7.0");
+  });
+
   test("is one the changelog already holds", () => {
     expect(() => bump(files, "0.6.0", "2026-12-20")).toThrow("0.6.0");
   });
@@ -71,10 +84,26 @@ describe("a version refused", () => {
       "CHANGELOG.md": files["CHANGELOG.md"].replace(/### Added\n\n- A check.*\n\n/, ""),
     };
     expect(() => bump(empty, "0.7.0", "2026-12-20")).toThrow("[Unreleased]");
+    const headings = { ...files, "CHANGELOG.md": files["CHANGELOG.md"].replace(/- A check.*\n/, "") };
+    expect(() => bump(headings, "0.7.0", "2026-12-20")).toThrow("[Unreleased]");
   });
 
   test("is one a file does not say the current version in", () => {
     expect(() => bump({ ...files, "README.md": "> Early.\n" }, "0.7.0", "2026-12-20")).toThrow("README.md");
+  });
+});
+
+describe("a version after another", () => {
+  test("is a greater X.Y.Z, by number", () => {
+    expect([isAfter("0.10.0", "0.9.9"), isAfter("1.0.0", "0.60.0"), isAfter("0.6.0", "0.6.0")]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  test("is the same as a pre-release's", () => {
+    expect([isAfter("0.5.0", "0.5.0-rc.6"), isAfter("0.4.9", "0.5.0-rc.6")]).toEqual([true, false]);
   });
 });
 
