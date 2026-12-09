@@ -1,0 +1,89 @@
+{
+  "version": 4,
+  "title": "3 · What is the app made of?",
+  "format": "c4-container",
+  "elements": [
+    {
+      "id": "P4",
+      "type": "person",
+      "label": "Customer"
+    },
+    {
+      "id": "P5",
+      "type": "person",
+      "label": "Barista"
+    },
+    {
+      "id": "Y2",
+      "type": "system",
+      "label": "Order-ahead app",
+      "detail": "The system we build: an app to order a coffee ahead, pay for it, and pick it up when it is ready."
+    },
+    {
+      "id": "X3",
+      "type": "external",
+      "label": "Beanbank",
+      "detail": "The payment service, outside our control: a made-up name, so that it looks like none."
+    },
+    {
+      "id": "CT1",
+      "type": "container",
+      "label": "Mobile app",
+      "labels": ["tech:Swift", "tech:Kotlin"],
+      "parent": "Y2"
+    },
+    {
+      "id": "CT2",
+      "type": "container",
+      "label": "Order API",
+      "labels": ["tech:TypeScript"],
+      "parent": "Y2"
+    },
+    {
+      "id": "DB1",
+      "type": "database",
+      "label": "Orders",
+      "labels": ["tech:PostgreSQL"],
+      "parent": "Y2"
+    },
+    {
+      "id": "CT3",
+      "type": "container",
+      "label": "Barista screen",
+      "labels": ["tech:TypeScript"],
+      "parent": "Y2"
+    }
+  ],
+  "edges": [
+    {
+      "src": "P4",
+      "dst": "CT1",
+      "label": "orders and pays ahead in"
+    },
+    {
+      "src": "P5",
+      "dst": "CT3",
+      "label": "sees the queue in"
+    },
+    {
+      "src": "CT2",
+      "dst": "X3",
+      "label": "asks for the payment to"
+    },
+    {
+      "src": "CT1",
+      "dst": "CT2",
+      "label": "sends the order to"
+    },
+    {
+      "src": "CT2",
+      "dst": "DB1",
+      "label": "keeps the orders in"
+    },
+    {
+      "src": "CT3",
+      "dst": "CT2",
+      "label": "reads the queue from"
+    }
+  ]
+}

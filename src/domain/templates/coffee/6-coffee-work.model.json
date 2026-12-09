@@ -1,0 +1,96 @@
+{
+  "version": 4,
+  "title": "6 · What is moving?",
+  "format": "kanban",
+  "view": "folded",
+  "elements": [
+    {
+      "id": "S12",
+      "type": "story",
+      "label": "Pay by card",
+      "lane": "todo",
+      "labels": ["epic:payment"]
+    },
+    {
+      "id": "S13",
+      "type": "story",
+      "label": "See the order's state",
+      "lane": "todo"
+    },
+    {
+      "id": "T1",
+      "type": "task",
+      "label": "Menu from the API",
+      "lane": "done",
+      "parent": "S10"
+    },
+    {
+      "id": "T2",
+      "type": "task",
+      "label": "Menu screen",
+      "lane": "done",
+      "parent": "S10"
+    },
+    {
+      "id": "T3",
+      "type": "task",
+      "label": "Sizes and milks in the order",
+      "lane": "doing",
+      "parent": "S11"
+    },
+    {
+      "id": "T4",
+      "type": "task",
+      "label": "Card form",
+      "lane": "todo",
+      "parent": "S12"
+    },
+    {
+      "id": "T5",
+      "type": "task",
+      "label": "Payment call to Beanbank",
+      "lane": "todo",
+      "labels": ["epic:payment"],
+      "parent": "S12"
+    },
+    {
+      "id": "B1",
+      "type": "blocker",
+      "label": "Beanbank's sandbox keys",
+      "lane": "todo"
+    },
+    {
+      "id": "T6",
+      "type": "task",
+      "label": "Order states in the API",
+      "lane": "doing",
+      "parent": "S13"
+    },
+    {
+      "id": "T7",
+      "type": "task",
+      "label": "State on the order screen",
+      "lane": "todo",
+      "parent": "S13"
+    },
+    {
+      "id": "S10",
+      "type": "story",
+      "label": "See the drinks and their prices",
+      "lane": "done"
+    },
+    {
+      "id": "S11",
+      "type": "story",
+      "label": "Choose a size and a milk",
+      "lane": "doing"
+    }
+  ],
+  "edges": [
+    {
+      "src": "B1",
+      "dst": "T5",
+      "label": "blocks"
+    }
+  ]
+}

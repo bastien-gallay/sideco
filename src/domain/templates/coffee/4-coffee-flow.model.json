@@ -1,0 +1,90 @@
+{
+  "version": 4,
+  "title": "4 · Which way does an order go?",
+  "format": "flow",
+  "elements": [
+    {
+      "id": "F1",
+      "type": "action",
+      "label": "Place the order"
+    },
+    {
+      "id": "F2",
+      "type": "action",
+      "label": "Pay"
+    },
+    {
+      "id": "D1",
+      "type": "decision",
+      "label": "Payment accepted?"
+    },
+    {
+      "id": "O1",
+      "type": "outcome",
+      "label": "Order cancelled"
+    },
+    {
+      "id": "F3",
+      "type": "action",
+      "label": "Prepare the drink"
+    },
+    {
+      "id": "D2",
+      "type": "decision",
+      "label": "Picked up within 15 min?"
+    },
+    {
+      "id": "O2",
+      "type": "outcome",
+      "label": "Enjoyed"
+    },
+    {
+      "id": "F4",
+      "type": "action",
+      "label": "Remind the customer"
+    },
+    {
+      "id": "O3",
+      "type": "outcome",
+      "label": "Given to the next in line"
+    }
+  ],
+  "edges": [
+    {
+      "src": "F1",
+      "dst": "F2"
+    },
+    {
+      "src": "F2",
+      "dst": "D1"
+    },
+    {
+      "src": "D1",
+      "dst": "O1",
+      "label": "no"
+    },
+    {
+      "src": "D1",
+      "dst": "F3",
+      "label": "yes"
+    },
+    {
+      "src": "F3",
+      "dst": "D2"
+    },
+    {
+      "src": "D2",
+      "dst": "O2",
+      "label": "yes"
+    },
+    {
+      "src": "D2",
+      "dst": "F4",
+      "label": "no"
+    },
+    {
+      "src": "F4",
+      "dst": "O3"
+    }
+  ]
+}

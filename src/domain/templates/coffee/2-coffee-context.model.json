@@ -1,0 +1,46 @@
+{
+  "version": 4,
+  "title": "2 · Who uses it, and with what?",
+  "format": "c4-context",
+  "elements": [
+    {
+      "id": "P2",
+      "type": "person",
+      "label": "Customer"
+    },
+    {
+      "id": "X2",
+      "type": "external",
+      "label": "Beanbank",
+      "detail": "The payment service, outside our control: a made-up name, so that it looks like none."
+    },
+    {
+      "id": "P3",
+      "type": "person",
+      "label": "Barista"
+    },
+    {
+      "id": "Y1",
+      "type": "system",
+      "label": "Order-ahead app",
+      "detail": "The system we build: an app to order a coffee ahead, pay for it, and pick it up when it is ready."
+    }
+  ],
+  "edges": [
+    {
+      "src": "P2",
+      "dst": "Y1",
+      "label": "orders and pays ahead in"
+    },
+    {
+      "src": "P3",
+      "dst": "Y1",
+      "label": "sees the queue in"
+    },
+    {
+      "src": "Y1",
+      "dst": "X2",
+      "label": "asks for the payment to"
+    }
+  ]
+}

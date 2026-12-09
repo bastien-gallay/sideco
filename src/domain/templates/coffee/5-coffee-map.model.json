@@ -1,0 +1,130 @@
+{
+  "version": 4,
+  "title": "5 · What ships first?",
+  "format": "story-map",
+  "lanes": {
+    "lane-1": "First release",
+    "lane-2": "Later"
+  },
+  "laneOrder": ["lane-1", "lane-2", "to-sort"],
+  "elements": [
+    {
+      "id": "A1",
+      "type": "activity",
+      "label": "Choose",
+      "col": 1
+    },
+    {
+      "id": "J1",
+      "type": "step",
+      "label": "Browse the menu",
+      "col": 1
+    },
+    {
+      "id": "S1",
+      "type": "story",
+      "label": "See the drinks and their prices",
+      "col": 1,
+      "lane": "lane-1"
+    },
+    {
+      "id": "J2",
+      "type": "step",
+      "label": "Pick a drink",
+      "col": 2
+    },
+    {
+      "id": "S2",
+      "type": "story",
+      "label": "Choose a size and a milk",
+      "col": 2,
+      "lane": "lane-1"
+    },
+    {
+      "id": "S3",
+      "type": "story",
+      "label": "Order a favourite again",
+      "col": 2,
+      "lane": "lane-2"
+    },
+    {
+      "id": "A2",
+      "type": "activity",
+      "label": "Pay",
+      "col": 3
+    },
+    {
+      "id": "J3",
+      "type": "step",
+      "label": "Pay in the app",
+      "col": 3
+    },
+    {
+      "id": "S4",
+      "type": "story",
+      "label": "Pay by card",
+      "col": 3,
+      "lane": "lane-1"
+    },
+    {
+      "id": "S5",
+      "type": "story",
+      "label": "Pay with stamps",
+      "col": 3,
+      "lane": "lane-2"
+    },
+    {
+      "id": "J4",
+      "type": "step",
+      "label": "Get a receipt",
+      "col": 4
+    },
+    {
+      "id": "S6",
+      "type": "story",
+      "label": "A receipt by email",
+      "col": 4,
+      "lane": "lane-2"
+    },
+    {
+      "id": "A3",
+      "type": "activity",
+      "label": "Pick up",
+      "col": 5
+    },
+    {
+      "id": "J5",
+      "type": "step",
+      "label": "Know it is ready",
+      "col": 5
+    },
+    {
+      "id": "S7",
+      "type": "story",
+      "label": "See the order's state",
+      "col": 5,
+      "lane": "lane-1"
+    },
+    {
+      "id": "S8",
+      "type": "story",
+      "label": "A notice when it is ready",
+      "col": 5,
+      "lane": "lane-2"
+    },
+    {
+      "id": "J6",
+      "type": "step",
+      "label": "Collect it",
+      "col": 6
+    },
+    {
+      "id": "S9",
+      "type": "story",
+      "label": "Show a code at the counter",
+      "col": 6,
+      "lane": "lane-2"
+    }
+  ],
+  "edges": []
+}

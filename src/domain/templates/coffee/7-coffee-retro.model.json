@@ -1,0 +1,50 @@
+{
+  "version": 4,
+  "title": "7 · What did we learn?",
+  "format": "retro",
+  "elements": [
+    {
+      "id": "Q1",
+      "type": "point",
+      "label": "The flow showed the refused payment early",
+      "lane": "went-well"
+    },
+    {
+      "id": "Q2",
+      "type": "point",
+      "label": "Drawing the containers first saved a rewrite",
+      "lane": "went-well"
+    },
+    {
+      "id": "Q3",
+      "type": "point",
+      "label": "We waited two days for the sandbox keys",
+      "lane": "went-badly"
+    },
+    {
+      "id": "Q4",
+      "type": "point",
+      "label": "Nobody owned the keys",
+      "lane": "went-badly"
+    },
+    {
+      "id": "Q5",
+      "type": "point",
+      "label": "Pair on the API and the screen",
+      "lane": "keep"
+    },
+    {
+      "id": "T8",
+      "type": "action",
+      "label": "Ask Beanbank for keys when a story starts",
+      "lane": "try"
+    },
+    {
+      "id": "T9",
+      "type": "action",
+      "label": "Name who owns each outside service",
+      "lane": "try"
+    }
+  ],
+  "edges": []
+}

@@ -26,7 +26,8 @@ export const HELP = `sideco — a visual companion for Claude Code
   sideco init                         create a workspace here: its boards go under ~/.sideco ($SIDECO_HOME),
                                     or in the project's .sideco/ when it has one
   sideco init --template NAME|DIR     and make there the boards of a template: product (story map, kanban,
-                                    impact / effort) or design (C4 context, event storming, flow), all empty, or a
+                                    impact / effort) or design (C4 context, event storming, flow), all empty;
+                                    coffee, a project filled in from one workshop to the next; or a
                                     folder of .model.json files as export --format json writes them; one batch, ids taken given anew
   sideco data                         the projects whose boards are under ~/.sideco, their weight, a folder gone
   sideco data --relink ID FOLDER      a project whose folder is gone, found again where it moved

@@ -1,0 +1,132 @@
+{
+  "version": 4,
+  "title": "1 · What happens when a coffee is ordered ahead?",
+  "format": "event-storming",
+  "elements": [
+    {
+      "id": "P1",
+      "type": "actor",
+      "label": "Customer",
+      "col": 1
+    },
+    {
+      "id": "C1",
+      "type": "command",
+      "label": "Order ahead",
+      "col": 1
+    },
+    {
+      "id": "G1",
+      "type": "aggregate",
+      "label": "Order",
+      "col": 1
+    },
+    {
+      "id": "E1",
+      "type": "event",
+      "label": "Order placed",
+      "col": 1
+    },
+    {
+      "id": "X1",
+      "type": "system",
+      "label": "Beanbank",
+      "col": 2,
+      "detail": "The payment service, outside our control: a made-up name, so that it looks like none."
+    },
+    {
+      "id": "E2",
+      "type": "event",
+      "label": "Payment accepted",
+      "col": 2
+    },
+    {
+      "id": "E3",
+      "type": "event",
+      "label": "Payment refused",
+      "col": 2
+    },
+    {
+      "id": "R1",
+      "type": "policy",
+      "label": "When paid, queue it",
+      "col": 3
+    },
+    {
+      "id": "V1",
+      "type": "readmodel",
+      "label": "Barista queue",
+      "col": 3
+    },
+    {
+      "id": "C2",
+      "type": "command",
+      "label": "Mark the drink ready",
+      "col": 3
+    },
+    {
+      "id": "E4",
+      "type": "event",
+      "label": "Drink ready",
+      "col": 3
+    },
+    {
+      "id": "E5",
+      "type": "event",
+      "label": "Order picked up",
+      "col": 4
+    },
+    {
+      "id": "H1",
+      "type": "hotspot",
+      "label": "What if nobody picks it up?",
+      "col": 4
+    }
+  ],
+  "edges": [
+    {
+      "src": "P1",
+      "dst": "C1"
+    },
+    {
+      "src": "C1",
+      "dst": "G1"
+    },
+    {
+      "src": "G1",
+      "dst": "E1"
+    },
+    {
+      "src": "E1",
+      "dst": "X1"
+    },
+    {
+      "src": "X1",
+      "dst": "E2"
+    },
+    {
+      "src": "X1",
+      "dst": "E3"
+    },
+    {
+      "src": "E2",
+      "dst": "R1"
+    },
+    {
+      "src": "R1",
+      "dst": "V1"
+    },
+    {
+      "src": "V1",
+      "dst": "C2"
+    },
+    {
+      "src": "C2",
+      "dst": "E4"
+    },
+    {
+      "src": "E4",
+      "dst": "E5"
+    }
+  ]
+}

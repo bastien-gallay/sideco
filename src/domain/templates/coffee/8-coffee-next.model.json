@@ -1,0 +1,38 @@
+{
+  "version": 4,
+  "title": "8 · What next?",
+  "format": "impact-effort",
+  "elements": [
+    {
+      "id": "I1",
+      "type": "item",
+      "label": "Loyalty stamps",
+      "lane": "bet"
+    },
+    {
+      "id": "I2",
+      "type": "item",
+      "label": "Order a favourite again",
+      "lane": "quick"
+    },
+    {
+      "id": "I3",
+      "type": "item",
+      "label": "A notice when it is ready",
+      "lane": "quick"
+    },
+    {
+      "id": "I4",
+      "type": "item",
+      "label": "Tips",
+      "lane": "fill"
+    },
+    {
+      "id": "I5",
+      "type": "item",
+      "label": "Gift cards",
+      "lane": "avoid"
+    }
+  ],
+  "edges": []
+}
