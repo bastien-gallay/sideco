@@ -1,17 +1,22 @@
 /**
- * The journal on disk: one JSON object per line, appended and never rewritten.
+ * The journal on disk: one JSON object per line, appended and never rewritten,
+ * but for the session trace past its cap (T570), which drops what no page shows.
  * It is the only durable state; everything else is rebuilt from it at start-up.
  */
 import {
   appendFileSync,
+  closeSync,
   existsSync,
+  fsyncSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
+  rmSync,
   statSync,
-  writeFileSync,
+  writeSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { isDesignEvent, isKnownEvent, type Recorded } from "../domain/events.ts";
 import type { Journal } from "./hub.ts";
 import { Refused } from "./refused.ts";
@@ -36,11 +41,11 @@ export function openJournal(dir: string, { sessionsCap = SESSIONS_CAP } = {}): J
     // Only the companion that holds the project writes the trace (its server.json says so): nothing lands between read and rename.
     trim(keep) {
       if (!existsSync(sessions) || statSync(sessions).size <= sessionsCap) return false;
-      const kept = lines(sessions).filter(({ event }) => event === undefined || keep(event));
-      const fresh = `${sessions}.trimmed`;
-      writeFileSync(fresh, kept.map(({ line }) => `${line}\n`).join(""));
-      renameSync(fresh, sessions);
-      return true;
+      const all = lines(sessions);
+      const kept = all.filter(({ event }) => event === undefined || keep(event));
+      // Rewritten for a tenth or more: not at each start to drop a few lines.
+      if ((all.length - kept.length) * 10 < all.length) return false;
+      return replaceWhole(sessions, kept.map(({ line }) => `${line}\n`).join(""));
     },
     load() {
       return [...read(boards), ...read(sessions)].sort((a, b) => a.seq - b.seq);
@@ -93,6 +98,43 @@ function lines(path: string): { line: string; event: Recorded | undefined }[] {
       }
       return [{ line, event: upcast(raw) }];
     });
+}
+
+/**
+ * Puts `text` in place of the file, whole or not at all: written and synced
+ * beside it, then renamed over it. False, the file untouched, if it cannot be.
+ */
+function replaceWhole(path: string, text: string): boolean {
+  const fresh = `${path}.trimmed`;
+  try {
+    const fd = openSync(fresh, "w");
+    try {
+      writeSync(fd, text);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(fresh, path);
+  } catch {
+    rmSync(fresh, { force: true });
+    return false;
+  }
+  syncFolder(dirname(path));
+  return true;
+}
+
+/** The rename made durable too; a folder that cannot be synced leaves it to the system. */
+function syncFolder(dir: string): void {
+  try {
+    const fd = openSync(dir, "r");
+    try {
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    // Some file systems refuse to sync a folder: the rename stands all the same.
+  }
 }
 
 function write(path: string, events: readonly Recorded[]): void {

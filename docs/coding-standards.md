@@ -228,7 +228,9 @@ Where two sources disagreed, these won (Bastien, 2026-11-24).
   returns events or a refusal and changes nothing; `apply(workspace, event)`
   is the only place a projection changes.
 - **Appended once, never rewritten.** The journal is the truth; boards and
-  sessions are projections of it, rebuilt at boot.
+  sessions are projections of it, rebuilt at boot. One exception: past 8 MB,
+  a start drops from `sessions.jsonl` the tools of the turns no page shows
+  (T570, `forTheTrace`).
 - **Schema evolution is additive.** A reader ignores what it does not know.
   `upcast` in `journal.ts` is the single point where an old line becomes a
   current event: today it drops what it does not know, and a renamed event

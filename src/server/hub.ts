@@ -11,7 +11,7 @@ import type { Recorded, SidecoEvent } from "../domain/events.ts";
 import { citedIn, filesAt } from "../domain/files-at.ts";
 import { versionMark } from "../domain/journal-version.ts";
 import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/opening.ts";
-import { concerns, forThePage } from "../domain/sessions.ts";
+import { concerns, forThePage, forTheTrace } from "../domain/sessions.ts";
 import { apply, findSession, replay, type Turn, type Workspace } from "../domain/workspace.ts";
 import { Guide } from "./go.ts";
 import { Typing } from "./typing.ts";
@@ -103,9 +103,9 @@ export class Hub {
     this.events = journal.load();
     this.workspace = replay(this.events);
     // The tools of the turns no page shows weigh four fifths of a long trace: they go at a start (T570).
-    const shown = forThePage(this.workspace);
-    if (this.events.some((e) => !shown(e)) && journal.trim?.(shown)) {
-      this.events = this.events.filter(shown);
+    const kept = forTheTrace(this.workspace, this.events);
+    if (this.events.some((e) => !kept(e)) && journal.trim?.(kept)) {
+      this.events = this.events.filter(kept);
       this.workspace = replay(this.events);
     }
   }

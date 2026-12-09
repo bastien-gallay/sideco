@@ -1,6 +1,7 @@
 /**
  * The journal vocabulary. Every fact the companion knows is one of these events,
- * appended once and never rewritten; boards and sessions are projections of them.
+ * appended once and never rewritten (but for the old tools of a long session
+ * trace, T570); boards and sessions are projections of them.
  *
  * Schema evolution is additive: a reader ignores event names and fields it does not
  * know, and a renamed event is migrated at the single `upcast` point in `journal.ts`.

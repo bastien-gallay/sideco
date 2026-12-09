@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { replay } from "../../src/domain/workspace.ts";
@@ -158,6 +166,41 @@ describe("a session trace kept within bounds (T570)", () => {
     const before = readFileSync(sessions, "utf8");
     new Hub(openJournal(dir, { sessionsCap: 1 }));
     expect(readFileSync(sessions, "utf8")).toBe(before);
+  });
+
+  test("a trim that cannot write leaves the trace whole, and the project opens (T570)", () => {
+    openJournal(dir).append(long().journal);
+    const before = readFileSync(join(dir, "sessions.jsonl"), "utf8");
+    chmodSync(dir, 0o555);
+    try {
+      const hub = new Hub(openJournal(dir, { sessionsCap: 1 }));
+      expect(hub.events.some((e) => "call" in e && e.call === "c1.1")).toBe(true);
+    } finally {
+      chmodSync(dir, 0o755);
+    }
+    expect(readFileSync(join(dir, "sessions.jsonl"), "utf8")).toBe(before);
+    expect(existsSync(join(dir, "sessions.jsonl.trimmed"))).toBe(false);
+  });
+
+  test("a session that began with a tool, in a turn no page shows, keeps its start (T570)", () => {
+    const t = table();
+    for (let k = 0; k < 6; k++) {
+      t.do({ kind: "tool-start", call: `s2.${k}`, tool: "Bash", summary: "reprise" }, "agent", "s2");
+      t.do({ kind: "tool-finish", call: `s2.${k}`, ok: true }, "agent", "s2");
+    }
+    t.do({ kind: "session-start", cwd: "/repo" }, "agent", "s1");
+    t.do({ kind: "delivered", upTo: 2 }, "agent", "s1");
+    for (let turn = 1; turn <= 5; turn++) {
+      t.do({ kind: "prompt", text: `tour ${turn}` }, "agent", "s2");
+      t.do({ kind: "turn-end" }, "agent", "s2");
+    }
+    openJournal(dir).append(t.journal);
+    const hub = new Hub(openJournal(dir, { sessionsCap: 1 }));
+    expect(calls()).toEqual(["s2.0"]);
+    const s2 = (ws: ReturnType<typeof replay>) => ws.sessions.find((s) => s.id === "s2");
+    expect(s2(hub.workspace)?.startedAt).toBe(s2(t.ws)?.startedAt);
+    expect(s2(hub.workspace)?.deliveredUpTo).toBe(s2(t.ws)?.deliveredUpTo);
+    expect(hub.workspace.sessions.map((s) => s.id)).toEqual(t.ws.sessions.map((s) => s.id));
   });
 
   test("a line a newer Sideco wrote stays, though this one cannot read it", () => {

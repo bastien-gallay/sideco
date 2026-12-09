@@ -171,6 +171,23 @@ export function forThePage(ws: Workspace): (e: Recorded) => boolean {
 }
 
 /**
+ * What a session trace past its cap keeps (T570): what a page is sent, and the
+ * first event of each session, which says when it began and what it was told
+ * then (`deliveredUpTo`), though it was a tool in a turn no page shows.
+ */
+export function forTheTrace(ws: Workspace, events: readonly Recorded[]): (e: Recorded) => boolean {
+  const shown = forThePage(ws);
+  const seen = new Set<string>();
+  const firsts = new Set<number>();
+  for (const e of events)
+    if (e.session !== undefined && !seen.has(e.session)) {
+      seen.add(e.session);
+      firsts.add(e.seq);
+    }
+  return (e) => shown(e) || firsts.has(e.seq);
+}
+
+/**
  * Whether the human or the agent did anything in the session: a prompt, or a
  * tool. A claude started and left untouched did not; the page does not offer it.
  */
