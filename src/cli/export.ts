@@ -16,10 +16,12 @@ import { chooseBoard } from "./choose.ts";
 import { findServer } from "./client.ts";
 
 /**
- * Writes one board in the format asked for, to a file or to the terminal. To the terminal it waits until all is
- * written: a pipe holds 64 KB, and a reader slow to empty it lost the rest when the command left at once (T302).
+ * Writes one board in the format asked for, to a file or to the terminal, or with `--all` every board as a template.
+ * To the terminal it waits until all is written: a pipe holds 64 KB, and a reader slow to empty it lost the rest when
+ * the command left at once (T302).
  */
 export async function exportOne(root: string, ws: Workspace, args: Args, locale: Locale): Promise<number> {
+  if (args.flags.has("all")) return exportAll(ws, args);
   const board = chooseBoard(ws, args.positional[0] ?? args.flags.get("board"));
   const format = EXPORT_FORMATS.find((f) => f === (args.flags.get("format") ?? "md"));
   if (!format) throw new UsageError(`--format is one of: ${EXPORT_FORMATS.join(", ")}`);
