@@ -172,14 +172,22 @@ const elementOf = async (boardId: string, id: string) =>
 
 /** A card's box once it has stopped gliding to its place. */
 async function settled(id: string): Promise<{ x: number; y: number; width: number; height: number }> {
-  let last = await card(id).boundingBox();
+  return steady(card(id), `card ${id}`);
+}
+
+/** Where something drawn is once it stays put: a redraw, a panel folding or a scroll can still be moving it. */
+async function steady(
+  drawn: Locator,
+  what: string,
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  let last = await drawn.boundingBox();
   for (let attempt = 0; attempt < 40; attempt++) {
     await Bun.sleep(60);
-    const now = await card(id).boundingBox();
+    const now = await drawn.boundingBox();
     if (last && now && now.x === last.x && now.y === last.y) return now;
     last = now;
   }
-  throw new Error(`card ${id} never settled`);
+  throw new Error(`${what} never settled`);
 }
 
 async function dragTo(id: string, x: number, y: number): Promise<void> {
@@ -4535,17 +4543,8 @@ describe("a kanban's own lanes, from the page", () => {
       "done",
     ];
   /** Where a heading is once it stays put: a lane restored, a panel folding or a scroll can still be moving it. */
-  const heading = async (name: string) => {
-    const label = page.locator(".layer-heads .lane-label", { hasText: new RegExp(`^${name}$`) });
-    let box = await label.boundingBox();
-    for (let attempt = 0; attempt < 40; attempt++) {
-      await Bun.sleep(60);
-      const next = await label.boundingBox();
-      if (box && next && next.x === box.x && next.y === box.y) return next;
-      box = next;
-    }
-    throw new Error(`no steady heading ${name}`);
-  };
+  const heading = (name: string) =>
+    steady(page.locator(".layer-heads .lane-label", { hasText: new RegExp(`^${name}$`) }), `heading ${name}`);
 
   let there = "";
 
