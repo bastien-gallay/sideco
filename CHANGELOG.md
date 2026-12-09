@@ -47,6 +47,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- A page opened on a project, its address naming no board, shows the
+  project's home, its boards, not the last board made (T616).
 - A story map's lane is named on its own line, at its top and across the
   board, its stories under it: a long name no longer runs under the chevron
   and over the next column (T609).

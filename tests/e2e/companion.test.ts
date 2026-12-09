@@ -5764,14 +5764,32 @@ describe("a tab opened on no board in particular", () => {
   const MINE = "tenu";
   const OTHER = "autre-session";
 
+  test("a tab opened on the project, no board named, shows its home, not the latest board (T616)", async () => {
+    const [here] = await agent('board new "Ouvert" --format kanban --id ouvert-t616\nadd task "Là"');
+    const tab = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    tab.setDefaultTimeout(4000);
+    try {
+      await tab.goto(running.url);
+      await tab.locator(".home .board-tile").first().waitFor();
+      expect(await tab.locator("g.card").count()).toBe(0);
+      expect(await tab.evaluate(() => location.hash)).not.toContain("/b/");
+      // A board named in the address still opens on it.
+      await tab.goto(`${running.url}/#/b/ouvert-t616`);
+      await tab.locator(`g.card[data-id="${here}"]`).waitFor();
+      expect(await tab.locator(".home").isHidden()).toBe(true);
+    } finally {
+      await tab.close();
+      await agent("board rm ouvert-t616");
+    }
+  });
+
   test("keeps the board it shows when another one is created, and Undo acts on it", async () => {
     const [here] = await agent(`board new "Tenu" --format kanban --id ${MINE}\nadd task "Ici"`);
     const context = await browser.newContext();
     const tab = await context.newPage();
     tab.setDefaultTimeout(4000);
-    await tab.goto(running.url);
     // The board shown is named in the address: it is that tab's own, not whichever came last.
-    await tab.waitForFunction((id) => location.hash === `#/b/${id}`, MINE);
+    await tab.goto(`${running.url}/#/b/${MINE}`);
     await tab.locator(`g.card[data-id="${here}"]`).focus();
     await tab.keyboard.press("Shift+ArrowRight");
     await until("the task moved", async () => (await elementOf(MINE, here))?.lane === "doing");
@@ -8928,8 +8946,9 @@ describe("the boards' palette, on a computer (T536)", () => {
   test("on a phone's width, B then B still gives the keyboard to the native list", async () => {
     const tab = await browser.newPage({ viewport: { width: 390, height: 844 } });
     try {
-      await tab.goto(running.url);
       await agent('board new "Étroit" --format kanban --id etroit\nadd task "Un" --lane todo');
+      // Its board in the address: a page opened on the project alone shows its home (T616).
+      await tab.goto(`${running.url}/#/b/etroit`);
       await tab.locator("g.card").first().waitFor();
       await tab.locator("g.card").first().focus();
       await tab.keyboard.press("b");

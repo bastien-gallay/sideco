@@ -152,7 +152,6 @@ function hear(frame: Frame): void {
       window.dispatchEvent(new CustomEvent(PRESENCE_EVENT, { detail: presence }));
       if (!caughtUp) {
         leaveMissingBoard();
-        holdShownBoard();
       }
       caughtUp = true;
       changed();
@@ -188,18 +187,6 @@ function leaveMissingBoard(): void {
   const next = state.live.boards.at(-1);
   if (next) openBoard(next.id);
   else closeBoard();
-}
-
-/**
- * A tab opened on no board in particular shows the latest one, and names it in
- * its address: from then on it is that tab's board, whatever is created after,
- * and Undo acts on it.
- */
-function holdShownBoard(): void {
-  const shown = state.live.boards.at(-1);
-  if (state.boardId !== null || state.home || !shown) return;
-  history.replaceState(null, "", `${location.pathname}${location.search}#/b/${shown.id}`);
-  state.boardId = shown.id;
 }
 
 /** A frame's events, applied all before the page paints: a batch is never drawn half done (T380). */
@@ -310,10 +297,14 @@ export function shown(): Workspace {
   return state.past ?? state.live;
 }
 
+/**
+ * The board the address names. A tab opened on the project, no board named, shows its home (T616): the
+ * first board made there opens, as a board of the address that is gone leaves for another.
+ */
 export function currentBoard(): Board | undefined {
-  if (state.home) return undefined;
+  if (state.home || state.boardId === null) return undefined;
   const ws = shown();
-  return (state.boardId ? findBoard(ws, state.boardId) : undefined) ?? ws.boards.at(-1);
+  return findBoard(ws, state.boardId) ?? ws.boards.at(-1);
 }
 
 export function currentSession(): Session | undefined {
