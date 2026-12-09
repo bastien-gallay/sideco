@@ -350,7 +350,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
   );
   const { kind, board } = action.command;
   if ((kind === "undo" || kind === "redo") && typeof board === "string")
-    return takeBack({ kind, board }, read(), actor, args.flags.has("dry-run"), (command) =>
+    return takeBack({ kind, board }, read(), actor, session, args.flags.has("dry-run"), (command) =>
       post(server, actor, session, [command]),
     );
   // The board a copy or a move leaves, as it is before: what stays behind is read there.

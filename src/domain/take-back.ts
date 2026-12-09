@@ -3,7 +3,8 @@
  * and the MCP tools say it alike (T463).
  */
 import { decide } from "./decide.ts";
-import type { Actor } from "./events.ts";
+import type { Who } from "./undo.ts";
+import { whoseTrail } from "./undo.ts";
 import { findBoard, type Workspace } from "./workspace.ts";
 
 /**
@@ -14,12 +15,12 @@ import { findBoard, type Workspace } from "./workspace.ts";
 export function said(
   ws: Workspace,
   command: { kind: "undo" | "redo"; board: string },
-  actor: Actor,
+  who: Who,
   dryRun: boolean,
 ): string {
   const kept = findBoard(ws, command.board) ?? ws.removed.find((b) => b.id === command.board);
-  const gesture = kept?.trails[actor]?.[command.kind].at(-1);
-  const decision = dryRun ? decide(ws, command, { actor }) : safely(() => decide(ws, command, { actor }));
+  const gesture = kept?.trails[whoseTrail(who)]?.[command.kind].at(-1);
+  const decision = dryRun ? decide(ws, command, who) : safely(() => decide(ws, command, who));
   if (dryRun && decision?.refused) return `would be refused: ${decision.refused.replace(/^refused: /, "")}`;
   const boards = new Set(
     decision?.events.flatMap((e) => ("board" in e && typeof e.board === "string" ? [e.board] : [])),

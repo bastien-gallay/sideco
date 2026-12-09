@@ -46,6 +46,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- `sideco undo` and `redo`, from the command line or the MCP, take back
+  the session's own gestures: no longer another session's on the same
+  project (T610).
 - A story map scrolled down: its lanes' names pass under the columns'
   heading and its corner, no longer over them (T633).
 - `⌘↵` / `Ctrl+Enter` hands the turn to Claude from any field of the page: the

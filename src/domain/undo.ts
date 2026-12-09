@@ -31,14 +31,18 @@ export interface Gesture {
   blocked?: Blocker;
 }
 
-/** Who undoes, or wrote: the actor, and the person behind it through the public host (T471). */
-export type Who = Pick<Envelope, "actor" | "author">;
+/** Who undoes, or wrote: the actor, the person behind it through the public host (T471), and the agent's session. */
+export type Who = Pick<Envelope, "actor" | "author" | "session">;
 
 /** The change, by another author, that stands in the way of a gesture. */
 export type Blocker = Who & { seq: number; name: string };
 
-/** Whose trail a gesture is filed on: its author's, through the public host; else its actor's (T471). */
-export const whoseTrail = (who: Who): string => who.author ?? who.actor;
+/**
+ * Whose trail a gesture is filed on: its author's, through the public host; else its actor's (T471). An agent's is
+ * its session's: two sessions on one project never take back each other's gestures (T610).
+ */
+export const whoseTrail = (who: Who): string =>
+  who.author ?? (who.actor === "agent" && who.session ? `agent ${who.session}` : who.actor);
 
 export interface Trail {
   undo: Gesture[];

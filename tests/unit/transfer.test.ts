@@ -134,7 +134,7 @@ board new "Autre" --format flow --id autre`);
   test("undo --dry-run says both boards it would touch, and touches none", () => {
     const t = table(TWO);
     t.script("move T1 T2 --to-board archive", "agent", "sprint");
-    expect(said(t.ws, { kind: "undo", board: "sprint" }, "agent", true)).toMatch(
+    expect(said(t.ws, { kind: "undo", board: "sprint" }, { actor: "agent" }, true)).toMatch(
       /^would undo seq \d+: .*, on (archive and sprint|sprint and archive)$/,
     );
     expect(on(t, "archive").elements.map((e) => e.id)).toEqual(["T1", "T2"]);

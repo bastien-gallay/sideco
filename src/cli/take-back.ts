@@ -17,15 +17,17 @@ export async function takeBack(
   command: { kind: "undo" | "redo"; board: string },
   ws: Workspace,
   as: string,
+  session: string | undefined,
   dryRun: boolean,
   send: (command: { kind: "undo" | "redo"; board: string }) => Promise<Posted>,
 ): Promise<number> {
-  const actor = asAuthor(as);
+  // An agent takes back its own session's gestures (T610).
+  const who = { actor: asAuthor(as), session };
   if (dryRun) {
-    console.log(said(ws, command, actor, true));
+    console.log(said(ws, command, who, true));
     return 0;
   }
-  const line = said(ws, command, actor, false);
+  const line = said(ws, command, who, false);
   await send(command);
   console.log(line);
   return 0;

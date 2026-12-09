@@ -104,8 +104,9 @@ const takeBack =
   (context: ToolContext, args: Args): string => {
     const { hub, session } = context;
     const command = { kind, board: boardOf(hub.workspace, text(args, "board")).id };
-    if (args.dry_run === true) return said(hub.workspace, command, "agent", true);
-    const line = said(hub.workspace, command, "agent", false);
+    // The session's own gestures, not another's on the same project (T610).
+    if (args.dry_run === true) return said(hub.workspace, command, { actor: "agent", session }, true);
+    const line = said(hub.workspace, command, { actor: "agent", session }, false);
     hub.dispatch([command], { actor: "agent", session });
     return line;
   };
