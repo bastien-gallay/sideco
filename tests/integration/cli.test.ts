@@ -1433,3 +1433,19 @@ describe("a journal git could not merge (T358)", () => {
     }
   });
 });
+
+describe("a link the page cannot open (T594)", () => {
+  test("sideco note writes it, then warns on stderr of each file and card that leads nowhere", async () => {
+    const { cwd, run } = await project('board new "Ideas" --id ideas --format kanban\nadd task "Kept"\n');
+    mkdirSync(join(cwd, "docs"));
+    writeFileSync(join(cwd, "docs", "here.md"), "x");
+    Bun.spawnSync(["git", "init", "-q"], { cwd });
+    Bun.spawnSync(["git", "add", "docs/here.md"], { cwd });
+    const noted = await run(["note", "docs/here.md docs/x.md #T1 #T999", "--board", "ideas"]);
+    expect(noted.code).toBe(0);
+    expect(noted.err).toBe(
+      "warning: docs/x.md is not a file of the repository\nwarning: #T999 is on no board",
+    );
+    expect((await run(["show", "ideas"])).out).toContain("docs/x.md");
+  });
+});

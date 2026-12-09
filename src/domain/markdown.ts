@@ -195,3 +195,21 @@ function closing(text: string, mark: string, from: number): number | undefined {
   }
   return undefined;
 }
+
+/** The files and the cards a text cites, each once, as the page reads them: what it would draw as a link (T594). */
+export function citations(text: string): { files: string[]; cards: CitedId[] } {
+  const files = new Set<string>();
+  const cards = new Set<CitedId>();
+  const walk = (inlines: readonly Inline[]): void => {
+    for (const inline of inlines) {
+      if (inline.kind === "file") files.add(inline.path);
+      else if (inline.kind === "card") cards.add(inline.id);
+      else if ("children" in inline) walk(inline.children);
+    }
+  };
+  for (const block of parseMarkdown(text)) {
+    if (block.kind === "p") block.lines.forEach(walk);
+    else if (block.kind !== "pre") block.items.forEach(walk);
+  }
+  return { files: [...files], cards: [...cards] };
+}

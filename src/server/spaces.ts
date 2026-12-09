@@ -12,6 +12,7 @@ import { VERSION } from "../version.ts";
 import { accessKeys, type KeysOf } from "./access.ts";
 import { Claims } from "./claims.ts";
 import { type CodeAge, staleNote } from "./code-age.ts";
+import { deadLinks } from "./dead-links.ts";
 import { guard } from "./guard.ts";
 import { idOf, rootOf, workspaces } from "./home.ts";
 import { type Handler, handler } from "./http.ts";
@@ -102,7 +103,7 @@ export class Spaces {
     const dir = this.options.dataDir(root);
     if (heldElsewhere(noteOf(dir))) throw new Held(root);
     mkdirSync(dir, { recursive: true });
-    const hub = new Hub(openJournal(dir));
+    const hub = new Hub(openJournal(dir), undefined, deadLinks(root));
     const prefix = `/w/${id}`;
     const { page, show, openFile, base, code } = this.options;
     const claim = (session: string) => this.claims.claim(session, id);

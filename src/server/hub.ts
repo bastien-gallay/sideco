@@ -13,6 +13,7 @@ import { versionMark } from "../domain/journal-version.ts";
 import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/opening.ts";
 import { concerns, forThePage, forTheTrace } from "../domain/sessions.ts";
 import { apply, findSession, replay, type Turn, type Workspace } from "../domain/workspace.ts";
+import type { LinkCheck } from "./dead-links.ts";
 import { Guide } from "./go.ts";
 import { Typing } from "./typing.ts";
 
@@ -99,6 +100,8 @@ export class Hub {
   constructor(
     private readonly journal: Journal,
     private readonly now: () => Date = () => new Date(),
+    /** What a batch's writer is warned of once it is written: a link the page cannot open (T594). */
+    private readonly check: LinkCheck = () => [],
   ) {
     this.events = journal.load();
     this.workspace = replay(this.events);
@@ -166,7 +169,7 @@ export class Hub {
     this.events.push(...staged);
     this.announce(staged);
     if (refusal) throw refusal;
-    return { events: staged, minted, warnings };
+    return { events: staged, minted, warnings: [...warnings, ...this.check(commands, this.workspace)] };
   }
 
   private stamp(event: SidecoEvent, ctx: Context, ts: string, seq: number): Recorded {
