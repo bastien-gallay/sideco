@@ -34,7 +34,8 @@ All notable changes to Sideco are listed here. The format follows
 - `sideco export --format mermaid` writes a sequence as a `sequenceDiagram`
   (T586): its participants in the order of their columns, its messages in
   the order of their rows, a return dashed; the design note in Markdown
-  carries it. A message without both ends is named in a `%% lossy:` line.
+  carries it. A message without both ends, or a link that is no message's
+  end, is named in a `%% lossy:` line.
 
 ### Changed
 

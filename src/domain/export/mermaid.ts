@@ -230,7 +230,14 @@ function classDiagram(board: Board): string {
  */
 function sequenceDiagram(board: Board, format: Format): string {
   const { said, lost } = messagesInOrder(board, format);
-  const lines = lost.map((e) => `%% lossy: ${e.id} has no sender or no receiver: left out`);
+  const ends = new Set(said.flatMap((m) => [`${m.from}>${m.message.id}`, `${m.message.id}>${m.to}`]));
+  // A link that is no message's end has no line of a sequenceDiagram: as a plain link laid before T584, or a
+  // second receiver.
+  const links = board.edges.filter((e) => !ends.has(`${e.src}>${e.dst}`));
+  const lines = [
+    ...lost.map((e) => `%% lossy: ${e.id} has no sender or no receiver: left out`),
+    ...links.map((e) => `%% lossy: the link ${e.src} -> ${e.dst} is no message's end: left out`),
+  ];
   lines.push("sequenceDiagram");
   for (const e of participantsOf(board, format))
     lines.push(`  participant ${e.id} as ${sequenceText(labelSaid(board, e))}`);
@@ -241,9 +248,15 @@ function sequenceDiagram(board: Board, format: Format): string {
   return lines.join("\n");
 }
 
-/** A name on a line of a sequenceDiagram: # and ; as Mermaid's entities, a line break a space. */
+/** A name on a line of a sequenceDiagram: # and ; as Mermaid's entities, a line break a space, a wrap: kept. */
 function sequenceText(label: string): string {
-  return label.replace(/[#;]/g, (c) => (c === "#" ? "#35;" : "#59;")).replace(/\n/g, " ");
+  return (
+    label
+      .replace(/[#;]/g, (c) => (c === "#" ? "#35;" : "#59;"))
+      .replace(/\s*\r?\n\s*/g, " ")
+      // Leading, wrap: and nowrap: are Mermaid's own words: their colon is written as an entity.
+      .replace(/^(\s*(?:no)?wrap):/i, "$1#58;")
+  );
 }
 
 /** A relation's label, after its colon, where ; and : end it for Mermaid (checked with mmdc). */

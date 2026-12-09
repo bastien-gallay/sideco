@@ -64,3 +64,20 @@ test("the design note carries the sequenceDiagram", () => {
   const md = toMarkdown(t.board(), { exportedAt: "2026-12-09T00:00:00Z" });
   expect(md).toContain("```mermaid\nsequenceDiagram\n");
 });
+
+test("a link that is no message's end is said lost, never dropped silently", () => {
+  const t = table(`${SIGN_IN}link M1 DB1`);
+  expect(toMermaid(t.board())).toStartWith(
+    "%% lossy: the link M1 -> DB1 is no message's end: left out\nsequenceDiagram",
+  );
+});
+
+test("a name keeps its wrap: and loses its line breaks", () => {
+  const t = table(
+    'board new "S" --format sequence --id s\nadd person "A"\nadd system "B"\nlink P1 Y1 "nowrap: jeton"',
+  );
+  t.do({ kind: "rename", board: "s", id: "P1", label: "lire\r\nle compte" });
+  const said = toMermaid(t.board());
+  expect(said).toContain("P1->>Y1: nowrap#58; jeton");
+  expect(said).toContain("participant P1 as lire le compte");
+});
