@@ -2941,10 +2941,10 @@ describe("talking it through, note by note", () => {
       (_, i) => `add task "Carte ${i + 1}" --lane todo --alias c${i + 1}`,
     );
     const ids = await agent(
-      `board new "Retour" --format kanban --id retour\n${adds.join("\n")}\nnote "Et celle-ci ?" --on @c22`,
+      `board new "Retour" --format kanban --id note-retour\n${adds.join("\n")}\nnote "Et celle-ci ?" --on @c22`,
     );
     const far = ids[21] ?? "";
-    await page.locator(".board-picker select").selectOption("retour");
+    await page.locator(".board-picker select").selectOption("note-retour");
     await page.locator("#tab-notes").click();
     const on = page.locator(
       `.notes .thread.is-folded[data-on="${far}"] .thread-line, .notes .thread:not(.is-folded)[data-on="${far}"] .thread-on`,
@@ -2978,8 +2978,8 @@ describe("talking it through, note by note", () => {
     );
     await on.click();
     await until("brought back by the second click", inSight);
-    await agent("board rm retour");
-    await leftBoard("retour");
+    await agent("board rm note-retour");
+    await leftBoard("note-retour");
   });
 });
 
