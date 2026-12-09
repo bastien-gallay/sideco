@@ -39,9 +39,11 @@ export const GUIDES: readonly Guide[] = [
   guide("docs/start.md", "Start"),
   guide("docs/install.md", "Install"),
   guide("docs/guide.md", "Guide"),
+  guide("docs/tutorial.md", "Tutorial"),
   guide("docs/start.fr.md", "Démarrer"),
   guide("docs/install.fr.md", "Installer"),
   guide("docs/guide.fr.md", "Guide détaillé"),
+  guide("docs/tutorial.fr.md", "Tutoriel"),
 ];
 
 const WORDS = {

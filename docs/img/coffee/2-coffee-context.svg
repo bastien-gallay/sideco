@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sideco-board" viewBox="0 0 491 776" width="491" height="776" role="img" aria-label="System context: 2 · Who uses it, and with what?">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<title>System context: 2 · Who uses it, and with what?</title>
+<style>
+.sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
+.band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
+.heads-backbone-strip { display: none; }
+.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
+.step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.activity-span { fill-opacity: 0.14; stroke: none; }
+.slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
+.slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
+.slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
+.lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
+.lane-count.is-folded { text-anchor: middle; }
+.lane-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; }
+.lane-fold.is-shut { text-anchor: middle; }
+.is-folded .lane-bg { cursor: pointer; }
+.axis-bound { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.axis-bound.is-high { text-anchor: end; }
+.axis-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; text-anchor: middle; letter-spacing: 0.04em; }
+.lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.conn path, .card-arrow { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
+.conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
+.conn-label-ground { fill: var(--sideco-bg, #FFFFFF); }
+.sideco-arrow { fill: var(--sideco-conn, #6E7781); }
+.card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
+.card-id { font-size: 10px; font-weight: 700; }
+.card-label { font-size: 13px; text-anchor: middle; }
+.card-detail { font-size: 11px; text-anchor: end; }
+.card-done { font-size: 11px; font-weight: 700; }
+.card-kin { font-size: 10px; opacity: 0.75; }
+.card-blurb { font-size: 11px; text-anchor: middle; }
+.card-blurb.is-list { text-anchor: start; }
+.card-rule { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
+.card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
+.card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
+.card-label-done { text-decoration: line-through; opacity: 0.65; }
+.card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-sheet.is-more { stroke-dasharray: 3 2; }
+.card-pile-count circle { fill: var(--sideco-ink, #1F2328); stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-pile-count text { fill: var(--sideco-bg, #FFFFFF); font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-kind { font-size: 11px; text-anchor: middle; }
+.frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
+.frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
+.card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
+.card-outline > text, .card-outline .card-strip > text { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline .card-shape.is-shaded { fill: color-mix(in srgb, light-dark(var(--tone-light), var(--tone-dark)) 12%, var(--sideco-bg, #FFFFFF)); }
+.card-outline .card-label { font-weight: 600; }
+.card-frame { stroke-width: 2; stroke-dasharray: 8 4; }
+.card-outline .card-frame { stroke: light-dark(var(--tone-light), var(--tone-dark)); }
+.card-frame-name { font-size: 13px; font-weight: 700; }
+.card-frame-name .card-kind { font-weight: 400; text-anchor: start; }
+</style>
+<defs><marker id="sideco-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow-lit" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-origin" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle class="sideco-origin" cx="5" cy="5" r="4"/></marker></defs>
+<g transform="translate(0 32)">
+<g class="conn" data-src="P2" data-dst="Y1"><path d="M124 166 V222 H240 V274" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="130" y="182">orders and pays ahead in</text></g>
+<g class="conn" data-src="P3" data-dst="Y1"><path d="M356 166 V222 H240 V274" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="362" y="182">sees the queue in</text></g>
+<g class="conn" data-src="Y1" data-dst="X2"><path d="M240 420 V528" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="246" y="492">asks for the payment to</text></g>
+<g transform="translate(24 24)"><g class="card-outline" style="--tone-light:#08427B;--tone-dark:#8EC1F5"><title>P2 · Person · added by Claude</title><path class="card-shape" fill="#08427B" d="M22 40H81.2650060048048A24 24 0 1 1 118.7349939951952 40H178a22 22 0 0 1 22 22V134a8 8 0 0 1 -8 8H8a8 8 0 0 1 -8 -8V62a22 22 0 0 1 22 -22Z"/><g class="card-strip" transform="translate(0 40)"><text class="card-id" x="16" y="14" fill="#FFFFFF">P2</text><g class="card-notes"><circle cx="197" cy="3" r="9"/><text x="197" y="6.5">1</text></g></g><text class="card-label" fill="#FFFFFF"><tspan x="100" y="95">Customer</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="109">[Person]</tspan></text></g></g>
+<g transform="translate(140 532)"><g class="card-outline" style="--tone-light:#6B6B6B;--tone-dark:#A8A8A8"><title>X2 · External system · added by Claude
+The payment service, outside our control: a made-up name, so that it looks like none.</title><rect class="card-shape is-shaded" fill="#6B6B6B" width="200" height="142" rx="8"/><text class="card-id" x="8" y="14" fill="#FFFFFF">X2</text><rect class="card-detail-hit" x="177" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="192" y="14" fill="#FFFFFF">≡</text><text class="card-label" fill="#FFFFFF"><tspan x="100" y="53.5">Beanbank</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="67.5">[External system]</tspan></text><text class="card-blurb" fill="#FFFFFF"><tspan x="100" y="84.5">The payment service, outside</tspan><tspan x="100" y="97.5">our control: a made-up name,</tspan><tspan x="100" y="110.5">so that it looks like none.</tspan></text></g></g>
+<g transform="translate(256 24)"><g class="card-outline" style="--tone-light:#08427B;--tone-dark:#8EC1F5"><title>P3 · Person · added by Claude</title><path class="card-shape" fill="#08427B" d="M22 40H81.2650060048048A24 24 0 1 1 118.7349939951952 40H178a22 22 0 0 1 22 22V134a8 8 0 0 1 -8 8H8a8 8 0 0 1 -8 -8V62a22 22 0 0 1 22 -22Z"/><g class="card-strip" transform="translate(0 40)"><text class="card-id" x="16" y="14" fill="#FFFFFF">P3</text></g><text class="card-label" fill="#FFFFFF"><tspan x="100" y="95">Barista</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="109">[Person]</tspan></text></g></g>
+<g transform="translate(140 278)"><g class="card-outline" style="--tone-light:#1168BD;--tone-dark:#4EA0F2"><title>Y1 · System · added by Claude
+The system we build: an app to order a coffee ahead, pay for it, and pick it up when it is ready.</title><rect class="card-shape" fill="#1168BD" width="200" height="142" rx="8"/><text class="card-id" x="8" y="14" fill="#FFFFFF">Y1</text><rect class="card-detail-hit" x="177" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="192" y="14" fill="#FFFFFF">≡</text><text class="card-label" fill="#FFFFFF"><tspan x="100" y="47">Order-ahead app</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="61">[System]</tspan></text><text class="card-blurb" fill="#FFFFFF"><tspan x="100" y="78">The system we build: an app to</tspan><tspan x="100" y="91">order a coffee ahead, pay for</tspan><tspan x="100" y="104">it, and pick it up when it is</tspan><tspan x="100" y="117">ready.</tspan></text></g></g>
+</g>
+<text class="frame-heading" x="24" y="22">System context: 2 · Who uses it, and with what?</text>
+<g class="frame-key card-outline" style="--tone-light:#08427B;--tone-dark:#8EC1F5" transform="translate(24 746)"><path class="card-shape" fill="#08427B" d="M4 6H16a4 4 0 0 1 4 4V13H0V10a4 4 0 0 1 4 -4ZM7 3a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/><text x="26" y="11">Person</text></g>
+<g class="frame-key card-outline" style="--tone-light:#1168BD;--tone-dark:#4EA0F2" transform="translate(112 746)"><rect class="card-shape" fill="#1168BD" width="20" height="13" rx="3"/><text x="26" y="11">System</text></g>
+<g class="frame-key card-outline" style="--tone-light:#6B6B6B;--tone-dark:#A8A8A8" transform="translate(200 746)"><rect class="card-shape is-shaded" fill="#6B6B6B" width="20" height="13" rx="3"/><text x="26" y="11">External system</text></g>
+</svg>

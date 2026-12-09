@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sideco-board" viewBox="0 0 656 604" width="656" height="604" role="img" aria-label="6 · What is moving?">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<title>6 · What is moving?</title>
+<style>
+.sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
+.band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
+.heads-backbone-strip { display: none; }
+.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
+.step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.activity-span { fill-opacity: 0.14; stroke: none; }
+.slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
+.slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
+.slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
+.lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
+.lane-count.is-folded { text-anchor: middle; }
+.lane-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; }
+.lane-fold.is-shut { text-anchor: middle; }
+.is-folded .lane-bg { cursor: pointer; }
+.axis-bound { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.axis-bound.is-high { text-anchor: end; }
+.axis-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; text-anchor: middle; letter-spacing: 0.04em; }
+.lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.conn path, .card-arrow { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
+.conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
+.conn-label-ground { fill: var(--sideco-bg, #FFFFFF); }
+.sideco-arrow { fill: var(--sideco-conn, #6E7781); }
+.card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
+.card-id { font-size: 10px; font-weight: 700; }
+.card-label { font-size: 13px; text-anchor: middle; }
+.card-detail { font-size: 11px; text-anchor: end; }
+.card-done { font-size: 11px; font-weight: 700; }
+.card-kin { font-size: 10px; opacity: 0.75; }
+.card-blurb { font-size: 11px; text-anchor: middle; }
+.card-blurb.is-list { text-anchor: start; }
+.card-rule { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
+.card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
+.card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
+.card-label-done { text-decoration: line-through; opacity: 0.65; }
+.card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-sheet.is-more { stroke-dasharray: 3 2; }
+.card-pile-count circle { fill: var(--sideco-ink, #1F2328); stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-pile-count text { fill: var(--sideco-bg, #FFFFFF); font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-kind { font-size: 11px; text-anchor: middle; }
+.frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
+.frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
+.card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
+.card-outline > text, .card-outline .card-strip > text { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline .card-shape.is-shaded { fill: color-mix(in srgb, light-dark(var(--tone-light), var(--tone-dark)) 12%, var(--sideco-bg, #FFFFFF)); }
+.card-outline .card-label { font-weight: 600; }
+.card-frame { stroke-width: 2; stroke-dasharray: 8 4; }
+.card-outline .card-frame { stroke: light-dark(var(--tone-light), var(--tone-dark)); }
+.card-frame-name { font-size: 13px; font-weight: 700; }
+.card-frame-name .card-kind { font-weight: 400; text-anchor: start; }
+</style>
+<defs><marker id="sideco-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow-lit" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-origin" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle class="sideco-origin" cx="5" cy="5" r="4"/></marker></defs>
+<g class="band band-lane"><rect class="lane-bg" x="24" y="24" width="192" height="556" rx="10"/><text class="lane-label" x="38" y="51" data-lane="todo">To do</text><text class="lane-count" x="202" y="51">6</text></g>
+<g class="band band-lane"><rect class="lane-bg" x="232" y="24" width="192" height="556" rx="10"/><text class="lane-label" x="246" y="51" data-lane="doing">Doing</text><text class="lane-count" x="410" y="51">3</text></g>
+<g class="band band-lane"><rect class="lane-bg" x="440" y="24" width="192" height="556" rx="10"/><text class="lane-label" x="454" y="51" data-lane="done">Done</text><text class="lane-count" x="618" y="51">3</text></g>
+<g class="conn" data-src="B1" data-dst="T5"><path d="M120 416 C120 350 128 350 128 284" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="101.4" y="485">blocks</text></g>
+<g transform="translate(44 80)"><title>S12 · Story · added by Claude · 0 of 2 tasks done
+epic:payment</title><rect class="card-shape" fill="#FCEFA1" width="152" height="68" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S12</text><text class="card-kin" x="32" y="14" fill="#1F2328">0/2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Pay by card</tspan></text><g class="card-labels"><g class="card-chip" data-label="epic:payment"><rect class="card-label-chip" x="8" y="50" width="51" height="14" rx="7" fill="#DCEBFA"/><text class="card-label-text" x="33.5" y="60.5" fill="#0B4A85">payment</text></g></g></g>
+<g transform="translate(60 152)"><title>T4 · Task · added by Claude · splits S12 Pay by card</title><rect class="card-shape" fill="#6FCF97" width="136" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">T4</text><text class="card-kin" x="25" y="14" fill="#1F2328">↳ S12</text><text class="card-label" fill="#1F2328"><tspan x="68" y="35">Card form</tspan></text></g>
+<g transform="translate(60 204)"><title>T5 · Task · added by Claude · splits S12 Pay by card
+epic:payment</title><rect class="card-shape" fill="#6FCF97" width="136" height="76" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">T5</text><text class="card-kin" x="25" y="14" fill="#1F2328">↳ S12</text><text class="card-label" fill="#1F2328"><tspan x="68" y="31">Payment call to</tspan><tspan x="68" y="47">Beanbank</tspan></text><g class="card-labels"><g class="card-chip" data-label="epic:payment"><rect class="card-label-chip" x="8" y="58" width="51" height="14" rx="7" fill="#DCEBFA"/><text class="card-label-text" x="33.5" y="68.5" fill="#0B4A85">payment</text></g></g></g>
+<g transform="translate(44 290)"><title>S13 · Story · added by Claude · 0 of 2 tasks done</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S13</text><text class="card-kin" x="32" y="14" fill="#1F2328">0/2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">See the order&#39;s</tspan><tspan x="76" y="47">state</tspan></text></g>
+<g transform="translate(60 350)"><title>T7 · Task · added by Claude · splits S13 See the order&#39;s state</title><rect class="card-shape" fill="#6FCF97" width="136" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">T7</text><text class="card-kin" x="25" y="14" fill="#1F2328">↳ S13</text><text class="card-label" fill="#1F2328"><tspan x="68" y="31">State on the</tspan><tspan x="68" y="47">order screen</tspan></text></g>
+<g transform="translate(44 416)"><title>B1 · Blocker · added by Claude</title><rect class="card-shape" fill="#C0392B" width="152" height="56" rx="0"/><text class="card-id" x="8" y="14" fill="#FFFFFF">B1</text><text class="card-label" fill="#FFFFFF"><tspan x="76" y="31">Beanbank&#39;s sandbox</tspan><tspan x="76" y="47">keys</tspan></text></g>
+<g transform="translate(252 80)"><title>T6 · Task · added by Claude · splits S13 See the order&#39;s state</title><rect class="card-shape" fill="#6FCF97" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">T6</text><text class="card-kin" x="25" y="14" fill="#1F2328">↳ S13</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">Order states in the</tspan><tspan x="76" y="47">API</tspan></text></g>
+<g transform="translate(252 146)"><title>S11 · Story · added by Claude · 0 of 1 task done</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S11</text><text class="card-kin" x="32" y="14" fill="#1F2328">0/1</text><g class="card-notes"><circle cx="149" cy="3" r="9"/><text x="149" y="6.5">1</text></g><text class="card-label" fill="#1F2328"><tspan x="76" y="31">Choose a size and a</tspan><tspan x="76" y="47">milk</tspan></text></g>
+<g transform="translate(268 206)"><title>T3 · Task · added by Claude · splits S11 Choose a size and a milk</title><rect class="card-shape" fill="#6FCF97" width="136" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">T3</text><text class="card-kin" x="25" y="14" fill="#1F2328">↳ S11</text><text class="card-label" fill="#1F2328"><tspan x="68" y="31">Sizes and milks</tspan><tspan x="68" y="47">in the order</tspan></text></g>
+<g transform="translate(460 80)"><title>S10 · Story · added by Claude · 2 of 2 tasks done</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S10</text><text class="card-kin" x="32" y="14" fill="#1F2328">2/2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">See the drinks and</tspan><tspan x="76" y="47">their prices</tspan></text></g>
+<g transform="translate(476 140)"><title>T1 · Task · added by Claude · splits S10 See the drinks and their prices</title><rect class="card-shape" fill="#6FCF97" width="136" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">T1</text><text class="card-kin" x="25" y="14" fill="#1F2328">↳ S10</text><text class="card-label" fill="#1F2328"><tspan x="68" y="35">Menu from the API</tspan></text></g>
+<g transform="translate(476 192)"><title>T2 · Task · added by Claude · splits S10 See the drinks and their prices</title><rect class="card-shape" fill="#6FCF97" width="136" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">T2</text><text class="card-kin" x="25" y="14" fill="#1F2328">↳ S10</text><text class="card-label" fill="#1F2328"><tspan x="68" y="35">Menu screen</tspan></text></g>
+</svg>

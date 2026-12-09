@@ -30,9 +30,11 @@ describe("the guides on the site", () => {
       "/docs/",
       "/docs/install/",
       "/docs/guide/",
+      "/docs/tutorial/",
       "/docs/fr/",
       "/docs/fr/install/",
       "/docs/fr/guide/",
+      "/docs/fr/tutorial/",
     ]);
     for (const guide of GUIDES) {
       expect(existsSync(guide.source)).toBe(true);

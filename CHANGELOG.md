@@ -26,6 +26,9 @@ All notable changes to Sideco are listed here. The format follows
 - A message is added from the page (T599): a link drawn between two
   participants of a sequence is born a message named « message », its
   editor open on the word to write its name.
+- A tutorial, `docs/tutorial.md` and in French `docs/tutorial.fr.md`: that
+  coffee shop board by board, the question each answers and the gesture each
+  step shows (T606).
 
 ### Changed
 

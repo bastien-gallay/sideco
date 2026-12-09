@@ -58,3 +58,4 @@ context, C4 containers, classes. Each has its picture in [the guide](guide.md#wo
 | Install, update or remove Sideco | [Install](install.md) |
 | Fix what goes wrong | [If something goes wrong](../README.md#if-something-goes-wrong) |
 | Know every gesture and command | [The guide](guide.md), and in French [le guide détaillé](guide.fr.md) |
+| Follow a project from one workshop to the next | [The tutorial](tutorial.md) |

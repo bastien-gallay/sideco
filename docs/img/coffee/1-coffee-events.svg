@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sideco-board" viewBox="0 0 1040 696" width="1040" height="696" role="img" aria-label="1 · What happens when a coffee is ordered ahead?">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<title>1 · What happens when a coffee is ordered ahead?</title>
+<style>
+.sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
+.band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
+.heads-backbone-strip { display: none; }
+.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
+.step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.activity-span { fill-opacity: 0.14; stroke: none; }
+.slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
+.slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
+.slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
+.lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
+.lane-count.is-folded { text-anchor: middle; }
+.lane-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; }
+.lane-fold.is-shut { text-anchor: middle; }
+.is-folded .lane-bg { cursor: pointer; }
+.axis-bound { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.axis-bound.is-high { text-anchor: end; }
+.axis-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; text-anchor: middle; letter-spacing: 0.04em; }
+.lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.conn path, .card-arrow { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
+.conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
+.conn-label-ground { fill: var(--sideco-bg, #FFFFFF); }
+.sideco-arrow { fill: var(--sideco-conn, #6E7781); }
+.card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
+.card-id { font-size: 10px; font-weight: 700; }
+.card-label { font-size: 13px; text-anchor: middle; }
+.card-detail { font-size: 11px; text-anchor: end; }
+.card-done { font-size: 11px; font-weight: 700; }
+.card-kin { font-size: 10px; opacity: 0.75; }
+.card-blurb { font-size: 11px; text-anchor: middle; }
+.card-blurb.is-list { text-anchor: start; }
+.card-rule { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
+.card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
+.card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
+.card-label-done { text-decoration: line-through; opacity: 0.65; }
+.card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-sheet.is-more { stroke-dasharray: 3 2; }
+.card-pile-count circle { fill: var(--sideco-ink, #1F2328); stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-pile-count text { fill: var(--sideco-bg, #FFFFFF); font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-kind { font-size: 11px; text-anchor: middle; }
+.frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
+.frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
+.card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
+.card-outline > text, .card-outline .card-strip > text { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline .card-shape.is-shaded { fill: color-mix(in srgb, light-dark(var(--tone-light), var(--tone-dark)) 12%, var(--sideco-bg, #FFFFFF)); }
+.card-outline .card-label { font-weight: 600; }
+.card-frame { stroke-width: 2; stroke-dasharray: 8 4; }
+.card-outline .card-frame { stroke: light-dark(var(--tone-light), var(--tone-dark)); }
+.card-frame-name { font-size: 13px; font-weight: 700; }
+.card-frame-name .card-kind { font-weight: 400; text-anchor: start; }
+</style>
+<defs><marker id="sideco-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow-lit" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-origin" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle class="sideco-origin" cx="5" cy="5" r="4"/></marker></defs>
+<g class="band band-step"><line class="band-rule" x1="136" y1="0" x2="136" y2="672"/><text class="band-step-label" data-col="1" x="224" y="20">1</text></g>
+<g class="band band-step"><line class="band-rule" x1="312" y1="0" x2="312" y2="672"/><text class="band-step-label" data-col="2" x="400" y="20">2</text></g>
+<g class="band band-step"><line class="band-rule" x1="488" y1="0" x2="488" y2="672"/><text class="band-step-label" data-col="3" x="576" y="20">3</text></g>
+<g class="band band-step"><line class="band-rule" x1="664" y1="0" x2="664" y2="672"/><text class="band-step-label" data-col="4" x="752" y="20">4</text></g>
+<g class="band band-step"><line class="band-rule" x1="840" y1="0" x2="840" y2="672"/><text class="band-step-label" data-col="5" x="928" y="20">5</text></g>
+<g class="band band-row"><line class="band-rule" x1="0" y1="32" x2="1040" y2="32"/><rect x="12" y="62" width="12" height="12" rx="2" fill="#FCEFA1" stroke="rgba(0,0,0,.2)"/><text class="band-label" x="32" y="72">Actor</text></g>
+<g class="band band-row"><line class="band-rule" x1="0" y1="104" x2="1040" y2="104"/><rect x="12" y="134" width="12" height="12" rx="2" fill="#1A6FAE" stroke="rgba(0,0,0,.2)"/><text class="band-label" x="32" y="144">Command</text></g>
+<g class="band band-row"><line class="band-rule" x1="0" y1="176" x2="1040" y2="176"/><rect x="12" y="206" width="12" height="12" rx="2" fill="#FFD23F" stroke="rgba(0,0,0,.2)"/><text class="band-label" x="32" y="216">Aggregate</text></g>
+<g class="band band-row"><line class="band-rule" x1="0" y1="248" x2="1040" y2="248"/><rect x="12" y="306" width="12" height="12" rx="2" fill="#FF9F1C" stroke="rgba(0,0,0,.2)"/><text class="band-label" x="32" y="316">Event</text></g>
+<g class="band band-row"><line class="band-rule" x1="0" y1="376" x2="1040" y2="376"/><rect x="12" y="406" width="12" height="12" rx="2" fill="#C39BD3" stroke="rgba(0,0,0,.2)"/><text class="band-label" x="32" y="416">Policy</text></g>
+<g class="band band-row"><line class="band-rule" x1="0" y1="448" x2="1040" y2="448"/><rect x="12" y="478" width="12" height="12" rx="2" fill="#6FCF97" stroke="rgba(0,0,0,.2)"/><text class="band-label" x="32" y="488">Read model</text></g>
+<g class="band band-row"><line class="band-rule" x1="0" y1="520" x2="1040" y2="520"/><rect x="12" y="550" width="12" height="12" rx="2" fill="#F2A0C9" stroke="rgba(0,0,0,.2)"/><text class="band-label" x="32" y="560">External system</text></g>
+<g class="band band-row"><line class="band-rule" x1="0" y1="592" x2="1040" y2="592"/><rect x="12" y="626" width="12" height="12" rx="2" fill="#C0392B" stroke="rgba(0,0,0,.2)"/><text class="band-label" x="32" y="636">Hotspot</text></g>
+<g class="conn" data-src="P1" data-dst="C1"><path d="M224 92 C224 108 224 96 224 112" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="C1" data-dst="G1"><path d="M224 164 C224 180 224 168 224 184" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="G1" data-dst="E1"><path d="M224 236 C224 252 224 240 224 256" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="E1" data-dst="X1"><path d="M224 308 C224 418 400 418 400 528" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="X1" data-dst="E2"><path d="M400 532 C400 422 400 422 400 312" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="X1" data-dst="E3"><path d="M400 532 C400 450 400 450 400 368" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="E2" data-dst="R1"><path d="M476 284 C496 284 476 412 496 412" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="R1" data-dst="V1"><path d="M576 436 C576 452 576 440 576 456" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="V1" data-dst="C2"><path d="M576 460 C576 314 576 314 576 168" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="C2" data-dst="E4"><path d="M576 164 C576 210 576 210 576 256" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="E4" data-dst="E5"><path d="M652 284 C672 284 652 284 672 284" marker-end="url(#sideco-arrow)"/></g>
+<g transform="translate(148 44)"><title>P1 · Actor · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">P1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Customer</tspan></text></g>
+<g transform="translate(148 116)"><title>C1 · Command · added by Claude</title><rect class="card-shape" fill="#1A6FAE" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#FFFFFF">C1</text><text class="card-label" fill="#FFFFFF"><tspan x="76" y="35">Order ahead</tspan></text></g>
+<g transform="translate(148 188)"><title>G1 · Aggregate · added by Claude</title><rect class="card-shape" fill="#FFD23F" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">G1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Order</tspan></text></g>
+<g transform="translate(148 260)"><title>E1 · Event · added by Claude</title><rect class="card-shape" fill="#FF9F1C" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">E1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Order placed</tspan></text></g>
+<g transform="translate(324 532)"><title>X1 · External system · added by Claude
+The payment service, outside our control: a made-up name, so that it looks like none.</title><rect class="card-shape" fill="#F2A0C9" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">X1</text><rect class="card-detail-hit" x="129" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="144" y="14" fill="#1F2328">≡</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Beanbank</tspan></text></g>
+<g transform="translate(324 260)"><title>E2 · Event · added by Claude</title><rect class="card-shape" fill="#FF9F1C" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">E2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Payment accepted</tspan></text></g>
+<g transform="translate(324 316)"><title>E3 · Event · added by Claude</title><rect class="card-shape" fill="#FF9F1C" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">E3</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Payment refused</tspan></text></g>
+<g transform="translate(500 388)"><title>R1 · Policy · added by Claude</title><rect class="card-shape" fill="#C39BD3" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">R1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">When paid, queue it</tspan></text></g>
+<g transform="translate(500 460)"><title>V1 · Read model · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">V1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Barista queue</tspan></text></g>
+<g transform="translate(500 116)"><title>C2 · Command · added by Claude</title><rect class="card-shape" fill="#1A6FAE" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#FFFFFF">C2</text><text class="card-label" fill="#FFFFFF"><tspan x="76" y="35">Mark the drink ready</tspan></text></g>
+<g transform="translate(500 260)"><title>E4 · Event · added by Claude</title><rect class="card-shape" fill="#FF9F1C" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">E4</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Drink ready</tspan></text></g>
+<g transform="translate(676 260)"><title>E5 · Event · added by Claude</title><rect class="card-shape" fill="#FF9F1C" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">E5</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Order picked up</tspan></text></g>
+<g transform="translate(676 604)"><title>H1 · Hotspot · added by Claude</title><rect class="card-shape" fill="#C0392B" width="152" height="56" rx="0"/><text class="card-id" x="8" y="14" fill="#FFFFFF">H1</text><g class="card-notes"><circle cx="149" cy="3" r="9"/><text x="149" y="6.5">1</text></g><text class="card-label" fill="#FFFFFF"><tspan x="76" y="31">What if nobody picks</tspan><tspan x="76" y="47">it up?</tspan></text></g>
+</svg>

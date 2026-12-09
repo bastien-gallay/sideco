@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sideco-board" viewBox="0 0 804 584" width="804" height="584" role="img" aria-label="8 · What next?">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<title>8 · What next?</title>
+<style>
+.sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
+.band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
+.heads-backbone-strip { display: none; }
+.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
+.step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.activity-span { fill-opacity: 0.14; stroke: none; }
+.slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
+.slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
+.slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
+.lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
+.lane-count.is-folded { text-anchor: middle; }
+.lane-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; }
+.lane-fold.is-shut { text-anchor: middle; }
+.is-folded .lane-bg { cursor: pointer; }
+.axis-bound { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.axis-bound.is-high { text-anchor: end; }
+.axis-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; text-anchor: middle; letter-spacing: 0.04em; }
+.lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.conn path, .card-arrow { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
+.conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
+.conn-label-ground { fill: var(--sideco-bg, #FFFFFF); }
+.sideco-arrow { fill: var(--sideco-conn, #6E7781); }
+.card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
+.card-id { font-size: 10px; font-weight: 700; }
+.card-label { font-size: 13px; text-anchor: middle; }
+.card-detail { font-size: 11px; text-anchor: end; }
+.card-done { font-size: 11px; font-weight: 700; }
+.card-kin { font-size: 10px; opacity: 0.75; }
+.card-blurb { font-size: 11px; text-anchor: middle; }
+.card-blurb.is-list { text-anchor: start; }
+.card-rule { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
+.card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
+.card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
+.card-label-done { text-decoration: line-through; opacity: 0.65; }
+.card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-sheet.is-more { stroke-dasharray: 3 2; }
+.card-pile-count circle { fill: var(--sideco-ink, #1F2328); stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-pile-count text { fill: var(--sideco-bg, #FFFFFF); font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-kind { font-size: 11px; text-anchor: middle; }
+.frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
+.frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
+.card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
+.card-outline > text, .card-outline .card-strip > text { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline .card-shape.is-shaded { fill: color-mix(in srgb, light-dark(var(--tone-light), var(--tone-dark)) 12%, var(--sideco-bg, #FFFFFF)); }
+.card-outline .card-label { font-weight: 600; }
+.card-frame { stroke-width: 2; stroke-dasharray: 8 4; }
+.card-outline .card-frame { stroke: light-dark(var(--tone-light), var(--tone-dark)); }
+.card-frame-name { font-size: 13px; font-weight: 700; }
+.card-frame-name .card-kind { font-weight: 400; text-anchor: start; }
+</style>
+<defs><marker id="sideco-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow-lit" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-origin" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle class="sideco-origin" cx="5" cy="5" r="4"/></marker></defs>
+<g class="band band-lane"><rect class="lane-bg" x="52" y="24" width="356" height="252" rx="10"/><text class="lane-label" x="66" y="45" data-lane="quick">Quick wins</text><text class="lane-count" x="394" y="45">2</text><text class="lane-hint" x="66" y="61" data-lane="quick">High impact · low effort</text></g>
+<g class="band band-lane"><rect class="lane-bg" x="424" y="24" width="356" height="252" rx="10"/><text class="lane-label" x="438" y="45" data-lane="bet">Big bets</text><text class="lane-count" x="766" y="45">1</text><text class="lane-hint" x="438" y="61" data-lane="bet">High impact · high effort</text></g>
+<g class="band band-lane"><rect class="lane-bg" x="52" y="292" width="356" height="252" rx="10"/><text class="lane-label" x="66" y="313" data-lane="fill">Fill-ins</text><text class="lane-count" x="394" y="313">1</text><text class="lane-hint" x="66" y="329" data-lane="fill">Low impact · low effort</text></g>
+<g class="band band-lane"><rect class="lane-bg" x="424" y="292" width="356" height="252" rx="10"/><text class="lane-label" x="438" y="313" data-lane="avoid">Avoid</text><text class="lane-count" x="766" y="313">1</text><text class="lane-hint" x="438" y="329" data-lane="avoid">Low impact · high effort</text></g>
+<g class="band band-axis"><text class="axis-label" x="38" y="288" transform="rotate(-90 38 284)" data-axis="y">Impact →</text><text class="axis-bound" x="-214" y="288" transform="rotate(-90 38 284)" data-axis="y" data-bound="low">low</text><text class="axis-bound is-high" x="290" y="288" transform="rotate(-90 38 284)" data-axis="y" data-bound="high">high</text></g>
+<g class="band band-axis"><text class="axis-label" x="416" y="562" data-axis="x">Effort →</text><text class="axis-bound" x="60" y="562" data-axis="x" data-bound="low">low</text><text class="axis-bound is-high" x="772" y="562" data-axis="x" data-bound="high">high</text></g>
+<g transform="translate(72 80)"><title>I2 · Item · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">I2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">Order a favourite</tspan><tspan x="76" y="47">again</tspan></text></g>
+<g transform="translate(236 80)"><title>I3 · Item · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">I3</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">A notice when it is</tspan><tspan x="76" y="47">ready</tspan></text></g>
+<g transform="translate(444 80)"><title>I1 · Item · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">I1</text><g class="card-notes"><circle cx="149" cy="3" r="9"/><text x="149" y="6.5">1</text></g><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Loyalty stamps</tspan></text></g>
+<g transform="translate(72 348)"><title>I4 · Item · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">I4</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Tips</tspan></text></g>
+<g transform="translate(444 348)"><title>I5 · Item · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">I5</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Gift cards</tspan></text></g>
+</svg>

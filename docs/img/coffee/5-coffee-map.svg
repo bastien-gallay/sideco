@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sideco-board" viewBox="0 0 1392 486" width="1392" height="486" role="img" aria-label="5 · What ships first?">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<title>5 · What ships first?</title>
+<style>
+.sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
+.band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
+.heads-backbone-strip { display: none; }
+.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
+.step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.activity-span { fill-opacity: 0.14; stroke: none; }
+.slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
+.slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
+.slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
+.lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
+.lane-count.is-folded { text-anchor: middle; }
+.lane-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; }
+.lane-fold.is-shut { text-anchor: middle; }
+.is-folded .lane-bg { cursor: pointer; }
+.axis-bound { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.axis-bound.is-high { text-anchor: end; }
+.axis-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; text-anchor: middle; letter-spacing: 0.04em; }
+.lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.conn path, .card-arrow { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
+.conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
+.conn-label-ground { fill: var(--sideco-bg, #FFFFFF); }
+.sideco-arrow { fill: var(--sideco-conn, #6E7781); }
+.card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
+.card-id { font-size: 10px; font-weight: 700; }
+.card-label { font-size: 13px; text-anchor: middle; }
+.card-detail { font-size: 11px; text-anchor: end; }
+.card-done { font-size: 11px; font-weight: 700; }
+.card-kin { font-size: 10px; opacity: 0.75; }
+.card-blurb { font-size: 11px; text-anchor: middle; }
+.card-blurb.is-list { text-anchor: start; }
+.card-rule { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
+.card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
+.card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
+.card-label-done { text-decoration: line-through; opacity: 0.65; }
+.card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-sheet.is-more { stroke-dasharray: 3 2; }
+.card-pile-count circle { fill: var(--sideco-ink, #1F2328); stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-pile-count text { fill: var(--sideco-bg, #FFFFFF); font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-kind { font-size: 11px; text-anchor: middle; }
+.frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
+.frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
+.card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
+.card-outline > text, .card-outline .card-strip > text { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline .card-shape.is-shaded { fill: color-mix(in srgb, light-dark(var(--tone-light), var(--tone-dark)) 12%, var(--sideco-bg, #FFFFFF)); }
+.card-outline .card-label { font-weight: 600; }
+.card-frame { stroke-width: 2; stroke-dasharray: 8 4; }
+.card-outline .card-frame { stroke: light-dark(var(--tone-light), var(--tone-dark)); }
+.card-frame-name { font-size: 13px; font-weight: 700; }
+.card-frame-name .card-kind { font-weight: 400; text-anchor: start; }
+</style>
+<defs><marker id="sideco-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow-lit" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-origin" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle class="sideco-origin" cx="5" cy="5" r="4"/></marker></defs>
+<g class="band band-step"><line class="band-rule" x1="136" y1="0" x2="136" y2="462"/><text class="band-step-label" data-col="1" x="224" y="20">1</text><text class="step-caption" data-col="1" x="224" y="38">Choose</text><text class="step-caption" data-col="1" x="224" y="53">Browse the menu</text></g>
+<g class="band band-step"><line class="band-rule" x1="312" y1="0" x2="312" y2="462"/><text class="band-step-label" data-col="2" x="400" y="20">2</text><text class="step-caption" data-col="2" x="400" y="38">Choose</text><text class="step-caption" data-col="2" x="400" y="53">Pick a drink</text></g>
+<g class="band band-step"><line class="band-rule" x1="488" y1="0" x2="488" y2="462"/><text class="band-step-label" data-col="3" x="576" y="20">3</text><text class="step-caption" data-col="3" x="576" y="38">Pay</text><text class="step-caption" data-col="3" x="576" y="53">Pay in the app</text></g>
+<g class="band band-step"><line class="band-rule" x1="664" y1="0" x2="664" y2="462"/><text class="band-step-label" data-col="4" x="752" y="20">4</text><text class="step-caption" data-col="4" x="752" y="38">Pay</text><text class="step-caption" data-col="4" x="752" y="53">Get a receipt</text></g>
+<g class="band band-step"><line class="band-rule" x1="840" y1="0" x2="840" y2="462"/><text class="band-step-label" data-col="5" x="928" y="20">5</text><text class="step-caption" data-col="5" x="928" y="38">Pick up</text><text class="step-caption" data-col="5" x="928" y="53">Know it is ready</text></g>
+<g class="band band-step"><line class="band-rule" x1="1016" y1="0" x2="1016" y2="462"/><text class="band-step-label" data-col="6" x="1104" y="20">6</text><text class="step-caption" data-col="6" x="1104" y="38">Pick up</text><text class="step-caption" data-col="6" x="1104" y="53">Collect it</text></g>
+<g class="band band-step"><line class="band-rule" x1="1192" y1="0" x2="1192" y2="462"/><text class="band-step-label" data-col="7" x="1280" y="20">7</text><text class="step-caption" data-col="7" x="1280" y="38">Pick up</text><text class="step-caption" data-col="7" x="1280" y="53"></text></g>
+<g class="band band-row"><line class="band-rule" x1="0" y1="32" x2="1392" y2="32"/><rect x="12" y="70" width="12" height="12" rx="2" fill="#1A6FAE" stroke="rgba(0,0,0,.2)"/><text class="band-label" x="32" y="80">Activity</text></g>
+<g class="band band-row"><line class="band-rule" x1="0" y1="120" x2="1392" y2="120"/><rect x="12" y="150" width="12" height="12" rx="2" fill="#6FCF97" stroke="rgba(0,0,0,.2)"/><text class="band-label" x="32" y="160">Step</text></g>
+<g class="band band-activity"><rect class="activity-span" x="140" y="32" width="344" height="88" rx="10" fill="#1A6FAE"/><title>Choose</title><text class="activity-tally" x="148" y="114">0 done / 3</text></g>
+<g class="band band-activity"><rect class="activity-span" x="492" y="32" width="344" height="88" rx="10" fill="#1A6FAE"/><title>Pay</title><text class="activity-tally" x="500" y="114">0 done / 3</text></g>
+<g class="band band-activity"><rect class="activity-span" x="844" y="32" width="344" height="88" rx="10" fill="#1A6FAE"/><title>Pick up</title><text class="activity-tally" x="852" y="114">0 done / 3</text></g>
+<g class="band band-slice"><line class="slice-rule" x1="0" y1="192" x2="1392" y2="192"/><text class="slice-label" x="12" y="208" data-lane="lane-1">First release</text><text class="slice-tally" x="12" y="228">0 done / 4</text></g>
+<g class="band band-slice"><line class="slice-rule" x1="0" y1="294" x2="1392" y2="294"/><text class="slice-label" x="12" y="310" data-lane="lane-2">Later</text><text class="slice-tally" x="12" y="330">0 done / 5</text></g>
+<g class="band band-slice"><line class="slice-rule" x1="0" y1="396" x2="1392" y2="396"/><text class="slice-label" x="12" y="412" data-lane="to-sort">To sort</text></g>
+<g transform="translate(148 44)"><title>A1 · Activity · added by Claude</title><rect class="card-shape" fill="#1A6FAE" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#FFFFFF">A1</text><g class="card-notes"><circle cx="149" cy="3" r="9"/><text x="149" y="6.5">1</text></g><text class="card-label" fill="#FFFFFF"><tspan x="76" y="35">Choose</tspan></text></g>
+<g transform="translate(148 132)"><title>J1 · Step · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">J1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Browse the menu</tspan></text></g>
+<g transform="translate(148 226)"><title>S1 · Story · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">See the drinks and</tspan><tspan x="76" y="47">their prices</tspan></text></g>
+<g transform="translate(324 132)"><title>J2 · Step · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">J2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Pick a drink</tspan></text></g>
+<g transform="translate(324 226)"><title>S2 · Story · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">Choose a size and a</tspan><tspan x="76" y="47">milk</tspan></text></g>
+<g transform="translate(324 328)"><title>S3 · Story · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S3</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">Order a favourite</tspan><tspan x="76" y="47">again</tspan></text></g>
+<g transform="translate(500 44)"><title>A2 · Activity · added by Claude</title><rect class="card-shape" fill="#1A6FAE" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#FFFFFF">A2</text><text class="card-label" fill="#FFFFFF"><tspan x="76" y="35">Pay</tspan></text></g>
+<g transform="translate(500 132)"><title>J3 · Step · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">J3</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Pay in the app</tspan></text></g>
+<g transform="translate(500 226)"><title>S4 · Story · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S4</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Pay by card</tspan></text></g>
+<g transform="translate(500 328)"><title>S5 · Story · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S5</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Pay with stamps</tspan></text></g>
+<g transform="translate(676 132)"><title>J4 · Step · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">J4</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Get a receipt</tspan></text></g>
+<g transform="translate(676 328)"><title>S6 · Story · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S6</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">A receipt by email</tspan></text></g>
+<g transform="translate(852 44)"><title>A3 · Activity · added by Claude</title><rect class="card-shape" fill="#1A6FAE" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#FFFFFF">A3</text><text class="card-label" fill="#FFFFFF"><tspan x="76" y="35">Pick up</tspan></text></g>
+<g transform="translate(852 132)"><title>J5 · Step · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">J5</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Know it is ready</tspan></text></g>
+<g transform="translate(852 226)"><title>S7 · Story · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S7</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">See the order&#39;s</tspan><tspan x="76" y="47">state</tspan></text></g>
+<g transform="translate(852 328)"><title>S8 · Story · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S8</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">A notice when it is</tspan><tspan x="76" y="47">ready</tspan></text></g>
+<g transform="translate(1028 132)"><title>J6 · Step · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">J6</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Collect it</tspan></text></g>
+<g transform="translate(1028 328)"><title>S9 · Story · added by Claude</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S9</text><text class="card-label" fill="#1F2328"><tspan x="76" y="31">Show a code at the</tspan><tspan x="76" y="47">counter</tspan></text></g>
+</svg>

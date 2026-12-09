@@ -60,3 +60,4 @@ context, C4 conteneurs, classes. Chacun a son image dans [le guide](guide.fr.md#
 | Installer, mettre à jour ou retirer Sideco | [Installer](install.fr.md) |
 | Réparer ce qui ne va pas | [If something goes wrong](../README.md#if-something-goes-wrong) (en anglais) |
 | Connaître chaque geste et chaque commande | [Le guide détaillé](guide.fr.md) |
+| Suivre un projet d'un atelier à l'autre | [Le tutoriel](tutorial.fr.md) |

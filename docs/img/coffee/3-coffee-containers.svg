@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sideco-board" viewBox="0 0 691 1362" width="691" height="1362" role="img" aria-label="Container diagram: 3 · What is the app made of?">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<title>Container diagram: 3 · What is the app made of?</title>
+<style>
+.sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
+.band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
+.heads-backbone-strip { display: none; }
+.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
+.step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.activity-span { fill-opacity: 0.14; stroke: none; }
+.slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
+.slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
+.slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
+.lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
+.lane-count.is-folded { text-anchor: middle; }
+.lane-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; }
+.lane-fold.is-shut { text-anchor: middle; }
+.is-folded .lane-bg { cursor: pointer; }
+.axis-bound { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.axis-bound.is-high { text-anchor: end; }
+.axis-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; text-anchor: middle; letter-spacing: 0.04em; }
+.lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.conn path, .card-arrow { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
+.conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
+.conn-label-ground { fill: var(--sideco-bg, #FFFFFF); }
+.sideco-arrow { fill: var(--sideco-conn, #6E7781); }
+.card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
+.card-id { font-size: 10px; font-weight: 700; }
+.card-label { font-size: 13px; text-anchor: middle; }
+.card-detail { font-size: 11px; text-anchor: end; }
+.card-done { font-size: 11px; font-weight: 700; }
+.card-kin { font-size: 10px; opacity: 0.75; }
+.card-blurb { font-size: 11px; text-anchor: middle; }
+.card-blurb.is-list { text-anchor: start; }
+.card-rule { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
+.card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
+.card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
+.card-label-done { text-decoration: line-through; opacity: 0.65; }
+.card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-sheet.is-more { stroke-dasharray: 3 2; }
+.card-pile-count circle { fill: var(--sideco-ink, #1F2328); stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-pile-count text { fill: var(--sideco-bg, #FFFFFF); font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-kind { font-size: 11px; text-anchor: middle; }
+.frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
+.frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
+.card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
+.card-outline > text, .card-outline .card-strip > text { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline .card-shape.is-shaded { fill: color-mix(in srgb, light-dark(var(--tone-light), var(--tone-dark)) 12%, var(--sideco-bg, #FFFFFF)); }
+.card-outline .card-label { font-weight: 600; }
+.card-frame { stroke-width: 2; stroke-dasharray: 8 4; }
+.card-outline .card-frame { stroke: light-dark(var(--tone-light), var(--tone-dark)); }
+.card-frame-name { font-size: 13px; font-weight: 700; }
+.card-frame-name .card-kind { font-weight: 400; text-anchor: start; }
+</style>
+<defs><marker id="sideco-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow-lit" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-origin" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle class="sideco-origin" cx="5" cy="5" r="4"/></marker></defs>
+<g transform="translate(0 32)">
+<g class="conn" data-src="P4" data-dst="CT1"><path d="M230 166 V222 H346 V278 V334 H148 V386" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="154" y="350">orders and pays ahead in</text></g>
+<g class="conn" data-src="P5" data-dst="CT3"><path d="M462 166 V222 H346 V278 V334 H380 V386" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="386" y="350">sees the queue in</text></g>
+<g class="conn" data-src="CT2" data-dst="X3"><path d="M264 710 V766 H496 V950 H346 V1006 V1114" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="500" y="858">asks for the payment to</text></g>
+<g class="conn" data-src="CT1" data-dst="CT2"><path d="M148 494 V550 H264 V602" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="154" y="510">sends the order to</text></g>
+<g class="conn" data-src="CT2" data-dst="DB1"><path d="M264 710 V818" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="270" y="782">keeps the orders in</text></g>
+<g class="conn" data-src="CT3" data-dst="CT2"><path d="M380 494 V550 H264 V602" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="386" y="510">reads the queue from</text></g>
+<g transform="translate(24 278)"><g class="card-outline" style="--tone-light:#1168BD;--tone-dark:#4EA0F2"><title>Y2 · System · added by Claude
+The system we build: an app to order a coffee ahead, pay for it, and pick it up when it is ready.</title><rect class="card-frame" width="643" height="728" rx="8" fill="none" stroke="#1168BD"/><rect class="card-frame-head" width="643" height="48" fill="transparent"/><text class="card-id" x="8" y="14" fill="#FFFFFF">Y2</text><rect class="card-detail-hit" x="612" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="627" y="14" fill="#FFFFFF">≡</text><g class="card-notes"><circle cx="640" cy="3" r="9"/><text x="640" y="6.5">1</text></g><text class="card-frame-name" x="8" y="34" fill="#FFFFFF">Order-ahead app <tspan class="card-kind">[System]</tspan></text></g></g>
+<g transform="translate(129.5 24)"><g class="card-outline" style="--tone-light:#08427B;--tone-dark:#8EC1F5"><title>P4 · Person · added by Claude</title><path class="card-shape" fill="#08427B" d="M22 40H81.2650060048048A24 24 0 1 1 118.7349939951952 40H178a22 22 0 0 1 22 22V134a8 8 0 0 1 -8 8H8a8 8 0 0 1 -8 -8V62a22 22 0 0 1 22 -22Z"/><g class="card-strip" transform="translate(0 40)"><text class="card-id" x="16" y="14" fill="#FFFFFF">P4</text></g><text class="card-label" fill="#FFFFFF"><tspan x="100" y="95">Customer</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="109">[Person]</tspan></text></g></g>
+<g transform="translate(361.5 24)"><g class="card-outline" style="--tone-light:#08427B;--tone-dark:#8EC1F5"><title>P5 · Person · added by Claude</title><path class="card-shape" fill="#08427B" d="M22 40H81.2650060048048A24 24 0 1 1 118.7349939951952 40H178a22 22 0 0 1 22 22V134a8 8 0 0 1 -8 8H8a8 8 0 0 1 -8 -8V62a22 22 0 0 1 22 -22Z"/><g class="card-strip" transform="translate(0 40)"><text class="card-id" x="16" y="14" fill="#FFFFFF">P5</text></g><text class="card-label" fill="#FFFFFF"><tspan x="100" y="95">Barista</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="109">[Person]</tspan></text></g></g>
+<g transform="translate(48 390)"><g class="card-outline" style="--tone-light:#3274B9;--tone-dark:#7FB5EA"><title>CT1 · Container · added by Claude</title><rect class="card-shape" fill="#3274B9" width="200" height="104" rx="8"/><text class="card-id" x="8" y="14" fill="#FFFFFF">CT1</text><text class="card-label" fill="#FFFFFF"><tspan x="100" y="56">Mobile app</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="70">[Container: Swift, Kotlin]</tspan></text></g></g>
+<g transform="translate(164 606)"><g class="card-outline" style="--tone-light:#3274B9;--tone-dark:#7FB5EA"><title>CT2 · Container · added by Claude</title><rect class="card-shape" fill="#3274B9" width="200" height="104" rx="8"/><text class="card-id" x="8" y="14" fill="#FFFFFF">CT2</text><text class="card-label" fill="#FFFFFF"><tspan x="100" y="56">Order API</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="70">[Container: TypeScript]</tspan></text></g></g>
+<g transform="translate(164 822)"><g class="card-outline" style="--tone-light:#3274B9;--tone-dark:#7FB5EA"><title>DB1 · Database · added by Claude</title><path class="card-shape" fill="#3274B9" d="M0 9A100 9 0 0 1 200 9V95A100 9 0 0 1 0 95ZM0 9A100 9 0 0 0 200 9"/><g class="card-strip" transform="translate(0 18)"><text class="card-id" x="8" y="14" fill="#FFFFFF">DB1</text></g><text class="card-label" fill="#FFFFFF"><tspan x="100" y="65">Orders</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="79">[Database: PostgreSQL]</tspan></text></g></g>
+<g transform="translate(280 390)"><g class="card-outline" style="--tone-light:#3274B9;--tone-dark:#7FB5EA"><title>CT3 · Container · added by Claude</title><rect class="card-shape" fill="#3274B9" width="200" height="104" rx="8"/><text class="card-id" x="8" y="14" fill="#FFFFFF">CT3</text><text class="card-label" fill="#FFFFFF"><tspan x="100" y="56">Barista screen</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="70">[Container: TypeScript]</tspan></text></g></g>
+<g transform="translate(245.5 1118)"><g class="card-outline" style="--tone-light:#6B6B6B;--tone-dark:#A8A8A8"><title>X3 · External system · added by Claude
+The payment service, outside our control: a made-up name, so that it looks like none.</title><rect class="card-shape is-shaded" fill="#6B6B6B" width="200" height="142" rx="8"/><text class="card-id" x="8" y="14" fill="#FFFFFF">X3</text><rect class="card-detail-hit" x="177" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="192" y="14" fill="#FFFFFF">≡</text><text class="card-label" fill="#FFFFFF"><tspan x="100" y="53.5">Beanbank</tspan></text><text class="card-kind" fill="#FFFFFF"><tspan x="100" y="67.5">[External system]</tspan></text><text class="card-blurb" fill="#FFFFFF"><tspan x="100" y="84.5">The payment service, outside</tspan><tspan x="100" y="97.5">our control: a made-up name,</tspan><tspan x="100" y="110.5">so that it looks like none.</tspan></text></g></g>
+</g>
+<text class="frame-heading" x="24" y="22">Container diagram: 3 · What is the app made of?</text>
+<g class="frame-key card-outline" style="--tone-light:#08427B;--tone-dark:#8EC1F5" transform="translate(24 1332)"><path class="card-shape" fill="#08427B" d="M4 6H16a4 4 0 0 1 4 4V13H0V10a4 4 0 0 1 4 -4ZM7 3a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/><text x="26" y="11">Person</text></g>
+<g class="frame-key card-outline" style="--tone-light:#3274B9;--tone-dark:#7FB5EA" transform="translate(112 1332)"><rect class="card-shape" fill="#3274B9" width="20" height="13" rx="3"/><text x="26" y="11">Container</text></g>
+<g class="frame-key card-outline" style="--tone-light:#3274B9;--tone-dark:#7FB5EA" transform="translate(220 1332)"><path class="card-shape" fill="#3274B9" d="M0 3A10 3 0 0 1 20 3V10A10 3 0 0 1 0 10ZM0 3A10 3 0 0 0 20 3"/><text x="26" y="11">Database</text></g>
+<g class="frame-key card-outline" style="--tone-light:#1168BD;--tone-dark:#4EA0F2" transform="translate(321 1332)"><rect class="card-shape" fill="#1168BD" width="20" height="13" rx="3"/><text x="26" y="11">System</text></g>
+<g class="frame-key card-outline" style="--tone-light:#6B6B6B;--tone-dark:#A8A8A8" transform="translate(409 1332)"><rect class="card-shape is-shaded" fill="#6B6B6B" width="20" height="13" rx="3"/><text x="26" y="11">External system</text></g>
+</svg>

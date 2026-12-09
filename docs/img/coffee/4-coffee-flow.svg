@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sideco-board" viewBox="0 0 476 952" width="476" height="952" role="img" aria-label="4 · Which way does an order go?">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<title>4 · Which way does an order go?</title>
+<style>
+.sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
+.band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
+.heads-backbone-strip { display: none; }
+.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
+.step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.activity-span { fill-opacity: 0.14; stroke: none; }
+.slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
+.slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
+.slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
+.lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
+.lane-count.is-folded { text-anchor: middle; }
+.lane-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; }
+.lane-fold.is-shut { text-anchor: middle; }
+.is-folded .lane-bg { cursor: pointer; }
+.axis-bound { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.axis-bound.is-high { text-anchor: end; }
+.axis-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; text-anchor: middle; letter-spacing: 0.04em; }
+.lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.conn path, .card-arrow { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
+.conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
+.conn-label-ground { fill: var(--sideco-bg, #FFFFFF); }
+.sideco-arrow { fill: var(--sideco-conn, #6E7781); }
+.card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
+.card-id { font-size: 10px; font-weight: 700; }
+.card-label { font-size: 13px; text-anchor: middle; }
+.card-detail { font-size: 11px; text-anchor: end; }
+.card-done { font-size: 11px; font-weight: 700; }
+.card-kin { font-size: 10px; opacity: 0.75; }
+.card-blurb { font-size: 11px; text-anchor: middle; }
+.card-blurb.is-list { text-anchor: start; }
+.card-rule { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
+.card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
+.card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
+.card-label-done { text-decoration: line-through; opacity: 0.65; }
+.card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-sheet.is-more { stroke-dasharray: 3 2; }
+.card-pile-count circle { fill: var(--sideco-ink, #1F2328); stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-pile-count text { fill: var(--sideco-bg, #FFFFFF); font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-kind { font-size: 11px; text-anchor: middle; }
+.frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
+.frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
+.card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
+.card-outline > text, .card-outline .card-strip > text { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline .card-shape.is-shaded { fill: color-mix(in srgb, light-dark(var(--tone-light), var(--tone-dark)) 12%, var(--sideco-bg, #FFFFFF)); }
+.card-outline .card-label { font-weight: 600; }
+.card-frame { stroke-width: 2; stroke-dasharray: 8 4; }
+.card-outline .card-frame { stroke: light-dark(var(--tone-light), var(--tone-dark)); }
+.card-frame-name { font-size: 13px; font-weight: 700; }
+.card-frame-name .card-kind { font-weight: 400; text-anchor: start; }
+</style>
+<defs><marker id="sideco-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow-lit" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-origin" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle class="sideco-origin" cx="5" cy="5" r="4"/></marker></defs>
+<g class="conn" data-src="F1" data-dst="F2"><path d="M192 96 V156" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="F2" data-dst="D1"><path d="M192 232 V292" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="D1" data-dst="O1"><path d="M192 368 V400 H100 V428" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="106" y="416">no</text></g>
+<g class="conn" data-src="D1" data-dst="F3"><path d="M192 368 V400 H284 V428" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="290" y="416">yes</text></g>
+<g class="conn" data-src="F3" data-dst="D2"><path d="M284 504 V564" marker-end="url(#sideco-arrow)"/></g>
+<g class="conn" data-src="D2" data-dst="O2"><path d="M284 640 V672 H192 V700" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="198" y="688">yes</text></g>
+<g class="conn" data-src="D2" data-dst="F4"><path d="M284 640 V672 H376 V700" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="382" y="688">no</text></g>
+<g class="conn" data-src="F4" data-dst="O3"><path d="M376 776 V836" marker-end="url(#sideco-arrow)"/></g>
+<g transform="translate(116 24)"><title>F1 · Action · added by Claude</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Place the order</tspan></text></g>
+<g transform="translate(116 160)"><title>F2 · Action · added by Claude</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Pay</tspan></text></g>
+<g transform="translate(116 296)"><title>D1 · Decision · added by Claude</title><polygon class="card-shape" fill="#FFD23F" points="14,0 138,0 152,36 138,72 14,72 0,36"/><text class="card-id" x="24" y="14" fill="#1F2328">D1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Payment accepted?</tspan></text></g>
+<g transform="translate(24 432)"><title>O1 · Outcome · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="72" rx="36"/><text class="card-id" x="24" y="14" fill="#1F2328">O1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Order cancelled</tspan></text></g>
+<g transform="translate(208 432)"><title>F3 · Action · added by Claude</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F3</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Prepare the drink</tspan></text></g>
+<g transform="translate(208 568)"><title>D2 · Decision · added by Claude</title><polygon class="card-shape" fill="#FFD23F" points="14,0 138,0 152,36 138,72 14,72 0,36"/><text class="card-id" x="24" y="14" fill="#1F2328">D2</text><g class="card-notes"><circle cx="149" cy="3" r="9"/><text x="149" y="6.5">1</text></g><text class="card-label" fill="#1F2328"><tspan x="76" y="39">Picked up within 15</tspan><tspan x="76" y="55">min?</tspan></text></g>
+<g transform="translate(116 704)"><title>O2 · Outcome · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="72" rx="36"/><text class="card-id" x="24" y="14" fill="#1F2328">O2</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Enjoyed</tspan></text></g>
+<g transform="translate(300 704)"><title>F4 · Action · added by Claude</title><rect class="card-shape" fill="#E8EEF4" width="152" height="72" rx="8"/><text class="card-id" x="8" y="14" fill="#1F2328">F4</text><text class="card-label" fill="#1F2328"><tspan x="76" y="47">Remind the customer</tspan></text></g>
+<g transform="translate(300 840)"><title>O3 · Outcome · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="72" rx="36"/><text class="card-id" x="24" y="14" fill="#1F2328">O3</text><text class="card-label" fill="#1F2328"><tspan x="76" y="39">Given to the next in</tspan><tspan x="76" y="55">line</tspan></text></g>
+</svg>
