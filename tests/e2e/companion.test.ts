@@ -5067,6 +5067,51 @@ describe("a story map cut into lanes", () => {
     });
   });
 
+  test("scrolled down, its lanes' names pass under the columns' heading and the corner, never over them (T633)", async () => {
+    const stories = (lane: string) =>
+      Array.from({ length: 12 }, (_, i) => `add story "${lane} ${i}" --col 1 --lane ${lane}`).join("\n");
+    await agent(
+      `board new "Défile" --format story-map --id defile-t633\nadd activity "Acheter" --col 1\nadd task "Chercher" --col 1\nlane add "Lot un, un nom long qui court sur les colonnes du tableau"\nlane add "Lot deux"\n${stories("lane-1")}\n${stories("lane-2")}`,
+    );
+    try {
+      await page.goto(`${running.url}/#/b/defile-t633`);
+      const heading = page.locator(".heads-steps text").first();
+      await heading.waitFor();
+      const lane = page.locator(".slice-label", { hasText: "Lot un" });
+      await lane.waitFor();
+      const at = await heading.boundingBox();
+      const named = await lane.boundingBox();
+      if (!at || !named) throw new Error("no heading or no lane name");
+      // The first lane's name scrolled to the height of the columns' heading, which it crosses.
+      await page.locator(".canvas-scroll").evaluate((c, by) => c.scrollBy(0, by), named.y - at.y);
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+      const now = await heading.boundingBox();
+      const name = await lane.boundingBox();
+      if (!now || !name) throw new Error("no heading or no lane name");
+      expect(Math.abs(name.y - now.y)).toBeLessThan(now.height);
+      expect(name.x + name.width).toBeGreaterThan(now.x + now.width / 2);
+      // Painted after it, a name would be over it: the heading, and the corner left of it, come after every lane's name and ground.
+      const over = await page.evaluate(() => {
+        const layer = document.querySelector(".layer-heads");
+        const all = [...(layer?.querySelectorAll("*") ?? [])];
+        const last = (sel: string) => Math.max(...all.map((e, i) => (e.matches(sel) ? i : -1)));
+        const first = (sel: string) => Math.min(...all.map((e, i) => (e.matches(sel) ? i : all.length)));
+        return {
+          steps: first(".heads-steps"),
+          corner: first(".heads-corner"),
+          names: last(".slice-label, .slice-head, .slice-tally"),
+        };
+      });
+      expect(over.names).toBeGreaterThan(-1);
+      expect(over.steps).toBeGreaterThan(over.names);
+      expect(over.corner).toBeGreaterThan(over.names);
+    } finally {
+      await agent("board rm defile-t633");
+    }
+  });
+
   test("its lanes are named, added, moved and removed from the margin, and a story is carried into another (T363)", async () => {
     const BOARD = "couloirs-t363";
     const [, one, two] = await agent(

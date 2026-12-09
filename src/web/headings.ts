@@ -119,6 +119,13 @@ function marginGround(group: Element, left: number): Element[] {
   return [ground];
 }
 
+/** The corner of the frozen headings, over the rows' names and the step numbers that pass under it (T633). */
+function corner(left: number, top: number): SVGGElement {
+  const g = svg("g", { class: "heads-corner" });
+  g.append(svg("rect", { class: "heads-strip", width: left, height: top }));
+  return g;
+}
+
 /**
  * Takes the names out of `bands`, behind the cards, up to `heads`, the layer
  * over them, for `board`: its own lanes are reached by the keyboard, and its done column
@@ -133,6 +140,9 @@ export function liftHeadings(
   const keyed = ownLanes(board ? findFormat(board.format) : undefined);
   const archivable = board && doneLane(board);
   heads.replaceChildren();
+  // From the bottom up (T633): the margin and a story map's lanes, whose names run across the board; the step
+  // numbers, over those names as they scroll up; the rows' names; the corner, over all that passes it.
+  const lanes = svg("g", { class: "heads-rows heads-lanes" });
   const steps = svg("g", { class: "heads-steps" });
   const rows = svg("g", { class: "heads-rows" });
   const top = Math.min(...scene.bands.filter((b) => b.kind === "row").map((b) => b.y));
@@ -150,7 +160,7 @@ export function liftHeadings(
       }),
     );
   if (Number.isFinite(left))
-    rows.append(svg("rect", { class: "heads-strip", width: left, height: scene.height }));
+    lanes.append(svg("rect", { class: "heads-strip", width: left, height: scene.height }));
   let laneTop = 0;
   bands.querySelectorAll(":scope > g.band").forEach((group, index) => {
     const band = scene.bands[index];
@@ -159,7 +169,7 @@ export function liftHeadings(
     else if (kind === "row") rows.append(...group.querySelectorAll("rect, text"));
     // A story map's lane: its name stays in the frozen margin, like a row's; its line runs on under the cards.
     else if (band && kind === "slice")
-      rows.append(...marginGround(group, left), ...storyLaneHead(band, group.querySelectorAll("text")));
+      lanes.append(...marginGround(group, left), ...storyLaneHead(band, group.querySelectorAll("text")));
     else if (band && kind === "lane") {
       laneTop = Math.max(laneTop, band.hint ? LANE_HEAD_HINTED : LANE_HEAD);
       heads.append(
@@ -167,8 +177,11 @@ export function liftHeadings(
       );
     }
   });
+  if (lanes.childElementCount > 0) heads.append(lanes);
   if (steps.childElementCount > 1) heads.append(steps);
-  if (rows.childElementCount > 1) heads.append(rows);
+  if (rows.childElementCount > 0) heads.append(rows);
+  if (Number.isFinite(top) && Number.isFinite(left) && rows.childElementCount + lanes.childElementCount > 1)
+    heads.append(corner(left, top));
   return { top: Number.isFinite(top) ? top : laneTop, left: Number.isFinite(left) ? left : 0 };
 }
 
@@ -205,7 +218,9 @@ export function holdInView(at: Held): void {
   const backbone = scene.backbone !== undefined && sy > scene.backbone - frozen.top;
   steps?.classList.toggle("shows-backbone", backbone);
   holdSteps(at);
-  heads.querySelector(".heads-rows")?.setAttribute("transform", `translate(${sx} 0)`);
+  for (const rows of heads.querySelectorAll(".heads-rows"))
+    rows.setAttribute("transform", `translate(${sx} 0)`);
+  heads.querySelector(".heads-corner")?.setAttribute("transform", `translate(${sx} ${sy})`);
   for (const head of heads.querySelectorAll<SVGGElement>("g.head")) {
     const band = scene.bands[Number(head.dataset.band)];
     if (band?.kind === "lane") holdLane(at, head, band, sx);

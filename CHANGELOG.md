@@ -33,6 +33,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- A story map scrolled down: its lanes' names pass under the columns'
+  heading and its corner, no longer over them (T633).
 - `⌘↵` / `Ctrl+Enter` hands the turn to Claude from any field of the page: the
   field keeps what was typed first, a title or a label, then the turn goes. The
   detail, where the chord saves, and the dialogs keep it for themselves (T615).
