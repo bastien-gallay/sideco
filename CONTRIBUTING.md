@@ -2,7 +2,8 @@
 
 This page is the development cycle: how one card of the backlog becomes one
 commit on `main`. How the code itself is written is in
-[docs/coding-standards.md](docs/coding-standards.md).
+[docs/coding-standards.md](docs/coding-standards.md); how the page's
+accessibility is checked, in [docs/accessibility.md](docs/accessibility.md).
 
 The project is built with itself: the backlog and this cycle are boards in
 sideco, and whoever works on a card, human or agent, moves it there.
