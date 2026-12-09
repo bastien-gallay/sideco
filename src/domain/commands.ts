@@ -291,6 +291,7 @@ export function parseCommand(input: unknown): Command {
         before: optional(f, "before", (x, k) => text(x, k, 40)),
       };
     case "remove-board":
+    case "resolve-all":
       return { kind, board: boardId(f) };
     case "add":
       return {
@@ -410,8 +411,6 @@ export function parseCommand(input: unknown): Command {
       };
     case "reply":
       return { kind, board: boardId(f), to: idOrName(f, "to"), text: text(f, "text", LIMITS.note) };
-    case "resolve-all":
-      return { kind, board: boardId(f) };
     case "resolve":
     case "unresolve":
     case "detach":

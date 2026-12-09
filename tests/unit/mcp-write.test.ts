@@ -191,6 +191,9 @@ describe("the writing tools say what the command line says (T350)", () => {
       isError: false,
     });
     expect(board().notes.map((n) => n.resolved)).toEqual([true, true]);
+    expect((await call("sideco_notes", { action: "resolve", all: true, note: "N1" })).text).toBe(
+      "resolve takes a note or all, not both",
+    );
   });
 });
 

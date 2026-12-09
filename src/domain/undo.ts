@@ -288,16 +288,21 @@ export function remember(board: Board, e: Happened, inverse: BoardEvent[]): void
   if (to.length > UNDO_DEPTH) to.shift();
 }
 
+/** The events a gesture names by one verb and every id it joins. */
+const JOINED_VERB: Partial<Record<Happened["event"], string>> = {
+  ElementGathered: "gather",
+  NoteResolved: "resolve",
+};
+
 /**
  * The name of a gesture that `e` joins: a link laid again says so, and a closed thread opened to answer it
  * is the answer (T448, T453). Otherwise the gesture keeps the name of its first event.
  */
 function joinedName(board: Board, name: string, e: Happened): string {
   if (e.event === "EdgeAdded") return relaid(name, e) ?? name;
-  // Points gathered in one gesture are named together: `gather Q1 Q2 Q3` (T456).
-  if (e.event === "ElementGathered") return name.startsWith("gather ") ? `${name} ${e.id}` : name;
-  // Threads closed in one gesture, so too: `resolve N1 N2` (T618).
-  if (e.event === "NoteResolved") return name.startsWith("resolve ") ? `${name} ${e.id}` : name;
+  // Points gathered in one gesture are named together, `gather Q1 Q2 Q3` (T456), and threads closed, `resolve N1 N2` (T618).
+  const verb = JOINED_VERB[e.event];
+  if (verb && "id" in e) return name.startsWith(`${verb} `) ? `${name} ${e.id}` : name;
   return e.event === "NoteAdded" ? nameOf(board, e) : name;
 }
 
