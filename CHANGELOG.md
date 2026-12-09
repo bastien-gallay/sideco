@@ -15,6 +15,9 @@ All notable changes to Sideco are listed here. The format follows
 - `sideco move ID... --lane L` or `--col N` moves several cards at once, in
   one gesture one undo takes back; `sideco help` gives `insert-col` a line
   of its own, and `move-col` past the last column proposes it (T638).
+- A story chosen again, by a click or Space, takes its tasks on the board
+  shown with it; once more, they go and the story stays chosen; of several
+  chosen, it is chosen alone (T636).
 - Every open note of a board closed at once, as on an archive: `Resolve all`
   in the Notes tab says how many, and one Undo opens them again;
   `sideco resolve --all`, and `all` in the MCP tool, do the same (T618).

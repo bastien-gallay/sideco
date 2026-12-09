@@ -203,6 +203,13 @@ export function chooseAll(id: string, ids: readonly string[]): boolean {
   return board !== undefined && chooseThese(board, id, ids);
 }
 
+/** The card chosen alone, any others let go: a story chosen once more lets its tasks go (T636). */
+export function chooseAlone(id: string): void {
+  letGoKept();
+  state.selected = anchor = id;
+  changed();
+}
+
 /** These cards chosen anew, the keyboard staying on `on`; none for fewer than two, or the past, or a link drawn. */
 function chooseThese(board: Board, on: string, cards: readonly string[]): boolean {
   if (!isLive() || state.linking || cards.length < 2) return false;

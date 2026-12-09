@@ -40,6 +40,7 @@ import {
 import { linkSection } from "./card-links.ts";
 import { mountCardSheet } from "./card-sheet.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
+import "./story-tasks.ts";
 import { cardBoard } from "./cited.ts";
 import { type ContainersGesture, containersGesture } from "./containers.ts";
 import { DetailEdit } from "./detail-edit.ts";

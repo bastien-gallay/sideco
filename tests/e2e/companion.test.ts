@@ -9452,3 +9452,62 @@ describe("a long detail written in the panel (T628)", () => {
     }
   });
 });
+
+describe("a story chosen again takes its tasks (T636)", () => {
+  const BOARD = "story-taches";
+  const bar = () => page.locator(".chosen-bar");
+  const says = async (): Promise<string> =>
+    (await bar().isVisible()) ? ((await bar().textContent()) ?? "") : "";
+
+  test("a click again adds its tasks, once more lets them go, and a choice of several makes it a first click", async () => {
+    const [story, , , other] = await agent(
+      `board new "Story" --id ${BOARD} --format kanban\nadd story "Commander" --lane todo --alias s\nadd task "Payer" --from @s\nadd task "Livrer" --from @s\nadd story "Autre" --lane todo`,
+    );
+    try {
+      await page.locator(".board-picker select").selectOption(BOARD);
+      await card(story ?? "").click();
+      expect(await says()).toBe("");
+      // Again, not a double-click: its two tasks join it.
+      await card(story ?? "").click();
+      await until("the story and its tasks chosen", async () => (await says()).includes("3 cards chosen"));
+      // Once more: the tasks go, the story stays chosen.
+      await card(story ?? "").click();
+      await bar().waitFor({ state: "hidden" });
+      expect(
+        await page.evaluate(() => document.querySelector("g.card.is-selected")?.getAttribute("data-id")),
+      ).toBe(story);
+      // Several chosen, another story among them: a click on the story is a first click, it alone.
+      await card(other ?? "").click({ modifiers: ["Shift"] });
+      await until("two chosen", async () => (await says()).includes("2 cards chosen"));
+      await card(story ?? "").click();
+      await bar().waitFor({ state: "hidden" });
+      // A double-click names the card, and takes no task.
+      await card(story ?? "").dblclick();
+      await page.locator("textarea.card-editor").waitFor();
+      expect(await says()).toBe("");
+      await page.keyboard.press("Escape");
+    } finally {
+      await agent(`board rm ${BOARD}`);
+      await leftBoard(BOARD);
+    }
+  });
+
+  test("Space again does the same from the keyboard", async () => {
+    const [story] = await agent(
+      `board new "Story" --id ${BOARD} --format kanban\nadd story "Commander" --lane todo --alias s\nadd task "Payer" --from @s\nadd task "Livrer" --from @s`,
+    );
+    try {
+      await page.locator(".board-picker select").selectOption(BOARD);
+      await card(story ?? "").focus();
+      await page.keyboard.press(" ");
+      expect(await says()).toBe("");
+      await page.keyboard.press(" ");
+      await until("the story and its tasks chosen", async () => (await says()).includes("3 cards chosen"));
+      await page.keyboard.press(" ");
+      await bar().waitFor({ state: "hidden" });
+    } finally {
+      await agent(`board rm ${BOARD}`);
+      await leftBoard(BOARD);
+    }
+  });
+});
