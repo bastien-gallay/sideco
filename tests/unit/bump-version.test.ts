@@ -3,7 +3,9 @@
  * section, dated, and its link at the foot of the CHANGELOG.
  */
 import { describe, expect, test } from "bun:test";
-import { bump, VERSION_FILES } from "../../scripts/bump-version.ts";
+import { readFileSync } from "node:fs";
+import { bump, SAYINGS, VERSION_FILES } from "../../scripts/bump-version.ts";
+import { VERSION } from "../../src/version.ts";
 
 const files = {
   "package.json": '{\n  "name": "sideco",\n  "version": "0.6.0",\n  "dependencies": { "x": "0.6.0" }\n}\n',
@@ -73,5 +75,16 @@ describe("a version refused", () => {
 
   test("is one a file does not say the current version in", () => {
     expect(() => bump({ ...files, "README.md": "> Early.\n" }, "0.7.0", "2026-12-20")).toThrow("README.md");
+  });
+});
+
+describe("the repository", () => {
+  test("says package.json's version in each file the bump rewrites, as the bump reads it", () => {
+    for (const [file, saying] of Object.entries(SAYINGS)) {
+      expect({ file, says: readFileSync(file, "utf8").includes(saying(VERSION)) }).toEqual({
+        file,
+        says: true,
+      });
+    }
   });
 });

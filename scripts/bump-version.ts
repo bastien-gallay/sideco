@@ -6,11 +6,13 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
+const inJson = (v: string) => `"version": "${v}"`;
+
 /** The files that say the version, besides the CHANGELOG, and how each says it. */
-const SAYINGS: Record<string, (version: string) => string> = {
-  "package.json": (v) => `"version": "${v}"`,
-  ".claude-plugin/plugin.json": (v) => `"version": "${v}"`,
-  ".claude-plugin/marketplace.json": (v) => `"version": "${v}"`,
+export const SAYINGS: Record<string, (version: string) => string> = {
+  "package.json": inJson,
+  ".claude-plugin/plugin.json": inJson,
+  ".claude-plugin/marketplace.json": inJson,
   "README.md": (v) => `version ${v},`,
 };
 export const VERSION_FILES = Object.keys(SAYINGS);
@@ -44,8 +46,9 @@ export function bump(files: Record<string, string>, version: string, date: strin
   const out: Record<string, string> = {};
   for (const [file, saying] of Object.entries(SAYINGS)) {
     const text = files[file] ?? "";
-    if (!text.includes(saying(current))) throw new Error(`${file} does not say ${saying(current)}`);
-    out[file] = text.replaceAll(saying(current), saying(version));
+    const said = saying(current);
+    if (!text.includes(said)) throw new Error(`${file} does not say ${said}`);
+    out[file] = text.replaceAll(said, saying(version));
   }
   out["CHANGELOG.md"] = changelogFor(files["CHANGELOG.md"] ?? "", version, date);
   return out;
