@@ -39,8 +39,8 @@ function endsOf(
 }
 
 /** Above the arrow, room for its name; under it, a band that takes the pointer as well. */
-const ABOVE = ROW - 8;
 const BELOW = 8;
+const ABOVE = ROW - BELOW;
 
 /** One message's card, the row of its arrow at height y between the lifelines at x1 and x2; a loop takes a row and its loop. */
 function messageCard(m: Element, card: MakeCard, x1: number, x2: number, y: number, dashed: boolean): Card {
@@ -48,18 +48,17 @@ function messageCard(m: Element, card: MakeCard, x1: number, x2: number, y: numb
   const left = Math.min(x1, x2);
   const width = loop ? COLUMN : Math.abs(x2 - x1);
   const top = y - ABOVE;
-  const at = ABOVE;
   const d = loop
-    ? `M 0 ${at} H ${LOOP} V ${at + LOOP_H} H 0`
+    ? `M 0 ${ABOVE} H ${LOOP} V ${ABOVE + LOOP_H} H 0`
     : x1 < x2
-      ? `M 0 ${at} L ${width} ${at}`
-      : `M ${width} ${at} L 0 ${at}`;
+      ? `M 0 ${ABOVE} L ${width} ${ABOVE}`
+      : `M ${width} ${ABOVE} L 0 ${ABOVE}`;
   const start = loop ? LOOP : 0;
   const arrow = {
     d,
     ...(dashed ? { dashed: true as const } : {}),
     nameX: start + PAD,
-    nameY: at - OVER,
+    nameY: ABOVE - OVER,
     nameWidth: width - start - 2 * PAD,
   };
   return { ...card(m, left, top, width), h: ABOVE + BELOW + (loop ? LOOP_H : 0), arrow };
@@ -75,11 +74,13 @@ function messagesOf(
 ) {
   const messages: Card[] = [];
   let y = top;
-  for (const m of board.elements.filter((e) => drawnAsArrow(format, e.type))) {
+  for (const m of board.elements) {
+    const drawn = findType(format, m.type)?.arrow;
+    if (!drawn) continue;
     const { from, to } = endsOf(board, m.id, (id) => lineOf.has(id));
     const [x1, x2] = [lineOf.get(from ?? ""), lineOf.get(to ?? "")];
     if (x1 === undefined || x2 === undefined) continue;
-    messages.push(messageCard(m, card, x1, x2, y, findType(format, m.type)?.arrow === "dashed"));
+    messages.push(messageCard(m, card, x1, x2, y, drawn === "dashed"));
     y += x1 === x2 ? ROW + LOOP_H : ROW;
   }
   return { messages, bottom: y };

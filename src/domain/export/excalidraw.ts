@@ -115,14 +115,14 @@ function arrowsAsLinks(scene: Scene): Scene {
   const links = scene.cards.flatMap((c): Connector[] => {
     if (!c.arrow) return [];
     const points = pathPoints(c.arrow.d).map(([x, y], i) => `${i === 0 ? "M" : "L"} ${c.x + x} ${c.y + y}`);
-    const at = { labelX: c.x + c.arrow.nameX, labelY: c.y + c.arrow.nameY };
     return [
       {
         src: c.id,
         dst: c.id,
         d: points.join(" "),
         label: c.label,
-        ...at,
+        labelX: c.x + c.arrow.nameX,
+        labelY: c.y + c.arrow.nameY,
         ...(c.arrow.dashed ? { dashed: true } : {}),
       },
     ];
