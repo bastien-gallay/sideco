@@ -41,6 +41,9 @@ All notable changes to Sideco are listed here. The format follows
 - `⌘↵` / `Ctrl+Enter` hands the turn to Claude from any field of the page: the
   field keeps what was typed first, a title or a label, then the turn goes. The
   detail, where the chord saves, and the dialogs keep it for themselves (T615).
+- A long detail being written scrolls with its panel alone: the field grows
+  with its words and no longer scrolls inside the panel, a second bar that
+  made the text seem hidden (T628).
 
 ## [0.6.0] - 2026-12-09
 

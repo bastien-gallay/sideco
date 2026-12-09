@@ -9377,3 +9377,40 @@ describe("every open note of a board closed at once (T618)", () => {
     }
   });
 });
+
+describe("a long detail written in the panel (T628)", () => {
+  test("scrolls with the panel alone, and the end typed stays in sight", async () => {
+    const long = Array.from({ length: 60 }, (_, i) => `Ligne ${i + 1} du détail`).join("\\n");
+    const [id] = await agent(
+      `board new "Long" --id long-detail --format kanban\nadd task "Long" --lane todo --detail "${long}"`,
+    );
+    try {
+      await page.locator(".board-picker select").selectOption("long-detail");
+      await card(id ?? "").focus();
+      await page.keyboard.press("i");
+      await page.keyboard.press("e");
+      const field = page.locator("textarea.card-panel-editor");
+      await field.waitFor({ state: "visible" });
+      // The field holds its words whole: no bar of its own beside the panel's.
+      expect(await field.evaluate((f) => f.scrollHeight - f.clientHeight)).toBeLessThanOrEqual(1);
+      expect(await page.locator(".card-panel").evaluate((p) => p.scrollHeight > p.clientHeight)).toBe(true);
+      // At the end of the words, where a long detail goes on.
+      await field.evaluate((f) => {
+        const text = f as HTMLTextAreaElement;
+        text.setSelectionRange(text.value.length, text.value.length);
+      });
+      await page.keyboard.type("\nLa fin");
+      const [fieldBox, panelBox] = await Promise.all([
+        field.boundingBox(),
+        page.locator(".card-panel").boundingBox(),
+      ]);
+      expect((fieldBox?.y ?? 0) + (fieldBox?.height ?? 0)).toBeLessThanOrEqual(
+        (panelBox?.y ?? 0) + (panelBox?.height ?? 0) + 24,
+      );
+      await page.keyboard.press("Escape");
+    } finally {
+      await agent("board rm long-detail");
+      await leftBoard("long-detail");
+    }
+  });
+});

@@ -804,7 +804,8 @@ input[type="text"] {
   overflow-wrap: anywhere;
 }
 
-/* Written where it is read: the field takes the column's width and grows with its words. */
+/* Written where it is read: the field takes the column's width and grows with its words, with no ceiling:
+   the panel scrolls, the field never does, so a long detail has one bar, not two (T628). */
 .card-panel.is-editing {
   max-height: 75%;
 }
@@ -814,7 +815,7 @@ input[type="text"] {
   box-sizing: border-box;
   width: 100%;
   min-height: 96px;
-  max-height: 60vh;
+  overflow: hidden;
   margin: 8px 0 6px;
   padding: 8px 10px;
   border: 1px solid var(--accent-text);
@@ -823,7 +824,7 @@ input[type="text"] {
   color: var(--ink);
   font: inherit;
   line-height: 1.45;
-  resize: vertical;
+  resize: none;
 }
 
 .card-panel-editor:focus-visible {
