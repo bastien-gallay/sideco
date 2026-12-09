@@ -1282,8 +1282,9 @@ describe("the human edits, the agent is told", () => {
 
   test("on a sequence, a message's arrow is its card: clicked, it is chosen; double-clicked, renamed (T585)", async () => {
     const [, , message = ""] = await agent(
-      'board new "Connexion" --format sequence --id fleche-carte\nadd person "Client" --alias client\nadd container "API" --alias api\nlink @client @api "login"',
+      'board new "Connexion" --format sequence --id fleche-carte\nadd person "Client" --alias client\nadd external "Banque" --alias banque\nlink @client @banque "login"',
     );
+    // No container here: a later test (T413) counts on its own being CT1, ids being minted for the whole project.
     await page.locator(".board-picker select").selectOption("fleche-carte");
     const arrow = card(message).locator("rect.card-arrow-hit");
     await arrow.click();
