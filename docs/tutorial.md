@@ -7,8 +7,10 @@ En français : [Tutoriel](tutorial.fr.md).
 
 The boards are the seed of the [public demo](https://demo.sideco.dev/). To
 have them in a project of yours, click **Start with Coffee shop** on its empty
-home page, or run `sideco init --template coffee`; the template leaves out the
-boards' notes, the retro's pile and the containers' way back to their system.
+home page, or run `sideco init --template coffee` in its folder, then
+`sideco open` there: init prints the address too, and `sideco url` says it
+again. The template leaves out the boards' notes, the retro's pile and the
+containers' way back to their system.
 `sideco apply demo/seed.sideco`, from a clone of the repository, writes them
 whole.
 

@@ -29,6 +29,8 @@ All notable changes to Sideco are listed here. The format follows
 - A tutorial, `docs/tutorial.md` and in French `docs/tutorial.fr.md`: that
   coffee shop board by board, the question each answers and the gesture each
   step shows (T606).
+- `sideco init --template` ends by saying where the page opens the boards it
+  made, and that `sideco open` shows them (T606).
 
 ### Changed
 

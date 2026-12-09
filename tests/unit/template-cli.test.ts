@@ -74,3 +74,17 @@ test("the boards of a template are sent in one batch, and named with their links
   expect(sent).toHaveLength(1);
   expect(said).toBe("made 1 board from the template (seq 7): sprint-12");
 });
+
+test("init with a template says where the page opens its boards (T606)", async () => {
+  const said = await fromTemplate(
+    folder({ "a.model.json": SPRINT }),
+    table().ws,
+    "agent",
+    async () => ({ seq: 7 }),
+    "http://127.0.0.1:4747/w/cafe-1a2b3c",
+  );
+  expect(said.split("\n")).toEqual([
+    "made 1 board from the template (seq 7): sprint-12",
+    "open them at http://127.0.0.1:4747/w/cafe-1a2b3c, or run sideco open",
+  ]);
+});

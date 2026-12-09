@@ -8,8 +8,10 @@ In English: [Tutorial](tutorial.md).
 Les tableaux sont la graine de la [démo publique](https://demo.sideco.dev/),
 en anglais comme elle. Pour les avoir dans un de tes projets, clique sur
 **Start with Coffee shop** dans sa page d'accueil vide, ou lance
-`sideco init --template coffee` ; le modèle laisse de côté les notes des
-tableaux, la pile de la rétro et le lien des conteneurs à leur système.
+`sideco init --template coffee` dans son dossier, puis `sideco open` au même
+endroit : init imprime aussi l'adresse, et `sideco url` la redonne. Le modèle
+laisse de côté les notes des tableaux, la pile de la rétro et le lien des
+conteneurs à leur système.
 `sideco apply demo/seed.sideco`, depuis un clone du dépôt, les écrit en
 entier.
 

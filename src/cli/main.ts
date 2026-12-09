@@ -309,8 +309,12 @@ async function run(verb: string, rest: string[]): Promise<number> {
       return 0;
     case "init":
       console.log(
-        await fromTemplate(args.flags.get("template") ?? "", read(), actor, (commands) =>
-          post(server, actor, session, commands, TEMPLATE_MS, true),
+        await fromTemplate(
+          args.flags.get("template") ?? "",
+          read(),
+          actor,
+          (commands) => post(server, actor, session, commands, TEMPLATE_MS, true),
+          server.url,
         ),
       );
       return 0;

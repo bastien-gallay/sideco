@@ -43,15 +43,17 @@ function parsed(name: string, text: string): unknown {
   }
 }
 
-/** Makes the template's boards on the project, and says which. */
+/** Makes the template's boards on the project, says which, and where the page opens them (T606). */
 export async function fromTemplate(
   dir: string,
   ws: Workspace,
   actor: string,
   send: (commands: Command[]) => Promise<{ seq: number }>,
+  url?: string,
 ): Promise<string> {
   const { boards, commands } = templateCommands(ws, readTemplate(dir), actor as Actor);
   const done = await send(commands);
   const count = `${boards.length} board${boards.length > 1 ? "s" : ""}`;
-  return `made ${count} from the template (seq ${done.seq}): ${boards.join(", ")}`;
+  const made = `made ${count} from the template (seq ${done.seq}): ${boards.join(", ")}`;
+  return url ? `${made}\nopen them at ${url}, or run sideco open` : made;
 }
