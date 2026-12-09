@@ -6,7 +6,7 @@ import { benchJournal, writeBenchJournal } from "../../scripts/bench/journal.ts"
 import { replay } from "../../src/domain/workspace.ts";
 import { real } from "../../src/server/home.ts";
 import { Hub } from "../../src/server/hub.ts";
-import { openJournal } from "../../src/server/journal.ts";
+import { JOURNAL_FILES, openJournal } from "../../src/server/journal.ts";
 import { dataDir } from "../../src/server/start.ts";
 
 let home: string;
@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => rmSync(home, { recursive: true, force: true }));
 
 const bytes = (dir: string): string =>
-  ["boards.jsonl", "sessions.jsonl"].map((file) => readFileSync(join(dir, file), "utf8")).join("");
+  JOURNAL_FILES.map((file) => readFileSync(join(dir, file), "utf8")).join("");
 
 describe("a synthetic journal for the bench (T590)", () => {
   test("holds exactly the events asked for, in order", () => {
