@@ -73,7 +73,9 @@ tard.
 ![La story map de l'appli](img/coffee/5-coffee-map.svg)
 
 **Le geste** : glisse une story d'une version à l'autre. Une version est un
-couloir à toi, `sideco lane add "First release"`.
+couloir à toi, `sideco lane add "First release"`. Une story livrée est
+marquée faite, **Mark done** sous son `⋯`, ou `sideco done S1`, comme la
+première action du flow et une action de la rétro.
 
 ## 6. Qu'est-ce qui avance ?
 

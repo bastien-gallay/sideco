@@ -25,7 +25,8 @@
       "type": "story",
       "label": "See the drinks and their prices",
       "col": 1,
-      "lane": "lane-1"
+      "lane": "lane-1",
+      "done": true
     },
     {
       "id": "J2",
@@ -123,6 +124,20 @@
       "type": "story",
       "label": "Show a code at the counter",
       "col": 6,
+      "lane": "lane-2"
+    },
+    {
+      "id": "S14",
+      "type": "story",
+      "label": "Search the menu",
+      "col": 1,
+      "lane": "lane-2"
+    },
+    {
+      "id": "S15",
+      "type": "story",
+      "label": "Pay with a saved card",
+      "col": 3,
       "lane": "lane-2"
     }
   ],

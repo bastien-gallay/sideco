@@ -6,7 +6,8 @@
     {
       "id": "F1",
       "type": "action",
-      "label": "Place the order"
+      "label": "Place the order",
+      "done": true
     },
     {
       "id": "F2",

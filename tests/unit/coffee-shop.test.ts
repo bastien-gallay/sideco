@@ -89,6 +89,19 @@ test("the retro gathers two points that say the same", () => {
   expect(new Set(groups).size).toBe(1);
 });
 
+test("cards are marked done on three boards at least, beside the kanban's Done (T617)", () => {
+  const marked = boards.filter((b) => b.elements.some((e) => e.done));
+  expect(marked.map((b) => b.id)).toEqual(["coffee-flow", "coffee-map", "coffee-retro"]);
+});
+
+test("a step of the story map holds several stories, in a release or across them (T617)", () => {
+  const map = board("coffee-map");
+  const under = (col: number) => map.elements.filter((e) => e.type === "story" && e.col === col);
+  expect(under(1).length).toBe(2);
+  expect(under(3).length).toBe(3);
+  expect(under(3).filter((e) => e.lane === "lane-2").length).toBe(2);
+});
+
 test("the coffee shop fits the demo, which holds it", () => {
   expect(boards.length).toBeLessThanOrEqual(DEMO_LIMITS.boards);
   expect(boards.reduce((n, b) => n + b.elements.length, 0)).toBeLessThanOrEqual(DEMO_LIMITS.cards);

@@ -69,7 +69,9 @@ steps, and under them the stories in two releases, the first and later.
 ![The story map of the app](img/coffee/5-coffee-map.svg)
 
 **The gesture**: drag a story from one release to the other. A release is a
-lane of your own, `sideco lane add "First release"`.
+lane of your own, `sideco lane add "First release"`. A story shipped is marked
+done, **Mark done** under its `⋯`, or `sideco done S1`, as the flow's first
+action and a retro's action are.
 
 ## 6. What is moving?
 

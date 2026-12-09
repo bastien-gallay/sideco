@@ -38,8 +38,8 @@ test("the coffee template makes the demo's eight boards with their cards and lin
   seed.ws.boards.forEach((from, i) => {
     const made = t.board(boards[i] ?? "");
     expect(made.format).toBe(from.format);
-    expect(made.elements.map((e) => [e.id, e.type, e.label])).toEqual(
-      from.elements.map((e) => [e.id, e.type, e.label]),
+    expect(made.elements.map((e) => [e.id, e.type, e.label, e.done === true])).toEqual(
+      from.elements.map((e) => [e.id, e.type, e.label, e.done === true]),
     );
     expect(made.edges.length).toBe(from.edges.length);
     expect(made.notes).toEqual([]);

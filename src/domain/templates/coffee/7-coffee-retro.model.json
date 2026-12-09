@@ -37,7 +37,8 @@
       "id": "T8",
       "type": "action",
       "label": "Ask Beanbank for keys when a story starts",
-      "lane": "try"
+      "lane": "try",
+      "done": true
     },
     {
       "id": "T9",

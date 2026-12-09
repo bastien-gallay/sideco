@@ -86,6 +86,7 @@ add decision "Picked up within 15 min?" --from @prepare --alias in-time
 add outcome "Enjoyed" --from @in-time --edge "yes"
 add action "Remind the customer" --from @in-time --edge "no" --alias remind
 add outcome "Given to the next in line" --from @remind
+done @place
 note "A decision splits the path; each way out is a link with a name. Drag a card: the drawing stays yours." --on @in-time
 
 board new "5 · What ships first?" --format story-map --id coffee-map
@@ -109,6 +110,7 @@ add story "See the order's state" --col 5 --lane lane-1 --alias state
 add story "A notice when it is ready" --col 5 --lane lane-2
 add step "Collect it" --col 6
 add story "Show a code at the counter" --col 6 --lane lane-2
+done @menu
 note "Read the journey left to right; the lanes say what ships first. Drag a story to Later, or back." --on @choose
 
 board new "6 · What is moving?" --format kanban --id coffee-work
@@ -138,7 +140,8 @@ add point "We waited two days for the sandbox keys" --lane went-badly --alias wa
 add point "Nobody owned the keys" --lane went-badly --alias owner
 add point "Pair on the API and the screen" --lane keep
 gather @waited @owner
-add action "Ask Beanbank for keys when a story starts" --lane try
+add action "Ask Beanbank for keys when a story starts" --lane try --alias ask
+done @ask
 add action "Name who owns each outside service" --lane try
 note "Two points say the same: they are gathered in one pile. Choose two points with Shift and a click, then « Gather on … » in the bar." --on @waited
 
@@ -149,3 +152,8 @@ add item "A notice when it is ready" --lane quick
 add item "Tips" --lane fill
 add item "Gift cards" --lane avoid
 note "Place each idea by what it brings and what it costs. The axes can be renamed." --on I1
+
+# More stories for later, after the kanban's copies so that their ids stay S10 to S13:
+# a step may hold several stories, in one release or across them.
+add story "Search the menu" --col 1 --lane lane-2 --board coffee-map
+add story "Pay with a saved card" --col 3 --lane lane-2 --board coffee-map
