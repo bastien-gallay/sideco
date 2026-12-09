@@ -140,7 +140,11 @@ export const VERBS = {
     alias: text(args, "alias"),
   }),
   reply: (args, board) => ({ kind: "reply", board, to: text(args, "note"), text: text(args, "text") }),
-  resolve: (args, board) => ({ kind: "resolve", board, id: text(args, "note") }),
+  // Every open thread of the board, by `all` (T618); one, by its note.
+  resolve: (args, board) =>
+    yesOrNo(args, "all")
+      ? { kind: "resolve-all", board }
+      : { kind: "resolve", board, id: text(args, "note") },
   unresolve: (args, board) => ({ kind: "unresolve", board, id: text(args, "note") }),
   // A column of a timeline, or a run of them, as an activity with its steps (T416).
   "move-col": (args, board) => ({

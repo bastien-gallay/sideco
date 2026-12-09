@@ -27,7 +27,7 @@ import { renumbering } from "./renumber.ts";
 import { messageOf } from "./sequence-link.ts";
 import { decideOnSession } from "./session-decide.ts";
 import { addressee } from "./sessions.ts";
-import { threadOf } from "./threads.ts";
+import { threadOf, threads } from "./threads.ts";
 import { copy, transfer } from "./transfer.ts";
 import { takeBack } from "./undo-across.ts";
 import { viewing } from "./viewing.ts";
@@ -281,6 +281,10 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
     case "resolve": {
       const note = requireNote(board, cmd.id);
       return { events: note.resolved ? [] : [{ event: "NoteResolved", board: b, id: threadOf(note) }] };
+    }
+    case "resolve-all": {
+      const open = threads(board).filter((thread) => !thread.resolved);
+      return { events: open.map((thread) => ({ event: "NoteResolved", board: b, id: thread.id })) };
     }
     case "unresolve": {
       const note = requireNote(board, cmd.id);

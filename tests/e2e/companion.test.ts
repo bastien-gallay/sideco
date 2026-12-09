@@ -9343,3 +9343,28 @@ describe("⌘↵ from any field of the page (T615)", () => {
     }
   });
 });
+
+describe("every open note of a board closed at once (T618)", () => {
+  test("Resolve all closes the board's open threads, says how many, and one Undo opens them again", async () => {
+    await agent(
+      'board new "Archive" --id archive-notes --format kanban\nadd task "Vieille" --lane done --alias v\nnote "Une" --on @v\nnote "Deux"\nnote "Trois"\nresolve N3',
+    );
+    const open = async () =>
+      ((await workspace()).boards.find((b) => b.id === "archive-notes")?.notes ?? [])
+        .filter((n) => !n.resolved)
+        .map((n) => n.text);
+    try {
+      await page.locator(".board-picker select").selectOption("archive-notes");
+      await page.locator("#tab-notes").click();
+      await page.locator(".notes button.resolve-all", { hasText: "Resolve all 2" }).click();
+      await until("no thread left open", async () => (await open()).length === 0);
+      await page.locator(".toast", { hasText: "2 threads resolved: Undo opens them again" }).waitFor();
+      await page.locator(".notes button.resolve-all").waitFor({ state: "detached" });
+      await page.locator(".undo button").first().click();
+      await until("both open again", async () => (await open()).join() === "Une,Deux");
+    } finally {
+      await agent("board rm archive-notes");
+      await leftBoard("archive-notes");
+    }
+  });
+});

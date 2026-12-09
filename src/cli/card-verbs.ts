@@ -123,7 +123,11 @@ const NAMING: Readonly<Record<Verb, Naming>> = {
   relink,
   note: (l) => ({ text: l.need(0, "a text"), card: flag(l, "on"), alias: flag(l, "alias") }),
   reply: (l) => ({ note: l.need(0, "a note id"), text: l.need(1, "a text") }),
-  resolve: (l) => ({ note: l.need(0, "a note id") }),
+  resolve: (l) => {
+    if (!l.flags.has("all")) return { note: l.need(0, "a note id") };
+    if (l.at(0) !== undefined) throw new UsageError("resolve takes a note id or --all, not both");
+    return { all: true };
+  },
   unresolve: (l) => ({ note: l.need(0, "a note id") }),
   "move-col": moveCol,
 };

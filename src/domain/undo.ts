@@ -296,6 +296,8 @@ function joinedName(board: Board, name: string, e: Happened): string {
   if (e.event === "EdgeAdded") return relaid(name, e) ?? name;
   // Points gathered in one gesture are named together: `gather Q1 Q2 Q3` (T456).
   if (e.event === "ElementGathered") return name.startsWith("gather ") ? `${name} ${e.id}` : name;
+  // Threads closed in one gesture, so too: `resolve N1 N2` (T618).
+  if (e.event === "NoteResolved") return name.startsWith("resolve ") ? `${name} ${e.id}` : name;
   return e.event === "NoteAdded" ? nameOf(board, e) : name;
 }
 

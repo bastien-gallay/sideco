@@ -183,6 +183,15 @@ describe("the writing tools say what the command line says (T350)", () => {
     await call("sideco_notes", { action: "resolve", note: "N1" });
     expect(board().notes.find((n) => n.id === "N1")).toMatchObject({ target: "C1", resolved: true });
   });
+
+  test("notes: resolve with all closes every open thread of the board (T618)", async () => {
+    await call("sideco_notes", { action: "note", text: "Qui paie ?", card: "C1" });
+    await call("sideco_notes", { action: "note", text: "Et le stock ?", board: "commande" });
+    expect(await call("sideco_notes", { action: "resolve", all: true, board: "commande" })).toMatchObject({
+      isError: false,
+    });
+    expect(board().notes.map((n) => n.resolved)).toEqual([true, true]);
+  });
 });
 
 describe("sideco_batch: typed actions, all or nothing (T350)", () => {

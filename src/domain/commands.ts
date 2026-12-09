@@ -145,6 +145,8 @@ export type Command =
   | { kind: "reply"; board: string; to: string; text: string }
   /** Closes the thread the note belongs to. */
   | { kind: "resolve"; board: string; id: string }
+  /** Closes every open thread of the board at once, as on an archive (T618). */
+  | { kind: "resolve-all"; board: string }
   | { kind: "unresolve"; board: string; id: string }
   | { kind: "pass"; board: string; to: "agent" | "human"; message?: string; target?: string }
   /** Takes back the caller's last gesture on the board; the board may be one they just removed. */
@@ -408,6 +410,8 @@ export function parseCommand(input: unknown): Command {
       };
     case "reply":
       return { kind, board: boardId(f), to: idOrName(f, "to"), text: text(f, "text", LIMITS.note) };
+    case "resolve-all":
+      return { kind, board: boardId(f) };
     case "resolve":
     case "unresolve":
     case "detach":

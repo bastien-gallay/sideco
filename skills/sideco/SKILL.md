@@ -88,8 +88,8 @@ sideco wait
   in the reply. In `sideco changes`, `reply N7 to N1 on F3: …` is the user's
   answer to note N1; `sideco show` lists each thread with its replies.
 - **Close a thread when it is settled**: `sideco resolve N1` closes the whole
-  thread. Close yours once the user has answered and you have acted on it,
-  even before the turn is passed; leave theirs, unless they say otherwise.
+  thread, `--all` every open one (on their ask). Close yours once answered
+  and acted on, before the turn is passed too; leave theirs, unless told to.
   `resolve` refuses a thread they reply in (`sideco changes` says so): answer
   in it, close it later; a card they write on, changed, gives a warning.
   `↺ note N1 reopened`: they answered a closed one; `sideco unresolve` reopens.

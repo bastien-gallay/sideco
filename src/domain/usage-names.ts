@@ -50,6 +50,7 @@ export const COMMAND_KINDS = [
   "renumber",
   "reply",
   "resolve",
+  "resolve-all",
   "retitle",
   "reverse",
   "session-end",

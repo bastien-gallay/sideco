@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- Every open note of a board closed at once, as on an archive: `Resolve all`
+  in the Notes tab says how many, and one Undo opens them again;
+  `sideco resolve --all`, and `all` in the MCP tool, do the same (T618).
 - `sideco note`, `reply` and `detail` warn when the text cites a file or a
   card the page cannot open, `warning: docs/x.md is not a file of the
   repository` or `warning: #T999 is on no board`, and write it all the same;

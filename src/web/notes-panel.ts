@@ -5,6 +5,7 @@
  * repaint, Claude answering meanwhile, does not take it.
  */
 import type { Command } from "../domain/commands.ts";
+import type { Locale } from "../domain/i18n.ts";
 import type { Discussion } from "./discussions.ts";
 import { h, region } from "./dom.ts";
 import { Drafts } from "./drafts.ts";
@@ -31,6 +32,19 @@ export interface NotesModel {
   /** The card whose discussions these all are, in its reading sheet (T543): no filter, a new note goes on it. */
   on?: string;
 }
+
+/** The words of the button that closes every open thread of the board (T618), and what it says once they are. */
+const WORDS: Record<Locale, { resolveAll: (n: number) => string; resolvedAll: (n: number) => string }> = {
+  en: {
+    resolveAll: (n) => `Resolve all ${n}`,
+    resolvedAll: (n) => `${n} threads resolved: Undo opens them again`,
+  },
+  fr: {
+    resolveAll: (n) => `Résoudre les ${n}`,
+    resolvedAll: (n) => `${n} fils résolus : Annuler les rouvre`,
+  },
+};
+const w = WORDS[locale];
 
 /** What the panel asks of the page around it. */
 export interface NotesHooks {
@@ -140,6 +154,7 @@ class Panel implements NotesPanel {
       (m.live && this.drafts.get(boardId, thread.id).trim() !== "" ? held : closed).push(thread);
     return [
       h("h2", {}, m.threads.length > 0 ? t.openNotes(m.threads.length) : t.notes),
+      m.live && !m.on && m.threads.length > 1 && this.resolveAll(boardId, m.threads.length),
       m.threads.length > 0 &&
         !m.on &&
         filterBar(m.threads, filter, (f) => this.choose(() => this.filters.set(boardId, f))),
@@ -239,6 +254,18 @@ class Panel implements NotesPanel {
       { class: "note-form", onsubmit: add },
       field,
       h("button", { type: "submit", class: "quiet" }, t.addNote),
+    );
+  }
+
+  /** Closes every open thread of the board at once, as on an archive (T618): one gesture, which one Undo takes back. */
+  private resolveAll(boardId: string, count: number): HTMLElement {
+    const resolving = async (): Promise<void> => {
+      if (await send({ kind: "resolve-all", board: boardId })) this.hooks.say(w.resolvedAll(count));
+    };
+    return h(
+      "button",
+      { type: "button", class: "quiet resolve-all", onclick: () => void resolving() },
+      w.resolveAll(count),
     );
   }
 
