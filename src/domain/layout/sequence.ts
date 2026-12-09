@@ -86,16 +86,25 @@ export interface SaidMessage {
   dashed: boolean;
 }
 
-/** The messages in the order of their rows: one without both ends, a participant each, is left out. */
-export function messagesInOrder(board: Board, format: Format): SaidMessage[] {
-  const lines = new Set(board.elements.filter((e) => !drawnAsArrow(format, e.type)).map((e) => e.id));
-  return board.elements.flatMap((message) => {
+/** The participants of a sequence, in the order of their columns: every card not drawn as an arrow. */
+export const participantsOf = (board: Board, format: Format): Element[] =>
+  board.elements.filter((e) => !drawnAsArrow(format, e.type));
+
+/**
+ * The messages in the order of their rows, `said`; `lost`, those without both ends, a participant each, which no
+ * row draws.
+ */
+export function messagesInOrder(board: Board, format: Format): { said: SaidMessage[]; lost: Element[] } {
+  const lines = new Set(participantsOf(board, format).map((e) => e.id));
+  const [said, lost]: [SaidMessage[], Element[]] = [[], []];
+  for (const message of board.elements) {
     const drawn = findType(format, message.type)?.arrow;
-    const { from, to } = drawn ? endsOf(board, message.id, (id) => lines.has(id)) : {};
-    return drawn && from !== undefined && to !== undefined
-      ? [{ message, from, to, dashed: drawn === "dashed" }]
-      : [];
-  });
+    if (!drawn) continue;
+    const { from, to } = endsOf(board, message.id, (id) => lines.has(id));
+    if (from === undefined || to === undefined) lost.push(message);
+    else said.push({ message, from, to, dashed: drawn === "dashed" });
+  }
+  return { said, lost };
 }
 
 /** The messages' cards, row under row from `top`: a loop's row is the taller by its loop, so the next name clears it. */
@@ -108,7 +117,7 @@ function messagesOf(
 ) {
   const messages: Card[] = [];
   let y = top;
-  for (const { message, from, to, dashed } of messagesInOrder(board, format)) {
+  for (const { message, from, to, dashed } of messagesInOrder(board, format).said) {
     const [x1, x2] = [lineOf.get(from), lineOf.get(to)];
     if (x1 === undefined || x2 === undefined) continue;
     messages.push(messageCard(message, card, { from, to, x1, x2, y, dashed }));
@@ -118,7 +127,7 @@ function messagesOf(
 }
 
 export function layoutSequence(board: Board, format: Format, card: MakeCard): Scene {
-  const people = board.elements.filter((e) => !drawnAsArrow(format, e.type));
+  const people = participantsOf(board, format);
   const cards = people.map((e, i) => card(e, MARGIN + i * COLUMN, MARGIN));
   const lineOf = new Map(cards.map((c) => [c.id, c.x + c.w / 2]));
   const top = MARGIN + Math.max(0, ...cards.map((c) => c.h)) + ROW;

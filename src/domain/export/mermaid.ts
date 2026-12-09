@@ -3,9 +3,9 @@
  * Mermaid cannot say everything a board says; each export names what it drops in
  * a leading `%% lossy:` comment instead of dropping it silently.
  */
-import { drawnAsArrow, type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
+import { type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../i18n.ts";
-import { messagesInOrder } from "../layout/sequence.ts";
+import { messagesInOrder, participantsOf } from "../layout/sequence.ts";
 import { framesOf, parentOf } from "../parent.ts";
 import { techSaid } from "../render/labels.ts";
 import { storiesByLane, storyLaneName } from "../story-lanes.ts";
@@ -229,14 +229,11 @@ function classDiagram(board: Board): string {
  * order of their rows, a return dashed; nothing else (N332). A message without both ends is said, not drawn.
  */
 function sequenceDiagram(board: Board, format: Format): string {
-  const said = messagesInOrder(board, format);
-  const kept = new Set(said.map((m) => m.message.id));
-  const lost = board.elements.filter((e) => drawnAsArrow(format, e.type) && !kept.has(e.id));
+  const { said, lost } = messagesInOrder(board, format);
   const lines = lost.map((e) => `%% lossy: ${e.id} has no sender or no receiver: left out`);
   lines.push("sequenceDiagram");
-  for (const e of board.elements)
-    if (!drawnAsArrow(format, e.type))
-      lines.push(`  participant ${e.id} as ${sequenceText(labelSaid(board, e))}`);
+  for (const e of participantsOf(board, format))
+    lines.push(`  participant ${e.id} as ${sequenceText(labelSaid(board, e))}`);
   for (const m of said)
     lines.push(
       `  ${m.from}${m.dashed ? "-->>" : "->>"}${m.to}: ${sequenceText(labelSaid(board, m.message))}`,
