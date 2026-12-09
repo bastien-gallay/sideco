@@ -53,11 +53,12 @@ export function region<T>(
   };
 }
 
+/** One formatter for every time shown: made anew at each call, it cost some 30 ms a paint over the history (T596). */
+const HOUR_MINUTE = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
 export function clock(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  return Number.isNaN(date.getTime()) ? "" : HOUR_MINUTE.format(date);
 }
 
 /** A step of a list that is its one stop of Tab: the one shown, the others reached by the arrows (IX11). */

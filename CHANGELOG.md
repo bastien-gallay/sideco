@@ -82,7 +82,9 @@ All notable changes to Sideco are listed here. The format follows
   whole journal to tell what Claude would read, some 850 ms on 92 000 events;
   it now folds what Claude has read once and goes on from there: a paint with
   no new event costs nothing, an event that arrives about 1 ms. An undo of
-  a change not yet read goes back to that fold, some 400 ms.
+  a change not yet read goes back to that fold, some 400 ms. The times the
+  history and the notes show are formatted without making a formatter each
+  time, some 30 ms less a paint (T596).
 - A turn passed after the machine slept woke Claude again (T568). A turn an
   API error cut, as sleep does, now ends and parks its wake (StopFailure); a
   wake started with no page open parks all the same; one whose first poll
