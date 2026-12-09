@@ -45,7 +45,7 @@ export interface Card {
   done: boolean;
   /** Its kin, beside its id: the card it splits, or how many of the cards that split it are done (see kin.ts). */
   kin?: string;
-  /** The card its ↳ leads to: a task's story, or the card a gathered one says the same as (T613). */
+  /** The story a task's ↳ leads to, the first of several (T613). */
   up?: string;
   /** Open notes pinned to this card. */
   notes: number;

@@ -287,9 +287,11 @@ const oneLineOf = (label: string): string => label.replace(/\s+/g, " ").trim();
 export type { Band, Card, Connector, Room, Scene, Seen, Target, View } from "./scene.ts";
 export { headingSlide };
 
-/** What a card wears of its kin: its mark beside its id, and the card its ↳ leads to (T613). */
+/** What a card wears of its kin: its mark beside its id, and the story its ↳ leads to (T613). */
 function kinOn(board: Board, id: string): Pick<Card, "kin" | "up"> {
   const kin = kinOf(board, id);
   const mark = kinMark(kin);
-  return { ...(mark ? { kin: mark } : {}), ...(kin.parent ? { up: kin.parent } : {}) };
+  // A task leads to its story; points gathered say the same, and lead nowhere.
+  const up = kin.gathered ? undefined : kin.parent;
+  return { ...(mark ? { kin: mark } : {}), ...(up ? { up } : {}) };
 }

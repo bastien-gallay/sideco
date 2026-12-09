@@ -168,3 +168,13 @@ test("gathering on a card of a group joins the group, seen as its oldest (S327, 
   t.do({ kind: "link", board: "retro", src: long, dst: alone });
   expect(kinMark(kinOf(t.board(), alone ?? ""))).toBeUndefined();
 });
+
+test("a point gathered says its head, but leads nowhere: only a task leads to its story (T613)", () => {
+  const board = table(SAME).board();
+  const long = board.elements.find((e) => e.label === "Réunions trop longues");
+  expect(kinOf(board, long?.id ?? "")).toMatchObject({ gathered: true, parent: expect.any(String) });
+  for (const c of layoutBoard(board).cards) {
+    expect(c.up).toBeUndefined();
+    expect(cardMarkup(c)).not.toContain("data-go");
+  }
+});
