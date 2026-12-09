@@ -20,8 +20,20 @@ document.addEventListener("visibilitychange", () => {
   hiddenAt = document.hidden ? Date.now() : Number.POSITIVE_INFINITY;
 });
 
-/** Whether the reader sees this tab, or did a moment ago. */
-const inSight = (): boolean => !document.hidden || Date.now() - hiddenAt < JUST_HIDDEN_MS;
+/*
+ * A tab on its way to another address is not the one to send: the link may be that very address, typed in this tab,
+ * and the link's tab is this tab once it has left (T635). It says it is out of sight, and the link shows the card.
+ * Left for a moment only, as a download does, it is in sight again soon after.
+ */
+let leavingAt = Number.NEGATIVE_INFINITY;
+window.addEventListener("beforeunload", () => {
+  leavingAt = Date.now();
+});
+const LEAVING_MS = 2000;
+
+/** Whether the reader sees this tab, or did a moment ago, and it is staying. */
+const inSight = (): boolean =>
+  Date.now() - leavingAt > LEAVING_MS && (!document.hidden || Date.now() - hiddenAt < JUST_HIDDEN_MS);
 
 /** Goes where a link sends the page, when it is this tab's turn, and says it went. */
 export function followGo(data: string, open: (board: string, card?: string) => void): void {

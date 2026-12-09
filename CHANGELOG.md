@@ -47,6 +47,8 @@ All notable changes to Sideco are listed here. The format follows
 - A long detail being written scrolls with its panel alone: the field grows
   with its words and no longer scrolls inside the panel, a second bar that
   made the text seem hidden (T628).
+- A `/go/` link typed in the tab that shows Sideco shows the board and the
+  card there, no longer the word meant for another tab (T635).
 
 ## [0.6.0] - 2026-12-09
 

@@ -8582,6 +8582,22 @@ describe("a link from the terminal brings the page already open to the card (T37
       await agent(`board rm ${BOARD}`);
     }
   });
+  test("the page's own tab sent to a link shows the board and the card, not the word for another tab (T635)", async () => {
+    const [id] = await agent(
+      `board new "Renvoi" --id ${BOARD} --format kanban\nadd task "Livrer" --lane todo`,
+    );
+    try {
+      // Typed in the address bar of the tab that shows Sideco: the page leaving is the one the link would send.
+      await page.goto(`${running.url}/go/${BOARD}/${id}`);
+      await until(
+        "the tab shows the card on its board",
+        async () => (await page.evaluate(() => location.hash)) === `#/b/${BOARD}/${id}`,
+      );
+      await card(id ?? "").waitFor();
+    } finally {
+      await agent(`board rm ${BOARD}`);
+    }
+  });
 });
 
 describe("a system notification when Claude points while the page is hidden (T379)", () => {
