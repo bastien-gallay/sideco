@@ -103,6 +103,7 @@ import {
 import { fitTabsIn, nameTab, TABS, type Tab, tabIcon, tabKeys, tabName, titleOfTab } from "./tabs.ts";
 import { letGoGone, revealThreads, shownFromNotes } from "./thread-reveal.ts";
 import { askBeforeUndo, lastGesture } from "./undo-ask.ts";
+import { startUsage } from "./usage.ts";
 import {
   agentStatus,
   claudeWaits,
@@ -1139,6 +1140,7 @@ async function redo(): Promise<void> {
 }
 
 // The keys of the whole page: what each one does here, which key asks for it in page-keys.ts.
+startUsage();
 mountPageKeys({
   find: () => {
     if (shown().boards.length === 0) return false;

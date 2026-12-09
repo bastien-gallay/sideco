@@ -5,12 +5,12 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { homeDir } from "../server/start.ts";
+import { homeDir, usageDir, usageSwitch } from "../server/start.ts";
 import { UsageError } from "./args.ts";
 
 export function usageText(words: readonly string[], home = homeDir()): string {
-  const dir = join(home, "usage");
-  const on = join(dir, "on");
+  const dir = usageDir(home);
+  const on = usageSwitch(home);
   switch (words[0]) {
     case "on":
       mkdirSync(dir, { recursive: true });
@@ -37,8 +37,8 @@ function counted(dir: string): string[] {
   const times = new Map<string, number>();
   for (const file of notes(dir))
     for (const text of readFileSync(join(dir, file), "utf8").split("\n")) {
-      if (text.trim() === "") continue;
-      const line = JSON.parse(text) as { surface: string; name: string; n?: number };
+      const line = parsed(text);
+      if (!line) continue;
       const key = `${line.surface}  ${line.name}`;
       times.set(key, (times.get(key) ?? 0) + (line.n ?? 1));
     }
@@ -51,4 +51,13 @@ function counted(dir: string): string[] {
 export function usage(words: readonly string[]): number {
   console.log(usageText(words));
   return 0;
+}
+
+/** A line as the companion writes it; none for a blank or damaged one, which is skipped. */
+function parsed(text: string): { surface: string; name: string; n?: number } | undefined {
+  try {
+    return text.trim() === "" ? undefined : JSON.parse(text);
+  } catch {
+    return undefined;
+  }
 }

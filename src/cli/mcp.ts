@@ -15,7 +15,7 @@
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { answerTo, PROJECT_METHODS, readsOnly, SESSION_HEADER } from "../server/start.ts";
-import { ensureServer, findRoot, initRoot, post, type Server } from "./client.ts";
+import { ensureServer, findRoot, initRoot, post, type Server, sendAsHook } from "./client.ts";
 import { cut, watchCards } from "./mcp-watch.ts";
 
 /** Finds, or starts, the companion of the project in `dir`. */
@@ -234,6 +234,7 @@ function firstRoot(result: unknown): string | undefined {
 
 /** `sideco mcp`: relays stdin to the companion of the project, as long as the client keeps it open. */
 export async function mcpFromStdin(): Promise<number> {
+  sendAsHook();
   // A client may end the relay by a signal rather than by closing stdin: it still ends its session.
   const stop = new AbortController();
   for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.once(signal, () => stop.abort());

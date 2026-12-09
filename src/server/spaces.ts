@@ -170,7 +170,6 @@ export class Spaces {
 
   /** Closes every space, as `sideco stop` asks (T326): the companion stops with the last. */
   closeAll(): void {
-    this.usage.flush();
     if (this.open.size === 0) this.options.onEmpty?.();
     for (const id of [...this.open.keys()]) this.closeOne(id);
   }

@@ -15,7 +15,7 @@ import { type Links, linkOf } from "../domain/links.ts";
 import { selfDir } from "../self.ts";
 import { homeDir } from "../server/start.ts";
 import type { WireCommand } from "./argv.ts";
-import { ensureServer, findRoot, findServer, get, listen, post, type Server } from "./client.ts";
+import { ensureServer, findRoot, findServer, get, listen, post, type Server, sendAsHook } from "./client.ts";
 import { logHook } from "./hook-log.ts";
 import { sessionTitle } from "./session-title.ts";
 
@@ -397,6 +397,7 @@ function shellQuote(value: string): string {
 
 /** Whatever arrives on stdin, a hook exits 0 unless it means to wake the agent. */
 export async function hookFromStdin(rewake: boolean): Promise<number> {
+  sendAsHook();
   let input: unknown;
   try {
     input = JSON.parse(await Bun.stdin.text());

@@ -5,6 +5,7 @@
  */
 
 import type { Locale } from "../domain/i18n.ts";
+import type { PAGE_GESTURES } from "../domain/usage-names.ts";
 import { removeShownBoard } from "./board-menu.ts";
 import { openBoardPalette, paletteFits } from "./board-palette.ts";
 import { openNewBoard } from "./boards.ts";
@@ -17,7 +18,7 @@ import { isWide, ROOM, toggleWidth } from "./right-width.ts";
 import { state } from "./store.ts";
 import { LETTERED, letterOfTab, type Tab, tabOfLetter } from "./tab-keys.ts";
 import { tabName } from "./tabs.ts";
-import { counted, listenVia, startCounting } from "./usage.ts";
+import { counted } from "./usage.ts";
 
 export interface PageKeys {
   /** `/` or Ctrl+K: the search. False where there is no board to search: the key is then the browser's. */
@@ -37,6 +38,10 @@ export interface PageKeys {
   /** Ctrl+Enter: the turn goes to Claude, with the word in the field. False while it cannot be sent. */
   send(): boolean;
 }
+
+/** Fails to compile while a key of the page has no name in the usage journal's inventory (T576). */
+export const KEYS_NAMED: `page.${keyof PageKeys}` extends (typeof PAGE_GESTURES)[number] ? true : never =
+  true;
 
 /** A text being typed has its own keys, and a question asked in a dialog comes first. */
 function typing(target: EventTarget | null): boolean {
@@ -73,12 +78,10 @@ function chord(key: string, shift: boolean, on: PageKeys): (() => unknown) | und
 
 /**
  * Listens to the keys of the page. A key whose action answers false was not taken: the browser keeps it.
- * Each is counted for the usage journal, with how every command is asked for (T576).
+ * Each is counted for the usage journal (T576), under a name of its inventory.
  */
 export function mountPageKeys(keys: PageKeys): void {
   const on = counted(keys);
-  listenVia(document);
-  startCounting();
   mountLeads(on);
   window.addEventListener("keydown", (event) => {
     if (event.altKey || typing(event.target)) return;

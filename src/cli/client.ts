@@ -224,6 +224,12 @@ export interface Posted {
   warnings?: string[];
 }
 
+/** Where this process's commands come from, for the usage journal (T576): the command line, unless a hook runs. */
+let sender: "cli" | "hook" = "cli";
+export const sendAsHook = (): void => {
+  sender = "hook";
+};
+
 export async function post(
   server: Server,
   actor: string,
@@ -236,7 +242,7 @@ export async function post(
   const response = await server.fetch(`${server.url}/api/commands`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ actor, session, commands, ...(together ? { together } : {}) }),
+    body: JSON.stringify({ actor, from: sender, session, commands, ...(together ? { together } : {}) }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   const body = await answer<Posted & { error?: string; index?: number }>(response);

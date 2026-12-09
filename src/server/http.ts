@@ -267,7 +267,7 @@ async function commands(site: Site, request: Request): Promise<Response> {
   if (refusal) return refusal;
 
   let parsed: Command[] = [];
-  const note = batchNoter(site.usage, visitor, actor as Actor, batch.via);
+  const note = batchNoter(site.usage, visitor, batch);
   try {
     parsed = batch.commands.map((raw, index) => atCommand(index, () => parseCommand(raw)));
     const barred = visitor && visitorBarred(visitor, actor, parsed);

@@ -32,6 +32,10 @@ export function real(path: string): string {
   return parent === it ? it : join(real(parent), basename(it));
 }
 
+/** Where the usage journal of the home is kept (T576), and the file whose presence turns it on. */
+export const usageDir = (home: string): string => join(home, "usage");
+export const usageSwitch = (home: string): string => join(usageDir(home), "on");
+
 const registry = (home: string): string => join(home, "workspaces.json");
 
 /** Each project kept at home, by its real path, with its id. */

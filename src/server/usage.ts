@@ -8,7 +8,7 @@ import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { FORMATS } from "../domain/formats.ts";
 import { COMMAND_KINDS, PAGE_GESTURES, VIAS, type Via } from "../domain/usage-names.ts";
-import { homeDir } from "./home.ts";
+import { homeDir, usageDir, usageSwitch } from "./home.ts";
 import { TOOLS } from "./mcp-tools.ts";
 
 export type Surface = "page" | "cli" | "mcp" | "hook";
@@ -39,7 +39,8 @@ export const USAGE_NAMES: ReadonlySet<string> = new Set([
   ...TOOLS.flatMap((tool) => Object.keys(tool.actions).map((action) => `${tool.name}.${action}`)),
 ]);
 
-const FORMAT_IDS = new Set(FORMATS.map((f) => f.id));
+const FORMAT_IDS: ReadonlySet<string> = new Set(FORMATS.map((f) => f.id));
+const VIA_SET: ReadonlySet<string> = new Set(VIAS);
 /** How long the switch is trusted before it is looked at again. */
 const SWITCH_MS = 5000;
 /** How often the counts are written, at the latest; also when the companion stops. */
@@ -55,7 +56,7 @@ export interface Gesture {
 
 export class Usage {
   private seen = { on: false, at: Number.NEGATIVE_INFINITY };
-  private readonly counts = new Map<string, number>();
+  private readonly counts = new Map<string, CountLine>();
   private flushedAt: number;
 
   constructor(
@@ -65,57 +66,63 @@ export class Usage {
     this.flushedAt = now().getTime();
   }
 
-  get dir(): string {
-    return join(this.home, "usage");
-  }
-
   /** Whether `sideco usage on` was typed: a file, looked at every few seconds at most. */
   on(): boolean {
     const at = this.now().getTime();
-    if (at - this.seen.at >= SWITCH_MS) this.seen = { on: existsSync(join(this.dir, "on")), at };
+    if (at - this.seen.at >= SWITCH_MS) this.seen = { on: existsSync(usageSwitch(this.home)), at };
     return this.seen.on;
   }
 
-  /** One gesture as one line; nothing when off or when its name is none of ours. */
-  note(gesture: Gesture): void {
-    if (!this.on() || !USAGE_NAMES.has(gesture.name)) return;
-    const via = VIAS.find((v) => v === gesture.via);
-    const format =
-      typeof gesture.format === "string" && FORMAT_IDS.has(gesture.format) ? gesture.format : undefined;
-    const line: GestureLine = {
-      ts: this.now().toISOString(),
-      surface: gesture.surface,
-      name: gesture.name,
-      ...(via && { via }),
-      ...(format && { format }),
-      outcome: gesture.outcome,
-    };
-    this.write([line]);
+  /** Gestures as lines, in one write; nothing when off, and nothing of one whose name is none of ours. */
+  note(gestures: readonly Gesture[]): void {
+    if (!this.on()) return;
+    const ts = this.now().toISOString();
+    const lines = gestures.filter((g) => USAGE_NAMES.has(g.name)).map((g) => lineOf(g, ts));
+    if (lines.length > 0) this.write(lines);
   }
 
   /** `n` more of `name` today; written within the hour. */
   count(surface: Surface, name: string, n = 1): void {
     if (!this.on() || !USAGE_NAMES.has(name) || !Number.isInteger(n) || n < 1) return;
-    const key = `${this.now().toISOString().slice(0, 10)}|${surface}|${name}`;
-    this.counts.set(key, (this.counts.get(key) ?? 0) + n);
-    if (this.now().getTime() - this.flushedAt >= FLUSH_MS) this.flush();
+    const now = this.now();
+    const day = now.toISOString().slice(0, 10);
+    const key = `${day}|${surface}|${name}`;
+    const held = this.counts.get(key) ?? { day, surface, name, n: 0 };
+    held.n += n;
+    this.counts.set(key, held);
+    if (now.getTime() - this.flushedAt >= FLUSH_MS) this.flush();
   }
 
   /** Writes the counts held so far, one line per day, surface and name. */
   flush(): void {
     this.flushedAt = this.now().getTime();
     if (this.counts.size === 0) return;
-    const lines = [...this.counts].map(([key, n]): CountLine => {
-      const [day = "", surface, name = ""] = key.split("|");
-      return { day, surface: surface as Surface, name, n };
-    });
+    const lines = [...this.counts.values()];
     this.counts.clear();
     this.write(lines);
   }
 
   private write(lines: readonly (GestureLine | CountLine)[]): void {
-    mkdirSync(this.dir, { recursive: true });
-    const file = join(this.dir, `${this.now().toISOString().slice(0, 7)}.jsonl`);
-    appendFileSync(file, lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
+    const dir = usageDir(this.home);
+    mkdirSync(dir, { recursive: true });
+    appendFileSync(
+      join(dir, `${this.now().toISOString().slice(0, 7)}.jsonl`),
+      lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
+    );
   }
+}
+
+/** The line of a gesture, built key by key: whatever else the gesture carries stays out (D55 a). */
+function lineOf(gesture: Gesture, ts: string): GestureLine {
+  const via = typeof gesture.via === "string" && VIA_SET.has(gesture.via) ? (gesture.via as Via) : undefined;
+  const format =
+    typeof gesture.format === "string" && FORMAT_IDS.has(gesture.format) ? gesture.format : undefined;
+  return {
+    ts,
+    surface: gesture.surface,
+    name: gesture.name,
+    ...(via && { via }),
+    ...(format && { format }),
+    outcome: gesture.outcome,
+  };
 }

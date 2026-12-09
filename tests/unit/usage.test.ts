@@ -38,7 +38,7 @@ const lines = (): Record<string, unknown>[] =>
 describe("the usage journal (T576)", () => {
   test("off, nothing is written, not even its folder (D55 b)", () => {
     const u = usage();
-    u.note({ surface: "page", name: "move", via: "drag", outcome: "ok" });
+    u.note([{ surface: "page", name: "move", via: "drag", outcome: "ok" }]);
     u.count("hook", "tool-start");
     u.flush();
     expect(existsSync(join(home, "usage"))).toBe(false);
@@ -54,7 +54,7 @@ describe("the usage journal (T576)", () => {
       outcome: "ok",
       title: "Secret",
     };
-    usage().note(gesture as Parameters<Usage["note"]>[0]);
+    usage().note([gesture] as Parameters<Usage["note"]>[0]);
     expect(lines()).toEqual([
       {
         ts: "2026-12-10T09:12:03.120Z",
@@ -71,14 +71,16 @@ describe("the usage journal (T576)", () => {
   test("a name, a via or a format that is none of ours is not written as given", () => {
     turnOn();
     const u = usage();
-    u.note({ surface: "cli", name: "Ma carte secrète", outcome: "ok" });
-    u.note({
-      surface: "page",
-      name: "move",
-      via: "a phrase",
-      format: "the board of Acme",
-      outcome: "refused",
-    });
+    u.note([{ surface: "cli", name: "Ma carte secrète", outcome: "ok" }]);
+    u.note([
+      {
+        surface: "page",
+        name: "move",
+        via: "a phrase",
+        format: "the board of Acme",
+        outcome: "refused",
+      },
+    ]);
     expect(lines()).toEqual([
       { ts: "2026-12-10T09:12:03.120Z", surface: "page", name: "move", outcome: "refused" },
     ]);
@@ -102,9 +104,9 @@ describe("the usage journal (T576)", () => {
   test("one file a month", () => {
     turnOn();
     const u = usage();
-    u.note({ surface: "cli", name: "add", outcome: "ok" });
+    u.note([{ surface: "cli", name: "add", outcome: "ok" }]);
     clock = new Date("2027-01-02T08:00:00Z");
-    u.note({ surface: "cli", name: "add", outcome: "ok" });
+    u.note([{ surface: "cli", name: "add", outcome: "ok" }]);
     expect(readdirSync(join(home, "usage")).sort()).toEqual(["2026-12.jsonl", "2027-01.jsonl", "on"]);
   });
 
@@ -139,7 +141,12 @@ describe("the usage journal, through the companion (T576)", () => {
   test("a batch of the page is one line a command, with its via, once answered", async () => {
     turnOn();
     const handle = site(usage());
-    const done = await ask(handle, "/api/commands", { actor: "human", via: "key", commands: [board] });
+    const done = await ask(handle, "/api/commands", {
+      actor: "human",
+      from: "page",
+      via: "key",
+      commands: [board],
+    });
     expect(done.status).toBe(200);
     await later();
     expect(lines()).toEqual([
@@ -154,15 +161,21 @@ describe("the usage journal, through the companion (T576)", () => {
     ]);
   });
 
-  test("an agent's command is cli, a hook's is counted, a refused batch says so", async () => {
+  test("the sender says its surface: none is the command line, even as human; a hook's are counted; a refusal says so", async () => {
     turnOn();
     const u = usage();
     const handle = site(u);
     await ask(handle, "/api/commands", { actor: "agent", commands: [board] });
     await ask(handle, "/api/commands", {
       actor: "agent",
+      from: "hook",
       session: "s1",
       commands: [{ kind: "prompt", text: "Mon secret" }],
+    });
+    await ask(handle, "/api/commands", {
+      actor: "human",
+      via: "key",
+      commands: [{ kind: "view", board: "b", view: "folded" }],
     });
     await ask(handle, "/api/commands", {
       actor: "agent",
@@ -174,6 +187,7 @@ describe("the usage journal, through the companion (T576)", () => {
     expect(all).not.toContain("secret");
     expect(lines().map((l) => [l.surface, l.name, l.outcome ?? l.n])).toEqual([
       ["cli", "create-board", "ok"],
+      ["cli", "view", "ok"],
       ["cli", "rename", "refused"],
       ["hook", "prompt", 1],
     ]);
@@ -183,7 +197,7 @@ describe("the usage journal, through the companion (T576)", () => {
     const u = usage();
     const handle = site(u);
     expect((await ask(handle, "/api/usage", { counts: { "page.find": 2 } })).status).toBe(403);
-    await ask(handle, "/api/commands", { actor: "human", via: "key", commands: [board] });
+    await ask(handle, "/api/commands", { actor: "human", from: "page", via: "key", commands: [board] });
     await later();
     u.flush();
     expect(existsSync(join(home, "usage"))).toBe(false);

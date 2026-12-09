@@ -74,9 +74,13 @@ export async function sendCounts(send: Fetch = (input, init) => fetch(input, ini
   }
 }
 
-/** Counts go every half minute, and as the page is hidden or left. */
-export function startCounting(): void {
-  setInterval(() => void sendCounts(), EVERY_MS);
+/** Listens for how commands are asked for, and sends the counts every half minute and as the page is hidden. */
+export function startUsage(): void {
+  listenVia(document);
+  const timer = setInterval(() => {
+    if (refused) clearInterval(timer);
+    else void sendCounts();
+  }, EVERY_MS);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") void sendCounts();
   });
