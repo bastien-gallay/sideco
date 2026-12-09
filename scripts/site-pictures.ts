@@ -16,6 +16,9 @@ export const WORKSHOPS = ["ordering", "payment", "sprint", "journey", "retro", "
 const PHONE = { width: 360, card: "Bank agrees?" };
 
 type Box = { x: number; y: number; width: number; height: number };
+/** A picture's theme: the dark take carries -dark in its name, as the README's do. */
+export type Scheme = "light" | "dark";
+const named = (name: string, scheme: Scheme) => `${name}${scheme === "dark" ? "-dark" : ""}.png`;
 
 /** The board on screen and each of its cards. */
 async function boxes(page: Page): Promise<{ board: Box; cards: Box[] }> {
@@ -54,11 +57,11 @@ async function open(page: Page, url: string, board: string): Promise<void> {
 }
 
 /** One picture a workshop, the board alone: under 1100 px the page folds its two panels. */
-async function workshops(browser: Browser, url: string, out: string): Promise<void> {
-  const page = await browser.newPage({ viewport: { width: 1090, height: 900 }, deviceScaleFactor: 2, colorScheme: "dark" });
+async function workshops(browser: Browser, url: string, out: string, scheme: Scheme): Promise<void> {
+  const page = await browser.newPage({ viewport: { width: 1090, height: 900 }, deviceScaleFactor: 2, colorScheme: scheme });
   for (const board of WORKSHOPS) {
     await open(page, url, board);
-    const path = join(out, `ws-${board}-dark.png`);
+    const path = join(out, named(`ws-${board}`, scheme));
     const { board: ground, cards } = await boxes(page);
     await page.screenshot({ path, clip: windowOn(cards, ground) });
     console.log(path);
@@ -71,8 +74,8 @@ const dataUrl = (png: Buffer) => `data:image/png;base64,${png.toString("base64")
 const piece = async (page: Page, selector: string) => dataUrl(await page.locator(selector).first().screenshot());
 
 /** The hero on a phone: the card Claude asks about, the thread where you answered, and the button that hands the turn back. */
-async function phone(browser: Browser, url: string, out: string): Promise<void> {
-  const sharp = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: "dark" });
+async function phone(browser: Browser, url: string, out: string, scheme: Scheme): Promise<void> {
+  const sharp = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: scheme });
   await open(sharp, url, "payment");
   await sharp.locator("#tab-notes").click();
   await Bun.sleep(400);
@@ -96,7 +99,7 @@ async function phone(browser: Browser, url: string, out: string): Promise<void> 
       img.style.width = `${img.naturalWidth / 2}px`;
     })),
   );
-  const path = join(out, "sideco-card-thread-dark.png");
+  const path = join(out, named("sideco-card-thread", scheme));
   await page.locator("main").screenshot({ path });
   console.log(path);
   await page.close();
@@ -104,6 +107,6 @@ async function phone(browser: Browser, url: string, out: string): Promise<void> 
 
 export async function sitePictures(browser: Browser, url: string, out: string): Promise<void> {
   mkdirSync(out, { recursive: true });
-  await workshops(browser, url, out);
-  await phone(browser, url, out);
+  await workshops(browser, url, out, "dark");
+  await phone(browser, url, out, "dark");
 }
