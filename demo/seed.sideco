@@ -129,7 +129,7 @@ link @keys @t-pay "blocks"
 label S12 epic:payment
 label @t-pay epic:payment
 view folded
-note "Each task sits under its story. ⋯ › Plain shows them where they are; drag one to Done." --on S11
+note "Each task sits under its story. The Folded switch of the palette shows them where they are, or back under it; drag one to Done." --on S11
 
 board new "7 · What did we learn?" --format retro --id coffee-retro
 add point "The flow showed the refused payment early" --lane went-well --alias early
@@ -140,7 +140,7 @@ add point "Pair on the API and the screen" --lane keep
 gather @waited @owner
 add action "Ask Beanbank for keys when a story starts" --lane try
 add action "Name who owns each outside service" --lane try
-note "Two points say the same: they are gathered in one pile. Drag one onto another to gather them." --on @waited
+note "Two points say the same: they are gathered in one pile. Choose two points with Shift and a click, then « Gather on … » in the bar." --on @waited
 
 board new "8 · What next?" --format impact-effort --id coffee-next
 add item "Loyalty stamps" --lane bet
