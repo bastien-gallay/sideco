@@ -93,9 +93,6 @@ export function timelineGrid(board: Board, format: Format, folds = foldsOf(board
   return { rows, columns: lastColumn(board) + 1 };
 }
 
-/** Whether `y` is on the line of an open lane's name, across the board (T609). */
-const onTitle = (row: Row, y: number): boolean => y < row.y + row.head;
-
 /** Where a row's first card stands. */
 const cardsTop = (row: Row): number => row.y + ROW_PAD + row.head;
 
@@ -360,8 +357,7 @@ export function locateInTimeline(
   const row = grid.rows.find((candidate) => y >= candidate.y && y < candidate.y + candidate.h);
   const col = steps.at(x);
   // In the margin, the name of a lane of the stories, or their row while they have one lane (T363).
-  // Its name's line across the board too, but for a card carried there: it lands in that lane.
-  if (row && format.sliced === row.type && x >= 0 && (x < HEADER_W || (!moving && onTitle(row, y))))
+  if (row && format.sliced === row.type && x >= 0 && x < HEADER_W)
     return { kind: "lane-name", lane: row.lane ?? "" };
   if (!row || row.folded || col < 1 || col > grid.columns || folds.hidden(col)) return { kind: "none" };
   // The stack as it would be without the card in the hand: the drop lands before the first card whose upper half is under the pointer.
@@ -395,7 +391,8 @@ export function roomInTimeline(
   const [stack] = cellHeights(
     board.elements.filter((e) => e.type === type && e.col === col && inRow(board, row, e)),
   );
-  const y = stack === undefined ? row.y : cardsTop(row) + stack;
+  // Under the name of an open lane (T609).
+  const y = stack === undefined ? row.y + row.head : cardsTop(row) + stack;
   return { x: steps.x(col) + (steps.w(col) - CARD_W) / 2, y, w: CARD_W, h: row.y + row.h - y };
 }
 

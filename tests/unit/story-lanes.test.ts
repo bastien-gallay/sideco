@@ -257,13 +257,16 @@ describe("the lanes on the board", () => {
     // The name's line is clear of the stories: they start under it.
     expect(story.y).toBeGreaterThanOrEqual(y + 8);
     expect(story.y + story.h).toBeLessThanOrEqual(band.y + band.h);
-    // Its line, out of the margin, is the lane's name too: a double-click there renames it.
-    expect(locate(t.board(), 400, band.y + 10)).toEqual({ kind: "lane-name", lane: "lane-1" });
-    // A card carried there lands in that lane, at its top.
-    expect(locate(t.board(), story.x + 10, band.y + 10, "S2")).toMatchObject({
-      kind: "cell",
-      lane: "lane-1",
-    });
+    // Out of the margin, its line is the lane's top: a card carried or added there lands in that lane.
+    for (const moving of ["S2", undefined])
+      expect(locate(t.board(), story.x + 10, band.y + 10, moving)).toMatchObject({
+        kind: "cell",
+        lane: "lane-1",
+      });
+    // A new story's room, in To sort, starts under its name.
+    const sort = scene.bands.find((b) => b.kind === "slice" && b.id === "to-sort");
+    const room = vacancy(t.board(), { kind: "cell", col: 2, type: "story" });
+    expect(room?.y).toBeGreaterThanOrEqual((sort?.y ?? 0) + (sort?.head ?? 0));
   });
 
   test("in the page, a drop finds the card before it in its own lane, and a card added finds room in To sort", () => {

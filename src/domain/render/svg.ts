@@ -113,7 +113,7 @@ const TALLY_DROP = 20;
 
 /**
  * A band of stories across the board, a rule on top and its name on its top line (S376, T609);
- * where a reader folds, its chevron at the margin's edge. Folded (T400), a strip the whole band of
+ * where a reader folds, its chevron before its name (T609). Folded (T400), a strip the whole band of
  * which opens it, its name followed by how many stories it keeps.
  */
 function storyLaneMarkup(b: Band, mid: number): string {

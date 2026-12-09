@@ -2027,7 +2027,7 @@ kbd {
   border-radius: 3px;
 }
 
-/* A lane of a story map folds by its chevron, at the margin's edge (T400); it stays in sight. */
+/* A lane of a story map folds by its chevron, before its name (T400, T609); it stays in sight. */
 .layer-heads .heads-rows .lane-fold {
   opacity: 1;
 }
