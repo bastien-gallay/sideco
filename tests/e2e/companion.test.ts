@@ -5773,13 +5773,18 @@ describe("a tab opened on no board in particular", () => {
       await tab.locator(".home .board-tile").first().waitFor();
       expect(await tab.locator("g.card").count()).toBe(0);
       expect(await tab.evaluate(() => location.hash)).not.toContain("/b/");
+      // A board Claude makes meanwhile is told, and the home stays.
+      await agent('board new "Ouvert ensuite" --format kanban --id ouvert-t616-bis');
+      await tab.locator(".toast", { hasText: "Ouvert ensuite" }).waitFor();
+      expect(await tab.evaluate(() => location.hash)).not.toContain("/b/");
+      expect(await tab.locator(".home").isVisible()).toBe(true);
       // A board named in the address still opens on it.
       await tab.goto(`${running.url}/#/b/ouvert-t616`);
       await tab.locator(`g.card[data-id="${here}"]`).waitFor();
       expect(await tab.locator(".home").isHidden()).toBe(true);
     } finally {
       await tab.close();
-      await agent("board rm ouvert-t616");
+      await agent("board rm ouvert-t616\nboard rm ouvert-t616-bis");
     }
   });
 

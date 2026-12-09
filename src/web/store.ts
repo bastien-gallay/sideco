@@ -7,7 +7,7 @@ import type { Command } from "../domain/commands.ts";
 import type { Recorded } from "../domain/events.ts";
 import { handledAll } from "../domain/handled-all.ts";
 import { asBoardId, asElementId } from "../domain/ids.ts";
-import { boardLink, cardLink, HOME_LINK, readLink } from "../domain/links.ts";
+import { boardLink, cardLink, readLink } from "../domain/links.ts";
 import type { Opening } from "../domain/opening.ts";
 import type { Presence } from "../domain/presence.ts";
 import { type Session, shownSession } from "../domain/sessions.ts";
@@ -34,8 +34,6 @@ export interface State {
   cursor: number | null;
   past: Workspace | null;
   boardId: string | null;
-  /** Every board at a glance, rather than one of them (T90). */
-  home: boolean;
   /** The session the reader chose to watch; null lets the board in view decide (see `shownSession`). */
   sessionId: string | null;
   selected: string | null;
@@ -64,7 +62,6 @@ export const state: State = {
   cursor: null,
   past: null,
   boardId: null,
-  home: false,
   sessionId: null,
   selected: null,
   linking: null,
@@ -101,13 +98,11 @@ export function start(render: () => void): void {
   watchFocus();
   window.addEventListener("hashchange", () => {
     state.boardId = boardFromHash();
-    state.home = location.hash === HOME_LINK;
     state.selected = null;
     state.linking = null;
     changed();
   });
   state.boardId = boardFromHash();
-  state.home = location.hash === HOME_LINK;
 }
 
 /** Follows the journal: its replay first, then each event as it is recorded. */
@@ -220,7 +215,8 @@ function announce(event: Recorded): void {
     return;
   }
   if (event.event !== "BoardCreated") return;
-  if (state.boardId === null && !state.home) openBoard(event.board);
+  // An empty project's first board opens; on a home that shows boards already, a new one is told (T616).
+  if (state.boardId === null && state.live.boards.length === 1) openBoard(event.board);
   else if (event.actor === "agent" && event.board !== state.boardId)
     state.notice = t.agentCreatedBoard(event.title);
 }
