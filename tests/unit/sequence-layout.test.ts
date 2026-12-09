@@ -202,6 +202,10 @@ test("in Excalidraw, a message is the arrow it draws, its name with it, and not 
   const scene = sequence([["M1", "message", "log in", "P1", "Y1"]]);
   const elements: { id: string; type: string; text?: string }[] = JSON.parse(toExcalidraw(scene)).elements;
   expect(elements.some((e) => e.type === "rectangle" && e.id.startsWith("M1"))).toBe(false);
-  expect(elements.filter((e) => e.type === "arrow").map((e) => e.id)).toContain("M1->M1");
+  const arrow = elements.find((e) => e.type === "arrow" && e.id === "P1->Y1") as
+    | { startBinding?: { elementId: string }; endBinding?: { elementId: string } }
+    | undefined;
+  // Bound to its sender and its receiver, as Excalidraw moves an arrow with the boxes it joins.
+  expect([arrow?.startBinding?.elementId, arrow?.endBinding?.elementId]).toEqual(["P1", "Y1"]);
   expect(elements.some((e) => e.type === "text" && e.text === "log in")).toBe(true);
 });

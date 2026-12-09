@@ -120,8 +120,12 @@ function paintLight(
   lit: Lit | undefined,
 ): void {
   root.classList.toggle("is-spotlit", lit !== undefined);
-  for (const g of layer.querySelectorAll<SVGGElement>("g.conn"))
-    g.classList.toggle("is-lit", lit?.links.has(linkKey(g.dataset.src ?? "", g.dataset.dst ?? "")) ?? false);
+  for (const g of layer.querySelectorAll<SVGGElement>("g.conn")) {
+    const { src = "", dst = "" } = g.dataset;
+    g.classList.toggle("is-lit", lit?.links.has(linkKey(src, dst)) ?? false);
+    // A link from a card to itself is a sequence's lifeline (T585): it stays with its participant, unlit.
+    g.classList.toggle("is-near", src === dst && (lit?.cards.has(src) ?? false));
+  }
   for (const [id, node] of cards) node.g.classList.toggle("is-lit", lit?.cards.has(id) ?? false);
 }
 

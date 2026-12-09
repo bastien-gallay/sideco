@@ -117,8 +117,8 @@ function arrowsAsLinks(scene: Scene): Scene {
     const points = pathPoints(c.arrow.d).map(([x, y], i) => `${i === 0 ? "M" : "L"} ${c.x + x} ${c.y + y}`);
     return [
       {
-        src: c.id,
-        dst: c.id,
+        src: c.arrow.from,
+        dst: c.arrow.to,
         d: points.join(" "),
         label: c.label,
         labelX: c.x + c.arrow.nameX,

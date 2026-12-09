@@ -119,6 +119,9 @@ export interface Connector {
  * its own, so that no lifeline strikes it through.
  */
 export interface Arrow {
+  /** Its sender and its receiver: the participants the arrow joins, for a painter that binds it to them. */
+  from: string;
+  to: string;
   d: string;
   dashed?: true;
   nameX: number;

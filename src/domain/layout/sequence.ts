@@ -1,7 +1,7 @@
 /**
  * A sequence laid out (S371, from the spike T503): each participant heads a column, its lifeline under it; each
- * message is a row, in the order of the cards: a card of the scene drawn as an arrow from its sender's line to its
- * receiver's (T585), dashed for a return; a message to oneself loops back to its own line. A message's name is written between its two
+ * message is a row, in the order of the cards: a card of the scene drawn as an arrow from its sender's line
+ * to its receiver's (T585), dashed for a return; a message to oneself loops back to its own line. A message's name is written between its two
  * lines, cut to the arrow, on a ground of its own: the line it crosses does not strike it through (N413).
  */
 import { drawnAsArrow, type Format, findType } from "../formats.ts";
@@ -42,8 +42,20 @@ function endsOf(
 const BELOW = 8;
 const ABOVE = ROW - BELOW;
 
-/** One message's card, the row of its arrow at height y between the lifelines at x1 and x2; a loop takes a row and its loop. */
-function messageCard(m: Element, card: MakeCard, x1: number, x2: number, y: number, dashed: boolean): Card {
+/**
+ * One message's card: the row of its arrow at height y, between the lifelines at x1 and x2; a loop takes a row
+ * and its loop.
+ */
+interface Row {
+  from: string;
+  to: string;
+  x1: number;
+  x2: number;
+  y: number;
+  dashed: boolean;
+}
+
+function messageCard(m: Element, card: MakeCard, { from, to, x1, x2, y, dashed }: Row): Card {
   const loop = x1 === x2;
   const left = Math.min(x1, x2);
   const width = loop ? COLUMN : Math.abs(x2 - x1);
@@ -55,6 +67,8 @@ function messageCard(m: Element, card: MakeCard, x1: number, x2: number, y: numb
       : `M ${width} ${ABOVE} L 0 ${ABOVE}`;
   const start = loop ? LOOP : 0;
   const arrow = {
+    from,
+    to,
     d,
     ...(dashed ? { dashed: true as const } : {}),
     nameX: start + PAD,
@@ -79,8 +93,8 @@ function messagesOf(
     if (!drawn) continue;
     const { from, to } = endsOf(board, m.id, (id) => lineOf.has(id));
     const [x1, x2] = [lineOf.get(from ?? ""), lineOf.get(to ?? "")];
-    if (x1 === undefined || x2 === undefined) continue;
-    messages.push(messageCard(m, card, x1, x2, y, drawn === "dashed"));
+    if (from === undefined || to === undefined || x1 === undefined || x2 === undefined) continue;
+    messages.push(messageCard(m, card, { from, to, x1, x2, y, dashed: drawn === "dashed" }));
     y += x1 === x2 ? ROW + LOOP_H : ROW;
   }
   return { messages, bottom: y };

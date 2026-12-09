@@ -204,7 +204,7 @@ export function cardMarkup(c: Card): string {
 
 /**
  * A sequence's message (T585): its arrow across its row, its name above it, on a band that takes the pointer
- * as a sticky would. Its open notes are counted at the arrow's head.
+ * as a sticky would. Its open notes are counted at the right end of its row.
  */
 function arrowCardMarkup(c: Card, a: Arrow): string {
   const dashed = a.dashed ? ' stroke-dasharray="6 4"' : "";
