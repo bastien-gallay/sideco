@@ -4,7 +4,7 @@
  */
 import { activitySpans, holds } from "../domain/activities.ts";
 import type { Scene, Target } from "../domain/layout/index.ts";
-import type { Band } from "../domain/layout/scene.ts";
+import type { Band, Card } from "../domain/layout/scene.ts";
 import type { Board } from "../domain/workspace.ts";
 
 export function showDrop(
@@ -64,13 +64,21 @@ function showDropLine(
         )
       : [];
   const before = target.kind === "cell" || target.kind === "slot" ? target.before : undefined;
-  const at = scene.cards.find((c) => c.id === (before ?? peers.at(-1)?.id));
+  drawLine(
+    dropLine,
+    scene.cards.find((c) => c.id === (before ?? peers.at(-1)?.id)),
+    before !== undefined,
+  );
+}
+
+/** The line just above the card the drop lands before, or just under the last one; none with no card. */
+function drawLine(dropLine: SVGRectElement, at: Card | undefined, above: boolean): void {
   if (!at) {
     dropLine.setAttribute("visibility", "hidden");
     return;
   }
   dropLine.setAttribute("x", String(at.x));
-  dropLine.setAttribute("y", String(before ? at.y - 6 : at.y + at.h + 2));
+  dropLine.setAttribute("y", String(above ? at.y - 6 : at.y + at.h + 2));
   dropLine.setAttribute("width", String(at.w));
   dropLine.setAttribute("visibility", "visible");
 }
