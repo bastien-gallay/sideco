@@ -19,18 +19,30 @@ function written(command: Command): string | undefined {
   return undefined;
 }
 
-/** The check of the project at `root`: its files as git tracks them, its cards as the batch leaves them. */
+/** A file that is not there, or that names several: a script the repository holds is there, though the page will not run it. */
+const missing = (error: string): boolean => !error.endsWith("would run, not open: refused");
+
+/**
+ * The check of the project at `root`: its files as git tracks them, its cards as the batch leaves them.
+ * A check that cannot run (git gone, the folder moved) warns of nothing: the batch is written already.
+ */
 export function deadLinks(root: string): LinkCheck {
   return (commands, ws) => {
     const cited = commands.flatMap((command) => written(command) ?? []).map(citations);
     const files = new Set(cited.flatMap((c) => c.files));
     const cards = new Set(cited.flatMap((c) => c.cards));
-    const listed = files.size > 0 ? tracked(root) : [];
-    const missing = [...files].flatMap((file) => {
-      const found = repoFile(root, file, listed);
-      return "error" in found ? [found.error] : [];
-    });
-    const nowhere = [...cards].filter((id) => !citedBoard(ws, id)).map((id) => `#${id} is on no board`);
-    return [...missing, ...nowhere];
+    try {
+      const listed = files.size > 0 ? tracked(root) : [];
+      const gone = [...files].flatMap((file) => {
+        const found = repoFile(root, file, listed);
+        return "error" in found && missing(found.error) ? [found.error] : [];
+      });
+      return [
+        ...gone,
+        ...[...cards].filter((id) => !citedBoard(ws, id)).map((id) => `#${id} is on no board`),
+      ];
+    } catch {
+      return [];
+    }
   };
 }

@@ -6,7 +6,7 @@ import type { Command } from "../../src/domain/commands.ts";
 import { citations } from "../../src/domain/markdown.ts";
 import { deadLinks } from "../../src/server/dead-links.ts";
 import { Hub } from "../../src/server/hub.ts";
-import { memoryJournal } from "../../src/server/journal.ts";
+import { memoryJournal, openJournal } from "../../src/server/journal.ts";
 import { run } from "../../src/server/mcp-args.ts";
 
 let root: string;
@@ -14,8 +14,10 @@ beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), "sideco-links-"));
   mkdirSync(join(root, "docs"));
   writeFileSync(join(root, "docs", "here.md"), "x");
+  mkdirSync(join(root, "scripts"));
+  writeFileSync(join(root, "scripts", "run.sh"), "#!/bin/sh\n", { mode: 0o755 });
   Bun.spawnSync(["git", "init", "-q"], { cwd: root });
-  Bun.spawnSync(["git", "add", "docs/here.md"], { cwd: root });
+  Bun.spawnSync(["git", "add", "docs/here.md", "scripts/run.sh"], { cwd: root });
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -95,5 +97,32 @@ describe("a link that leads nowhere is told, the text written all the same (T594
     const hub = board();
     const answer = run({ hub, session: "s1" }, { kind: "note", board: "b", text: "see #T999" });
     expect(answer).toContain("warning: #T999 is on no board");
+  });
+
+  test("only to the agent: the page and a visitor writing as the human are told nothing", () => {
+    const hub = board();
+    expect(
+      hub.dispatch([{ kind: "note", board: "b", text: "#T999 docs/x.md" }], { actor: "human" }).warnings,
+    ).toEqual([]);
+  });
+
+  test("a script the repository holds is no dead link", () => {
+    expect(said(board(), { kind: "note", board: "b", text: "scripts/run.sh" })).toEqual([]);
+  });
+
+  test("an image cited at its path under the data folder is read as it is kept", () => {
+    const dir = join(root, "data folder");
+    const hub = new Hub(openJournal(dir), undefined, deadLinks(root));
+    hub.dispatch([{ kind: "create-board", board: "b", title: "B", format: "kanban" }], { actor: "agent" });
+    const image = `![shot](<${dir}/files/${"a".repeat(64)}.png>)`;
+    expect(said(hub, { kind: "note", board: "b", text: image })).toEqual([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("a check that fails leaves the batch written, with nothing to warn of", () => {
+    const hub = new Hub(memoryJournal(), undefined, deadLinks(join(root, "gone")));
+    hub.dispatch([{ kind: "create-board", board: "b", title: "B", format: "kanban" }], { actor: "agent" });
+    expect(said(hub, { kind: "note", board: "b", text: "docs/x.md" })).toEqual([]);
+    expect(hub.workspace.boards[0]?.notes).toHaveLength(1);
   });
 });

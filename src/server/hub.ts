@@ -169,7 +169,16 @@ export class Hub {
     this.events.push(...staged);
     this.announce(staged);
     if (refusal) throw refusal;
-    return { events: staged, minted, warnings: [...warnings, ...this.check(commands, this.workspace)] };
+    return { events: staged, minted, warnings: [...warnings, ...this.deadLinks(commands, ctx)] };
+  }
+
+  /** The links the agent's batch cites that the page cannot open, read as the batch was kept (T594); the human's page draws its own. */
+  private deadLinks(commands: readonly Command[], ctx: Context): string[] {
+    if (ctx.actor !== "agent") return [];
+    return this.check(
+      commands.map((command) => citedIn(command, this.dataDir)),
+      this.workspace,
+    );
   }
 
   private stamp(event: SidecoEvent, ctx: Context, ts: string, seq: number): Recorded {
