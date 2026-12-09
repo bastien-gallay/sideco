@@ -114,7 +114,7 @@ export function describeBoard(board: Board, part: Part = {}): string {
   // The card it details (S13): by its id, given once in the project, which `sideco show ID` finds.
   if (board.origin) lines.push(`details: ${board.origin}`);
   // A story map's version shown alone says what it is for (T637).
-  const goal = part.lane !== undefined && laneKind(board) ? storyLaneHint(board, part.lane, "en") : undefined;
+  const goal = part.lane !== undefined && laneKind(board) && storyLaneHint(board, part.lane, "en");
   if (goal) lines.push(`for: ${goal}`);
   const narrowed = part.lane !== undefined || part.col !== undefined;
   const elements = partOf(board, part);
@@ -142,15 +142,7 @@ export function describeBoard(board: Board, part: Part = {}): string {
     for (const e of elements) lines.push(show(e));
   }
 
-  const across = storyLanes(board);
-  if (across.length > 0 && !narrowed) {
-    lines.push(`lanes: ${across.map((lane) => laneSaid(board, lane)).join(", ")}`);
-    // Each version's description once, what it is for (T637): not again in each column it has stories in.
-    for (const lane of across) {
-      const goal = storyLaneHint(board, lane, "en");
-      if (goal) lines.push(`  ${lane}: ${goal}`);
-    }
-  }
+  if (!narrowed) lines.push(...lanesLines(board));
   // Of a part, the links and the notes that touch a card shown.
   const edges = part.notes
     ? []
@@ -214,6 +206,17 @@ function storyLanePart(board: Board, kind: string, lane: string, col: number | u
 /** A story map's lane as the agent reads it: its id and its name; To sort says it is the default one. */
 const laneSaid = (board: Board, lane: string): string =>
   `${lane} ${quote(storyLaneName(board, lane, "en"))}${lane === DEFAULT_LANE ? " (default)" : ""}`;
+
+/** A story map's lanes, then each version's description once, what it is for (T637): not again in each column. */
+function lanesLines(board: Board): string[] {
+  const across = storyLanes(board);
+  if (across.length === 0) return [];
+  const goals = across.flatMap((lane) => {
+    const goal = storyLaneHint(board, lane, "en");
+    return goal ? [`  ${lane}: ${goal}`] : [];
+  });
+  return [`lanes: ${across.map((lane) => laneSaid(board, lane)).join(", ")}`, ...goals];
+}
 
 /** A timeline column by column, its rows in order. */
 function timelineLines(
