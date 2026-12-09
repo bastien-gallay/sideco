@@ -28,6 +28,8 @@ function flowchart(board: Board, format: Format, locale: Locale): string {
   const timeline = format.layout === "timeline";
   const lines: string[] = [];
   if (timeline) lines.push("%% lossy: the order of stickies inside a step is not kept");
+  if (format.layout === "sequence")
+    lines.push("%% lossy: a sequence written as a flowchart, its messages' order not kept");
   lines.push(timeline ? "flowchart LR" : "flowchart TD");
 
   if (timeline) {

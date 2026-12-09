@@ -35,6 +35,7 @@ export const SEQUENCE: Format = {
     fromC4("person"),
     fromC4("system"),
     fromC4("container"),
+    fromC4("database"),
     fromC4("external"),
     {
       id: "message",

@@ -558,7 +558,13 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     const svg = (await sideco(["export", "connexion", "--format", "svg"])).out;
     expect(svg).toContain(">login<");
     expect(svg).toContain(">jeton<");
-    expect(svg).toContain('stroke-dasharray="6 4"');
+    // The return's arrow is dashed, the message's not: the lifelines, dashed too, prove nothing here.
+    const arrowOf = (name: string) => svg.split('<g class="conn"').find((g) => g.includes(`>${name}<`));
+    expect(arrowOf("jeton")).toContain('stroke-dasharray="6 4"');
+    expect(arrowOf("login")).not.toContain("stroke-dasharray");
+    const [person, container] = made.out.trim().split(": ").at(-1)?.split(" ") ?? [];
+    const moved = await sideco(["move", container ?? "", "--before", person ?? "", "--board", "connexion"]);
+    expect(moved.err).toContain("in the order they were added");
     expect((await sideco(["formats"])).out).toContain("a message linked from its sender to its receiver");
   });
 

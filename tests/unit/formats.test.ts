@@ -82,7 +82,15 @@ const LETTERS: Record<string, Record<string, string>> = {
   "story-map": { activity: "A", step: "J", story: "S" },
   kanban: { story: "S", task: "T", blocker: "B" },
   "impact-effort": { item: "I" },
-  sequence: { person: "P", system: "Y", container: "CT", external: "X", message: "M", return: "RT" },
+  sequence: {
+    person: "P",
+    system: "Y",
+    container: "CT",
+    database: "DB",
+    external: "X",
+    message: "M",
+    return: "RT",
+  },
 };
 
 test("each format takes the letters of the project map", () => {

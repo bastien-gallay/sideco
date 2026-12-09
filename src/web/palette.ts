@@ -73,24 +73,27 @@ function typeList(format: Format, live: boolean, acts: PaletteActs): Child {
   return h(
     "ul",
     { class: "types" },
-    ...format.types.map((type) =>
-      h(
-        "li",
-        {},
+    // A message is added by its arrow, from its sender to its receiver (T584): alone, it would be drawn nowhere.
+    ...format.types
+      .filter((type) => !type.arrow)
+      .map((type) =>
         h(
-          "button",
-          {
-            type: "button",
-            class: "type",
-            disabled: !live,
-            title: `${t.add(type.label[locale])} · ${type.hint[locale]}`,
-            onclick: () => acts.add(type.id),
-          },
-          h("span", kindSwatch(format, type), type.prefix),
-          h("span", { class: "type-text" }, h("span", { class: "type-label" }, type.label[locale])),
+          "li",
+          {},
+          h(
+            "button",
+            {
+              type: "button",
+              class: "type",
+              disabled: !live,
+              title: `${t.add(type.label[locale])} · ${type.hint[locale]}`,
+              onclick: () => acts.add(type.id),
+            },
+            h("span", kindSwatch(format, type), type.prefix),
+            h("span", { class: "type-text" }, h("span", { class: "type-label" }, type.label[locale])),
+          ),
         ),
       ),
-    ),
   );
 }
 

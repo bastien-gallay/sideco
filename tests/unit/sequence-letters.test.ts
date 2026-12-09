@@ -12,6 +12,7 @@ test("a sequence takes C4's people and systems as participants, M for a message 
     person: "P",
     system: "Y",
     container: "CT",
+    database: "DB",
     external: "X",
     message: "M",
     return: "RT",
@@ -25,7 +26,7 @@ test("a sequence takes C4's people and systems as participants, M for a message 
 
 test("a participant is the same kind on a sequence as on a C4 diagram: a card keeps what it is between them", () => {
   const container = findFormat("c4-container");
-  for (const kind of ["person", "system", "container", "external"]) {
+  for (const kind of ["person", "system", "container", "database", "external"]) {
     const here = findFormat("sequence")?.types.find((t) => t.id === kind);
     expect(here?.prefix).toBe(container?.types.find((t) => t.id === kind)?.prefix);
   }

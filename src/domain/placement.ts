@@ -26,11 +26,16 @@ export function besideIn(
       if (anchor.lane !== place.lane) throw new CommandError(`${anchor.id} is not in column "${place.lane}"`);
       return;
     case "graph":
-    // A sequence places its participants and messages in the order they were added (S371).
-    case "sequence":
       throw new CommandError(`${format.name.en} boards place cards from their links; link or unlink instead`);
+    // A sequence keeps its participants and messages in the order they were added (S371).
+    case "sequence":
+      throw new CommandError(IN_ORDER(format));
   }
 }
+
+/** A sequence refuses a place given: its cards stand in the order they were added. */
+const IN_ORDER = (format: Format): string =>
+  `${format.name.en} boards keep their cards in the order they were added: a participant's column, a message's row`;
 
 export function placeNew(
   board: Board,
@@ -73,8 +78,9 @@ export function move(board: Board, format: Format, cmd: Extract<Command, { kind:
       return { event: "ElementMoved", board: board.id, id: el.id, col: el.col, lane, before: cmd.before };
     }
     case "graph":
-    case "sequence":
       throw new CommandError(`${format.name.en} boards place cards from their links; link or unlink instead`);
+    case "sequence":
+      throw new CommandError(IN_ORDER(format));
   }
 }
 
