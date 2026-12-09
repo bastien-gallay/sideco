@@ -6,6 +6,13 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `sideco note`, `reply` and `detail` warn when the text cites a file or a
+  card the page cannot open, `warning: docs/x.md is not a file of the
+  repository` or `warning: #T999 is on no board`, and write it all the same;
+  the MCP tools return the same warning (T594).
+
 ## [0.6.0] - 2026-12-09
 
 A coffee shop to learn from and the sequence workshop made whole. Start a
