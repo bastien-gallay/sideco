@@ -48,3 +48,9 @@ export function idParts(id: string): { prefix: string; number: number } {
   const n = Number(rest);
   return { prefix, number: Number.isInteger(n) && n > 0 ? n : 0 };
 }
+
+/** Two ids in order: by prefix, then by number, so T99 comes before T613 and CT2 after C40. */
+export function byIdParts(x: string, y: string): number {
+  const [a, b] = [idParts(x), idParts(y)];
+  return a.prefix.localeCompare(b.prefix) || a.number - b.number;
+}

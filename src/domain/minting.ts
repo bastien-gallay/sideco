@@ -9,7 +9,7 @@
 
 import { CommandError } from "./commands.ts";
 import type { ElementType, Format } from "./formats.ts";
-import { idParts } from "./ids.ts";
+import { byIdParts, idParts } from "./ids.ts";
 import type { Board, Workspace } from "./workspace.ts";
 
 /** Every board whose ids are taken: those on the page and those an undo can bring back. */
@@ -78,10 +78,7 @@ export function sharedIds(ws: Workspace): { id: string; boards: string[] }[] {
   return [...holders]
     .filter(([, boards]) => boards.length > 1)
     .map(([id, boards]) => ({ id, boards: boards.sort() }))
-    .sort((x, y) => {
-      const [a, b] = [idParts(x.id), idParts(y.id)];
-      return a.prefix.localeCompare(b.prefix) || a.number - b.number;
-    });
+    .sort((x, y) => byIdParts(x.id, y.id));
 }
 
 /** The status line for those ids, a few named and the rest counted; none when every id is unique. */
