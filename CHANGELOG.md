@@ -27,6 +27,9 @@ All notable changes to Sideco are listed here. The format follows
 - CI: the page's end-to-end suite and the others run side by side, and each
   job asks itself whether its commit was tested already, rather than
   waiting on a job that asks (T625).
+- The README's pictures and film, and the guides' pictures, show today's
+  page, in light and in dark; the film no longer opens on the page's welcome.
+  A test names a picture of the README that no script takes (T624).
 
 ### Fixed
 
