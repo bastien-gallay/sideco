@@ -17,6 +17,7 @@ import { parseBatch } from "../src/cli/argv.ts";
 import { initRoot } from "../src/cli/client.ts";
 import { runHook } from "../src/cli/hook.ts";
 import { start } from "../src/server/start.ts";
+import { welcomed } from "./welcomed.ts";
 
 // `--site [DIR]` films sideco.dev's hero; otherwise the README's GIFs go to the folder given.
 const SITE_RUN = process.argv[2] === "--site";
@@ -164,14 +165,7 @@ async function film(scheme: Scheme, cut: Cut = README): Promise<{ list: string; 
   const frames = mkdtempSync(join(tmpdir(), "sideco-loop-frames-"));
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   const context = await browser.newContext({ viewport: cut.stage, deviceScaleFactor: cut.scale, colorScheme: scheme });
-  // The film is the loop, not a first visit: the page's welcome (src/web/first-steps.ts) is already behind it.
-  await context.addInitScript(() => {
-    try {
-      localStorage.setItem("sideco.welcomed", "1");
-    } catch {
-      // about:blank, before the stage is written, keeps no storage.
-    }
-  });
+  await context.addInitScript(welcomed);
   const page = await context.newPage();
   // The stage is written over the companion's own page: an iframe the page opens from about:blank is a
   // third party to the companion, which then sends it nothing it can show.
