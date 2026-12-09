@@ -111,6 +111,12 @@ const TITLE_DESCENT = 6;
 /** From a lane's name down to the baseline of its tally, in the margin. */
 const TALLY_DROP = 20;
 
+/** A lane's name as drawn, and where it starts: folded, followed by how many stories it keeps. */
+export const sliceName = (b: Band): { x: number; text: string } => ({
+  x: b.folded === undefined ? 12 : SLICE_FOLD_X + CHEVRON_GAP,
+  text: b.folded ? `${b.label} · ${b.tally ?? b.count ?? 0}` : b.label,
+});
+
 /**
  * A band of stories across the board, a rule on top and its name on its top line (S376, T609);
  * where a reader folds, its chevron before its name (T609). Folded (T400), a strip the whole band of
@@ -121,8 +127,7 @@ function storyLaneMarkup(b: Band, mid: number): string {
   const line = b.folded ? mid + 4 : b.y + (b.head ?? 0) - TITLE_DESCENT;
   // Its chevron before its name, on the same line.
   const fold = b.folded === undefined ? "" : foldButton(b, SLICE_FOLD_X, line);
-  const x = fold ? SLICE_FOLD_X + CHEVRON_GAP : 12;
-  const name = b.folded ? `${b.label} · ${b.tally ?? b.count ?? 0}` : b.label;
+  const { x, text: name } = sliceName(b);
   // Open, in the margin under its name: how far the lane has come (T523).
   const tally =
     b.tally && !b.folded

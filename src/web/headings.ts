@@ -16,6 +16,7 @@ import { ownLanes } from "./board-classes.ts";
 import { scrolledOf } from "./board-scroll.ts";
 import { svg } from "./dom.ts";
 import { locale, t } from "./locale.ts";
+import { textLength } from "./text-length.ts";
 
 const LANE_HEAD = 38;
 const LANE_HEAD_HINTED = 44;
@@ -229,30 +230,6 @@ function holdLane(at: Held, head: SVGGElement, band: Band, sx: number): void {
     if (slide > 0) text.setAttribute("transform", `translate(${slide} 0)`);
     else text.removeAttribute("transform");
   }
-}
-
-/**
- * A heading's words are as long as their text in their font, wherever they are: measured once (T600). Measured at
- * each paint, among the board's other changes, each measure laid the whole board out again first.
- */
-const lengths = new Map<string, number>();
-const LENGTHS_KEPT = 500;
-if (typeof document !== "undefined") {
-  document.fonts?.addEventListener("loadingdone", () => lengths.clear());
-  void document.fonts?.ready.then(() => lengths.clear());
-}
-
-function textLength(text: SVGTextElement): number {
-  const key = `${text.getAttribute("class")}|${text.textContent}`;
-  const known = lengths.get(key);
-  if (known !== undefined) return known;
-  const length = text.getComputedTextLength();
-  // A heading out of the page, or hidden, measures 0: measured again once shown.
-  if (length > 0 && text.isConnected) {
-    if (lengths.size >= LENGTHS_KEPT) lengths.clear();
-    lengths.set(key, length);
-  }
-  return length;
 }
 
 /** How far the board is scrolled down: as kept while painting; read on it for a pointer, which comes before the scroll is told. */

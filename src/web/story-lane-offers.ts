@@ -20,6 +20,12 @@ const FOOT_GAP = 4;
 const CROSS_X = 100;
 const button = { fill: "#FFFFFF", ink: "#1F2328", h: OFFER_H } as const;
 
+/** Where a lane's "+" stands: inside its foot, in the margin (T609). */
+function plusAt(band: Band): { x: number; y: number } {
+  const y = band.head ? band.y + band.h - OFFER_H - FOOT_GAP : band.y + band.h - OFFER_H / 2;
+  return { x: 12, y };
+}
+
 /** The band of the lane pointed at in the margin: its own, or the stories' row of a map of one lane. */
 const marginBand = (board: Board, lane: string, bands: readonly Band[]): Band | undefined =>
   lane === ""
@@ -36,16 +42,13 @@ function storyLaneOffers(board: Board, target: Target, bands: readonly Band[], l
   if (target.lane !== DEFAULT_LANE) {
     const order = lanesOf(board);
     const before = target.lane === "" ? undefined : order[order.indexOf(target.lane) + 1];
-    // Open, inside its foot, in the margin: the next lane's name is on the line under (T609).
-    const y = band.head ? band.y + band.h - OFFER_H - FOOT_GAP : band.y + band.h - OFFER_H / 2;
     offers.push({
       ...button,
       type: "lane",
       ...(before ? { before } : {}),
       label: words.addStoryLane,
       text: "+",
-      x: 12,
-      y,
+      ...plusAt(band),
       w: 28,
     });
   }
