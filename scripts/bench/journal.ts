@@ -11,7 +11,7 @@
  * (T570): copy the folder before a run that must start from the same files.
  */
 import { mkdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { CommandError, type Command } from "../../src/domain/commands.ts";
 import type { Context } from "../../src/domain/decide.ts";
 import type { Recorded } from "../../src/domain/events.ts";
@@ -19,6 +19,7 @@ import { findBoard } from "../../src/domain/workspace.ts";
 import { real, register, userHome } from "../../src/server/home.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { JOURNAL_FILES, memoryJournal, openJournal } from "../../src/server/journal.ts";
+import { heldByAnother } from "../../src/server/spaces.ts";
 
 export interface BenchOptions {
   events: number;
@@ -137,7 +138,10 @@ class Maker {
   }
 }
 
-/** The events of a synthetic project, exactly `events` of them: any prefix of a journal replays. */
+/**
+ * The events of a synthetic project, exactly `events` of them: any prefix of a
+ * journal replays, though its last turn may be cut short.
+ */
 export function benchJournal({ events, seed }: BenchOptions): Recorded[] {
   const maker = new Maker(seed);
   maker.open();
@@ -149,35 +153,45 @@ export function benchJournal({ events, seed }: BenchOptions): Recorded[] {
 }
 
 /**
- * Writes the journal of a project kept in the test `home`, whole, in place of
- * any journal written there before; refuses the user's own home.
+ * Writes the journal of a project kept in the test home `given`, whole, in
+ * place of any journal written there before. Refuses the user's own home and
+ * any folder in it, and a journal a companion holds.
  */
-export function writeBenchJournal(home: string, options: BenchOptions): { root: string; dir: string } {
-  if (real(home) === real(userHome()))
-    throw new Error(`${home} is the user's own home of Sideco: give a test home`);
+export function writeBenchJournal(given: string, options: BenchOptions): { home: string; root: string; dir: string } {
+  // By its full path: a companion started in the project reads a relative SIDECO_HOME from there.
+  const home = real(given);
+  const own = real(userHome());
+  if (home === own || home.startsWith(own + sep))
+    throw new Error(`${given} is in the user's own home of Sideco: give a test home`);
   const project = join(home, "bench-project");
   mkdirSync(project, { recursive: true });
   // Kept by its real path, as a companion started in it looks it up: /tmp is /private/tmp on macOS.
   const root = real(project);
   const dir = register(root, home);
+  if (heldByAnother(dir)) throw new Error(`a companion holds ${root}: sideco stop, then write again`);
   for (const file of JOURNAL_FILES) rmSync(join(dir, file), { force: true });
   openJournal(dir).append(benchJournal(options));
-  return { root, dir };
+  return { home, root, dir };
 }
 
-function flag(args: string[], name: string, fallback: number): number {
-  const at = args.indexOf(`--${name}`);
-  const value = at === -1 ? fallback : Number(args[at + 1]);
-  if (!Number.isInteger(value) || value <= 0) throw new Error(`--${name} takes a whole number above zero`);
-  return value;
+/** `--events N` and `--seed N`, whole numbers above zero; any other word is refused rather than ignored. */
+export function benchArgs(args: readonly string[]): BenchOptions {
+  const options: BenchOptions = { events: 100_000, seed: 1 };
+  for (let i = 0; i < args.length; i += 2) {
+    const name = args[i]?.slice(2);
+    if (args[i] !== "--events" && args[i] !== "--seed") throw new Error(`unknown argument ${args[i]}: --events N, --seed N`);
+    const value = Number(args[i + 1]);
+    if (!Number.isInteger(value) || value <= 0) throw new Error(`--${name} takes a whole number above zero`);
+    options[name as keyof BenchOptions] = value;
+  }
+  return options;
 }
 
 if (import.meta.main) {
-  const home = process.env.SIDECO_HOME;
-  if (!home) throw new Error("set SIDECO_HOME to a test home: this script never writes to ~/.sideco");
-  const args = process.argv.slice(2);
-  const options = { events: flag(args, "events", 100_000), seed: flag(args, "seed", 1) };
-  const { root, dir } = writeBenchJournal(home, options);
+  const given = process.env.SIDECO_HOME;
+  if (!given) throw new Error("set SIDECO_HOME to a test home: this script never writes to ~/.sideco");
+  const options = benchArgs(process.argv.slice(2));
+  const { home, root, dir } = writeBenchJournal(given, options);
   console.log(`${options.events} events, seed ${options.seed}: ${dir}`);
   console.log(`open it: cd ${root} && SIDECO_HOME=${home} sideco serve --port 4797`);
 }

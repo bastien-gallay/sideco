@@ -188,6 +188,11 @@ export class Held extends Refused {
   }
 }
 
+/** Whether a companion other than this one holds the project whose boards are in `dir`. */
+export function heldByAnother(dir: string): boolean {
+  return heldElsewhere(noteOf(dir));
+}
+
 function heldElsewhere(note: string): boolean {
   if (!existsSync(note)) return false;
   let pid: unknown;

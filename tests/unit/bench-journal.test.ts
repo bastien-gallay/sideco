@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { benchJournal, writeBenchJournal } from "../../scripts/bench/journal.ts";
+import { benchArgs, benchJournal, writeBenchJournal } from "../../scripts/bench/journal.ts";
 import { replay } from "../../src/domain/workspace.ts";
 import { real } from "../../src/server/home.ts";
 import { Hub } from "../../src/server/hub.ts";
@@ -67,7 +67,7 @@ describe("a synthetic journal for the bench (T590)", () => {
     const linked = join(home, "linked");
     symlinkSync(mkdtempSync(join(home, "target-")), linked);
     const { root, dir } = writeBenchJournal(linked, { events: 100, seed: 1 });
-    expect(dataDir(real(root), linked)).toBe(dir);
+    expect(real(dataDir(real(root), linked))).toBe(real(dir));
   });
 
   test("written twice, holds the second journal alone", () => {
@@ -76,7 +76,35 @@ describe("a synthetic journal for the bench (T590)", () => {
     expect(new Hub(openJournal(dir)).workspace.seq).toBe(1_000);
   });
 
-  test("refuses the user's own home", () => {
+  test("refuses the user's own home, and any folder in it", () => {
     expect(() => writeBenchJournal(join(homedir(), ".sideco"), { events: 10, seed: 1 })).toThrow(/test home/);
+    const inside = join(homedir(), ".sideco", "bench-never-made");
+    expect(() => writeBenchJournal(inside, { events: 10, seed: 1 })).toThrow(/test home/);
+    expect(existsSync(inside)).toBe(false);
+  });
+
+  test("keeps a relative home by its full path, as a companion started in the project reads it", () => {
+    const before = process.cwd();
+    process.chdir(home);
+    try {
+      const written = writeBenchJournal("relative-home", { events: 100, seed: 1 });
+      expect(written.home).toBe(join(home, "relative-home"));
+      expect(dataDir(written.root, written.home)).toBe(written.dir);
+    } finally {
+      process.chdir(before);
+    }
+  });
+
+  test("refuses to rewrite a journal a companion holds", () => {
+    const { dir } = writeBenchJournal(home, { events: 100, seed: 1 });
+    writeFileSync(join(dir, "server.json"), JSON.stringify({ pid: process.ppid }));
+    expect(() => writeBenchJournal(home, { events: 100, seed: 1 })).toThrow(/sideco stop/);
+  });
+
+  test("reads --events and --seed, and refuses what it does not know", () => {
+    expect(benchArgs([])).toEqual({ events: 100_000, seed: 1 });
+    expect(benchArgs(["--events", "500", "--seed", "3"])).toEqual({ events: 500, seed: 3 });
+    expect(() => benchArgs(["--events=500"])).toThrow(/--events=500/);
+    expect(() => benchArgs(["--events", "0"])).toThrow(/whole number/);
   });
 });
