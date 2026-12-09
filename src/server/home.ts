@@ -3,13 +3,25 @@
  * under the home of Sideco (`$SIDECO_HOME`, else `~/.sideco`), in a folder
  * named by an id that a registry gives each project once.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 export function homeDir(env: Record<string, string | undefined> = process.env): string {
   return env.SIDECO_HOME || join(homedir(), ".sideco");
 }
+
+/**
+ * The home of Sideco, or `~/.sideco` though `$SIDECO_HOME` names another: the
+ * boards of every project, never those of the folder that holds it (T573).
+ */
+export function isHome(dir: string, home = homeDir()): boolean {
+  const it = real(dir);
+  return it === real(home) || it === real(join(homedir(), ".sideco"));
+}
+
+/** The path with its links followed, as `findRoot` reads it: `/tmp` is `/private/tmp` on macOS. */
+const real = (path: string): string => (existsSync(path) ? realpathSync(path) : resolve(path));
 
 const registry = (home: string): string => join(home, "workspaces.json");
 

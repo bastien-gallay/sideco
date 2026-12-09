@@ -12,6 +12,7 @@ import {
   companionNote,
   dataDir,
   idOf,
+  kept,
   PROTOCOL,
   readNote,
   register,
@@ -50,7 +51,7 @@ export function mayListen(): boolean {
 export function findRoot(from: string): string | undefined {
   let dir = existsSync(from) ? realpathSync(from) : resolve(from);
   for (;;) {
-    if (existsSync(dataDir(dir))) return realpathSync(dir);
+    if (kept(dir)) return realpathSync(dir);
     const parent = dirname(dir);
     if (parent === dir) return cloneRoot(from);
     dir = parent;
@@ -60,7 +61,7 @@ export function findRoot(from: string): string | undefined {
 /** The clone a worktree belongs to, when that clone holds boards. */
 function cloneRoot(from: string): string | undefined {
   const clone = existsSync(from) ? gitClone(from) : undefined;
-  return clone !== undefined && existsSync(dataDir(clone)) ? clone : undefined;
+  return clone !== undefined && kept(clone) ? clone : undefined;
 }
 
 /** The real path of the clone `dir` belongs to, through the git directory its worktrees share. Without git, none. */
@@ -89,7 +90,7 @@ function gitCommonDir(cwd: string): string | undefined {
 export function initRoot(given: string): string {
   mkdirSync(given, { recursive: true });
   const found = realpathSync(given);
-  if (!existsSync(dataDir(found))) {
+  if (!kept(found)) {
     const root = gitClone(found) ?? found;
     register(root);
     return root;

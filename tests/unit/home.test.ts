@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { findRoot, initRoot } from "../../src/cli/client.ts";
@@ -65,4 +65,33 @@ test("findRoot finds a project kept under SIDECO_HOME from any folder inside it"
   mkdirSync(join(root, "src", "x"), { recursive: true });
   expect(findRoot(join(root, "src", "x"))).toBe(root);
   expect(findRoot(dir)).toBeUndefined();
+});
+
+test("a folder under the one that holds SIDECO_HOME is no project until it is made one (T573)", () => {
+  const saved = process.env.SIDECO_HOME;
+  process.env.SIDECO_HOME = join(dir, ".sideco");
+  mkdirSync(process.env.SIDECO_HOME);
+  const work = join(dir, "dev", "work");
+  mkdirSync(work, { recursive: true });
+  try {
+    expect(findRoot(work)).toBeUndefined();
+    expect(initRoot(work)).toBe(work);
+    expect(existsSync(join(dir, ".sideco", ".gitignore"))).toBe(false);
+  } finally {
+    process.env.SIDECO_HOME = saved;
+  }
+});
+
+test("with SIDECO_HOME moved, ~/.sideco is still nobody's boards, through a link too (T573)", () => {
+  mkdirSync(join(dir, ".sideco"));
+  mkdirSync(join(dir, "dev", "work"), { recursive: true });
+  const linked = join(dir, "linked");
+  symlinkSync(dir, linked);
+  const work = join(linked, "dev", "work");
+  const script = `import { findRoot } from ${JSON.stringify(join(import.meta.dir, "../../src/cli/client.ts"))};
+console.log(findRoot(process.argv[1]) ?? "none");`;
+  const run = Bun.spawnSync([process.execPath, "-e", script, work], {
+    env: { ...process.env, HOME: linked, SIDECO_HOME: join(dir, "elsewhere") },
+  });
+  expect(run.stdout.toString().trim()).toBe("none");
 });

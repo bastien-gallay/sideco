@@ -5,12 +5,12 @@
  * reaches the server through this module only.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import type { Locale } from "../domain/i18n.ts";
 import { replay, type Workspace } from "../domain/workspace.ts";
 import { selfCode } from "../self.ts";
 import { codeAge } from "./code-age.ts";
-import { homeData, homeDir } from "./home.ts";
+import { homeData, homeDir, isHome } from "./home.ts";
 import { type Handler, listenWith } from "./http.ts";
 import type { Hub } from "./hub.ts";
 import { IDLE_CHECK_MS, IdleWatch, STALE_SESSION_MS } from "./idle.ts";
@@ -52,10 +52,16 @@ export interface Running {
  */
 export function dataDir(root: string, home = homeDir()): string {
   const current = join(root, ".sideco");
-  if (existsSync(current) && resolve(current) !== resolve(home)) return current;
+  if (existsSync(current) && !isHome(current, home)) return current;
   const legacy = join(root, ".vico");
   if (existsSync(legacy)) return legacy;
   return homeData(root, home) ?? current;
+}
+
+/** Whether `root` keeps boards: in its own `.sideco/`, or at home under its id; the home itself is no project's (T573). */
+export function kept(root: string, home = homeDir()): boolean {
+  const dir = dataDir(root, home);
+  return existsSync(dir) && !isHome(dir, home);
 }
 
 /** Reads the journal of `root` only to see that it can be read: throws a `Refused` naming the line if not (T358). */
