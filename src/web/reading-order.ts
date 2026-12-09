@@ -96,7 +96,8 @@ export function arrange(
   const focused = document.activeElement;
   const from = glide && !reducedMotion.matches ? placesNow(moving) : new Map<SVGGElement, string>();
   for (const [g, members] of moving) reorder(g, members);
-  if (!same(layer, wanted)) reorder(layer, wanted);
+  // The layer is put back whole, as before T600: put back node by node, a link Undo drew again could not be picked (S350).
+  if (!same(layer, wanted)) layer.replaceChildren(...wanted);
   for (const [label, g] of groups) if (!inside.has(g)) groups.delete(label);
   glideFrom(from);
   if (focused instanceof SVGElement && focused !== document.activeElement && focused.isConnected)
