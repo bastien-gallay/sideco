@@ -338,6 +338,13 @@ describe("a lane's line of name, after T609 (T620)", () => {
     }
   });
 
+  test("a folded activity is drawn over the lanes' lines of name, its upright name whole", () => {
+    const bands = layoutBoard(lanes().board(), "en", { folded: new Set(["A1"]) }).bands;
+    const activity = bands.findIndex((b) => b.kind === "activity" && b.folded);
+    expect(activity).toBeGreaterThan(-1);
+    for (const [i, b] of bands.entries()) if (b.kind === "slice") expect(i).toBeLessThan(activity);
+  });
+
   test("a folded lane's + stands on its own strip, 8 px at least from every name", () => {
     const t = lanes();
     const bands = layoutBoard(t.board(), "en", { folded: new Set(["lane-1", "lane-2"]) }).bands;

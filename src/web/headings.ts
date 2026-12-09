@@ -114,7 +114,8 @@ function storyLaneHead(band: Band, texts: NodeListOf<SVGTextElement>): SVGTextEl
 function marginGround(group: Element, left: number): Element[] {
   const ground = group.querySelector("rect.slice-head")?.cloneNode();
   if (!(ground instanceof Element) || !Number.isFinite(left)) return [];
-  ground.setAttribute("width", String(left));
+  // Short of the margin's rule, which stays whole.
+  ground.setAttribute("width", String(left - 1));
   return [ground];
 }
 

@@ -132,11 +132,14 @@ export function layoutTimeline(
   const grid = timelineGrid(board, format, folds);
   const width = folds.steps.width(grid.columns) + MARGIN;
   const bottom = grid.rows.reduce((max, row) => Math.max(max, row.y + row.h), TOP_H);
+  const activities = activityBands(board, format, grid.rows, folds, bottom, locale);
+  // A folded activity's strip over the lanes' lines of name, its upright name whole (T620).
   const bands = [
     ...stepBands(folds, grid.columns, captionsOf(board, format, grid.columns), bottom),
     ...rowBands(grid.rows, format, width, locale),
-    ...activityBands(board, format, grid.rows, folds, bottom, locale),
+    ...activities.filter((b) => !b.folded),
     ...laneBands(board, format, grid.rows, width, locale, folds),
+    ...activities.filter((b) => b.folded),
   ];
   const first = grid.rows.find((row) => row.type === format.backbone?.[0]);
   return {
