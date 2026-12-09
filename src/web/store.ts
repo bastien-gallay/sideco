@@ -298,11 +298,11 @@ export function shown(): Workspace {
 }
 
 /**
- * The board the address names. A tab opened on the project, no board named, shows its home (T616): the
- * first board made there opens, as a board of the address that is gone leaves for another.
+ * The board the address names; none, the home (`#/boards`, or a tab opened on the project, T616). Named
+ * but not in the moment shown, before the journal is caught up or in the past, the latest one.
  */
 export function currentBoard(): Board | undefined {
-  if (state.home || state.boardId === null) return undefined;
+  if (state.boardId === null) return undefined;
   const ws = shown();
   return findBoard(ws, state.boardId) ?? ws.boards.at(-1);
 }
