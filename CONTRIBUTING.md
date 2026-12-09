@@ -58,8 +58,9 @@ order.
    there. The [PRD](docs/PRD.md) is a frozen history: it is not updated.
    Each card a commit cites has its entry in the CHANGELOG's [Unreleased];
    a card folded into another's entry is cited in it. `bun run check` names
-   the cards cited since the last tag that have none, as a warning; before a
-   release, `bun run changelog --strict` must find none.
+   the cards cited since the last tag that have none, as a warning. A release
+   is tagged once `bun run changelog --strict` finds none, its version's
+   section written.
 10. **Commit.** Stage the paths one by one. The message says what changed for
     the user, in the present tense, its first line a sentence. Never commit
     the workspace (`.sideco/`).
