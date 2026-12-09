@@ -325,7 +325,7 @@ try {
   await narrow.close();
   for (const board of BOARDS) if (board.shot === "page") await photo(wide, board);
   for (const scheme of SCHEMES) await twoWorkshops(scheme);
-  await sitePictures(browser, running.url, SITE_OUT);
+  await sitePictures(open, running.url, SITE_OUT);
 } finally {
   await browser.close();
   running.stop();

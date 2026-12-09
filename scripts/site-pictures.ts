@@ -20,6 +20,9 @@ type Box = { x: number; y: number; width: number; height: number };
 export const SCHEMES = ["light", "dark"] as const;
 export type Scheme = (typeof SCHEMES)[number];
 export const suffix = (scheme: Scheme) => (scheme === "dark" ? "-dark" : "");
+/** How a script opens a page of its browser: past the welcome, as the README's pictures are taken. */
+export type NewPage = (options: Parameters<Browser["newPage"]>[0]) => Promise<Page>;
+
 const named = (name: string, scheme: Scheme) => `${name}${suffix(scheme)}.png`;
 
 /** The board on screen and each of its cards. */
@@ -59,8 +62,8 @@ async function open(page: Page, url: string, board: string): Promise<void> {
 }
 
 /** One picture a workshop, the board alone: under 1100 px the page folds its two panels. */
-async function workshops(browser: Browser, url: string, out: string, scheme: Scheme): Promise<void> {
-  const page = await browser.newPage({ viewport: { width: 1090, height: 900 }, deviceScaleFactor: 2, colorScheme: scheme });
+async function workshops(newPage: NewPage, url: string, out: string, scheme: Scheme): Promise<void> {
+  const page = await newPage({ viewport: { width: 1090, height: 900 }, deviceScaleFactor: 2, colorScheme: scheme });
   for (const board of WORKSHOPS) {
     await open(page, url, board);
     const path = join(out, named(`ws-${board}`, scheme));
@@ -76,8 +79,8 @@ const dataUrl = (png: Buffer) => `data:image/png;base64,${png.toString("base64")
 const piece = async (page: Page, selector: string) => dataUrl(await page.locator(selector).first().screenshot());
 
 /** The hero on a phone: the card Claude asks about, the thread where you answered, and the button that hands the turn back. */
-async function phone(browser: Browser, url: string, out: string, scheme: Scheme): Promise<void> {
-  const sharp = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: scheme });
+async function phone(newPage: NewPage, url: string, out: string, scheme: Scheme): Promise<void> {
+  const sharp = await newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: scheme });
   await open(sharp, url, "payment");
   await sharp.locator("#tab-notes").click();
   await Bun.sleep(400);
@@ -88,7 +91,7 @@ async function phone(browser: Browser, url: string, out: string, scheme: Scheme)
   const [shot, thread, turn] = [dataUrl(await sharp.screenshot({ clip: around })), await piece(sharp, ".thread"), await piece(sharp, ".turn form.pass")];
   const ground = await sharp.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await sharp.close();
-  const page = await browser.newPage({ viewport: { width: PHONE.width, height: 800 }, deviceScaleFactor: 2 });
+  const page = await newPage({ viewport: { width: PHONE.width, height: 800 }, deviceScaleFactor: 2 });
   await page.setContent(`<!doctype html><style>
     body { margin: 0; background: ${ground}; }
     main { width: ${PHONE.width}px; padding: 14px; box-sizing: border-box; display: grid; gap: 12px; justify-items: center; }
@@ -107,10 +110,10 @@ async function phone(browser: Browser, url: string, out: string, scheme: Scheme)
   await page.close();
 }
 
-export async function sitePictures(browser: Browser, url: string, out: string): Promise<void> {
+export async function sitePictures(newPage: NewPage, url: string, out: string): Promise<void> {
   mkdirSync(out, { recursive: true });
   for (const scheme of SCHEMES) {
-    await workshops(browser, url, out, scheme);
-    await phone(browser, url, out, scheme);
+    await workshops(newPage, url, out, scheme);
+    await phone(newPage, url, out, scheme);
   }
 }
