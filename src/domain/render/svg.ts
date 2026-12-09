@@ -4,7 +4,6 @@
  * in svg-style.ts.
  */
 
-import { LABEL_CHAR_W, NAME_LINE_H, NAME_LINES, nameLines } from "../layout/connector-labels.ts";
 import {
   type Band,
   BLURB_H,
@@ -23,13 +22,13 @@ import {
   SHEET_STEP,
   sheetCount,
   sheetsOf,
-  wrap,
 } from "../layout/scene.ts";
 import { HEADER_W } from "../layout/step-columns.ts";
 import { inset, shapeMarkup } from "./card-shapes.ts";
 import { esc } from "./escape.ts";
 import { type Frame, frameMarkup, frameRoom } from "./frame.ts";
 import { cardChipText, chipText, labelColours } from "./labels.ts";
+import { connectorName, groundedName } from "./link-names.ts";
 import { SVG_STYLE } from "./svg-style.ts";
 
 const ID_STRIP = 14;
@@ -183,33 +182,6 @@ export function connectorMarkup(c: Connector): string {
         : connectorName(c.label, c.labelX, c.labelY);
   const dashed = c.dashed ? ' stroke-dasharray="6 4"' : "";
   return `<g class="conn" data-src="${esc(c.src)}" data-dst="${esc(c.dst)}"><path d="${c.d}"${c.undirected ? "" : ' marker-end="url(#sideco-arrow)"'}${dashed}/>${label}</g>`;
-}
-
-/**
- * A message's name on a sequence (S371): cut to the width its arrow gives, its last line just above the arrow,
- * on a ground of its own so that a lifeline it crosses does not strike it through; cut, it is said whole on hover.
- */
-function groundedName(label: string, x: number, y: number, width: number): string {
-  const lines = wrap(label, Math.max(1, Math.floor(width / LABEL_CHAR_W)), NAME_LINES);
-  const top = y - (lines.length - 1) * NAME_LINE_H;
-  const longest = Math.max(...lines.map((l) => l.length)) * LABEL_CHAR_W;
-  const ground = `<rect class="conn-label-ground" x="${x - 2}" y="${top - 10}" width="${longest + 4}" height="${lines.length * NAME_LINE_H + 2}" rx="2"/>`;
-  return ground + nameText(lines, label, x, top);
-}
-
-/** A link's name on its lines; cut short, the link says it whole on hover. */
-function connectorName(label: string, x: number, y: number): string {
-  const lines = nameLines(label);
-  if (lines.length === 1 && lines[0] === label)
-    return `<text class="conn-label" x="${x}" y="${y}">${esc(label)}</text>`;
-  return nameText(lines, label, x, y);
-}
-
-/** A name on its lines, from (x, y) down; cut short, it says itself whole on hover. */
-function nameText(lines: readonly string[], label: string, x: number, y: number): string {
-  const spans = lines.map((l, k) => `<tspan x="${x}" dy="${k === 0 ? 0 : NAME_LINE_H}">${esc(l)}</tspan>`);
-  const whole = lines.join(" ") === label ? "" : `<title>${esc(label)}</title>`;
-  return `<text class="conn-label" x="${x}" y="${y}">${whole}${spans.join("")}</text>`;
 }
 
 /** A card drawn at the origin; the caller positions it. In outline, it wears the tones of its kind. */
