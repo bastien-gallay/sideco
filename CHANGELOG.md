@@ -75,6 +75,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- The page no longer stutters on a long journal while a panel slides, the
+  board scrolls or an event arrives (T588). At each paint it replayed the
+  whole journal to tell what Claude would read, some 850 ms on 92 000 events;
+  it now folds what Claude has read once and goes on from there: a paint with
+  no new event costs nothing, an event that arrives about 1 ms.
 - A turn passed after the machine slept woke Claude again (T568). A turn an
   API error cut, as sleep does, now ends and parks its wake (StopFailure); a
   wake started with no page open parks all the same; one whose first poll
