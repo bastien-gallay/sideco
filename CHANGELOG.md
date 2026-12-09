@@ -6,6 +6,18 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
+The release of 0.5.0, with its pre-releases rc.1 to rc.6 below. Since rc.6:
+a sequence workshop begun, a project started from a template, a board opened
+from its card, and a page that keeps fluid on a long journal.
+
+> [!NOTE]
+> The sequence workshop is partial: a message cannot yet be reordered or
+> inserted between two (T598), nor added from the page (T599), and
+> `sideco export` does not yet write a sequence as a Mermaid
+> `sequenceDiagram` (T586).
+
 ### Added
 
 - A sequence workshop, `sideco board new "Title" --format sequence` (S371):
@@ -55,6 +67,12 @@ All notable changes to Sideco are listed here. The format follows
   makes a board of the same workshop and moves the cards there under their
   ids, links with them; one Undo, on either board, brings them home and takes
   the new board away.
+- `sideco usage on|off|show|purge` keeps, when you turn it on, a local
+  journal of which gestures and commands you use, never what they say: one
+  file a month under the home of Sideco, off by default, nothing sent
+  anywhere (T576).
+- `docs/accessibility.md` says how Sideco checks its accessibility, and keeps
+  the dated log of its audits (T593).
 
 ### Changed
 
@@ -79,6 +97,12 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- The trace of the sessions, read whole at each start, no longer grows
+  without end: past 8 MB, a start drops the tools no page shows, keeping each
+  session's start (T570).
+- A folder under `~` with no boards of its own is no longer taken for a
+  project because `~/.sideco`, the home of every project's boards, sits in
+  `~`; a home reached through a link is refused all the same (T573).
 - The page no longer stutters on a long journal while a panel slides, the
   board scrolls or an event arrives (T588). At each paint it replayed the
   whole journal to tell what Claude would read, some 850 ms on 92 000 events;
@@ -782,6 +806,7 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.5.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0
 [0.5.0-rc.6]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.6
 [0.5.0-rc.5]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.5
 [0.5.0-rc.4]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.4
