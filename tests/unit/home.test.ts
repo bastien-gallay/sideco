@@ -95,3 +95,12 @@ console.log(findRoot(process.argv[1]) ?? "none");`;
   });
   expect(run.stdout.toString().trim()).toBe("none");
 });
+
+test("the folder that holds the home has no boards until it is made a project: dataDir refuses it (T573)", () => {
+  const atHome = join(dir, ".sideco");
+  mkdirSync(atHome);
+  expect(() => dataDir(dir, atHome)).toThrow(`${dir} holds the home of Sideco`);
+  expect(() => dataDir(join(dir, "linked-not-yet"), join(dir, "linked-not-yet", ".sideco"))).toThrow(
+    "holds the home",
+  );
+});

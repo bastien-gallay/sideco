@@ -44,8 +44,10 @@ export function mayListen(): boolean {
 }
 
 /**
- * The nearest directory at or above `from` that holds a `.sideco/`, by its real
- * path: a workspace reached through a symlink is the same workspace. A git
+ * The nearest directory at or above `from` that keeps boards, in its own
+ * `.sideco/` or at home under its id, by its real path: a workspace reached
+ * through a symlink is the same workspace. The `.sideco/` that is the home of
+ * Sideco makes no project of the folder that holds it (T573). A git
  * worktree placed outside its clone has none above it: it shares the boards of
  * the clone, found through the git directory they have in common.
  */

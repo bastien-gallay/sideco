@@ -17,6 +17,7 @@ import { IDLE_CHECK_MS, IdleWatch, STALE_SESSION_MS } from "./idle.ts";
 import { journalBytes, openJournal } from "./journal.ts";
 import { releaseLock, takeLock } from "./lock.ts";
 import { buildPage } from "./page.ts";
+import { Refused } from "./refused.ts";
 import { demoAt } from "./share.ts";
 import { companion, PROTOCOL, type Space, Spaces } from "./spaces.ts";
 
@@ -48,20 +49,29 @@ export interface Running {
  * workspace made before the rename, until it is moved; else its folder under
  * the home of Sideco once it is registered there. A root neither holds names
  * the `.sideco/` it would have. The folder that holds the home of Sideco (the
- * user's own, by default) is no exception: that `.sideco/` is the home, not its boards.
+ * user's own, by default) is refused until it is registered: that `.sideco/`
+ * is the home, the boards of no project (T573).
  */
 export function dataDir(root: string, home = homeDir()): string {
-  const current = join(root, ".sideco");
-  if (existsSync(current) && !isHome(current, home)) return current;
-  const legacy = join(root, ".vico");
-  if (existsSync(legacy)) return legacy;
-  return homeData(root, home) ?? current;
+  const dir = boardsDir(root, home);
+  if (dir === undefined)
+    throw new Refused(`${root} holds the home of Sideco: run sideco init there to give it boards`);
+  return dir;
 }
 
-/** Whether `root` keeps boards: in its own `.sideco/`, or at home under its id; the home itself is no project's (T573). */
+/** Whether `root` keeps boards: in its own `.sideco/`, or at home under its id. */
 export function kept(root: string, home = homeDir()): boolean {
-  const dir = dataDir(root, home);
-  return existsSync(dir) && !isHome(dir, home);
+  const dir = boardsDir(root, home);
+  return dir !== undefined && existsSync(dir);
+}
+
+function boardsDir(root: string, home: string): string | undefined {
+  const current = join(root, ".sideco");
+  const theHome = isHome(current, home);
+  if (existsSync(current) && !theHome) return current;
+  const legacy = join(root, ".vico");
+  if (existsSync(legacy)) return legacy;
+  return homeData(root, home) ?? (theHome ? undefined : current);
 }
 
 /** Reads the journal of `root` only to see that it can be read: throws a `Refused` naming the line if not (T358). */

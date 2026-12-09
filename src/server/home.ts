@@ -5,7 +5,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 export function homeDir(env: Record<string, string | undefined> = process.env): string {
   return env.SIDECO_HOME || join(homedir(), ".sideco");
@@ -20,8 +20,17 @@ export function isHome(dir: string, home: string): boolean {
   return it === real(home) || it === real(join(homedir(), ".sideco"));
 }
 
-/** The path with its links followed, as `findRoot` reads it: `/tmp` is `/private/tmp` on macOS. */
-export const real = (path: string): string => (existsSync(path) ? realpathSync(path) : resolve(path));
+/**
+ * The path with its links followed, as `findRoot` reads it: `/tmp` is
+ * `/private/tmp` on macOS. A part not made yet is kept as given, under its
+ * nearest parent that exists, read the same way.
+ */
+export function real(path: string): string {
+  const it = resolve(path);
+  if (existsSync(it)) return realpathSync(it);
+  const parent = dirname(it);
+  return parent === it ? it : join(real(parent), basename(it));
+}
 
 const registry = (home: string): string => join(home, "workspaces.json");
 

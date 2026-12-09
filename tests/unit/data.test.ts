@@ -7,6 +7,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -95,4 +96,16 @@ test("--move refuses a project with no boards yet, and a folder whose .sideco/ i
     `${join(root, ".sideco")} is the home of Sideco itself`,
   );
   rmSync(home, { recursive: true, force: true });
+});
+
+test("--move refuses the home reached through a link, or not made yet (T573)", () => {
+  const base = folder("sideco-here-");
+  const linked = `${base}-link`;
+  symlinkSync(base, linked);
+  expect(() => moveData(base, join(linked, ".sideco"))).toThrow("is the home of Sideco itself");
+  expect(() => moveData(join(linked, "p"), join(base, "p", ".sideco"))).toThrow(
+    "is the home of Sideco itself",
+  );
+  rmSync(linked);
+  rmSync(base, { recursive: true, force: true });
 });
