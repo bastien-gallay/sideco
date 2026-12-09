@@ -1,6 +1,7 @@
 /**
  * What takes the boards out of the workspace from the terminal: one board in a
- * format, or all of them as a static site.
+ * format, all of them as model files, a template of the project (T376), or all of
+ * them as a static site.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -40,6 +41,26 @@ export async function exportOne(root: string, ws: Workspace, args: Args, locale:
   } else {
     await Bun.write(Bun.stdout, text);
   }
+  return 0;
+}
+
+/**
+ * Writes every board as a model file into a folder, which `sideco init --template DIR` reads again (T376). The files
+ * are numbered, as the template reads them by name: its boards come in the project's order.
+ */
+export function exportAll(ws: Workspace, args: Args): number {
+  if (args.flags.get("format") !== "json")
+    throw new UsageError("--all writes the boards as model files: --format json");
+  const out = args.flags.get("out");
+  if (!out) throw new UsageError("--all writes a folder: -o DIR");
+  mkdirSync(out, { recursive: true });
+  const width = String(ws.boards.length).length;
+  const meta = { exportedAt: new Date().toISOString(), locale: "en" as const, colours: ws.colours };
+  ws.boards.forEach((board, i) => {
+    const name = `${String(i + 1).padStart(width, "0")}-${board.id}.${EXTENSION.json}`;
+    writeFileSync(join(out, name), exportBoard(board, "json", meta));
+  });
+  console.log(`wrote ${ws.boards.length} model file${ws.boards.length === 1 ? "" : "s"} to ${out}`);
   return 0;
 }
 

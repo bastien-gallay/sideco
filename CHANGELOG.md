@@ -20,6 +20,10 @@ from its card, and a page that keeps fluid on a long journal.
 
 ### Added
 
+- `sideco export --all --format json -o DIR` writes every board of the project as
+  a model file, numbered in the project's order: the folder is a template of
+  your own, which `sideco init --template DIR` makes again in another project
+  (T376).
 - A sequence workshop, `sideco board new "Title" --format sequence` (S371):
   participants of C4's kinds (`person` P, `system` Y, `container` CT,
   `database` DB, `external` X) in columns with their lifelines, and messages drawn as

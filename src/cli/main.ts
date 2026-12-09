@@ -36,7 +36,7 @@ import {
   showPage,
 } from "./client.ts";
 import { data } from "./data.ts";
-import { exportOne, publish } from "./export.ts";
+import { exportAll, exportOne, publish } from "./export.ts";
 import { HELP } from "./help.ts";
 import { hookFromStdin } from "./hook.ts";
 import { importModel } from "./import-model.ts";
@@ -261,7 +261,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
       return 0;
     }
     case "export":
-      return exportOne(root, read(), args, language(args));
+      return args.flags.has("all") ? exportAll(read(), args) : exportOne(root, read(), args, language(args));
     case "publish":
       return publish(root, read(), args, language(args));
   }

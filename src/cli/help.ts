@@ -107,6 +107,7 @@ Work with the human
 
 Share
   sideco export [BOARD] --format md|html|svg|mermaid|json|excalidraw [-o FILE] [--lang L]
+  sideco export --all --format json -o DIR  every board as a model file: a template, for init --template DIR
   sideco import FILE [--id ID]        a model.json, as export --format json writes it
   sideco publish [--out DIR] [--lang L]  every board as a static site
 
