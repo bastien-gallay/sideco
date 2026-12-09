@@ -54,9 +54,7 @@ export function nameOf(board: Board, e: BoardEvent): string {
     case "ElementUnlabeled":
       return `unlabel ${e.id} ${q(e.label)}`;
     case "ElementMoved":
-      return findFormat(board.format)?.layout === "columns"
-        ? `move ${e.id} --lane ${e.lane}`
-        : `move ${e.id} --col ${e.col}`;
+      return movedName(board, e);
     case "ElementRemoved":
       return `rm ${e.id}`;
     case "ElementAttached":
@@ -125,4 +123,11 @@ function placingName(
   if (e.event === "BoardViewed") return `view ${e.view ?? "plain"}`;
   if (e.event === "BoardPlacing") return `placing ${e.byHand ? "hand" : "auto"}`;
   return e.at ? `place ${e.id} ${e.at.x} ${e.at.y}` : `place ${e.id}`;
+}
+
+/** A move in the words of its board: a lane, a column, or on a sequence, the card it goes before (T598). */
+function movedName(board: Board, e: Extract<BoardEvent, { event: "ElementMoved" }>): string {
+  const layout = findFormat(board.format)?.layout;
+  if (layout === "sequence") return `move ${e.id}${e.before ? ` --before ${e.before}` : ""}`;
+  return layout === "columns" ? `move ${e.id} --lane ${e.lane}` : `move ${e.id} --col ${e.col}`;
 }

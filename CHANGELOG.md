@@ -29,7 +29,10 @@ from its card, and a page that keeps fluid on a long journal.
   `sideco link P1 CT1 "login"` between two participants adds the message
   and its two links in one gesture, one undo taking them back (T584). In
   the page, a message's arrow is its card: chosen by a click, renamed by a
-  double-click, noted and removed as any card (T585).
+  double-click, noted and removed as any card (T585). A message dragged
+  above another takes its row, a participant dragged left of another its
+  column, one undo putting it back; `sideco move M2 --before M1` says it
+  too (T598).
 - A new project starts from a template, its boards made in one batch (T375):
   « Start with Product » or « Start with Design » on the empty home page, or
   `sideco init --template product|design|DIR`. Product is an empty story map,

@@ -5,7 +5,7 @@
 import { lastColumn } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
-import { type ElementType, type Format, lanesOf } from "./formats.ts";
+import { drawnAsArrow, type ElementType, type Format, lanesOf } from "./formats.ts";
 import { refuse, requireElement, requireLane } from "./guards.ts";
 import { laneAmong } from "./story-lanes.ts";
 import { type Board, type Element, findElement } from "./workspace.ts";
@@ -27,15 +27,13 @@ export function besideIn(
       return;
     case "graph":
       throw new CommandError(`${format.name.en} boards place cards from their links; link or unlink instead`);
-    // A sequence keeps its participants and messages in the order they were added (S371).
+    // A card added to a sequence goes last; a move then takes it before another (T598).
     case "sequence":
-      throw new CommandError(IN_ORDER(format));
+      throw new CommandError(
+        `${format.name.en} boards add a card last: move it then, before another (move ID --before ID)`,
+      );
   }
 }
-
-/** A sequence refuses a place given: its cards stand in the order they were added. */
-const IN_ORDER = (format: Format): string =>
-  `${format.name.en} boards keep their cards in the order they were added: a participant's column, a message's row`;
 
 export function placeNew(
   board: Board,
@@ -80,7 +78,7 @@ export function move(board: Board, format: Format, cmd: Extract<Command, { kind:
     case "graph":
       throw new CommandError(`${format.name.en} boards place cards from their links; link or unlink instead`);
     case "sequence":
-      throw new CommandError(IN_ORDER(format));
+      return moveInSequence(board, format, el, cmd);
   }
 }
 
@@ -93,12 +91,48 @@ export function stays(board: Board, format: Format, moved: Moved): boolean {
   const el = findElement(board, moved.id);
   if (!el || el.lane !== moved.lane || el.col !== moved.col) return false;
   const cell = board.elements.filter(
-    (other) =>
-      other.lane === el.lane &&
-      other.col === el.col &&
-      (format.layout !== "timeline" || other.type === el.type),
+    (other) => other.lane === el.lane && other.col === el.col && sameRow(format, other.type, el.type),
   );
   return cell[cell.indexOf(el) + 1]?.id === moved.before;
+}
+
+/** Two cards of one cell share its row too: on a timeline, their type; on a sequence, a message or a participant. */
+function sameRow(format: Format, a: string, b: string): boolean {
+  if (format.layout === "timeline") return a === b;
+  if (format.layout === "sequence") return drawnAsArrow(format, a) === drawnAsArrow(format, b);
+  return true;
+}
+
+/**
+ * A message before another, taking its row; a participant before another, taking its column; with no card to go
+ * before, last of its own (T598). The order of the cards is a sequence's only place: it takes no column nor lane.
+ */
+function moveInSequence(
+  board: Board,
+  format: Format,
+  el: Element,
+  cmd: Extract<Command, { kind: "move" }>,
+): Moved {
+  const why = "a card moves before another (--before)";
+  refuse(cmd.col, "col", format, why);
+  refuse(cmd.lane, "lane", format, why);
+  const anchor = cmd.before === undefined ? undefined : requireElement(board, cmd.before);
+  if (anchor?.id === el.id) throw new CommandError(`${el.id} cannot be placed before itself`);
+  const message = drawnAsArrow(format, el.type);
+  if (anchor && drawnAsArrow(format, anchor.type) !== message)
+    throw new CommandError(
+      message
+        ? `${anchor.id} is not a message, like ${el.id}`
+        : `${anchor.id} is a message, not a participant like ${el.id}`,
+    );
+  return {
+    event: "ElementMoved",
+    board: board.id,
+    id: el.id,
+    col: el.col,
+    lane: el.lane,
+    before: anchor?.id,
+  };
 }
 
 /** Where a card goes when no lane is said: its kind's home, when the board has it, else the first lane. */

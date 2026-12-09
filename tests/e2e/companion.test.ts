@@ -1313,6 +1313,26 @@ describe("the human edits, the agent is told", () => {
     await agent("board rm fleche-carte");
   });
 
+  test("on a sequence, a message dragged above another takes its row; one Undo puts it back (T598)", async () => {
+    const [, , first = "", second = ""] = await agent(
+      'board new "Connexion" --format sequence --id ordre-messages\nadd person "Client" --alias client\nadd external "Banque" --alias banque\nlink @client @banque "login"\nlink @banque @client "jeton"',
+    );
+    const order = async () =>
+      (await workspace()).boards
+        .find((b) => b.id === "ordre-messages")
+        ?.elements.map((e) => e.id)
+        .filter((id) => id === first || id === second);
+    await page.locator(".board-picker select").selectOption("ordre-messages");
+    const above = await settled(first);
+    await dragTo(second, above.x + above.width / 2, above.y + 2);
+    await until("the second message first", async () => (await order())?.[0] === second);
+    await page.locator("button", { hasText: "Undo" }).first().click();
+    await until("the messages in their order again", async () => (await order())?.[0] === first);
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("E1").waitFor();
+    await agent("board rm ordre-messages");
+  });
+
   test("a drag moves a sticky to another step", async () => {
     const col = async (id: string): Promise<number | undefined> => (await elementOf("commande", id))?.col;
     expect(await col("E3")).toBe(3);

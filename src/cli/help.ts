@@ -46,7 +46,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco show ID                      one card: where it is, its links, its threads
   sideco add TYPE "Title" [--col N | --lane L] [--before ID] [--id E1] [--from ID [--edge "label"]] [--detail "…"]
   sideco rename ID "Title"            sideco detail ID "Text"
-  sideco move ID --col N | --lane L [--before ID]   (--before alone: before that card, in its cell)
+  sideco move ID --col N | --lane L [--before ID]   (--before alone: before that card, in its cell; on a sequence, a message's row or a participant's column)
   sideco move ID... --to-board B [--lane L]   the cards go to board B under their ids, with the links between them
   sideco move ID... --to-new-board "Title"   the same, to a new board of this board's workshop; one undo takes it all back
   sideco archive [--board B] --to ARCHIVE [--dry-run]   the done cards go to the archive, but those linked to a card still open

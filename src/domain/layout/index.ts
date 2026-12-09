@@ -42,7 +42,7 @@ import {
   WRAP_LINES,
   wrap,
 } from "./scene.ts";
-import { layoutSequence } from "./sequence.ts";
+import { layoutSequence, locateInSequence } from "./sequence.ts";
 import {
   dropStep,
   layoutTimeline,
@@ -100,7 +100,7 @@ export function locate(board: Board, x: number, y: number, moving?: string, seen
     timeline: () => locateInTimeline(board, format, x, y, moving, seen),
     columns: () => locateInColumns(board, format, x, y, moving, seen),
     graph: () => ({ kind: "none" }),
-    sequence: () => ({ kind: "none" }),
+    sequence: () => locateInSequence(board, layoutBoard(board, DEFAULT_LOCALE, seen), x, y, moving),
   });
 }
 

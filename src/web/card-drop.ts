@@ -37,8 +37,15 @@ export function dropCommand(
     return cellDrop(board, element, target);
   if (element && target.kind === "cell" && target.col !== element.col)
     return { kind: "move", board: board.id, id, col: target.col };
+  // A sequence's one lane has no name: its cards move by their order alone (T598).
   if (element && target.kind === "slot")
-    return { kind: "move", board: board.id, id, lane: target.lane, before: target.before };
+    return {
+      kind: "move",
+      board: board.id,
+      id,
+      ...(target.lane ? { lane: target.lane } : {}),
+      before: target.before,
+    };
   return undefined;
 }
 
