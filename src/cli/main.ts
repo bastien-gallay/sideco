@@ -41,6 +41,7 @@ import { HELP } from "./help.ts";
 import { hookFromStdin } from "./hook.ts";
 import { importModel } from "./import-model.ts";
 import { mcpFromStdin } from "./mcp.ts";
+import { movingMany } from "./move-many.ts";
 import { outcome } from "./outcome.ts";
 import { relabel } from "./relabel.ts";
 import { renumberAll } from "./renumber-all.ts";
@@ -332,7 +333,9 @@ async function run(verb: string, rest: string[]): Promise<number> {
     return 0;
   }
   const together = (commands: Command[]) => post(server, actor, session, commands, 5000, true);
-  const made = await makingBoard(verb, args, read, together);
+  const made =
+    (await makingBoard(verb, args, read, together)) ??
+    (await movingMany(verb, args, () => defaultBoard(read(), args, true), together));
   if (made !== undefined) {
     console.log(made);
     return 0;

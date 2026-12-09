@@ -519,6 +519,31 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect((await sideco(["show", "source", "--brief"])).out).toContain(three);
   });
 
+  test("move takes several ids to a column or a step, in one gesture one undo takes back (T638)", async () => {
+    const { run: sideco } = await project();
+    await sideco(["board", "new", "Tri", "--format", "kanban", "--id", "tri"]);
+    const add = async (label: string) =>
+      (await sideco(["add", "task", label, "--lane", "todo", "--board", "tri"])).out.trim();
+    const [one, two, three] = [await add("Un"), await add("Deux"), await add("Trois")];
+    const moved = await sideco(["move", one, two, "--lane", "done", "--board", "tri"]);
+    expect(moved.err).toBe("");
+    const done = (await sideco(["show", "tri", "--lane", "done", "--brief"])).out;
+    expect(done).toContain(one);
+    expect(done).toContain(two);
+    expect(done).not.toContain(three);
+    expect((await sideco(["undo", "--board", "tri"])).err).toBe("");
+    expect((await sideco(["show", "tri", "--lane", "done", "--brief"])).out).not.toContain(one);
+
+    await sideco(["board", "new", "Flux", "--format", "event-storming", "--id", "flux"]);
+    const event = async (label: string) =>
+      (await sideco(["add", "event", label, "--col", "1", "--board", "flux"])).out.trim();
+    const [a, b] = [await event("A passé"), await event("B passé")];
+    expect((await sideco(["move", a, b, "--col", "2", "--board", "flux"])).err).toBe("");
+    const step = (await sideco(["show", "flux", "--col", "2", "--brief"])).out;
+    expect(step).toContain(a);
+    expect(step).toContain(b);
+  });
+
   test("move --to-new-board makes a board of the same workshop for the cards; one undo takes it all back (T366)", async () => {
     const { run: sideco } = await project();
     await sideco(["board", "new", "Source", "--format", "kanban", "--id", "source"]);

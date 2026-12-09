@@ -47,7 +47,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco show ID                      one card: where it is, its links, its threads
   sideco add TYPE "Title" [--col N | --lane L] [--before ID] [--id E1] [--from ID [--edge "label"]] [--detail "…"]
   sideco rename ID "Title"            sideco detail ID "Text"
-  sideco move ID --col N | --lane L [--before ID]   (--before alone: before that card, in its cell; on a sequence, a message's row or a participant's column)
+  sideco move ID... --col N | --lane L [--before ID]   (--before alone: before that card, in its cell; on a sequence, a message's row or a participant's column)
   sideco move ID... --to-board B [--lane L]   the cards go to board B under their ids, with the links between them
   sideco move ID... --to-new-board "Title"   the same, to a new board of this board's workshop; one undo takes it all back
   sideco archive [--board B] --to ARCHIVE [--dry-run]   the done cards go to the archive, but those linked to a card still open
@@ -62,7 +62,8 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco top Q2                       Q2 goes on top of its pile, the card seen for the group
   sideco undo [--dry-run]             take back your own last gesture, named; sideco redo puts it back.
                                     Never the human's: one they changed since is refused, and says why
-  sideco rm ID                        sideco insert-col N         sideco rm-col N (an empty column)
+  sideco rm ID                        sideco rm-col N (an empty column)
+  sideco insert-col N                 an empty column N on a timeline, the columns from N on one further right
   sideco move-col FROM TO             a column takes the number TO, its cards with it
   sideco move-col FIRST-LAST TO       a run of columns, in order, starts at TO (an activity with its steps)
   sideco renumber ID [NEW]            a card takes a new id, NEW or the next of its letter; its links, notes and

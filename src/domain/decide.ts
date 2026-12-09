@@ -200,8 +200,13 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       // A run of columns, as an activity with its steps (T416), is moved one column at a time, in one gesture.
       const count = cmd.count ?? 1;
       const last = lastColumn(board);
-      for (const col of [cmd.from + count - 1, cmd.to + count - 1])
-        if (col > last) throw new CommandError(`no column ${col}: the last one is ${last}`);
+      if (cmd.from + count - 1 > last)
+        throw new CommandError(`no column ${cmd.from + count - 1}: the last one is ${last}`);
+      // Past the last column, room is made by inserting one, not by moving there (T638).
+      if (cmd.to + count - 1 > last)
+        throw new CommandError(
+          `no column ${cmd.to + count - 1}: the last one is ${last}; insert-col ${cmd.from} puts an empty column before it`,
+        );
       const moves = runMoves(cmd.from, count, cmd.to);
       const after = (col: number) => moves.reduce((at, m) => columnAfterMove(at, m.from, m.to), col);
       if (board.elements.every((el) => after(el.col) === el.col)) return unchanged();
