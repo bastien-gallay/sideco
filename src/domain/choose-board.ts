@@ -3,6 +3,7 @@
  * the one it names, else the only one there is. Each caller turns a refusal into its
  * own kind of error, and the command line reads SIDECO_BOARD first.
  */
+import { isNoteId } from "./links.ts";
 import { type Board, findBoard, findElement, type Workspace } from "./workspace.ts";
 
 /** The board `id` names, else the only board; or why there is none, in words that list the boards. */
@@ -41,3 +42,15 @@ export function noteHolderOf(ws: Workspace, id: string): string | undefined {
 
 const holdsNote = (board: Workspace["boards"][number], id: string): boolean =>
   board.notes.some((n) => n.id === id);
+
+/**
+ * Where a `#ID` in a text leads (T343, T402, T432): the board that holds the card or the note,
+ * else the one it was removed from or with, `gone`; none when no single board says. The page
+ * draws the link by it, and the companion warns of a citation that leads nowhere (T594).
+ */
+export function citedBoard(ws: Workspace, id: string): { board: string; gone: boolean } | undefined {
+  const held = isNoteId(id) ? noteHolderOf(ws, id) : holderOf(ws, id);
+  if (held !== undefined) return { board: held, gone: false };
+  const gone = isNoteId(id) ? noteGoneFrom(ws, id) : retiredFrom(ws, id);
+  return gone === undefined ? undefined : { board: gone, gone: true };
+}

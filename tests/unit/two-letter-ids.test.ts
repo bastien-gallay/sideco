@@ -12,9 +12,9 @@ import type { Format } from "../../src/domain/formats/types.ts";
 import { FORMATS } from "../../src/domain/formats.ts";
 import { idParts, isElementId } from "../../src/domain/ids.ts";
 import { renumbering } from "../../src/domain/letters.ts";
+import { parseInline } from "../../src/domain/markdown.ts";
 import { sharedIds } from "../../src/domain/minting.ts";
 import { apply } from "../../src/domain/workspace.ts";
-import { parseInline } from "../../src/web/markdown.ts";
 import { T0, type Table, table } from "../support.ts";
 
 /** A workshop of test: a container under CT beside a command under C. */

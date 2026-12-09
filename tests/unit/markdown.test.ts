@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ElementId } from "../../src/domain/ids.ts";
-import { parseInline, parseMarkdown } from "../../src/web/markdown.ts";
+import { parseInline, parseMarkdown } from "../../src/domain/markdown.ts";
 
 describe("a detail read as simple markdown", () => {
   test("plain words are one paragraph, and its lines stay lines", () => {

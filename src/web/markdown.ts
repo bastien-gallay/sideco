@@ -12,8 +12,6 @@ import { type Block, type CitedId, type Inline, parseMarkdown } from "../domain/
 import { h } from "./dom.ts";
 import { zoomable } from "./image-zoom.ts";
 
-export { type Block, type CitedId, type Inline, parseInline, parseMarkdown } from "../domain/markdown.ts";
-
 /**
  * Where a card cited by `#ID` leads: the board that holds it, or the one it was removed from,
  * with what to say of it (T402). A card the workspace never knew stays words.
