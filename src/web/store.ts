@@ -381,9 +381,8 @@ const SEND_TIMEOUT_MS = 8000;
 /** A save answered sooner says nothing: the board changing is answer enough. */
 const SLOW_MS = 300;
 let inFlight = 0;
-/** The posts begun since the page opened: whether a gesture sent something (T615). */
-let begun = 0;
-export const postsBegun = (): number => begun;
+/** The posts begun and refused since the page opened, read only outside: what a gesture sent, and how it went (T615). */
+export const posts = { begun: 0, refused: 0 };
 /** Waiting for every save under way to be answered. */
 const quiet: (() => void)[] = [];
 
@@ -406,7 +405,7 @@ export const sendTogether = (commands: Command[]): Promise<(string | null)[] | u
 async function post(commands: Command[], together = false): Promise<(string | null)[] | undefined> {
   if (!isLive()) return undefined;
   inFlight++;
-  begun++;
+  posts.begun++;
   const posted = await postCommands(
     JSON.stringify({ actor: "human", from: "page", commands, together, via: viaNow() }),
     {
@@ -430,6 +429,7 @@ async function post(commands: Command[], together = false): Promise<(string | nu
     changed();
     return posted.minted;
   }
+  posts.refused++;
   state.error =
     posted.reason === "timeout" ? t.noAnswer : posted.reason === "unreachable" ? t.unreachable : posted.error;
   changed();

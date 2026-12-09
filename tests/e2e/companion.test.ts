@@ -9253,6 +9253,11 @@ describe("⌘↵ from any field of the page (T615)", () => {
 
   test("in a card's detail, it saves the detail alone: the chord is the detail's own", async () => {
     const id = await boardWith("saisie-detail");
+    let passes = 0;
+    const watch = (request: { postData(): string | null }): void => {
+      if (request.postData()?.includes('"kind":"pass"')) passes++;
+    };
+    page.on("request", watch);
     try {
       await card(id).focus();
       await page.keyboard.press("e");
@@ -9264,9 +9269,13 @@ describe("⌘↵ from any field of the page (T615)", () => {
         "the detail saved",
         async () => (await elementOf("saisie-detail", id))?.detail === "Une règle",
       );
-      await page.waitForTimeout(200);
-      expect((await boardOf("saisie-detail"))?.turn?.to).not.toBe("agent");
+      // A hand-over the detail asked for would leave before the one the title asks for next: one alone left.
+      await card(id).dblclick();
+      await page.locator("textarea.card-editor").press("ControlOrMeta+Enter");
+      await until("the title's hand-over", handedOver("saisie-detail"));
+      expect(passes).toBe(1);
     } finally {
+      page.off("request", watch);
       await agent("board rm saisie-detail");
       await leftBoard("saisie-detail");
     }

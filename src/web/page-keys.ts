@@ -16,7 +16,7 @@ import { locale } from "./locale.ts";
 import { OWN_CHORD } from "./own-chord.ts";
 import { toPicker } from "./picker-keys.ts";
 import { isWide, ROOM, toggleWidth } from "./right-width.ts";
-import { postsBegun, settled, state } from "./store.ts";
+import { posts, settled, state } from "./store.ts";
 import { LETTERED, letterOfTab, type Tab, tabOfLetter } from "./tab-keys.ts";
 import { tabName } from "./tabs.ts";
 import { counted } from "./usage.ts";
@@ -46,8 +46,9 @@ export const KEYS_NAMED: `page.${keyof PageKeys}` extends (typeof PAGE_GESTURES)
 
 /**
  * ⌘↵ in a field hands the turn over from there too (T615): the field first does with the Enter what it
- * does (a title saved, a label added), then, once that is kept, the turn goes; refused, it stays. Listened
- * in the capture, as most fields stop their Enter; a field marked OWN_CHORD, or one in a dialog, keeps the chord.
+ * does (a title saved, a label added, its form sent), then, once all that is kept, the turn goes; refused,
+ * it stays. Listened in the capture, as most fields stop their Enter. A field whose own keys use the chord
+ * (the detail, the fields that hand over themselves) is marked OWN_CHORD; a dialog keeps it too.
  */
 function mountSendFromFields(on: PageKeys): void {
   window.addEventListener(
@@ -58,16 +59,31 @@ function mountSendFromFields(on: PageKeys): void {
       const field = event.target;
       if (!chord || event.isComposing || !editable(field) || dialogOpen() || field.closest(`[${OWN_CHORD}]`))
         return;
-      const posts = postsBegun();
-      const gestures = state.gestures;
+      // Held down, it hands over once.
+      if (event.repeat) return void event.preventDefault();
+      // A field of a form is sent by its form, which the chord does not submit everywhere: the page does it.
+      const form = field instanceof HTMLInputElement ? field.form : null;
+      if (form) event.preventDefault();
+      const refused = posts.refused;
       // After the field's own keys, which run once this capture is over.
-      setTimeout(() => {
-        if (postsBegun() === posts) on.send();
-        else void settled().then(() => state.gestures > gestures && on.send());
+      setTimeout(async () => {
+        form?.requestSubmit();
+        await quiet();
+        if (posts.refused === refused) on.send();
       });
     },
     true,
   );
+}
+
+/** Resolves once no save is under way and none began since: a field may save in several batches, one after another. */
+async function quiet(): Promise<void> {
+  for (let seen = -1; seen !== posts.begun; ) {
+    seen = posts.begun;
+    await settled();
+    // The next batch begins once the last is answered: a turn of the loop lets it.
+    await new Promise((resolve) => setTimeout(resolve));
+  }
 }
 
 const dialogOpen = (): boolean => document.querySelector("dialog[open]") !== null;
