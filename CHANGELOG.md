@@ -6,6 +6,18 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A third template, filled: `sideco init --template coffee`, or « Start with
+  Coffee shop » on the empty home page, makes the eight boards of an app to
+  order a coffee ahead, from the event storming to what comes next, with their
+  cards and links (T605, S473).
+
+### Changed
+
+- The public demo opens on that coffee shop, a project followed from one
+  workshop to the next, a note on each board saying what to try (T604).
+
 ## [0.5.0] - 2026-12-09
 
 The release of 0.5.0, with its pre-releases rc.1 to rc.6 below. Since rc.6:
