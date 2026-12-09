@@ -7,7 +7,7 @@ import { boardPurpose, findFormat, laneName } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale, WORDS } from "../i18n.ts";
 import { layoutBoard } from "../layout/index.ts";
 import { esc, sceneToSvg } from "../render/svg.ts";
-import { laneCell, storiesByLane, storyLaneName } from "../story-lanes.ts";
+import { laneCell, storiesByLane, storyLaneHint, storyLaneName } from "../story-lanes.ts";
 import { threads } from "../threads.ts";
 import type { Board, Element } from "../workspace.ts";
 import type { ExportMeta } from "./markdown.ts";
@@ -133,7 +133,8 @@ function lanesHtml(board: Board, locale: Locale): string {
       (e) => `<li><strong>${esc(e.id)}</strong> ${esc(labelSaid(board, e))} (${w.column} ${e.col})</li>`,
     );
     // A version's description under its name, as a card's detail (T637).
-    const said = board.hints?.[lane] ? `<p>${esc(board.hints[lane])}</p>\n` : "";
+    const goal = storyLaneHint(board, lane, locale);
+    const said = goal ? `<p>${esc(goal)}</p>\n` : "";
     return `<h3>${esc(storyLaneName(board, lane, locale))}</h3>\n${said}${items.length > 0 ? `<ul>${items.join("")}</ul>` : `<p>${w.noElement}</p>`}`;
   });
   return `<h2>${w.lanes}</h2>\n${sections.join("\n")}\n`;

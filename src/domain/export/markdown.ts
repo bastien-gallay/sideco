@@ -5,7 +5,7 @@
 
 import { boardPurpose, findFormat, laneName } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale, WORDS } from "../i18n.ts";
-import { laneCell, storiesByLane, storyLaneName } from "../story-lanes.ts";
+import { laneCell, storiesByLane, storyLaneHint, storyLaneName } from "../story-lanes.ts";
 import { threads } from "../threads.ts";
 import type { Board, Element, Thread } from "../workspace.ts";
 import { labelSaid, toMermaid } from "./mermaid.ts";
@@ -117,7 +117,7 @@ function lanesSection(board: Board, locale: Locale): string[] {
       `### ${inline(storyLaneName(board, lane, locale))}`,
       "",
       // A version's description under its name, as a card's detail (T637).
-      ...(board.hints?.[lane] ? [inline(board.hints[lane]), ""] : []),
+      ...((goal) => (goal ? [inline(goal), ""] : []))(storyLaneHint(board, lane, locale)),
       ...(stories.length === 0
         ? [w.noElement]
         : byColumn(stories).map(

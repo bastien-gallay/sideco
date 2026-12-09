@@ -9,7 +9,7 @@
  * SliceNamed read as the lane events, and `slice-0`, the default slice, as `to-sort`.
  */
 import type { BoardEvent } from "./events.ts";
-import { findFormat, laneName, lanesOf } from "./formats.ts";
+import { findFormat, laneHint, laneName, lanesOf } from "./formats.ts";
 import type { Locale } from "./i18n.ts";
 import type { Board, Element } from "./model.ts";
 
@@ -87,6 +87,10 @@ export const laneOfStory = (board: Board, story: Pick<Element, "lane">): string 
 /** A lane's name in the reader's language: its own, else the story map's word for it. */
 export const storyLaneName = (board: Board, lane: string, locale: Locale): string =>
   laneName(findFormat(board.format), board, lane, locale);
+
+/** A version's description, its goal and its measure (T637), on one line; none when it has none. */
+export const storyLaneHint = (board: Board, lane: string, locale: Locale): string | undefined =>
+  laneHint(findFormat(board.format), board, lane, locale)?.replace(/\s+/g, " ").trim() || undefined;
 
 interface LaneGroup {
   lane: string;

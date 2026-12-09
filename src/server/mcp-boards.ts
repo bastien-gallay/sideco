@@ -59,11 +59,14 @@ export const BOARD_ACTIONS = {
   hint: (context: ToolContext, args: Args): string => {
     const lane = text(args, "lane");
     if (lane === undefined) throw new Refused("hint needs the lane it describes, by its id (see show)");
+    // Never cleared by omission, as origin: an empty hint, or clear, takes it away.
+    const hint = args.clear === true ? "" : text(args, "hint");
+    if (hint === undefined) throw new Refused("hint needs the text that describes the lane, or clear: true");
     return run(context, {
       kind: "hint-lane",
       board: boardOf(context.hub.workspace, text(args, "board")).id,
       lane,
-      hint: text(args, "hint") ?? "",
+      hint,
     });
   },
   retitle: (context: ToolContext, args: Args): string =>

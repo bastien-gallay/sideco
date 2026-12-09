@@ -91,6 +91,15 @@ describe("sideco_boards writes the boards as the command line does (T463)", () =
       text: "hint needs the lane it describes, by its id (see show)",
       isError: true,
     });
+    // Never cleared by omission: without its text the call is refused, and the description stays.
+    expect((await call("sideco_boards", { action: "hint", board: "sprint", lane: "doing" })).isError).toBe(
+      true,
+    );
+    expect(sprint().hints?.doing).toBe("En cours");
+    expect(
+      (await call("sideco_boards", { action: "hint", board: "sprint", lane: "doing", clear: true })).isError,
+    ).toBe(false);
+    expect(sprint().hints?.doing).toBeUndefined();
   });
 
   test("url says the address of a board, of a card, or of the page", async () => {

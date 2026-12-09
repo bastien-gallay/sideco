@@ -17,6 +17,7 @@ import {
   laneOfStory,
   storiesByLane,
   storiesInLane,
+  storyLaneHint,
   storyLaneName,
   storyLanes,
 } from "./story-lanes.ts";
@@ -112,6 +113,9 @@ export function describeBoard(board: Board, part: Part = {}): string {
   if (board.folder) lines.push(`folder: ${quote(board.folder)}`);
   // The card it details (S13): by its id, given once in the project, which `sideco show ID` finds.
   if (board.origin) lines.push(`details: ${board.origin}`);
+  // A story map's version shown alone says what it is for (T637).
+  const goal = part.lane !== undefined && laneKind(board) ? storyLaneHint(board, part.lane, "en") : undefined;
+  if (goal) lines.push(`for: ${goal}`);
   const narrowed = part.lane !== undefined || part.col !== undefined;
   const elements = partOf(board, part);
   const shown = new Set(elements.map((e) => e.id));
@@ -139,8 +143,14 @@ export function describeBoard(board: Board, part: Part = {}): string {
   }
 
   const across = storyLanes(board);
-  if (across.length > 0 && !narrowed)
+  if (across.length > 0 && !narrowed) {
     lines.push(`lanes: ${across.map((lane) => laneSaid(board, lane)).join(", ")}`);
+    // Each version's description once, what it is for (T637): not again in each column it has stories in.
+    for (const lane of across) {
+      const goal = storyLaneHint(board, lane, "en");
+      if (goal) lines.push(`  ${lane}: ${goal}`);
+    }
+  }
   // Of a part, the links and the notes that touch a card shown.
   const edges = part.notes
     ? []
@@ -205,10 +215,6 @@ function storyLanePart(board: Board, kind: string, lane: string, col: number | u
 const laneSaid = (board: Board, lane: string): string =>
   `${lane} ${quote(storyLaneName(board, lane, "en"))}${lane === DEFAULT_LANE ? " (default)" : ""}`;
 
-/** A version's description after its name, as a card's detail says what it is for (T637). */
-const described = (board: Board, lane: string): string =>
-  board.hints?.[lane] ? `: ${board.hints[lane]}` : "";
-
 /** A timeline column by column, its rows in order. */
 function timelineLines(
   board: Board,
@@ -240,9 +246,7 @@ function cellLines(
   const groups = inLanes ? storiesByLane(board, here) : [];
   if (groups.length === 0) return here.map(show);
   return groups.flatMap(({ lane, stories }) =>
-    stories.length > 0
-      ? [`  lane ${laneSaid(board, lane)}${described(board, lane)}`, ...stories.map(show)]
-      : [],
+    stories.length > 0 ? [`  lane ${laneSaid(board, lane)}`, ...stories.map(show)] : [],
   );
 }
 

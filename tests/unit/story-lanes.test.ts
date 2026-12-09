@@ -306,12 +306,19 @@ describe("the lanes told to the agent", () => {
     expect(describeCard(t.board(), "S2")).toContain("  in col 1, lane lane-1");
   });
 
-  test("`sideco show` says a version's description after its name, in the board and in its lane (T637)", () => {
+  test("`sideco show` says each version's description once, under the lanes, and in its lane alone (T637)", () => {
     const t = table(MAP).script(
-      'lane add "Décembre"\nmove S2 --lane lane-1\nlane hint lane-1 "Trouver un livre en 2 min"',
+      'lane add "Décembre"\nmove S2 --lane lane-1\nlane add "Janvier"\nlane hint lane-2 "Payer en 1 clic"',
     );
-    expect(describeBoard(t.board())).toContain('  lane lane-1 "Décembre": Trouver un livre en 2 min');
-    expect(describeBoard(t.board(), { lane: "lane-1" })).toContain("Trouver un livre en 2 min");
+    // Written over two lines, it is said on one.
+    t.script('lane hint lane-1 "Trouver un livre"');
+    const board = { ...t.board(), hints: { ...t.board().hints, "lane-1": "Trouver un livre\nen 2 min" } };
+    const shown = describeBoard(board);
+    expect(shown.split("\n")).toContain("  lane-1: Trouver un livre en 2 min");
+    // A version with no story yet says it too.
+    expect(shown.split("\n")).toContain("  lane-2: Payer en 1 clic");
+    expect(shown.split("Trouver un livre").length).toBe(2);
+    expect(describeBoard(board, { lane: "lane-1" }).split("\n")).toContain("for: Trouver un livre en 2 min");
   });
 
   test("the changes say the lane added above To sort", () => {
