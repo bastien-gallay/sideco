@@ -192,7 +192,6 @@ export function cardMaker(
     const look = lookOf(format, type, locale, techSaid(e.labels));
     const labels = look.kind ? e.labels?.filter((l) => !isTech(l)) : e.labels;
     const head = headOf(type?.shape);
-    const kin = kinMark(kinOf(board, e.id));
     return {
       id: e.id,
       x,
@@ -218,7 +217,7 @@ export function cardMaker(
       hasDetail: Boolean(e.detail),
       ...(e.detail ? { detail: e.detail } : {}),
       done: wearsDone(board, e),
-      ...(kin ? { kin } : {}),
+      ...kinOn(board, e.id),
       notes: openNotes.get(e.id) ?? 0,
     };
   };
@@ -287,3 +286,10 @@ const oneLineOf = (label: string): string => label.replace(/\s+/g, " ").trim();
 
 export type { Band, Card, Connector, Room, Scene, Seen, Target, View } from "./scene.ts";
 export { headingSlide };
+
+/** What a card wears of its kin: its mark beside its id, and the card its ↳ leads to (T613). */
+function kinOn(board: Board, id: string): Pick<Card, "kin" | "up"> {
+  const kin = kinOf(board, id);
+  const mark = kinMark(kin);
+  return { ...(mark ? { kin: mark } : {}), ...(kin.parent ? { up: kin.parent } : {}) };
+}

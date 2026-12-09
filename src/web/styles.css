@@ -2143,6 +2143,16 @@ kbd {
  * ring around the card, on the board's own surface. Drawn on the sticky, the
  * accent would vanish on the blue ones.
  */
+/* A task's ↳ leads to its story (T613): it says so under the pointer. */
+.sideco-board .card-kin.is-link {
+  cursor: pointer;
+}
+
+.sideco-board .card-kin.is-link:hover {
+  text-decoration: underline;
+  opacity: 1;
+}
+
 .card-ring {
   fill: none;
   stroke: none;

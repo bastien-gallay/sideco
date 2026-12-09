@@ -75,6 +75,22 @@ test("the card wears it beside its id, and its tooltip says it", () => {
   expect(alone && cardMarkup(alone)).not.toContain("card-kin");
 });
 
+test("a task's ↳ leads to its story: the mark names it, the page reaches it by click and by U (T613)", () => {
+  const board = table(SPLIT).board();
+  const [pay, bank] = idsOf(board);
+  const cards = layoutBoard(board).cards;
+  const task = cards.find((c) => c.id === bank);
+  const story = cards.find((c) => c.id === pay);
+  if (!task || !story) throw new Error("the cards are drawn");
+  expect(task.up).toBe(pay);
+  expect(cardMarkup(task)).toMatch(
+    new RegExp(`<text class="card-kin is-link"[^>]* data-go="${pay}"[^>]*>↳ ${pay}</text>`),
+  );
+  // A story's count leads nowhere.
+  expect(story.up).toBeUndefined();
+  expect(cardMarkup(story)).not.toContain("data-go");
+});
+
 test("only a workshop that says its link is a split shows kin: a retro's action is not a task of its point", () => {
   const board = table(
     'board new "Rétro" --format retro --id retro\nadd point "Lent" --alias p\nadd action "Mesurer" --from @p',

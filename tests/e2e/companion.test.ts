@@ -7101,6 +7101,37 @@ describe("a story and the tasks that split it (S323)", () => {
     await page.keyboard.press("Escape");
   });
 
+  test("a task's ↳ leads to its story, by a click or by U, its folded column opened (T613)", async () => {
+    const [pay, , screen] = await agent(
+      [
+        'board new "Lien de story" --format kanban --id lien-t613',
+        'add story "Payer en ligne" --alias pay --lane todo',
+        'add task "Brancher la banque" --from @pay --lane done',
+        'add task "Écran de paiement" --from @pay --lane doing',
+      ].join("\n"),
+    );
+    await page.locator(".board-picker select").selectOption("lien-t613");
+    await card(screen).waitFor();
+    const chosen = async (id: string) =>
+      ((await card(id).getAttribute("class")) ?? "").includes("is-selected");
+    // The story's column folded: the story is put away.
+    await page.locator(".layer-heads .lane-label", { hasText: /^To do$/ }).hover();
+    await page.locator('.layer-heads .lane-fold[data-fold="todo"]').click();
+    await card(pay).waitFor({ state: "detached" });
+    // A click on the task's ↳ chooses the story: its column opens, and it is in sight.
+    await card(screen).locator(".card-kin").click();
+    await until("the story chosen", () => chosen(pay));
+    expect(await card(pay).isVisible()).toBe(true);
+    // U on the task does the same, from the keyboard.
+    await card(screen).locator(".card-id").click();
+    await until("the task chosen", () => chosen(screen));
+    await card(screen).focus();
+    await page.keyboard.press("u");
+    await until("the story chosen again", () => chosen(pay));
+    await page.keyboard.press("Escape");
+    await agent("board rm lien-t613");
+  });
+
   test("observations chosen together are gathered as one group, and tasks attached to a story; one Z (S327, T456)", async () => {
     const [head, long, agenda] = await agent(
       [

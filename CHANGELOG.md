@@ -36,6 +36,9 @@ All notable changes to Sideco are listed here. The format follows
   the order of their rows, a return dashed; the design note in Markdown
   carries it. A message without both ends, or a link that is no message's
   end, is named in a `%% lossy:` line.
+- A task's `↳ S…` leads to its story: a click on it, or `U` on the card,
+  chooses the story and brings it in sight, opening the folded column or pile
+  that hides it (T613).
 
 ### Changed
 

@@ -275,7 +275,7 @@ function stripMarkup(c: Card, head: number): string {
     c.done ? `<text class="card-done" x="${doneX(c)}" y="14" fill="${esc(c.ink)}">✓</text>` : "",
     // Its kin follows the id, after the tick when it wears one.
     c.kin
-      ? `<text class="card-kin" x="${doneX(c) + (c.done ? 14 : 0)}" y="14" fill="${esc(c.ink)}">${esc(c.kin)}</text>`
+      ? `<text class="card-kin${c.up ? " is-link" : ""}" x="${doneX(c) + (c.done ? 14 : 0)}" y="14" fill="${esc(c.ink)}"${c.up ? ` data-go="${esc(c.up)}"` : ""}>${esc(c.kin)}</text>`
       : "",
     // The glyph is small; the target around it is not: 22 by 24, under it, so a finger takes it too.
     c.hasDetail

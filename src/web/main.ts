@@ -100,6 +100,7 @@ import {
   state,
   travelTo,
 } from "./store.ts";
+import { mountStoryGo } from "./story-go.ts";
 import { fitTabsIn, nameTab, TABS, type Tab, tabIcon, tabKeys, tabName, titleOfTab } from "./tabs.ts";
 import { letGoGone, revealThreads, shownFromNotes } from "./thread-reveal.ts";
 import { askBeforeUndo, lastGesture } from "./undo-ask.ts";
@@ -1429,6 +1430,7 @@ function render(): void {
 onSessionChosen(render);
 mountLabelFilter(canvas, { changed: render, speak });
 mountLinkHint(canvas, speak);
+mountStoryGo(goTo);
 start(render);
 // Where the human is writing, told to the companion (T449).
 watchWriting();
