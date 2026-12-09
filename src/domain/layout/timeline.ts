@@ -87,6 +87,9 @@ export function timelineGrid(board: Board, format: Format, folds = foldsOf(board
   return { rows, columns: lastColumn(board) + 1 };
 }
 
+/** Where a row's first card stands. */
+const cardsTop = (row: Row): number => row.y + ROW_PAD;
+
 /** The row a card sits in: its type's, and of the stories, its lane's. */
 function rowFor(board: Board, rows: readonly Row[], e: Pick<Element, "type" | "lane">): Row | undefined {
   return rows.find((row) => row.type === e.type && inRow(board, row, e));
@@ -279,7 +282,7 @@ function placeCards(
     const cell = `${e.type}:${e.col}:${row.lane ?? ""}`;
     const above = filled.get(cell) ?? 0;
     const x = steps.x(e.col) + (steps.w(e.col) - CARD_W) / 2;
-    const placed = card(e, x, row.y + ROW_PAD + above);
+    const placed = card(e, x, cardsTop(row) + above);
     cards.push(placed);
     filled.set(cell, above + placed.h + STACK_GAP);
   }
@@ -345,7 +348,7 @@ export function locateInTimeline(
     return { kind: "lane-name", lane: row.lane ?? "" };
   if (!row || row.folded || col < 1 || col > grid.columns || folds.hidden(col)) return { kind: "none" };
   // The stack as it would be without the card in the hand: the drop lands before the first card whose upper half is under the pointer.
-  let top = row.y + ROW_PAD;
+  let top = cardsTop(row);
   const before = board.elements
     .filter((e) => e.col === col && e.type === row.type && e.id !== moving && inRow(board, row, e))
     .find((e) => {
@@ -375,7 +378,7 @@ export function roomInTimeline(
   const [stack] = cellHeights(
     board.elements.filter((e) => e.type === type && e.col === col && inRow(board, row, e)),
   );
-  const y = stack === undefined ? row.y : row.y + ROW_PAD + stack;
+  const y = stack === undefined ? row.y : cardsTop(row) + stack;
   return { x: steps.x(col) + (steps.w(col) - CARD_W) / 2, y, w: CARD_W, h: row.y + row.h - y };
 }
 
