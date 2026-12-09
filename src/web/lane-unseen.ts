@@ -37,7 +37,8 @@ const layer = h("div", { class: "unseen" });
 const chips = new Map<string, HTMLButtonElement>();
 let shown: Board | undefined;
 let listening: HTMLElement | undefined;
-let later: () => void = () => {};
+/** Draws the counts again: before the next paint, for a scroll; or just after it, for a painting or a size. */
+let later: (afterPaint?: boolean) => void = () => {};
 
 /** A column that counts what it hides, measured: its lane, what it hides on which sides, where it is, its zoom. */
 interface Measured {
@@ -104,34 +105,39 @@ function draw(canvas: HTMLElement): void {
 }
 
 /**
- * Follows the scroll and the size of what scrolls: one drawing a frame, whatever asks for it. Drawn just after the
- * frame is painted, where the page is still laid out: a panel opening eases the board's width at each frame, and
+ * Follows the scroll and the size of what scrolls: one drawing a frame, whatever asks for it. A scroll is drawn
+ * before the frame is painted, so the counts move with their columns. A size or a painting is drawn just after,
+ * where the page is still laid out: a panel opening eases the board's width and paints it at each frame, and
  * measuring the columns before the paint laid it out again each time (T629).
  */
 function follow(canvas: HTMLElement, scroll: HTMLElement): void {
   listening = scroll;
   let waiting = false;
-  later = (): void => {
+  const drawn = (): void => {
+    waiting = false;
+    draw(canvas);
+  };
+  later = (afterPaint = false): void => {
     if (waiting) return;
     waiting = true;
-    requestAnimationFrame(() =>
-      setTimeout(() => {
-        waiting = false;
-        draw(canvas);
-      }),
-    );
+    requestAnimationFrame(afterPaint ? () => setTimeout(drawn) : drawn);
   };
-  scroll.addEventListener("scroll", later, { passive: true });
-  new ResizeObserver(later).observe(scroll);
+  scroll.addEventListener("scroll", () => later(), { passive: true });
+  new ResizeObserver(() => later(true)).observe(scroll);
 }
 
 /** Counts again what is out of sight; call it once the board is painted. It follows the scroll by itself. */
 export function paintUnseen(canvas: HTMLElement, board: Board | undefined): void {
+  // Another board, or none: the counts of the one left go at once, not a frame after this one is shown.
+  if (board?.id !== shown?.id) {
+    for (const button of chips.values()) button.remove();
+    chips.clear();
+  }
   shown = board;
   const scroll = canvas.querySelector<HTMLElement>(".canvas-scroll");
   // The board is mounted once: what scrolls is the same for the life of the page.
   if (scroll && listening !== scroll) follow(canvas, scroll);
   if (layer.parentElement !== canvas) canvas.append(layer);
   // The cards are where the painting put them once it has settled.
-  later();
+  later(true);
 }
