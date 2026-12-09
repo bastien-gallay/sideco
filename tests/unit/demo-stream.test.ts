@@ -79,6 +79,10 @@ describe("the demo's stream (T542)", () => {
         ])
       ).json()) as { seq: number };
     expect(await firstFrame(await visit("/api/events?after=0"))).toStartWith("event: snapshot\n");
+    // A stranger's page keeps the browser's pace to come back: only this machine's asks every half second (T625).
+    const raw = (await visit("/api/events?after=0")).body?.getReader();
+    expect(new TextDecoder().decode((await raw?.read())?.value)).not.toContain("retry:");
+    await raw?.cancel();
     expect(await firstFrame(await visit("/api/events", undefined, { "last-event-id": "1" }))).toStartWith(
       "event: snapshot\n",
     );

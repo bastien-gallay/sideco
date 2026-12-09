@@ -33,9 +33,9 @@ export function stream(site: Site, request: Request, url: URL): Response {
   const body = new ReadableStream<Uint8Array>(
     {
       start(controller) {
-        // A page cut from a companion that restarts asks again soon, not after the browser's 3 s (T625):
-        // a field of the first frame.
-        let retry = `retry: ${RECONNECT_MS}\n`;
+        // A page of this machine cut from a companion that restarts asks again soon, not after the
+        // browser's 3 s (T625): a field of the first frame. A stranger's keeps the browser's pace.
+        let retry = demo ? "" : `retry: ${RECONNECT_MS}\n`;
         const send = (text: string): void => {
           try {
             controller.enqueue(encoder.encode(retry + text));
