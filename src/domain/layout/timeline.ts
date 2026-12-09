@@ -24,7 +24,7 @@ import {
   wrap,
 } from "./scene.ts";
 import { COL_W, FOLD_W, HEADER_W, type StepColumns } from "./step-columns.ts";
-import { FOLDED_LANE_H, type Folds, foldsOf, LANE_TITLE_H } from "./timeline-folds.ts";
+import { FOLDED_LANE_H, type Folds, foldsOf } from "./timeline-folds.ts";
 
 export { COL_W } from "./step-columns.ts";
 
@@ -34,6 +34,8 @@ const CAPTION_CHARS = 26;
 const ROW_PAD = 12;
 const STACK_GAP = 8;
 const EMPTY_ROW_H = 44;
+/** The line at the top of an open lane of stories that holds its name, across the board (T609). */
+const LANE_TITLE_H = 22;
 /**
  * How far either side of the rule between two steps their headings offer a
  * column: the half of its "+" and a little more. The rest of a heading is the
@@ -51,6 +53,8 @@ interface Row {
   count?: number;
   /** Folded by the reader (T400): a narrow strip, its stories not laid. */
   folded?: true;
+  /** Open, a lane's line for its name, over its stories (T609); 0 for any other row. */
+  head: number;
 }
 
 export interface TimelineGrid {
@@ -66,12 +70,13 @@ export function timelineGrid(board: Board, format: Format, folds = foldsOf(board
     // The activities' row keeps room under its cards for their tally (T523).
     const room = type === format.backbone?.[0] && counted ? TALLY_H : 0;
     // An open lane's name has its own line over its stories (T609).
-    const title = lane !== undefined ? LANE_TITLE_H : 0;
-    const h = shut ? FOLDED_LANE_H : openHeight(cards) + room + title;
+    const head = lane !== undefined && !shut ? LANE_TITLE_H : 0;
+    const h = shut ? FOLDED_LANE_H : openHeight(cards) + room + head;
     const row = {
       type,
       y,
       h,
+      head,
       ...(lane === undefined ? {} : { lane, count: cards.length }),
       ...(shut ? { folded: true as const } : {}),
     };
@@ -89,12 +94,10 @@ export function timelineGrid(board: Board, format: Format, folds = foldsOf(board
 }
 
 /** Whether `y` is on the line of an open lane's name, across the board (T609). */
-const onTitle = (row: Row, y: number): boolean =>
-  row.lane !== undefined && !row.folded && y < row.y + LANE_TITLE_H;
+const onTitle = (row: Row, y: number): boolean => y < row.y + row.head;
 
 /** Where a row's first card stands. */
-const cardsTop = (row: Row): number =>
-  row.y + ROW_PAD + (row.lane !== undefined && !row.folded ? LANE_TITLE_H : 0);
+const cardsTop = (row: Row): number => row.y + ROW_PAD + row.head;
 
 /** How tall an open row is for its cards: its tallest stack, padded, or the height of an empty one. */
 function openHeight(cards: Element[]): number {
@@ -272,6 +275,7 @@ function laneBands(
         y: row.y,
         w: width,
         h: row.h,
+        ...(row.head ? { head: row.head } : {}),
         ...fold,
       },
     ];

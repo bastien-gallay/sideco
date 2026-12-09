@@ -14,6 +14,8 @@ import { MESSAGES } from "./messages.ts";
 import { addOffers, type Offer } from "./view.ts";
 
 const OFFER_H = 22;
+/** Between the "+" and the foot of an open lane. */
+const FOOT_GAP = 4;
 /** Where the "×" stands: at the right of the margin, before the first step. */
 const CROSS_X = 100;
 const button = { fill: "#FFFFFF", ink: "#1F2328", h: OFFER_H } as const;
@@ -35,8 +37,8 @@ function storyLaneOffers(board: Board, target: Target, bands: readonly Band[], l
     const order = lanesOf(board);
     const before = target.lane === "" ? undefined : order[order.indexOf(target.lane) + 1];
     // Open, inside its foot, in the margin: the next lane's name is on the line under (T609).
-    const y =
-      band.kind === "slice" && !band.folded ? band.y + band.h - OFFER_H - 4 : band.y + band.h - OFFER_H / 2;
+    const y = band.head ? band.y + band.h - OFFER_H - FOOT_GAP : band.y + band.h - OFFER_H / 2;
+    band.kind === "slice" && !band.folded ? band.y + band.h - OFFER_H - 4 : band.y + band.h - OFFER_H / 2;
     offers.push({
       ...button,
       type: "lane",

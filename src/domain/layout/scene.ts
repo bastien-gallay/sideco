@@ -76,6 +76,8 @@ export interface Band {
   count?: number;
   /** On a story map, its stories still open out of all, in the reader's words (T523). */
   tally?: string;
+  /** A story map's open lane: the height of the line its name has at its top, over its stories (T609). */
+  head?: number;
   /** What a lane stands for, when its name alone does not say it. */
   hint?: string;
   /**

@@ -24,7 +24,6 @@ import {
   sheetCount,
   sheetsOf,
 } from "../layout/scene.ts";
-import { LANE_TITLE_H } from "../layout/timeline-folds.ts";
 import { inset, shapeMarkup } from "./card-shapes.ts";
 import { esc } from "./escape.ts";
 import { type Frame, frameMarkup, frameRoom } from "./frame.ts";
@@ -105,6 +104,12 @@ export function bandMarkup(b: Band): string {
 
 /** Where a story map's lane chevron stands, its right edge, before its name (T609). */
 const SLICE_FOLD_X = 24;
+/** Between the chevron and the name. */
+const CHEVRON_GAP = 6;
+/** From the foot of a lane's name line up to its baseline. */
+const TITLE_DESCENT = 6;
+/** From a lane's name down to the baseline of its tally, in the margin. */
+const TALLY_DROP = 20;
 
 /**
  * A band of stories across the board, a rule on top and its name on its top line (S376, T609);
@@ -113,15 +118,15 @@ const SLICE_FOLD_X = 24;
  */
 function storyLaneMarkup(b: Band, mid: number): string {
   // Open, its name on the top line of the lane, across it, over its stories; folded, along its strip (T609).
-  const line = b.folded ? mid + 4 : b.y + LANE_TITLE_H - 6;
+  const line = b.folded ? mid + 4 : b.y + (b.head ?? 0) - TITLE_DESCENT;
   // Its chevron before its name, on the same line.
   const fold = b.folded === undefined ? "" : foldButton(b, SLICE_FOLD_X, line);
-  const x = fold ? SLICE_FOLD_X + 6 : 12;
+  const x = fold ? SLICE_FOLD_X + CHEVRON_GAP : 12;
   const name = b.folded ? `${b.label} · ${b.tally ?? b.count ?? 0}` : b.label;
   // Open, in the margin under its name: how far the lane has come (T523).
   const tally =
     b.tally && !b.folded
-      ? `<text class="slice-tally" x="12" y="${b.y + LANE_TITLE_H + 14}">${esc(b.tally)}</text>`
+      ? `<text class="slice-tally" x="12" y="${line + TALLY_DROP}">${esc(b.tally)}</text>`
       : "";
   const strip = b.folded
     ? `<rect class="lane-bg" data-fold="${esc(b.id)}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`
