@@ -136,7 +136,9 @@ function storyLaneMarkup(b: Band, mid: number): string {
   const strip = b.folded
     ? `<rect class="lane-bg" data-fold="${esc(b.id)}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`
     : "";
-  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="${x}" y="${line}" data-lane="${esc(b.id)}">${esc(name)}</text>${tally}${fold}</g>`;
+  // One ground under its line of name, from the margin's start to the lane's end (T620).
+  const ground = `<rect class="slice-head" x="0" y="${b.y}" width="${b.x + b.w}" height="${b.folded ? b.h : (b.head ?? 0)}"/>`;
+  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}${ground}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="${x}" y="${line}" data-lane="${esc(b.id)}">${esc(name)}</text>${tally}${fold}</g>`;
 }
 
 /**

@@ -12,6 +12,7 @@ import { layoutBoard, locate, vacancy } from "../../src/domain/layout/index.ts";
 import { bandMarkup } from "../../src/domain/render/svg.ts";
 import { laneOfStory, storyLaneName } from "../../src/domain/story-lanes.ts";
 import { apply, type Board, emptyWorkspace, findBoard, findElement } from "../../src/domain/workspace.ts";
+import { offersAt } from "../../src/web/story-lane-offers.ts";
 import { KANBAN, type Table, table } from "../support.ts";
 
 const MAP = `
@@ -310,6 +311,47 @@ describe("the lanes told to the agent", () => {
     const mark = t.seq;
     t.script('lane add "Lot 1"', "human");
     expect(describeChanges(t.events, mark).text).toContain('+ lane lane-1 "Lot 1" added before to-sort');
+  });
+});
+
+describe("a lane's line of name, after T609 (T620)", () => {
+  const LONG = "v0.6.0 · ateliers : séquence, modèles de projet, fil rouge, site";
+  const lanes = () =>
+    table(MAP).script(`lane add "${LONG}"\nlane add "v0.7.0 · finition"\nmove S1 --lane lane-1`);
+  /** Bold 12 px, a little wide: the name ends no further than this. */
+  const nameEnd = (x: number, name: string) => x + name.length * 7.2;
+
+  test("its line has one ground, from the margin's start to the lane's end, open or folded", () => {
+    for (const folded of [new Set<string>(), new Set(["lane-1", "lane-2"])]) {
+      for (const band of layoutBoard(lanes().board(), "en", { folded }).bands) {
+        if (band.kind !== "slice") continue;
+        const markup = bandMarkup(band);
+        const grounds = [...markup.matchAll(/<rect class="slice-head"[^>]*>/g)].map((m) => m[0]);
+        expect(grounds).toHaveLength(1);
+        const at = (k: string) => Number(new RegExp(` ${k}="([\\d.]+)"`).exec(grounds[0] ?? "")?.[1]);
+        const line = Number(/<text class="slice-label"[^>]*y="([\d.]+)"/.exec(markup)?.[1]);
+        expect(at("x")).toBe(0);
+        expect(at("width")).toBe(band.x + band.w);
+        expect(at("y")).toBeLessThanOrEqual(line - 13);
+        expect(at("y") + at("height")).toBeGreaterThanOrEqual(line + 4);
+      }
+    }
+  });
+
+  test("a folded lane's + stands on its own strip, 8 px at least from every name", () => {
+    const t = lanes();
+    const bands = layoutBoard(t.board(), "en", { folded: new Set(["lane-1", "lane-2"]) }).bands;
+    const slices = bands.filter((b) => b.kind === "slice");
+    for (const band of slices.filter((b) => b.folded)) {
+      const plus = offersAt(t.board(), { kind: "lane-name", lane: band.id }, "en", undefined, bands).find(
+        (o) => o.type === "lane",
+      );
+      if (!plus) throw new Error(`no + on ${band.id}`);
+      expect(plus.y).toBeGreaterThanOrEqual(band.y);
+      expect(plus.y + plus.h).toBeLessThanOrEqual(band.y + band.h);
+      const name = /<text class="slice-label" x="([\d.]+)"[^>]*>([^<]*)</.exec(bandMarkup(band));
+      expect(plus.x).toBeGreaterThanOrEqual(nameEnd(Number(name?.[1]), name?.[2] ?? "") + 8);
+    }
   });
 });
 

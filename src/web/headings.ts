@@ -110,6 +110,14 @@ function storyLaneHead(band: Band, texts: NodeListOf<SVGTextElement>): SVGTextEl
   return [...texts];
 }
 
+/** A story map's lane's ground, as much of it as the frozen margin covers: its line of name runs on unbroken (T620). */
+function marginGround(group: Element, left: number): Element[] {
+  const ground = group.querySelector("rect.slice-head")?.cloneNode();
+  if (!(ground instanceof Element) || !Number.isFinite(left)) return [];
+  ground.setAttribute("width", String(left));
+  return [ground];
+}
+
 /**
  * Takes the names out of `bands`, behind the cards, up to `heads`, the layer
  * over them, for `board`: its own lanes are reached by the keyboard, and its done column
@@ -149,7 +157,8 @@ export function liftHeadings(
     if (kind === "step") steps.append(...group.querySelectorAll("text"));
     else if (kind === "row") rows.append(...group.querySelectorAll("rect, text"));
     // A story map's lane: its name stays in the frozen margin, like a row's; its line runs on under the cards.
-    else if (band && kind === "slice") rows.append(...storyLaneHead(band, group.querySelectorAll("text")));
+    else if (band && kind === "slice")
+      rows.append(...marginGround(group, left), ...storyLaneHead(band, group.querySelectorAll("text")));
     else if (band && kind === "lane") {
       laneTop = Math.max(laneTop, band.hint ? LANE_HEAD_HINTED : LANE_HEAD);
       heads.append(

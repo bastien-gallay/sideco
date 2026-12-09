@@ -8,9 +8,11 @@
 import { lanesOf } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
 import type { Band, Seen, Target } from "../domain/layout/index.ts";
+import { sliceName } from "../domain/render/svg.ts";
 import { DEFAULT_LANE, laneKind } from "../domain/story-lanes.ts";
 import type { Board } from "../domain/workspace.ts";
 import { MESSAGES } from "./messages.ts";
+import { textLength } from "./text-length.ts";
 import { addOffers, type Offer } from "./view.ts";
 
 const OFFER_H = 22;
@@ -19,11 +21,29 @@ const FOOT_GAP = 4;
 /** Where the "×" stands: at the right of the margin, before the first step. */
 const CROSS_X = 100;
 const button = { fill: "#FFFFFF", ink: "#1F2328", h: OFFER_H } as const;
+/** A lane's name, bold at 12 px, ends no further than this many px a character: a folded lane's "+" stands after it. */
+const NAME_CHAR_W = 7.2;
+/** Between a folded lane's name and its "+". */
+const NAME_GAP = 8;
 
-/** Where a lane's "+" stands: inside its foot, in the margin (T609). */
+/** Where a lane's "+" stands: open, inside its foot, in the margin (T609); folded, on its strip, after its name (T620). */
 function plusAt(band: Band): { x: number; y: number } {
-  const y = band.head ? band.y + band.h - OFFER_H - FOOT_GAP : band.y + band.h - OFFER_H / 2;
-  return { x: 12, y };
+  if (!band.folded) {
+    const y = band.head ? band.y + band.h - OFFER_H - FOOT_GAP : band.y + band.h - OFFER_H / 2;
+    return { x: 12, y };
+  }
+  return { x: Math.ceil(nameEnd(band) + NAME_GAP), y: band.y + (band.h - OFFER_H) / 2 };
+}
+
+/** Where a lane's name ends: measured on the page, as its font draws it; out of a page, at most so far. */
+function nameEnd(band: Band): number {
+  const name = sliceName(band);
+  const drawn =
+    typeof document === "undefined"
+      ? null
+      : document.querySelector<SVGTextElement>(`text.slice-label[data-lane="${CSS.escape(band.id)}"]`);
+  const length = drawn ? textLength(drawn) : 0;
+  return name.x + (length > 0 ? length : name.text.length * NAME_CHAR_W);
 }
 
 /** The band of the lane pointed at in the margin: its own, or the stories' row of a map of one lane. */

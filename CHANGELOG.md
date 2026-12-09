@@ -63,6 +63,9 @@ All notable changes to Sideco are listed here. The format follows
   sight under Firefox too, no longer under the right panel (T619).
 - Each click on a note brings its card back into sight, even after its
   column was scrolled away from it by hand (T621).
+- A story map's lane has one ground under its line of name, from the margin
+  to its end, and a folded lane's "+" stands after its name, clear of it
+  (T620).
 
 ## [0.5.0] - 2026-12-09
 
