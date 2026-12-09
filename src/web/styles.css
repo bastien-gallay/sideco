@@ -592,7 +592,7 @@ input[type="text"] {
   display: grid;
   grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
   min-height: 0;
-  transition: grid-template-columns 200ms cubic-bezier(0.25, 1, 0.5, 1);
+  /* A panel folds or opens at once (T629): its width eased frame by frame laid the whole board out again at each. */
 }
 
 /* Wide, the right panel reads a long detail or a thread (T514): only where the window has the room.
@@ -610,12 +610,6 @@ input[type="text"] {
 
 .work.fold-right {
   --right: 40px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .work {
-    transition: none;
-  }
 }
 
 /* The fold sits on the panel's inner edge, where the board begins. */
