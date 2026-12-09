@@ -9,10 +9,10 @@
 import type { Command } from "../domain/commands.ts";
 import { findFormat, hasColumns, isDone, laneName, lanesOf } from "../domain/formats.ts";
 import { headOf, kinOf, toJoin } from "../domain/kin.ts";
-import { hasLabel, normalLabel } from "../domain/labels.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
 import { askBoardFrom, NEW_BOARD, newBoardOption } from "./board-from-chosen.ts";
 import { cardOf } from "./card-key.ts";
+import { mountLabelField } from "./chosen-label.ts";
 import { type Act, WORDS } from "./chosen-words.ts";
 import { h, region } from "./dom.ts";
 import { foldDrops } from "./fold-attach.ts";
@@ -294,50 +294,10 @@ document.addEventListener(
   true,
 );
 
-/** What is written here is a label for every card chosen (S333): several by commas, as in the Detail tab. */
-const labelField = h("input", {
-  class: "chosen-label",
-  type: "text",
-  name: "labels",
-  autocomplete: "off",
-  placeholder: w.labelHint,
-  maxlength: 200,
-});
-chosenBar.append(labelField);
-
-/** Escape empties the field, then leaves it for the card chosen: the choice stays. */
-function leaveField(event: KeyboardEvent): void {
-  event.preventDefault();
-  event.stopPropagation();
-  if (labelField.value === "" && state.selected)
-    document.querySelector<SVGGElement>(`g.card[data-id="${CSS.escape(state.selected)}"]`)?.focus();
-  labelField.value = "";
-}
-
-labelField.addEventListener("keydown", (event) => {
-  if (event.isComposing) return;
-  if (event.key === "Escape") return leaveField(event);
-  if (event.key !== "Enter") return;
-  event.preventDefault();
-  const board = currentBoard();
-  const labels = labelField.value.split(",").map(normalLabel).filter(Boolean);
-  if (!board || labels.length === 0 || !isLive()) return;
-  // Only the cards that lack one of them are written to: what is said and what Undo takes back are the same.
-  const ids = chosenCards(board).filter((id) => {
-    const element = board.elements.find((e) => e.id === id);
-    return element !== undefined && labels.some((label) => !hasLabel(element, label));
-  });
-  if (ids.length === 0) {
-    if (chosenCards(board).length > 0) speak(w.worn(labels.join(", ")));
-    labelField.value = "";
-    return;
-  }
-  const commands = ids.map((id): Command => ({ kind: "label", board: board.id, id, labels }));
-  void sendTogether(commands).then((answer) => {
-    if (answer === undefined) return;
-    labelField.value = "";
-    speak(w.labelled(labels.join(", "), ids.length));
-  });
+/** What is written here is a label for every card chosen (S333). */
+const labelField = mountLabelField(chosenBar, {
+  chosen: () => chosenCards(currentBoard()),
+  say: (words) => speak(words),
 });
 
 /**
