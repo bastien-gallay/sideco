@@ -43,6 +43,10 @@
   --accent: #6cb6ee;
   --accent-strong: #8fc8f3;
   --accent-ink: #06121c;
+  --selection: rgb(108 182 238 / 0.32);
+  --nav-ground: rgb(11 12 14 / 0.86);
+  --shadow-bar: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.8);
+  --shadow-hero: 0 2px 4px rgb(0 0 0 / 0.4), 0 40px 80px -32px rgb(0 0 0 / 0.9);
   --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --wrap: 72rem;
@@ -53,7 +57,29 @@
   --radius-md: 10px;
   --radius-lg: 12px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  color-scheme: dark;
+  color-scheme: dark light;
+}
+
+/* The light theme follows the system (S493): the same hairlines and one blue, on paper.
+   Every text colour reads at 4.5:1 at least on the three grounds. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f7f8fa;
+    --bg-raised: #ffffff;
+    --bg-sunk: #eef0f3;
+    --line: #e1e4e9;
+    --line-strong: #c9ced6;
+    --text: #14171c;
+    --muted: #4b5260;
+    --faint: #646b78;
+    --accent: #1d6aab;
+    --accent-strong: #15568d;
+    --accent-ink: #ffffff;
+    --selection: rgb(29 106 171 / 0.2);
+    --nav-ground: rgb(247 248 250 / 0.86);
+    --shadow-bar: 0 12px 32px -20px rgb(20 23 28 / 0.25);
+    --shadow-hero: 0 2px 4px rgb(20 23 28 / 0.08), 0 40px 80px -32px rgb(20 23 28 / 0.3);
+  }
 }
 
 *,
@@ -83,8 +109,8 @@ body {
 }
 
 ::selection {
-  background: rgb(108 182 238 / 0.32);
-  color: #fff;
+  background: var(--selection);
+  color: var(--text);
 }
 
 img {
@@ -97,7 +123,7 @@ a {
   color: var(--accent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
-  text-decoration-color: rgb(108 182 238 / 0.45);
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
   transition: color 0.2s var(--ease), text-decoration-color 0.2s var(--ease);
 }
 
@@ -186,7 +212,7 @@ p {
   top: 0;
   z-index: 5;
   border-bottom: 1px solid var(--line);
-  background: rgb(11 12 14 / 0.86);
+  background: var(--nav-ground);
   backdrop-filter: saturate(140%) blur(12px);
 }
 
@@ -323,7 +349,7 @@ p {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--bg-raised);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.8);
+  box-shadow: var(--shadow-bar);
 }
 
 .cmd__prompt {
@@ -499,9 +525,7 @@ p {
 .window--hero {
   position: relative;
   margin-top: clamp(3rem, 6vw, 4.5rem);
-  box-shadow:
-    0 2px 4px rgb(0 0 0 / 0.4),
-    0 40px 80px -32px rgb(0 0 0 / 0.9);
+  box-shadow: var(--shadow-hero);
   outline: 3px solid transparent;
   outline-offset: 2px;
   animation:

@@ -87,7 +87,7 @@ export function withIds(html: string): string {
   });
 }
 
-/** A picture becomes its image: the site is dark only, and `rewriteLinks` serves an image's dark take. */
+/** A picture becomes its image, and `rewriteLinks` serves its dark take: the light ones wait for T623. */
 export function unpicture(html: string): string {
   return html.replace(/<picture>[\s\S]*?(<img\b[^>]*>)[\s\S]*?<\/picture>/g, "$1");
 }
@@ -206,8 +206,9 @@ export function guidePage(of: Guide, body: string, chrome: Chrome): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · Sideco docs</title>
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b0c0e">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)">
 <link rel="canonical" href="https://sideco.dev${of.url}">
 ${alternates(of)}
 ${chrome.icon}

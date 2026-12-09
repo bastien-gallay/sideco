@@ -1,6 +1,6 @@
 ---
 name: sideco.dev
-description: The website of Sideco, a live board beside your coding agent. Dark graphite, hairlines, one blue.
+description: The website of Sideco, a live board beside your coding agent. Dark graphite or light paper, hairlines, one blue.
 colors:
   primary: "#6cb6ee"
   primary-strong: "#8fc8f3"
@@ -140,7 +140,7 @@ all, only a heading block, then content ruled by hairlines.
 
 **Key Characteristics:**
 
-- Dark only: graphite ground, three surface steps, two hairline weights.
+- Dark or light, as the system says: graphite or paper ground, three surface steps, two hairline weights.
 - One accent, blue, for the primary action, prompts, the selected state and focus.
 - Geist for words, Geist Mono only for commands, prompts and step numbers.
 - Real captures inside window chrome: the Sideco mark, a title, no other colour.
@@ -148,7 +148,27 @@ all, only a heading block, then content ruled by hairlines.
 
 ## Colors
 
-A graphite scale with a faint cool cast, lit by a single sky blue.
+A graphite scale with a faint cool cast, lit by a single sky blue. The
+site follows the system's setting (`prefers-color-scheme`, S493): in
+light, the same roles take a paper scale and a deeper blue, below. The
+names keep the dark take's words; each role is the same in both.
+
+| Role | Dark | Light |
+| --- | --- | --- |
+| `primary` | `#6cb6ee` | `#1d6aab` |
+| `primary-strong` | `#8fc8f3` | `#15568d` |
+| `primary-ink` | `#06121c` | `#ffffff` |
+| `graphite` (ground) | `#0b0c0e` | `#f7f8fa` |
+| `graphite-raised` | `#111317` | `#ffffff` |
+| `graphite-sunk` | `#08090b` | `#eef0f3` |
+| `hairline` | `#1e2228` | `#e1e4e9` |
+| `hairline-strong` | `#2b3038` | `#c9ced6` |
+| `text` | `#e9ebee` | `#14171c` |
+| `text-muted` | `#a0a7b2` | `#4b5260` |
+| `text-faint` | `#7d8591` | `#646b78` |
+
+Every text colour reads at 4.5:1 at least on the three grounds of its
+take. The hero film is dark in both: it is a capture, inside its window.
 
 ### Primary
 
@@ -163,7 +183,7 @@ A graphite scale with a faint cool cast, lit by a single sky blue.
 
 ### Neutral
 
-- **Graphite** (`graphite`): the page ground, also the `theme-color`.
+- **Graphite** (`graphite`): the page ground, also the `theme-color` of each take.
 - **Graphite, raised** (`graphite-raised`): one step up. Window bars,
   captions, the command bar, the selected workshop tab, inline code, the
   first-board panel, ghost button hover.

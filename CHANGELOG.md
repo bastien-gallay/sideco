@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- sideco.dev and its guides follow the system's setting: a light theme joins
+  the dark one, with the same hairlines and one blue, every text at 4.5:1 at
+  least (T622, S493). The captures stay dark for now.
 - A third template, filled: `sideco init --template coffee`, or « Start with
   Coffee shop » on the empty home page, makes the eight boards of an app to
   order a coffee ahead, from the event storming to what comes next, with their
