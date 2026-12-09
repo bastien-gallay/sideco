@@ -48,7 +48,6 @@ export function placeNew(
       refuse(cmd.col, "col", format, "cards are placed by column (--lane)");
       return { col: 1, lane: requireLane(board, format, cmd.lane ?? homeOf(board, type)) };
     case "graph":
-    // A sequence places its participants and messages in the order they were added (S371).
     case "sequence":
       refuse(cmd.col, "col", format, "positions follow the links");
       refuse(cmd.lane, "lane", format, "positions follow the links");
@@ -74,7 +73,6 @@ export function move(board: Board, format: Format, cmd: Extract<Command, { kind:
       return { event: "ElementMoved", board: board.id, id: el.id, col: el.col, lane, before: cmd.before };
     }
     case "graph":
-    // A sequence places its participants and messages in the order they were added (S371).
     case "sequence":
       throw new CommandError(`${format.name.en} boards place cards from their links; link or unlink instead`);
   }

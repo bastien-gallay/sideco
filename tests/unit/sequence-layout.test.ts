@@ -131,6 +131,36 @@ describe("a sequence laid out (T583)", () => {
     expect(loop?.labelX).toBeGreaterThan(y1);
   });
 
+  test("a two-line name under a loop clears the loop; a loop on the last line keeps its name in the scene", () => {
+    const scene = sequence([
+      ["M1", "message", "retry once more, slowly and quietly", "Y2", "Y2"],
+      ["M2", "message", "check credentials and the one-time code sent", "Y2", "Y1"],
+    ]);
+    const [loop, next] = arrows(scene);
+    const loopFoot =
+      Number(/v (\d+)/.exec(loop?.d ?? "")?.[1]) + Number(/^M \d+ (\d+)/.exec(loop?.d ?? "")?.[1]);
+    const markup = connectorMarkup(next ?? { src: "", dst: "", d: "", labelX: 0, labelY: 0 });
+    const groundTop = Number(/conn-label-ground" x="[\d.]+" y="([\d.]+)"/.exec(markup)?.[1]);
+    expect(markup.match(/<tspan/g)).toHaveLength(2);
+    expect(groundTop).toBeGreaterThan(loopFoot);
+    expect((loop?.labelX ?? 0) + (loop?.labelWidth ?? 0)).toBeLessThanOrEqual(scene.width);
+  });
+
+  test("its ends are the participants it is linked from and to, whatever else it is linked to", () => {
+    const scene = sequence([
+      // M0's link to M1 comes first among M1's links in: it is not M1's sender.
+      ["M0", "message", "ping", "P1", "M1"],
+      ["M1", "message", "ask", "P1", "Y1"],
+    ]);
+    expect(arrows(scene).map((a) => [a.label, a.src, a.dst])).toEqual([["ask", "P1", "Y1"]]);
+  });
+
+  test("lifelines come first, under everything; they and the returns are dashed", () => {
+    const scene = sequence([["MR1", "return", "ok", "Y1", "P1"]]);
+    expect(scene.connectors.map((c) => c.label)).toEqual([undefined, undefined, undefined, "ok"]);
+    for (const c of scene.connectors) expect(connectorMarkup(c)).toContain('stroke-dasharray="6 4"');
+  });
+
   test("a message with an end missing is not drawn, and keeps no row", () => {
     const scene = sequence([
       ["M1", "message", "lost", "P1", "Q9"],

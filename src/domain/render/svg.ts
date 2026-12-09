@@ -194,9 +194,7 @@ function groundedName(label: string, x: number, y: number, width: number): strin
   const top = y - (lines.length - 1) * NAME_LINE_H;
   const longest = Math.max(...lines.map((l) => l.length)) * LABEL_CHAR_W;
   const ground = `<rect class="conn-label-ground" x="${x - 2}" y="${top - 10}" width="${longest + 4}" height="${lines.length * NAME_LINE_H + 2}" rx="2"/>`;
-  const spans = lines.map((l, k) => `<tspan x="${x}" dy="${k === 0 ? 0 : NAME_LINE_H}">${esc(l)}</tspan>`);
-  const whole = lines.join(" ") === label ? "" : `<title>${esc(label)}</title>`;
-  return `${ground}<text class="conn-label" x="${x}" y="${top}">${whole}${spans.join("")}</text>`;
+  return ground + nameText(lines, label, x, top);
 }
 
 /** A link's name on its lines; cut short, the link says it whole on hover. */
@@ -204,6 +202,11 @@ function connectorName(label: string, x: number, y: number): string {
   const lines = nameLines(label);
   if (lines.length === 1 && lines[0] === label)
     return `<text class="conn-label" x="${x}" y="${y}">${esc(label)}</text>`;
+  return nameText(lines, label, x, y);
+}
+
+/** A name on its lines, from (x, y) down; cut short, it says itself whole on hover. */
+function nameText(lines: readonly string[], label: string, x: number, y: number): string {
   const spans = lines.map((l, k) => `<tspan x="${x}" dy="${k === 0 ? 0 : NAME_LINE_H}">${esc(l)}</tspan>`);
   const whole = lines.join(" ") === label ? "" : `<title>${esc(label)}</title>`;
   return `<text class="conn-label" x="${x}" y="${y}">${whole}${spans.join("")}</text>`;

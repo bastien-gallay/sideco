@@ -2,7 +2,6 @@
  * From a board to its scene. The format picks the layout; this module is the only
  * place that knows there are several.
  */
-
 import { byLayout, type ElementType, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, formerly, type Locale, WORDS } from "../i18n.ts";
 import { kinMark, kinOf, kinSaid } from "../kin.ts";
