@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
 export function homeDir(env: Record<string, string | undefined> = process.env): string {
-  return env.SIDECO_HOME || join(homedir(), ".sideco");
+  return env.SIDECO_HOME || userHome();
 }
 
 /**
@@ -17,7 +17,12 @@ export function homeDir(env: Record<string, string | undefined> = process.env): 
  */
 export function isHome(dir: string, home: string): boolean {
   const it = real(dir);
-  return it === real(home) || it === real(join(homedir(), ".sideco"));
+  return it === real(home) || it === real(userHome());
+}
+
+/** The user's own home of Sideco, whatever `$SIDECO_HOME` says. */
+export function userHome(): string {
+  return join(homedir(), ".sideco");
 }
 
 /**
