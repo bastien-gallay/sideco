@@ -46,7 +46,45 @@ export function onBoardScroll(scroll: HTMLElement, hooks: ScrollHooks): void {
   );
 }
 
-/** A card of the board brought whole into sight: one place for every gesture that shows a card. */
+/**
+ * How far to scroll for a span, from `start` to `end`, to show whole between `low` and `high`: as little as
+ * needed, its start kept in sight when it is longer than the room.
+ */
+export function shiftToSee(start: number, end: number, low: number, high: number): number {
+  if (start < low) return start - low;
+  if (end > high) return Math.min(end - high, start - low);
+  return 0;
+}
+
+/**
+ * A card of the board brought whole into sight: one place for every gesture that shows a card. Its scroller is
+ * scrolled by hand, its scroll-padding kept as the margin from the edge the card came by (T373): Firefox's
+ * scrollIntoView left an SVG card short, under the right panel (T619).
+ */
 export function bringInSight(el: Element | null | undefined): void {
-  el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const scroller = el?.closest<HTMLElement>(".canvas-scroll");
+  if (!el || !scroller) {
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    return;
+  }
+  const card = el.getBoundingClientRect();
+  const frame = scroller.getBoundingClientRect();
+  const padding = getComputedStyle(scroller);
+  const px = (value: string): number => Number.parseFloat(value) || 0;
+  const left = frame.left + scroller.clientLeft;
+  const top = frame.top + scroller.clientTop;
+  scroller.scrollBy({
+    left: shiftToSee(
+      card.left,
+      card.right,
+      left + px(padding.scrollPaddingLeft),
+      left + scroller.clientWidth - px(padding.scrollPaddingRight),
+    ),
+    top: shiftToSee(
+      card.top,
+      card.bottom,
+      top + px(padding.scrollPaddingTop),
+      top + scroller.clientHeight - px(padding.scrollPaddingBottom),
+    ),
+  });
 }

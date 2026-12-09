@@ -58,6 +58,10 @@ All notable changes to Sideco are listed here. The format follows
 - The spotlight no longer flashes as the pointer crosses the board: a card
   lights its links once the pointer rests on it, about 300 ms, and the rest
   of the board recedes less and in a fade (T611).
+- A card shown from its note, its search hit or its detail comes whole into
+  sight under Firefox too, no longer under the right panel (T619).
+- Each click on a note brings its card back into sight, even after its
+  column was scrolled away from it by hand (T621).
 
 ## [0.5.0] - 2026-12-09
 

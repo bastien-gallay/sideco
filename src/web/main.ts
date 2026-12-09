@@ -53,6 +53,7 @@ import { handsOver } from "./hand-over-right.ts";
 import { sendKeys } from "./key-notation.ts";
 import { keysSheet, openKeys } from "./keys-sheet.ts";
 import { filterBar, mountLabelFilter, paintLabelFilter } from "./label-filter.ts";
+import { bringCard } from "./lane-scroll.ts";
 import { paintUnseen } from "./lane-unseen.ts";
 import { mountLinkHint } from "./link-hint.ts";
 import { type LinkRow, linkRows } from "./link-rows.ts";
@@ -1111,6 +1112,8 @@ function selectFromNotes(on: string | undefined): void {
   if (!id) return;
   detailFor = id;
   shownFromNotes(id);
+  // Each click brings its column back to the card, scrolled away from it by hand or not (T621).
+  bringCard(id);
   select(id);
 }
 

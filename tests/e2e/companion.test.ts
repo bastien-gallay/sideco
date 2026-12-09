@@ -2902,6 +2902,50 @@ describe("talking it through, note by note", () => {
       return g.right >= 0 && g.left >= 8;
     });
   });
+
+  test("each click on a note brings its card back, even after its column was scrolled away by hand (T621)", async () => {
+    const adds = Array.from(
+      { length: 24 },
+      (_, i) => `add task "Carte ${i + 1}" --lane todo --alias c${i + 1}`,
+    );
+    const ids = await agent(
+      `board new "Retour" --format kanban --id retour\n${adds.join("\n")}\nnote "Et celle-ci ?" --on @c22`,
+    );
+    const far = ids[21] ?? "";
+    await page.locator(".board-picker select").selectOption("retour");
+    await page.locator("#tab-notes").click();
+    const on = page.locator(
+      `.notes .thread.is-folded[data-on="${far}"] .thread-line, .notes .thread:not(.is-folded)[data-on="${far}"] .thread-on`,
+    );
+    const inSight = async () => {
+      if ((await card(far).count()) === 0) return false;
+      const [c, seen] = await Promise.all([
+        card(far).boundingBox(),
+        page.locator(".canvas-scroll").boundingBox(),
+      ]);
+      return !!c && !!seen && c.y >= seen.y && c.y + c.height <= seen.y + seen.height;
+    };
+    await until(
+      "the column is drawn",
+      async () => (await page.locator(".unseen-chip.is-below").count()) === 1,
+    );
+    expect(await inSight()).toBe(false);
+    await on.click();
+    await until("the card brought into sight", inSight);
+    // Scrolled back to the top by hand: the card goes out of sight, chosen still.
+    const head = await page.locator("g.card", { hasText: "Carte 1" }).first().boundingBox();
+    const top = await card(far).boundingBox();
+    await page.mouse.move((top?.x ?? head?.x ?? 0) + 40, (top?.y ?? 0) + 20);
+    await until("scrolled away from it", async () => {
+      await page.mouse.wheel(0, -400);
+      return !(await inSight());
+    });
+    await page.waitForTimeout(400);
+    await on.click();
+    await until("brought back by the second click", inSight);
+    await agent("board rm retour");
+    await leftBoard("retour");
+  });
 });
 
 describe("what Claude has not read yet", () => {
