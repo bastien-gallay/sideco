@@ -7,6 +7,8 @@
 import { freeBoardId } from "./board-from.ts";
 import type { Command } from "./commands.ts";
 import { fromModel, modelSlug } from "./export/model.ts";
+import { idParts } from "./ids.ts";
+import type { Board, Element } from "./model.ts";
 import type { TemplateFile } from "./template.ts";
 import context from "./templates/design/1-context.model.json";
 import domain from "./templates/design/2-domain.model.json";
@@ -56,17 +58,44 @@ export const TEMPLATES: readonly Template[] = [
 export const findTemplate = (id: string): Template | undefined => TEMPLATES.find((t) => t.id === id);
 
 /**
- * A shipped template's boards as the page plans them (T375): each board against the project only, not against the
- * boards before it, so that the page needs no decide (template.ts plans the whole). That holds while no two boards of
- * a shipped template share an id; tests/unit/templates.test.ts checks this plan is the whole one for each.
+ * A shipped template's boards as the page plans them (T375): each board against the project and the ids the boards
+ * before it give, not against those boards played, so that the page needs no decide (template.ts plans the whole). A
+ * card id given anew on one board is not given again on the next (T605); tests/unit/templates.test.ts checks this
+ * plan is the whole one for each.
  */
 export function shippedCommands(
   ws: Workspace,
   template: Template,
 ): { boards: string[]; commands: Command[] } {
+  const plan: Workspace = { ...ws, boards: [...ws.boards] };
   const made = template.files.map((file) => {
-    const board = freeBoardId(ws, modelSlug(file.model, file.name));
-    return { board, commands: fromModel(file.model, board, ws) };
+    const board = freeBoardId(plan, modelSlug(file.model, file.name));
+    const commands = fromModel(file.model, board, plan);
+    plan.boards.push(holding(board, commands));
+    return { board, commands };
   });
   return { boards: made.map((m) => m.board), commands: made.flatMap((m) => m.commands) };
+}
+
+/** A board planned, as the next one reads it: its id, and the card ids it gives with the highest of each letter. */
+function holding(board: string, commands: readonly Command[]): Board {
+  const ids = commands.flatMap((c) => (c.kind === "add" && c.id ? [c.id] : []));
+  const minted: Record<string, number> = {};
+  for (const { prefix, number } of ids.map(idParts)) minted[prefix] = Math.max(minted[prefix] ?? 0, number);
+  return {
+    id: board,
+    title: "",
+    format: "",
+    elements: ids.map((id) => ({ id }) as Element),
+    edges: [],
+    lanes: {},
+    notes: [],
+    focus: null,
+    turn: null,
+    minted,
+    retired: [],
+    trails: {},
+    createdSeq: 0,
+    changedSeq: 0,
+  };
 }
