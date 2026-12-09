@@ -6,7 +6,7 @@
 import { boardMade } from "../domain/commands.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { parseArgs, tokenize, UsageError } from "./args.ts";
-import { CARD_VERBS, type Line, type WireCommand } from "./card-verbs.ts";
+import { CARD_VERBS, type Line, movesOf, type WireCommand } from "./card-verbs.ts";
 
 export { type Args, parseArgs, tokenize, UsageError } from "./args.ts";
 
@@ -14,9 +14,14 @@ export type { WireCommand } from "./card-verbs.ts";
 
 export interface Action {
   command: WireCommand;
+  /** The commands of the same line sent with it, as one gesture: `move ID... --lane L` (T638). */
+  also?: WireCommand[];
   /** Set by `board new`: the board the following lines write to. */
   board?: string;
 }
+
+/** What a line sends: its command, and those sent with it as one gesture (T638). */
+export const sentBy = (action: Action): WireCommand[] => [action.command, ...(action.also ?? [])];
 
 /** The verbs that write to a board. `board` is the default board, when one is known. */
 export function boardAction(tokens: readonly string[], board: string | undefined): Action {
@@ -65,6 +70,8 @@ export function boardAction(tokens: readonly string[], board: string | undefined
     },
   };
   const action = ((): Action => {
+    const many = verb === "move" ? movesOf(line) : undefined;
+    if (many) return { command: many[0] as WireCommand, also: many.slice(1) };
     if (card) return { command: card(line) };
     switch (verb) {
       case "board": {
@@ -293,7 +300,7 @@ export function parseBatch(text: string, board: string | undefined): WireCommand
       const action = boardAction(tokens, current);
       current = action.board ?? current;
       if (action.command.kind === "remove-board" && action.command.board === current) current = undefined;
-      commands.push(action.command);
+      commands.push(...sentBy(action));
     } catch (error) {
       if (error instanceof UsageError) throw new UsageError(`line ${index + 1}: ${error.message}`);
       throw error;

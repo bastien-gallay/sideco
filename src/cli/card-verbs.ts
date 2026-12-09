@@ -74,6 +74,23 @@ const relink: Naming = (l) => {
   return { ...ends(l), from, to: flag(l, "to") };
 };
 
+/**
+ * `move ID... --lane L | --col N | --before ID` (T638): several cards to one place, as the page moves those chosen
+ * together: a move a card, which the line sends as one gesture. Undefined for a line of one card, or to a board.
+ */
+export function movesOf(l: Line): WireCommand[] | undefined {
+  const where = ["lane", "col", "before"].some((name) => l.flags.has(name));
+  if (l.positional.length < 2 || !where || l.flags.has("to-board") || l.flags.has("to-new-board"))
+    return undefined;
+  const before = flag(l, "before");
+  if (before !== undefined && l.positional.includes(before))
+    throw new UsageError(`--before ${before} is one of the cards moved: name a card that stays`);
+  l.useAll();
+  const board = l.target();
+  const place = { col: l.number("col"), lane: flag(l, "lane"), before };
+  return l.positional.map((card) => VERBS.move({ card, ...place }, board) as WireCommand);
+}
+
 /** `move-col FROM TO`, or a run, `move-col FIRST-LAST TO` (T416). */
 const moveCol: Naming = (l) => {
   const run = /^(\d+)(?:-(\d+))?$/.exec(l.need(0, "the number of the column to move"));

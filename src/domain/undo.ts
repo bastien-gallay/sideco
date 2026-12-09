@@ -311,6 +311,11 @@ function named(name: string, id: string): string {
  */
 function joinedName(board: Board, name: string, e: Happened): string {
   if (e.event === "EdgeAdded") return relaid(name, e) ?? name;
+  // Cards moved by one line to one place, `move T1 T2 --lane done` (T638): their ids before where they went.
+  if (e.event === "ElementMoved" && name.startsWith("move ") && !taken(e)) {
+    const [ids = "", ...where] = name.split(" --");
+    return [named(ids, e.id), ...where].join(" --");
+  }
   // Points gathered in one gesture are named together, `gather Q1 Q2 Q3` (T456), and threads closed, `resolve N1 N2` (T618).
   const verb = JOINED_VERB[e.event];
   // Undone or redone, the gesture keeps the name it was given.

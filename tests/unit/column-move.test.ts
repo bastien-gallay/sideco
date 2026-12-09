@@ -35,7 +35,8 @@ describe("moving a column of a timeline", () => {
     expect(() => t.script("move-col 1 4")).toThrow("no column 4: the last one is 3");
     // Past the last, the column to move says how to make room for it (T638).
     expect(() => t.script("move-col 3 4")).toThrow("insert-col 3 puts an empty column before it");
-    expect(() => t.script("move-col 5 1")).not.toThrow("insert-col");
+    expect(() => t.script("move-col 1 4")).toThrow("move-col 1 3 takes it to the end");
+    expect(() => t.script("move-col 1-2 4")).toThrow("move-col 1-2 2 takes it to the end");
     expect(() => table(KANBAN).script("move-col 1 2")).toThrow("Kanban boards have no columns to move");
   });
 

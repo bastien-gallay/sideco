@@ -202,11 +202,16 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       const last = lastColumn(board);
       if (cmd.from + count - 1 > last)
         throw new CommandError(`no column ${cmd.from + count - 1}: the last one is ${last}`);
-      // Past the last column, room is made by inserting one, not by moving there (T638).
-      if (cmd.to + count - 1 > last)
-        throw new CommandError(
-          `no column ${cmd.to + count - 1}: the last one is ${last}; insert-col ${cmd.from} puts an empty column before it`,
-        );
+      // Past the last column, the way there (T638): already at the end, an empty column inserted before the
+      // column pushes it on; otherwise it goes to the end.
+      if (cmd.to + count - 1 > last) {
+        const run = count > 1 ? `${cmd.from}-${cmd.from + count - 1}` : `${cmd.from}`;
+        const way =
+          cmd.from + count - 1 === last
+            ? `insert-col ${cmd.from} puts an empty column before it`
+            : `move-col ${run} ${last - count + 1} takes it to the end`;
+        throw new CommandError(`no column ${cmd.to + count - 1}: the last one is ${last}; ${way}`);
+      }
       const moves = runMoves(cmd.from, count, cmd.to);
       const after = (col: number) => moves.reduce((at, m) => columnAfterMove(at, m.from, m.to), col);
       if (board.elements.every((el) => after(el.col) === el.col)) return unchanged();

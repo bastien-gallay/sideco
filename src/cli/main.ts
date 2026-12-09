@@ -19,7 +19,7 @@ import { dataDir, readJournal, readWorkspace } from "../server/start.ts";
 import { VERSION } from "../version.ts";
 import { addressOf, warnIfOld } from "./address.ts";
 import { archive } from "./archive.ts";
-import { type Args, BOARD_VERBS, boardAction, parseArgs, parseBatch, UsageError } from "./argv.ts";
+import { type Args, BOARD_VERBS, boardAction, parseArgs, parseBatch, sentBy, UsageError } from "./argv.ts";
 import { makingBoard } from "./board-from.ts";
 import { openBrowser } from "./browser.ts";
 import { chooseBoard, defaultBoard, named } from "./choose.ts";
@@ -41,7 +41,6 @@ import { HELP } from "./help.ts";
 import { hookFromStdin } from "./hook.ts";
 import { importModel } from "./import-model.ts";
 import { mcpFromStdin } from "./mcp.ts";
-import { movingMany } from "./move-many.ts";
 import { outcome } from "./outcome.ts";
 import { relabel } from "./relabel.ts";
 import { renumberAll } from "./renumber-all.ts";
@@ -333,9 +332,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
     return 0;
   }
   const together = (commands: Command[]) => post(server, actor, session, commands, 5000, true);
-  const made =
-    (await makingBoard(verb, args, read, together)) ??
-    (await movingMany(verb, args, () => defaultBoard(read(), args, true), together));
+  const made = await makingBoard(verb, args, read, together);
   if (made !== undefined) {
     console.log(made);
     return 0;
@@ -358,7 +355,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
     );
   // The board a copy or a move leaves, as it is before: what stays behind is read there.
   const before = kind === "copy" || kind === "transfer" ? read() : undefined;
-  const done = await post(server, actor, session, [action.command]);
+  const done = await post(server, actor, session, sentBy(action), 5000, action.also !== undefined);
   console.log(outcome(action, done, server, before));
   return 0;
 }

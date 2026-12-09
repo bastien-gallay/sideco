@@ -531,6 +531,10 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect(done).toContain(one);
     expect(done).toContain(two);
     expect(done).not.toContain(three);
+    // One gesture, named by its cards.
+    expect((await sideco(["undo", "--dry-run", "--board", "tri"])).out).toContain(
+      `move ${one} ${two} --lane done`,
+    );
     expect((await sideco(["undo", "--board", "tri"])).err).toBe("");
     expect((await sideco(["show", "tri", "--lane", "done", "--brief"])).out).not.toContain(one);
 
@@ -542,6 +546,17 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     const step = (await sideco(["show", "flux", "--col", "2", "--brief"])).out;
     expect(step).toContain(a);
     expect(step).toContain(b);
+
+    // A batch line says the same, and --before places them before that card.
+    expect((await sideco(["apply"], { stdin: `move ${one} ${two} --lane doing --board tri` })).err).toBe("");
+    expect(
+      (await sideco(["move", three, two, "--lane", "doing", "--before", one, "--board", "tri"])).err,
+    ).toBe("");
+    const doing = (await sideco(["show", "tri", "--lane", "doing", "--brief"])).out;
+    expect(doing.indexOf(three)).toBeLessThan(doing.indexOf(one));
+    expect(doing.indexOf(two)).toBeLessThan(doing.indexOf(one));
+    const self = await sideco(["move", one, two, "--before", two, "--board", "tri"]);
+    expect(self.err).toContain("is one of the cards moved");
   });
 
   test("move --to-new-board makes a board of the same workshop for the cards; one undo takes it all back (T366)", async () => {
