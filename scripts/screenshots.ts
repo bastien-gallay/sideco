@@ -14,6 +14,7 @@ import { initRoot } from "../src/cli/client.ts";
 import { runHook } from "../src/cli/hook.ts";
 import { start } from "../src/server/start.ts";
 import { SCHEMES, type Scheme, sitePictures, suffix } from "./site-pictures.ts";
+import { welcomed } from "./welcomed.ts";
 
 const OUT = process.argv[2] ?? "docs/img";
 /** sideco.dev's own pictures, cut to its stage (T506). */
@@ -157,8 +158,14 @@ for (const board of BOARDS) await post("agent", board.script);
 await hook({ hook_event_name: "Stop" });
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
+/** A page of the browser past its welcome: the pictures show a session at work. */
+async function open(options: Parameters<typeof browser.newPage>[0]): Promise<Page> {
+  const page = await browser.newPage(options);
+  await page.addInitScript(welcomed);
+  return page;
+}
 mkdirSync(OUT, { recursive: true });
-const wide = await browser.newPage({ viewport: { width: 1440, height: 820 } });
+const wide = await open({ viewport: { width: 1440, height: 820 } });
 await wide.goto(running.url);
 // Claude parks at the end of its turn, as the plugin's second Stop hook does once a page is open:
 // the page then says it waits for the human to send. The hook gives up at once while the companion
@@ -220,7 +227,7 @@ async function marks(sharp: Page, scheme: Scheme): Promise<void> {
     const body = getComputedStyle(document.body);
     return { ground: body.backgroundColor, ink: body.color };
   });
-  const page = await browser.newPage({ viewport: { width: 880, height: 400 }, deviceScaleFactor: 2 });
+  const page = await open({ viewport: { width: 880, height: 400 }, deviceScaleFactor: 2 });
   await page.setContent(`<!doctype html><style>
     body { margin: 0; background: ${style.ground}; color: ${style.ink}; font: 600 15px/1.3 -apple-system, "Segoe UI", Inter, sans-serif; }
     main { display: flex; justify-content: space-around; padding: 18px 0 20px; }
@@ -239,7 +246,7 @@ async function marks(sharp: Page, scheme: Scheme): Promise<void> {
  * the real page; only the layout is made here.
  */
 async function twoWorkshops(scheme: Scheme): Promise<void> {
-  const sharp = await browser.newPage({
+  const sharp = await open({
     viewport: { width: 2200, height: 1000 },
     deviceScaleFactor: 2,
     colorScheme: scheme,
@@ -267,7 +274,7 @@ async function twoWorkshops(scheme: Scheme): Promise<void> {
   const waits = await piece(sharp, "payment", ".waits");
   const ground = await sharp.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await sharp.close();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 544 } });
+  const page = await open({ viewport: { width: 1280, height: 544 } });
   await page.setContent(`<!doctype html><style>
     body { margin: 0; width: 1280px; height: 544px; overflow: hidden; background: ${ground}; position: relative;
       font-family: -apple-system, "Segoe UI", Inter, sans-serif; color: #1f2328; }
@@ -308,7 +315,7 @@ async function twoWorkshops(scheme: Scheme): Promise<void> {
 try {
   // Under 1100 px the page folds its two panels: the board alone, large enough to read in a README.
   const usual = { width: 1090, height: 540 };
-  const narrow = await browser.newPage({ viewport: usual });
+  const narrow = await open({ viewport: usual });
   for (const board of BOARDS) {
     if (board.shot !== "board") continue;
     await narrow.setViewportSize(board.size ?? usual);
