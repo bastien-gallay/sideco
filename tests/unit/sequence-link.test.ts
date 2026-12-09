@@ -1,0 +1,66 @@
+/**
+ * A message in one gesture (T584, S371, D48): on a sequence, a link between two participants is a message, a card
+ * linked from its sender and to its receiver (N337, N615), added after the others; one undo takes all three back.
+ */
+import { expect, test } from "bun:test";
+import { CommandError } from "../../src/domain/commands.ts";
+import { table } from "../support.ts";
+
+const SIGN_IN = `
+board new "Connexion" --format sequence --id connexion
+add person "Client"
+add container "API"
+add database "Comptes"
+`;
+
+const edges = (t: ReturnType<typeof table>): string[] =>
+  t.board().edges.map((e) => `${e.src}>${e.dst}${e.label ? `:${e.label}` : ""}`);
+
+test("a link between two participants adds the message, linked from the sender and to the receiver", () => {
+  const t = table(SIGN_IN);
+  const minted = t.do({ kind: "link", board: "connexion", src: "P1", dst: "CT1", label: "login" });
+  expect(minted).toBe("M1");
+  expect(t.board().elements.at(-1)).toMatchObject({ id: "M1", type: "message", label: "login" });
+  expect(edges(t)).toEqual(["P1>M1", "M1>CT1"]);
+});
+
+test("the messages follow one another in the order they are said", () => {
+  const t = table(SIGN_IN);
+  t.do({ kind: "link", board: "connexion", src: "P1", dst: "CT1", label: "login" });
+  t.do({ kind: "link", board: "connexion", src: "CT1", dst: "DB1", label: "lire le compte" });
+  expect(t.board().elements.map((e) => e.id)).toEqual(["P1", "CT1", "DB1", "M1", "M2"]);
+});
+
+test("a participant may send a message to itself: a loop", () => {
+  const t = table(SIGN_IN);
+  t.do({ kind: "link", board: "connexion", src: "CT1", dst: "CT1", label: "vérifier" });
+  expect(edges(t)).toEqual(["CT1>M1", "M1>CT1"]);
+});
+
+test("one undo takes the message and its two links back", () => {
+  const t = table(SIGN_IN);
+  t.do({ kind: "link", board: "connexion", src: "P1", dst: "CT1", label: "login" });
+  t.do({ kind: "undo", board: "connexion" });
+  expect(t.board().elements.map((e) => e.id)).toEqual(["P1", "CT1", "DB1"]);
+  expect(t.board().edges).toEqual([]);
+});
+
+test("a link with a message at one end stays a link: the way to link a message or a return by hand", () => {
+  const t = table(`${SIGN_IN}add return "jeton"`);
+  t.do({ kind: "link", board: "connexion", src: "CT1", dst: "RT1" });
+  t.do({ kind: "link", board: "connexion", src: "RT1", dst: "P1" });
+  expect(edges(t)).toEqual(["CT1>RT1", "RT1>P1"]);
+  expect(t.board().elements.some((e) => e.type === "message")).toBe(false);
+});
+
+test("in a batch, the message takes a name the lines after it use", () => {
+  const t = table(`${SIGN_IN}link P1 CT1 "login" --alias login\ndetail @login "Courriel et mot de passe"`);
+  expect(t.board().elements.find((e) => e.id === "M1")?.detail).toBe("Courriel et mot de passe");
+});
+
+test("elsewhere a link is a link, and a card still cannot link to itself", () => {
+  const t = table('board new "Flux" --format flow --id flux\nadd action "Payer"\nadd action "Livrer"');
+  t.do({ kind: "link", board: "flux", src: "F1", dst: "F2" });
+  expect(t.board().elements.length).toBe(2);
+  expect(() => t.do({ kind: "link", board: "flux", src: "F1", dst: "F1" })).toThrow(CommandError);
+});

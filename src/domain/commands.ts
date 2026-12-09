@@ -106,7 +106,16 @@ export type Command =
   /** Moves a whole column of a timeline, or a run of `count` from `from` (T416): the first takes the number `to`. */
   | { kind: "move-column"; board: string; from: number; to: number; count?: number }
   /** `undirected`: true lays a plain relation, false gives a link its arrow; absent, a link keeps its kind (T332). */
-  | { kind: "link"; board: string; src: string; dst: string; label?: string; undirected?: boolean }
+  | {
+      kind: "link";
+      board: string;
+      src: string;
+      dst: string;
+      label?: string;
+      undirected?: boolean;
+      /** On a sequence, the name of the message the link adds (T584). */
+      alias?: string;
+    }
   | { kind: "unlink"; board: string; src: string; dst: string }
   /** The card becomes a part of `parent`, a task of its story (T455): distinct from a link. */
   | { kind: "attach"; board: string; id: string; parent: string }
@@ -357,6 +366,7 @@ export function parseCommand(input: unknown): Command {
         dst: idOrName(f, "dst"),
         label: optional(f, "label", (x, k) => text(x, k, LIMITS.label)),
         undirected: optional(f, "undirected", flag),
+        alias: optional(f, "alias", alias),
       };
     case "unlink":
     case "reverse":

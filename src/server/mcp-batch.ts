@@ -51,7 +51,7 @@ function apply(context: ToolContext, args: Args): string {
 export const BATCH: Tool = {
   name: "sideco_batch",
   description:
-    "Write several things on Sideco boards at once, as `sideco apply`: all or nothing. actions: a list of {tool, action, …}, tool cards, links or notes, each with that tool's arguments. An add or a note with an alias is @alias to the actions after it. Answers the ids minted, in order. Five to nine cards a batch, so the user watches the board grow.",
+    "Write several things on Sideco boards at once, as `sideco apply`: all or nothing. actions: a list of {tool, action, …}, tool cards, links or notes, each with that tool's arguments. An add, a note, or a sequence's message link with an alias is @alias to the actions after it. Answers the ids minted, in order. Five to nine cards a batch, so the user watches the board grow.",
   inputSchema: {
     type: "object",
     properties: {

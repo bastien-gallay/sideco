@@ -24,6 +24,7 @@ import { attaching, fromCard } from "./parent-decide.ts";
 import { besideIn, move, placeNew, stays } from "./placement.ts";
 import { linked, relink } from "./relink.ts";
 import { renumbering } from "./renumber.ts";
+import { messageLinked } from "./sequence-link.ts";
 import { decideOnSession } from "./session-decide.ts";
 import { addressee } from "./sessions.ts";
 import { threadOf } from "./threads.ts";
@@ -207,7 +208,7 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       return { events: moves.map((m) => ({ event: "ColumnMoved" as const, board: b, ...m })) };
     }
     case "link":
-      return linked(board, cmd);
+      return messageLinked(ws, board, format, cmd) ?? linked(board, cmd);
     case "attach":
     case "detach":
       return { events: pinned(board, [cmd.id], attaching(board, cmd)) };

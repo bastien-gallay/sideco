@@ -14,6 +14,8 @@ All notable changes to Sideco are listed here. The format follows
   arrows, row by row in the order of the cards. A message is a card `M`
   linked from its sender and to its receiver; a return `RT` is dashed; a
   message's name stays between its two lifelines, on a ground of its own.
+  `sideco link P1 CT1 "login"` between two participants adds the message
+  and its two links in one gesture, one undo taking them back (T584).
 - A new project starts from a template, its boards made in one batch (T375):
   « Start with Product » or « Start with Design » on the empty home page, or
   `sideco init --template product|design|DIR`. Product is an empty story map,

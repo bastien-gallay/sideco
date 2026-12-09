@@ -23,7 +23,7 @@ export const SEQUENCE: Format = {
     what: "Say an exchange between components, call by call, in the order it happens.",
     how: [
       "Add the participants first, left to right: who sends, who answers.",
-      "Then each message in turn: add it, link its sender to it and it to its receiver.",
+      "Then each message in turn: link its sender to its receiver, with the message's name.",
       "An answer is a return, drawn dashed.",
     ],
     ask: "Draw the sequence of a sign-in",

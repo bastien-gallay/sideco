@@ -113,6 +113,7 @@ export const VERBS = {
     ...ends(args),
     label: text(args, "label"),
     undirected: yesOrNo(args, "undirected"),
+    alias: text(args, "alias"),
   }),
   unlink: (args, board) => ({ kind: "unlink", board, ...ends(args) }),
   attach: (args, board) => ({ kind: "attach", board, id: card(args), parent: text(args, "parent") }),
