@@ -38,14 +38,20 @@ let shown: Board | undefined;
 let listening: HTMLElement | undefined;
 let later: () => void = () => {};
 
-/** The count of one side of a column, drawn anew or brought up to date, where the column says it is on screen. */
-function chip(side: Side, column: SVGRectElement, name: string, canvas: DOMRect): string {
+/** A column that counts what it hides, measured: where it is on screen, and its zoom. */
+interface Measured {
+  column: SVGRectElement;
+  name: string;
+  box: DOMRect;
+  zoom: number;
+}
+
+/** The count of one side of a column, drawn anew or brought up to date, where the column was measured on screen. */
+function chip(side: Side, { column, name, box, zoom }: Measured, canvas: DOMRect): string {
   const lane = column.dataset.laneBox ?? "";
   const key = `${lane}|${side}`;
   const shows = laneSeen(lane);
   const cards = shows?.[side] ?? 0;
-  const box = column.getBoundingClientRect();
-  const zoom = box.height / (Number(column.getAttribute("height")) || box.height);
   const button = chips.get(key) ?? h("button", { type: "button" });
   if (!chips.has(key)) {
     chips.set(key, button);
@@ -69,11 +75,23 @@ function counts(canvas: HTMLElement, scroll: HTMLElement, board: Board): Set<str
   const format = findFormat(board.format);
   const box = canvas.getBoundingClientRect();
   // A column says what is out of view only where it scrolls alone: a kanban's, a retro's, on screen.
-  for (const column of scroll.querySelectorAll<SVGRectElement>("rect.lane-bg[data-lane-box]")) {
-    const name = laneName(format, board, column.dataset.laneBox ?? "", locale);
+  // Every column measured first, every count written after: one layout, not one a column (T629).
+  const measured = [...scroll.querySelectorAll<SVGRectElement>("rect.lane-bg[data-lane-box]")]
+    .filter((column) =>
+      ["above", "below"].some((side) => (laneSeen(column.dataset.laneBox ?? "")?.[side as Side] ?? 0) > 0),
+    )
+    .map((column): Measured => {
+      const at = column.getBoundingClientRect();
+      return {
+        column,
+        name: laneName(format, board, column.dataset.laneBox ?? "", locale),
+        box: at,
+        zoom: at.height / (Number(column.getAttribute("height")) || at.height),
+      };
+    });
+  for (const m of measured)
     for (const side of ["above", "below"] as const)
-      if ((laneSeen(column.dataset.laneBox ?? "")?.[side] ?? 0) > 0) kept.add(chip(side, column, name, box));
-  }
+      if ((laneSeen(m.column.dataset.laneBox ?? "")?.[side] ?? 0) > 0) kept.add(chip(side, m, box));
   return kept;
 }
 
