@@ -9,9 +9,10 @@
 
 import type { View } from "../domain/layout/index.ts";
 import { pilesOpenFor } from "../domain/layout/piles.ts";
-import type { Board } from "../domain/workspace.ts";
+import type { Board, Element } from "../domain/workspace.ts";
 import { foldsWith, stillFolded, toggled } from "./fold-rules.ts";
 import { mountHeadButton } from "./head-button.ts";
+import { keptByFilter } from "./label-filter.ts";
 import { windowed } from "./lane-scroll.ts";
 import { changed, shown, state } from "./store.ts";
 
@@ -47,6 +48,12 @@ export const foldedOn = (board: string): string[] => {
   const lanes = read()[board];
   return Array.isArray(lanes) ? lanes.filter((lane) => typeof lane === "string") : [];
 };
+
+/** Whether a card of the board is drawn: not hidden by the label filter, nor in a folded column (T354). */
+export function drawnOn(board: string): (el: Element) => boolean {
+  const folded = new Set(foldedOn(board));
+  return (el) => keptByFilter(el) && !folded.has(el.lane ?? "");
+}
 
 /**
  * What the page gives the layout of `board`: its width on screen and the lanes

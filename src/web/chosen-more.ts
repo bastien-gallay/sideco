@@ -16,8 +16,7 @@ import { mountLabelField } from "./chosen-label.ts";
 import { type Act, WORDS } from "./chosen-words.ts";
 import { h, region } from "./dom.ts";
 import { foldDrops } from "./fold-attach.ts";
-import { keptByFilter } from "./label-filter.ts";
-import { foldedOn } from "./lane-fold.ts";
+import { drawnOn } from "./lane-fold.ts";
 import { laneOptions, toBoard } from "./lane-options.ts";
 import { locale } from "./locale.ts";
 import { changed, currentBoard, isLive, send, sendTogether, state } from "./store.ts";
@@ -261,8 +260,7 @@ function chordKey(event: KeyboardEvent, on: string): boolean {
   const all = chosenCards(board);
   if (column.length > 1 && !column.every((id) => all.includes(id))) chooseColumn(on);
   else {
-    const folded = foldedOn(board.id);
-    const drawn = board.elements.filter((e) => keptByFilter(e) && !folded.includes(e.lane ?? ""));
+    const drawn = board.elements.filter(drawnOn(board.id));
     if (
       !chooseThese(
         board,

@@ -26,6 +26,9 @@ export const unreadMark = (): string =>
 export const changedMark = (height: number): string =>
   `<g class="card-changed" transform="translate(0 ${height})"><title>${esc(t.changedSinceVisit)}</title><path d="M0 -8 L8 5 L-8 5 Z"/></g>`;
 
+/** The marks a card wears that lead elsewhere when pressed: its detail (≡), its notes. */
+export const MARKS = ".card-detail, .card-detail-hit, .card-notes";
+
 /**
  * The ≡ a card wears with a detail leads to it, its note count to its discussions; the rest of the card was
  * handled as it was pressed.
