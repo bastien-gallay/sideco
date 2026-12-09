@@ -32,7 +32,7 @@ import { repoFile } from "./repo-file.ts";
 import { limitsOf, reader, sayFor, toldTo, visitorBarred, visitorOf } from "./share.ts";
 import { LONGEST, writingOf } from "./typing.ts";
 import type { Usage } from "./usage.ts";
-import { batchNoter, usagePosted } from "./usage-http.ts";
+import { batchNoter, usageRoute } from "./usage-http.ts";
 
 /** Where this workspace's page is, and how to show it: `/api/open` and the MCP tools say it alike (T463). */
 export function pageOf(site: Site, url: URL): PageAt {
@@ -86,6 +86,9 @@ export function handler(site: Site): Handler {
     const refusal = guard(request, url, site.publicHost?.());
     if (refusal) return refusal;
     if (url.pathname.startsWith(`${prefix}/`)) url.pathname = url.pathname.slice(prefix.length);
+    // A visitor's keys are theirs, not this machine's human's: to them, the journal is off (T576).
+    if (url.pathname === "/api/usage")
+      return usageRoute(visitorOf(request) ? undefined : site.usage, request);
     const read = request.method === "GET" ? got(site, request, url, keepOpen) : undefined;
     if (read) return read;
     if (request.method === "POST") return posted(site, request, url, keepOpen);
@@ -162,9 +165,6 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
   switch (url.pathname) {
     case "/api/commands":
       return commands(site, request);
-    case "/api/usage":
-      // A visitor's keys are theirs, not this machine's human's: refused as if off.
-      return usagePosted(visitorOf(request) ? undefined : site.usage, request);
     // A tool call may wait for the human (sideco_turn's wait, T351): longer than the idle timeout.
     case "/mcp":
       keepOpen();

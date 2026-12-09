@@ -2,8 +2,8 @@
  * The page's part of the usage journal (T576): how each command was asked
  * for, and how often each key of the page was used. Nothing waits for it
  * (S438): the via rides along with the commands, the counts go every half
- * minute and when the page is hidden. The companion refuses them while the
- * journal is off: they are dropped, and the next go once it is on.
+ * minute and when the page is hidden, once the companion says the journal is
+ * on; off, they are dropped, and the next go once it is on.
  */
 import type { Via } from "../domain/usage-names.ts";
 
@@ -57,12 +57,14 @@ export function counted<T extends object>(keys: T): T {
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
-/** Sends the counts held so far; refused, the journal is off: they are dropped. */
+/** Sends the counts held so far, once the companion says it takes them; off, they are dropped. */
 export async function sendCounts(send: Fetch = (input, init) => fetch(input, init)): Promise<void> {
   if (counts.size === 0) return;
   const body = JSON.stringify({ counts: Object.fromEntries(counts) });
   counts = new Map();
   try {
+    const asked = (await (await send("api/usage", { method: "GET" })).json()) as { on?: boolean };
+    if (asked.on !== true) return;
     await send("api/usage", {
       method: "POST",
       headers: { "content-type": "application/json" },

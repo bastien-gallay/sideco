@@ -217,6 +217,11 @@ describe("the usage journal, through the companion (T576)", () => {
     const u = usage();
     const handle = site(u);
     expect((await ask(handle, "/api/usage", { counts: { "page.find": 2 } })).status).toBe(403);
+    const asked = (h: ReturnType<typeof handler>) =>
+      h(new Request("http://127.0.0.1:1/api/usage", { headers: { host: "127.0.0.1:1" } })).then((r) =>
+        r.json(),
+      );
+    expect(await asked(handle)).toEqual({ on: false });
     await ask(handle, "/api/commands", { actor: "human", from: "page", via: "key", commands: [board] });
     await later();
     u.flush();
@@ -224,6 +229,7 @@ describe("the usage journal, through the companion (T576)", () => {
     turnOn();
     const on = usage();
     const handleOn = site(on);
+    expect(await asked(handleOn)).toEqual({ on: true });
     expect(
       (await ask(handleOn, "/api/usage", { counts: { "page.find": 2, "Titre secret": 1 } })).status,
     ).toBe(204);

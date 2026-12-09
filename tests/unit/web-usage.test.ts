@@ -24,7 +24,7 @@ test("the via is the last key, click or menu of the second before a command (T57
   expect(viaNow(3100)).toBe("drag");
 });
 
-test("the page's keys it takes are counted by name and sent in one batch; a refusal drops them, the next go (T576)", async () => {
+test("the page's keys it takes are counted by name and sent in one batch; off, they are dropped and nothing is posted (T576)", async () => {
   const keys = counted({ find: () => true, keys: () => undefined, send: () => false });
   keys.send();
   keys.find();
@@ -32,21 +32,24 @@ test("the page's keys it takes are counted by name and sent in one batch; a refu
   keys.keys();
   countGesture("page.send");
   const sent: unknown[] = [];
-  const answer = (status: number) => async (_: string, init: RequestInit) => {
+  let on = true;
+  const companion = async (_: string, init: RequestInit) => {
+    if (init.method === "GET") return Response.json({ on });
     sent.push(JSON.parse(String(init.body)));
-    return new Response(null, { status });
+    return new Response(null, { status: 204 });
   };
-  await sendCounts(answer(204));
+  await sendCounts(companion);
   expect(sent).toEqual([{ counts: { "page.find": 2, "page.keys": 1, "page.send": 1 } }]);
-  await sendCounts(answer(204));
+  await sendCounts(companion);
   expect(sent).toHaveLength(1);
+  on = false;
   keys.find();
-  await sendCounts(answer(403));
+  await sendCounts(companion);
+  on = true;
   keys.find();
-  await sendCounts(answer(204));
+  await sendCounts(companion);
   expect(sent).toEqual([
     { counts: { "page.find": 2, "page.keys": 1, "page.send": 1 } },
-    { counts: { "page.find": 1 } },
     { counts: { "page.find": 1 } },
   ]);
 });

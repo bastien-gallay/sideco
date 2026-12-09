@@ -52,8 +52,18 @@ export function noteCall(usage: Usage | undefined, name: string, refused: boolea
     setImmediate(() => usage.note([{ surface: "mcp", name, outcome: refused ? "refused" : "ok" }]));
 }
 
-/** The page's counts of its own keys, for the last half minute; refused while usage is off (D55 b). */
-export async function usagePosted(usage: Usage | undefined, request: Request): Promise<Response> {
+/**
+ * `/api/usage`: asked (GET), whether the journal takes the page's counts, so a
+ * page sends nothing to be refused; posted, the counts of its own keys for the
+ * last half minute, refused while the journal is off (D55 b).
+ */
+export function usageRoute(usage: Usage | undefined, request: Request): Promise<Response> | Response {
+  if (request.method === "GET") return json({ on: usage?.on() === true });
+  if (request.method === "POST") return usagePosted(usage, request);
+  return json({ error: "not found" }, 404);
+}
+
+async function usagePosted(usage: Usage | undefined, request: Request): Promise<Response> {
   if (!usage?.on()) return json({ error: "the usage journal is off: sideco usage on" }, 403);
   const counts = ((await request.json().catch(() => ({}))) as { counts?: unknown } | null)?.counts;
   if (typeof counts !== "object" || counts === null) return json({ error: "`counts` is required" }, 400);
