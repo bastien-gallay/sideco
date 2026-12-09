@@ -23,6 +23,9 @@ All notable changes to Sideco are listed here. The format follows
   another, or moved by Shift and an arrow, takes its row, a participant its
   column, one undo putting it back, and the agent is told;
   `sideco move M2 --before M1` says it too.
+- A message is added from the page (T599): a link drawn between two
+  participants of a sequence is born a message named « message », its
+  editor open on the word to write its name.
 
 ### Changed
 

@@ -1344,6 +1344,40 @@ describe("the human edits, the agent is told", () => {
     await agent("board rm ordre-messages");
   });
 
+  test("on a sequence, a link drawn between two participants is a message named in its editor (T599)", async () => {
+    const [client = "", banque = ""] = await agent(
+      'board new "Connexion" --format sequence --id message-page\nadd person "Client" --alias client\nadd external "Banque" --alias banque',
+    );
+    const messages = async () =>
+      (await workspace()).boards
+        .find((b) => b.id === "message-page")
+        ?.elements.filter((e) => e.type === "message") ?? [];
+    await page.locator(".board-picker select").selectOption("message-page");
+    // By the keys alone: L on the sender, the keyboard to the receiver, Space.
+    await card(client).focus();
+    await page.keyboard.press("l");
+    await card(banque).focus();
+    await page.keyboard.press("Space");
+    await until(
+      "the message born, named by its kind",
+      async () => (await messages())[0]?.label === "message",
+    );
+    // Its editor opens on the word, chosen: what is typed replaces it.
+    const editor = page.locator("textarea.card-editor");
+    await editor.waitFor({ state: "visible" });
+    expect(await editor.inputValue()).toBe("message");
+    await typeInEditor("login");
+    await until("the message renamed", async () => (await messages())[0]?.label === "login");
+    expect(
+      await card((await messages())[0]?.id ?? "")
+        .locator("path.card-arrow")
+        .count(),
+    ).toBe(1);
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("E1").waitFor();
+    await agent("board rm message-page");
+  });
+
   test("a drag moves a sticky to another step", async () => {
     const col = async (id: string): Promise<number | undefined> => (await elementOf("commande", id))?.col;
     expect(await col("E3")).toBe(3);

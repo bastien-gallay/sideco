@@ -4,6 +4,8 @@
  */
 import { expect, test } from "bun:test";
 import { CommandError } from "../../src/domain/commands.ts";
+import { findFormat } from "../../src/domain/formats.ts";
+import { drawnMessageName } from "../../src/domain/sequence-link.ts";
 import { table } from "../support.ts";
 
 const SIGN_IN = `
@@ -97,4 +99,16 @@ test("a link laid between two participants before messages were links is named a
   t.do({ kind: "link", board: "connexion", src: "P1", dst: "CT1", label: "appelle" });
   expect(edges(t)).toEqual(["P1>CT1:appelle"]);
   expect(t.board().elements.length).toBe(3);
+});
+
+test("a link drawn in the page between two participants is born a message, named by its kind (T599)", () => {
+  const t = table(SIGN_IN);
+  const format = findFormat("sequence");
+  if (!format) throw new Error("no sequence");
+  expect(drawnMessageName(t.board(), format, { src: "P1", dst: "CT1" }, "fr")).toBe("message");
+  t.do({ kind: "link", board: "connexion", src: "P1", dst: "CT1", label: "login" });
+  // A link to a message, or one laid already, stays a link.
+  expect(drawnMessageName(t.board(), format, { src: "CT1", dst: "M1" }, "en")).toBeUndefined();
+  t.do({ kind: "link", board: "connexion", src: "CT1", dst: "DB1", label: "lire" });
+  expect(drawnMessageName(t.board(), format, { src: "DB1", dst: "CT1" }, "en")).toBe("message");
 });

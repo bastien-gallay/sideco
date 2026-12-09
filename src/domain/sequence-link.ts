@@ -7,6 +7,7 @@
 import { type Command, CommandError } from "./commands.ts";
 import { drawnAsArrow, type ElementType, type Format } from "./formats.ts";
 import { requireElement } from "./guards.ts";
+import type { Locale } from "./i18n.ts";
 import type { Board } from "./workspace.ts";
 
 type Link = Extract<Command, { kind: "link" }>;
@@ -31,8 +32,22 @@ export function messageOf(board: Board, format: Format, cmd: Link): ElementType 
   return message;
 }
 
+/**
+ * The name a message drawn in the page is born with (T599, N779): its kind's own word, its editor opened on it;
+ * undefined where the link drawn is only a link.
+ */
+export function drawnMessageName(
+  board: Board,
+  format: Format,
+  ends: { src: string; dst: string },
+  locale: Locale,
+): string | undefined {
+  const message = format.types.find((type) => type.arrow === "solid");
+  return message && saysMessage(board, format, ends) ? message.label[locale].toLowerCase() : undefined;
+}
+
 /** Both ends are participants, and no link joins them yet. */
-function saysMessage(board: Board, format: Format, cmd: Link): boolean {
+function saysMessage(board: Board, format: Format, cmd: { src: string; dst: string }): boolean {
   const ends = [requireElement(board, cmd.src), requireElement(board, cmd.dst)];
   if (ends.some((end) => drawnAsArrow(format, end.type))) return false;
   return !board.edges.some((edge) => edge.src === cmd.src && edge.dst === cmd.dst);
