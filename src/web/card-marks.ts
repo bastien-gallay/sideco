@@ -25,3 +25,17 @@ export const unreadMark = (): string =>
  */
 export const changedMark = (height: number): string =>
   `<g class="card-changed" transform="translate(0 ${height})"><title>${esc(t.changedSinceVisit)}</title><path d="M0 -8 L8 5 L-8 5 Z"/></g>`;
+
+/**
+ * The ≡ a card wears with a detail leads to it, its note count to its discussions; the rest of the card was
+ * handled as it was pressed.
+ */
+export function followMark(
+  target: Element | null,
+  to: { showDetail: (id: string) => void; showNotes: (id: string) => void },
+): void {
+  const id = target?.closest<SVGGElement>("g.card")?.dataset.id;
+  if (!id) return;
+  if (target?.closest(".card-detail, .card-detail-hit")) to.showDetail(id);
+  if (target?.closest(".card-notes")) to.showNotes(id);
+}

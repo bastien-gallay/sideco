@@ -30,6 +30,7 @@ import { onBoardScroll } from "./board-scroll.ts";
 import { CardCarry, DRAG_THRESHOLD } from "./card-carry.ts";
 import { keyCommand, snapCommand } from "./card-drop.ts";
 import { mountEditor } from "./card-editor.ts";
+import { followMark } from "./card-marks.ts";
 import { type CardNode, drawCard, dropNodes, keptOnBoard, newCardNode, sayCard } from "./card-node.ts";
 import { readDetail } from "./card-read.ts";
 import * as cardTools from "./card-tools.ts";
@@ -817,20 +818,12 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     else if (board && isLive()) void send({ kind: "insert-column", board: board.id, at: Number(column) });
   }
 
-  /** The ≡ a card wears with a detail leads to it, its note count to its discussions; the rest of the card was handled as it was pressed. */
-  function followMark(target: Element | null): void {
-    const id = cardAt(target);
-    if (!id) return;
-    if (target?.closest(".card-detail, .card-detail-hit")) hooks.showDetail(id);
-    if (target?.closest(".card-notes")) hooks.showNotes(id);
-  }
-
   root.addEventListener("click", (event) => {
     const wasDrop = dropped;
     dropped = false;
     if (wasDrop) return;
     const target = under(event);
-    followMark(target);
+    followMark(target, hooks);
     if (cardAt(target)) return;
     const offer = offerAt(target);
     if (offer) {
