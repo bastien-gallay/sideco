@@ -10,7 +10,7 @@ import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Actor, BoardEvent, SidecoEvent } from "./events.ts";
 import { filedWith } from "./folders.ts";
-import { type Format, findType, lanesOf, NOTE_PREFIX, noKind } from "./formats.ts";
+import { type ElementType, type Format, findType, lanesOf, NOTE_PREFIX, noKind } from "./formats.ts";
 import { gathering, topping } from "./groups-decide.ts";
 import { noBoard, requireElement, requireFormat, requireNote } from "./guards.ts";
 import { colourLabel } from "./label-colour.ts";
@@ -24,7 +24,7 @@ import { attaching, fromCard } from "./parent-decide.ts";
 import { besideIn, move, placeNew, stays } from "./placement.ts";
 import { linked, relink } from "./relink.ts";
 import { renumbering } from "./renumber.ts";
-import { messageLinked } from "./sequence-link.ts";
+import { messageOf } from "./sequence-link.ts";
 import { decideOnSession } from "./session-decide.ts";
 import { addressee } from "./sessions.ts";
 import { threadOf } from "./threads.ts";
@@ -207,8 +207,10 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       if (board.elements.every((el) => after(el.col) === el.col)) return unchanged();
       return { events: moves.map((m) => ({ event: "ColumnMoved" as const, board: b, ...m })) };
     }
-    case "link":
-      return messageLinked(ws, board, format, cmd) ?? linked(board, cmd);
+    case "link": {
+      const message = messageOf(board, format, cmd);
+      return message ? messageSaid(ws, board, format, cmd, message) : linked(board, cmd);
+    }
     case "attach":
     case "detach":
       return { events: pinned(board, [cmd.id], attaching(board, cmd)) };
@@ -339,6 +341,25 @@ function add(ws: Workspace, board: Board, format: Format, cmd: BoardCommand & { 
   const placed = placeAdded(board, added, cmd.from);
   if (placed) events.push(placed);
   return { events, minted: id };
+}
+
+/** A sequence's message said by a link (T584): the card added from its sender, then linked to its receiver. */
+function messageSaid(
+  ws: Workspace,
+  board: Board,
+  format: Format,
+  cmd: Extract<Command, { kind: "link" }>,
+  message: ElementType,
+) {
+  const made = add(ws, board, format, {
+    kind: "add",
+    board: board.id,
+    type: message.id,
+    label: cmd.label ?? "",
+    from: cmd.src,
+  });
+  const toReceiver: BoardEvent = { event: "EdgeAdded", board: board.id, src: made.minted, dst: cmd.dst };
+  return { ...made, events: [...made.events, toReceiver] };
 }
 
 /**

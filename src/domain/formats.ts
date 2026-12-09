@@ -156,6 +156,10 @@ export function findType(format: Format, typeId: string): ElementType | undefine
   return format.types.find((t) => t.id === typeId) ?? format.types.find((t) => t.formerIds?.includes(typeId));
 }
 
+/** A kind drawn as an arrow, as a sequence's message: not a card of its own place (S371). */
+export const drawnAsArrow = (format: Format, typeId: string): boolean =>
+  findType(format, typeId)?.arrow !== undefined;
+
 /** The name a card's kind has now on a board of this format: a former one read as the current. */
 export function kindNow(formatId: string, typeId: string): string {
   const format = findFormat(formatId);

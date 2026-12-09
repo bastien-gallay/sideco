@@ -4,7 +4,7 @@
  * for a return; a message to oneself loops back to its own line. A message's name is written between its two
  * lines, cut to the arrow, on a ground of its own: the line it crosses does not strike it through (N413).
  */
-import type { Format } from "../formats.ts";
+import { drawnAsArrow, type Format } from "../formats.ts";
 import type { Board, Element } from "../workspace.ts";
 import type { Card, Connector, Scene } from "./scene.ts";
 
@@ -72,7 +72,7 @@ function arrowsOf(board: Board, format: Format, lineOf: ReadonlyMap<string, numb
 }
 
 export function layoutSequence(board: Board, format: Format, card: MakeCard): Scene {
-  const people = board.elements.filter((e) => !format.types.some((t) => t.id === e.type && t.arrow));
+  const people = board.elements.filter((e) => !drawnAsArrow(format, e.type));
   const cards = people.map((e, i) => card(e, MARGIN + i * COLUMN, MARGIN));
   const lineOf = new Map(cards.map((c) => [c.id, c.x + c.w / 2]));
   const top = MARGIN + Math.max(0, ...cards.map((c) => c.h)) + ROW;
