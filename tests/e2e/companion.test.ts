@@ -9481,11 +9481,18 @@ describe("a story chosen again takes its tasks (T636)", () => {
       await until("two chosen", async () => (await says()).includes("2 cards chosen"));
       await card(story ?? "").click();
       await bar().waitFor({ state: "hidden" });
-      // A double-click names the card, and takes no task.
-      await card(story ?? "").dblclick();
-      await page.locator("textarea.card-editor").waitFor();
-      expect(await says()).toBe("");
-      await page.keyboard.press("Escape");
+      // A double-click names the card, and takes no task: chosen before it, or by its first click.
+      for (let i = 0; i < 2; i++) {
+        await card(story ?? "").dblclick();
+        await page.locator("textarea.card-editor").waitFor();
+        await page.keyboard.press("Escape");
+        await page.locator("textarea.card-editor").waitFor({ state: "hidden" });
+        await page.waitForTimeout(300);
+        expect(await page.locator("g.card.is-also").count()).toBe(0);
+        expect(await says()).toBe("");
+        await page.keyboard.press("Escape");
+        await until("nothing chosen", async () => (await page.locator("g.card.is-selected").count()) === 0);
+      }
     } finally {
       await agent(`board rm ${BOARD}`);
       await leftBoard(BOARD);

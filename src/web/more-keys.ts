@@ -52,6 +52,7 @@ const MORE: Record<Locale, More[]> = {
     { after: "N", row: ["R", "Answer its note, in the right panel; Shift + R resolves it"] },
     { after: "Space", row: ["X", "Keep it chosen, and choose more"] },
     {
+      columns: true,
       after: "Space",
       row: ["Space or a click again", "On a story: its tasks too; once more, the story alone"],
     },
@@ -128,6 +129,7 @@ const MORE: Record<Locale, More[]> = {
       row: ["X", "La garder choisie, en choisir d'autres"],
     },
     {
+      columns: true,
       after: "Espace",
       row: ["Espace ou un clic de plus", "Sur une story : ses tâches aussi ; encore, la story seule"],
     },
