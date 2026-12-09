@@ -538,6 +538,30 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect((await sideco(["show", "source", "--brief"])).out).toContain(three);
   });
 
+  test("a sequence board: participants of C4's kinds, a message M and a return RT drawn as arrows (T582)", async () => {
+    const { run: sideco } = await project();
+    const made = await sideco(["apply"], {
+      stdin: [
+        'board new "Connexion" --format sequence --id connexion',
+        'add person "Navigateur" --alias nav',
+        'add container "API" --alias api',
+        'add message "login" --alias login',
+        "link @nav @login",
+        "link @login @api",
+        'add return "jeton" --alias jeton',
+        "link @api @jeton",
+        "link @jeton @nav",
+      ].join("\n"),
+    });
+    expect(made.err).toBe("");
+    expect(made.out).toMatch(/: P\d+ CT\d+ M\d+ RT\d+$/m);
+    const svg = (await sideco(["export", "connexion", "--format", "svg"])).out;
+    expect(svg).toContain(">login<");
+    expect(svg).toContain(">jeton<");
+    expect(svg).toContain('stroke-dasharray="6 4"');
+    expect((await sideco(["formats"])).out).toContain("a message linked from its sender to its receiver");
+  });
+
   test("board new --from makes the container diagram of a context: every card copied, the board detailing the system (S8, S13)", async () => {
     const { run: sideco } = await project();
     const context = await sideco(["apply"], {

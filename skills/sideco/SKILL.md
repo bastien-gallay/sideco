@@ -121,6 +121,7 @@ sideco wait
 | who uses the system, what it depends on (C4 level 1) | `c4-context` | `--from ID --edge "uses"`; the detail is the description |
 | what the system is made of, who talks to what (C4 level 2) | `c4-container` | as `c4-context`; `container` CT, `database` DB; its technology: `label CT1 tech:Bun`, shown `[Container: Bun]`; from level 1: `board new "Title" --from CONTEXT [--system Y1]` copies every card and link onto a board that details the system; the system detailed is a frame round its containers and databases: `attach CT1 Y1` |
 | which objects, their properties, how they hold together | `class-diagram` | `add class "Board" --detail "id: string"`, one property per line; `--from ID --edge "contains"` |
+| who calls whom, in what order | `sequence` | participants are C4's kinds (`person` P, `system` Y, `container` CT, `external` X), in columns in the order added; a message: `add message "login"`, then `link P1 M1` and `link M1 CT1`; a return: `add return` (RT), dashed |
 
 `sideco formats` lists every card type with its id prefix, and what each lane of `impact-effort` stands for (`quick`: high impact for a low effort; `avoid`: the reverse).
 
@@ -135,5 +136,4 @@ a command this page does not show. With several boards, add `--board ID`.
   note: the diagram as Mermaid, then every card with its detail.
 - `sideco publish` writes every board as a static site under its `site/`.
 - `boards.jsonl` is the history, under `~/.sideco`, or a project's `.sideco/`.
-- A Mermaid flowchart you write in a reply is captured as a `flow` board
-  when your turn ends; prefer writing to the board directly.
+- A Mermaid flowchart you write in a reply is captured as a `flow` board when your turn ends; prefer writing to the board directly.

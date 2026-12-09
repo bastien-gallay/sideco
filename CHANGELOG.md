@@ -8,6 +8,12 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A sequence workshop, `sideco board new "Title" --format sequence` (S371):
+  participants of C4's kinds (`person` P, `system` Y, `container` CT,
+  `external` X) in columns with their lifelines, and messages drawn as
+  arrows, row by row in the order of the cards. A message is a card `M`
+  linked from its sender and to its receiver; a return `RT` is dashed; a
+  message's name stays between its two lifelines, on a ground of its own.
 - A new project starts from a template, its boards made in one batch (T375):
   « Start with Product » or « Start with Design » on the empty home page, or
   `sideco init --template product|design|DIR`. Product is an empty story map,
