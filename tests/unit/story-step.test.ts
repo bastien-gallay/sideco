@@ -1,12 +1,13 @@
 /**
  * A story map's step of the journey is a `step` under the letter J: a kanban's
- * task is a piece of work, and the two no longer share a name nor a letter. A
+ * task is a piece of work, and the two no longer share a name nor a letter, so a
+ * task does not cross to a story map (S472). A
  * journal written before keeps its `task` cards: they are read as steps.
  */
 import { expect, test } from "bun:test";
 import { findFormat, findType } from "../../src/domain/formats.ts";
 import { renumbering } from "../../src/domain/letters.ts";
-import { apply, findBoard, findElement } from "../../src/domain/workspace.ts";
+import { apply, findElement } from "../../src/domain/workspace.ts";
 import { T0, table } from "../support.ts";
 
 const MAP = `board new "Carte" --format story-map --id carte`;
@@ -48,9 +49,9 @@ test("a task an older journal left on a story map is read as a step, and renumbe
   expect(renumbering(t.ws)).toEqual([{ board: "carte", id: "T7", to: "J1", why: "letter" }]);
 });
 
-test("a kanban's task passed to a story map becomes a step there, under its id", () => {
+test("a kanban's task is not a step: a story map refuses it, its letter T has no kind there (S472, D51)", () => {
   const t = table(`board new "Sprint" --format kanban --id sprint\nadd task "Brancher" --lane todo\n${MAP}`);
-  t.script("move T1 --to-board carte", "agent", "sprint");
-  const card = findBoard(t.ws, "carte")?.elements.find((e) => e.id === "T1");
-  expect(card?.type).toBe("step");
+  expect(() => t.script("move T1 --to-board carte", "agent", "sprint")).toThrow(
+    'Story Mapping has no "task (T)"',
+  );
 });

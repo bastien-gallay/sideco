@@ -8,7 +8,7 @@
 
 import { CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
-import { type ElementType, findType, lanesOf, noKind } from "./formats.ts";
+import { type ElementType, type Format, findType, lanesOf, noKind } from "./formats.ts";
 import { noBoard, requireElement, requireFormat } from "./guards.ts";
 import { idParts } from "./ids.ts";
 import { minter } from "./minting.ts";
@@ -30,17 +30,28 @@ export interface Crossing {
  * Where the cards go on the other board, moved (T331) or copied (T398): the lane they had when that
  * board has it, else `--lane` or the kind's home; from one timeline to another, their column (T367).
  */
+/**
+ * The kind a card becomes on another workshop: the one of its letter, its concept (T206), not of its name. An event
+ * storming's system is external, as on a C4, whose own system is Y (S472, D51).
+ */
+function sameConcept(format: Format, letter: string): ElementType | undefined {
+  return format.types.find((t) => t.prefix === letter);
+}
+
 export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board; cards: Crossing[] } {
   if (cmd.to === from.id) throw new CommandError(`the cards are already on "${from.id}"`);
   const to = findBoard(ws, cmd.to);
   if (!to) throw noBoard(ws, cmd.to);
   const format = requireFormat(to.format);
   // From one timeline to another, each card keeps its column (T367): the next column would gather them all.
-  const keepCol = format.layout === "timeline" && requireFormat(from.format).layout === "timeline";
+  const fromFormat = requireFormat(from.format);
+  const keepCol = format.layout === "timeline" && fromFormat.layout === "timeline";
   const cards = [...new Set(cmd.ids)].map((id) => {
     const el = requireElement(from, id);
-    const type = findType(format, el.type);
-    if (!type) throw new CommandError(`${noKind(format, el.type)}: ${el.id} cannot go there`);
+    const letter = findType(fromFormat, el.type)?.prefix ?? idParts(el.id).prefix;
+    const type = sameConcept(format, letter);
+    if (!type)
+      throw new CommandError(`${noKind(format, `${el.type} (${letter})`)}: ${el.id} cannot go there`);
     const lane = cmd.lane ?? (lanesOf(to).includes(el.lane) ? el.lane : undefined);
     const place = placeNew(to, format, type, {
       col: keepCol ? el.col : undefined,
@@ -51,21 +62,8 @@ export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board
   return { to, cards };
 }
 
-/**
- * A card moved keeps its id, so its letter must be its kind's there too: an event storming's system X1 would read as
- * an external on a C4 context, whose system is Y (S472). A letter the kind took before is still its own.
- */
-function keepsItsLetter(id: string, type: ElementType, board: string): void {
-  const { prefix } = idParts(id);
-  if (prefix === type.prefix || type.formerPrefixes?.includes(prefix)) return;
-  throw new CommandError(
-    `${id} cannot move to "${board}": a ${type.id} there takes the letter ${type.prefix}; copy it instead, the copy takes that letter`,
-  );
-}
-
 export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[] {
   const { to, cards: taken } = crossing(ws, from, cmd);
-  for (const { el, type } of taken) keepsItsLetter(el.id, type, to.id);
   const moving = new Set(taken.map(({ el }) => el.id));
   const { fell, left } = parentsOnMove(from, to, moving);
   const restored = taken.map(

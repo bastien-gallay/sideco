@@ -184,7 +184,8 @@ a card touches it, never the other way round.
 
 Words with two senses, kept apart on purpose: `export --format` is the
 format of an export, not a workshop; the letter `T` is shared by the kanban
-task and the retro action, a question left to the core workshops (S441).
+task and the retro action, one concept under two names: a task moved to a
+retro is an action there (S472, D51).
 
 Verbs whose command or event still says something else. The verb is the
 word of the CLI, the MCP tools and the page; the code follows it when a card
@@ -207,7 +208,7 @@ Where two sources disagreed, these won (Bastien, 2026-11-24).
 | Rule | What holds | Source |
 | --- | --- | --- |
 | Ids | An id is unique in the project, one letter per concept, and stable unless a renumbering is asked for (`sideco renumber`). | `tests/unit/formats.test.ts` |
-| Letters | A new workshop reuses the kinds that exist first, under their letters, as `c4-container` takes the person, the system and the external of `c4-context`. A single letter only goes to a kind cited often in a sentence and handled in number, as a message or an event; any other kind takes two capitals, its initial first where it can (`CT`, `DB`, `CL`); three for the rarest kinds, once two no longer suffice (`src/domain/ids.ts` takes two until then, D47). A card crosses to another workshop by its kind's name: a move keeps its id, and is refused where that kind takes another letter (a copy takes that letter under a new id); a kind the other workshop has not is refused, the kinds it takes named. Kinds of one name may still take different letters from one workshop to another (`action` F and T, `system` X and Y): S75 converts them. A letter a kind gave up stays with its old cards and is never given to another kind. The single letters still free are listed in the test, so that taking one is a decision (S472, D43). | `tests/unit/formats.test.ts` |
+| Letters | A new workshop reuses the kinds that exist first, under their letters, as `c4-container` takes the person, the system and the external of `c4-context`. A single letter only goes to a kind cited often in a sentence and handled in number, as a message or an event; any other kind takes two capitals, its initial first where it can (`CT`, `DB`, `CL`); three for the rarest kinds, once two no longer suffice (`src/domain/ids.ts` takes two until then, D47). A card crosses to another workshop by its letter, the concept, and takes there the kind of that letter, whatever its name: an event storming's `system` X is a C4's `external` (D51). A move keeps its id, a copy takes a new one under the same letter; a letter the other workshop has not is refused, the kinds it takes named. A kind's name is not its concept: `system` is X in an event storming and Y on a C4, `action` F in a flow and T in a retro. A letter a kind gave up stays with its old cards and is never given to another kind. The single letters still free are listed in the test, so that taking one is a decision (S472, D43). | `tests/unit/formats.test.ts` |
 | Undo | A column inserted is undone like any other change. A change is never overwritten without saying so: only the human may force it, after a warning. | `src/domain/undo.ts` |
 
 ### Aggregates and contexts

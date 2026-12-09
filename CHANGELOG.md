@@ -50,12 +50,13 @@ All notable changes to Sideco are listed here. The format follows
 
 - A kind a workshop has not is refused by naming the kinds it takes, with
   their letters, when a card is added, retyped, copied or moved there:
-  « Retrospective has no "task" (types: point (Q), action (T)): T1 cannot go
-  there » (S472).
-- A card is no longer moved to a workshop where its kind takes another
-  letter: its id would say another kind there, as an event storming's system
-  X1 on a C4 context, whose system is Y. The refusal says to copy it, and the
-  copy takes that letter (S472).
+  « Retrospective has no "action (F)" (types: point (Q), action (T)): F1
+  cannot go there » (S472).
+- A card copied or moved to another workshop takes there the kind of its
+  letter, its concept, and no longer the kind of its name: an event
+  storming's external system X1 arrives on a C4 context as an external
+  system, no longer as the system we build, and a kanban task T as a retro
+  action. A letter the other workshop has not is refused (S472, D51).
 - The companion replays its journal 2.4 times faster at start (T555): each
   event checked every way back of the other authors, cutting their keys apart
   each time; what they write is now worked out once, read without cutting,

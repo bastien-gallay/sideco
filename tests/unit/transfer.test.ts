@@ -49,24 +49,40 @@ describe("move --to-board", () => {
     expect(on(t, "archive").elements.find((e) => e.id === "T1")?.lane).toBe("doing");
   });
 
-  test("refused: the same board, a board that is not there, a kind the other board has not, a card not there", () => {
+  test("refused: the same board, a board that is not there, a card not there", () => {
     const t = table(`${TWO}board new "Rétro" --format retro --id retro`);
     expect(() => t.script("move T1 --to-board sprint", "agent", "sprint")).toThrow("already on");
     expect(() => t.script("move T1 --to-board nulle", "agent", "sprint")).toThrow("nulle");
-    expect(() => t.script("move T1 --to-board retro", "agent", "sprint")).toThrow('no "task"');
     expect(() => t.script("move T9 --to-board archive", "agent", "sprint")).toThrow("T9");
     expect(on(t, "sprint").elements).toHaveLength(3);
   });
 
-  test("a card whose kind takes another letter there is not moved, its id would lie; the copy takes that letter (S472)", () => {
-    const t = table(`board new "Domaine" --id domaine
+  // A kind crosses by its letter, the concept, not by its name (S472, D51): an event storming's system is external.
+  const STORMING = `board new "Domaine" --id domaine
 add system "Banque" --col 1
-board new "Contexte" --format c4-context --id contexte`);
-    expect(() => t.script("move X1 --to-board contexte", "agent", "domaine")).toThrow(
-      'X1 cannot move to "contexte": a system there takes the letter Y; copy it instead, the copy takes that letter',
+add actor "Client" --col 1
+board new "Contexte" --format c4-context --id contexte
+board new "Flux" --format flow --id flux
+board new "Rétro" --format retro --id retro`;
+
+  test.each(["move", "copy"])(
+    "%s: a card takes the kind of its letter there, an external X and a person P (S472)",
+    (verb) => {
+      const t = table(STORMING);
+      t.script(`${verb} X1 P1 --to-board contexte`, "agent", "domaine");
+      expect(on(t, "contexte").elements.map((e) => [e.id[0], e.type])).toEqual([
+        ["X", "external"],
+        ["P", "person"],
+      ]);
+    },
+  );
+
+  test("a letter the other workshop has not is refused, the kinds it takes named (S472)", () => {
+    const t = table(`${STORMING}\nadd action "Payer" --board flux`);
+    expect(() => t.script("move F1 --to-board retro", "agent", "flux")).toThrow(
+      'Retrospective has no "action (F)" (types: point (Q), action (T)): F1 cannot go there',
     );
-    t.script("copy X1 --to-board contexte", "agent", "domaine");
-    expect(on(t, "contexte").elements.map((e) => [e.id, e.type])).toEqual([["Y1", "system"]]);
+    expect(() => t.script("copy F1 --to-board retro", "agent", "flux")).toThrow('no "action (F)"');
   });
 
   test("a card under a letter its kind took before still moves: the letter is that kind's (S472)", () => {
