@@ -46,6 +46,7 @@ export class TabStop {
   renamed(from: string, to: string, focused: boolean): void {
     if (this.current === from) this.current = to;
     if (focused) this.arriving = to;
+    this.naming = false;
   }
 
   /** The node of the card Tab stops at. */
@@ -88,6 +89,7 @@ export class TabStop {
       this.chosen = false;
       // A card added that another board hid before it was drawn is waited for no longer.
       this.arriving = undefined;
+      this.naming = false;
     }
     if (selected && alive.has(selected)) {
       this.current = selected;
@@ -106,10 +108,14 @@ export class TabStop {
     if (!this.arriving || !alive.has(this.arriving)) return;
     const [id, naming] = [this.arriving, this.naming];
     this.arriving = undefined;
+    this.naming = false;
     const at = document.activeElement;
-    // A message drawn ends on a card, which holds the keyboard: it is the human's gesture still.
-    const free = at === null || at === document.body || at === this.hooks.writing();
-    if (!free && !(naming && at.closest("g.card"))) return;
+    // A message drawn ends on a card, which holds the keyboard: it is the human's gesture still. Writing
+    // elsewhere meanwhile, the human has gone on: the editor is not taken from them.
+    const free = naming
+      ? at === null || at === document.body || at.closest("g.card") !== null
+      : at === null || at === document.body || at === this.hooks.writing();
+    if (!free) return;
     this.focus(id);
     if (naming) this.hooks.rename(id);
   }

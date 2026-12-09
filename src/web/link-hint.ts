@@ -4,13 +4,14 @@
  * says what comes next, over its foot, and tells a screen reader once: the
  * keys that end the gesture, and the click (T279). Its words live here, in
  * each language, as messages.ts is at its ceiling. The link made by choosing
- * the other card is said as the handle says its own.
+ * the other card is said as the handle says its own. A link chosen or a wire released is laid from here
+ * too: on a sequence, between two participants, as a message born named (T599).
  */
 
 import { findFormat } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
 import { drawnMessageName } from "../domain/sequence-link.ts";
-import type { Board } from "../domain/workspace.ts";
+import { type Board, findElement } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
 // Keys of the board held outside board-view.ts, at its ceiling (T339): G and a digit to a column, O follows the
 // links of a card, R answers its note.
@@ -56,7 +57,7 @@ export function linkFrom(id: string, card: SVGGElement | undefined): void {
 }
 
 /**
- * Links the card a link is drawn from to `dst`, chosen meanwhile, and says so once it is saved. A link that is
+ * Links the card a link is drawn from, `state.linking`, read before it is let go, to `dst`, chosen meanwhile, and says so once it is saved. A link that is
  * there already is left as it is, its name with it, and said to be there.
  */
 export function linkChosen(
@@ -80,10 +81,17 @@ export function linkChosen(
  */
 async function laid(board: Board, src: string, dst: string, named: (id: string) => void): Promise<boolean> {
   const format = findFormat(board.format);
-  const label = format && drawnMessageName(board, format, { src, dst }, locale);
+  // An end gone meanwhile: the server says why it refuses the link.
+  const known = findElement(board, src) && findElement(board, dst);
+  const label = format && known && drawnMessageName(board, format, { src, dst }, locale);
   const minted = await send({ kind: "link", board: board.id, src, dst, ...(label ? { label } : {}) });
   const message = label ? minted?.[0] : undefined;
-  if (message) named(message);
+  if (message) {
+    // The message is chosen, as a card added is, and painted: drawn already, it is named at once.
+    state.selected = message;
+    named(message);
+    changed();
+  }
   return minted !== undefined;
 }
 

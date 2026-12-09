@@ -1368,11 +1368,12 @@ describe("the human edits, the agent is told", () => {
     expect(await editor.inputValue()).toBe("message");
     await typeInEditor("login");
     await until("the message renamed", async () => (await messages())[0]?.label === "login");
-    expect(
-      await card((await messages())[0]?.id ?? "")
-        .locator("path.card-arrow")
-        .count(),
-    ).toBe(1);
+    const message = (await messages())[0]?.id ?? "";
+    expect(await card(message).locator("path.card-arrow").count()).toBe(1);
+    // The message born is the card chosen, not its receiver.
+    await until("the message chosen", async () =>
+      ((await card(message).getAttribute("class")) ?? "").includes("is-selected"),
+    );
     await page.locator(".board-picker select").selectOption("commande");
     await card("E1").waitFor();
     await agent("board rm message-page");
