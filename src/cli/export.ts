@@ -3,7 +3,7 @@
  * format, all of them as model files (a template, T376), or all of them as a
  * static site.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { toIndexHtml } from "../domain/export/html.ts";
 import { EXPORT_FORMATS, EXTENSION, exportBoard } from "../domain/export/index.ts";
@@ -52,19 +52,37 @@ export async function exportOne(root: string, ws: Workspace, args: Args, locale:
  * are numbered, as the template reads them in the order of their names: its boards come in the project's order.
  */
 export function exportAll(ws: Workspace, args: Args): number {
-  const format = args.flags.get("format") ?? "json";
-  if (format !== "json") throw new UsageError(`--all writes the boards as model files, not ${format}`);
-  const out = args.flags.get("out");
-  if (!out) throw new UsageError("--all writes a folder: -o DIR");
+  const out = allInto(ws, args);
   mkdirSync(out, { recursive: true });
   ws.boards.forEach((board, i) => {
     writeFileSync(
       join(out, `${i + 1}-${board.id}.${EXTENSION.json}`),
-      JSON.stringify(toModel(board), null, 2),
+      `${JSON.stringify(toModel(board), null, 2)}\n`,
     );
+    // The template takes the model files only: an image cited stays in this project (T376).
+    const images = imagesOf(board).length;
+    if (images > 0)
+      console.error(
+        `sideco: ${board.id} cites ${images} image${images === 1 ? "" : "s"}, left out of the template`,
+      );
   });
   console.log(`wrote ${ws.boards.length} model file${ws.boards.length === 1 ? "" : "s"} to ${out}`);
   return 0;
+}
+
+/** Where `--all` writes, once what it is asked is a template to write: every board, as model files, into a new folder. */
+function allInto(ws: Workspace, args: Args): string {
+  const format = args.flags.get("format") ?? "json";
+  if (format !== "json") throw new UsageError(`--all writes the boards as model files, not ${format}`);
+  if (args.positional[0] ?? args.flags.get("board"))
+    throw new UsageError("--all writes every board: name none");
+  if (ws.boards.length === 0) throw new UsageError("--all has no board to write");
+  const out = args.flags.get("out");
+  if (!out) throw new UsageError("--all writes a folder: -o DIR");
+  // Old model files would mix with the new ones, and come back in the template.
+  if (existsSync(out) && readdirSync(out).some((name) => name.endsWith(`.${EXTENSION.json}`)))
+    throw new UsageError(`${out} holds model files already: write the template into a new folder`);
+  return out;
 }
 
 /** Writes every board as a static site, and says where. */

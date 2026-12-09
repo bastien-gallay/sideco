@@ -1,5 +1,5 @@
-import { expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { expect, spyOn, test } from "bun:test";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs, tokenize } from "../../src/cli/args.ts";
@@ -38,4 +38,35 @@ test("a project is exported whole only as model files, into a folder (T376)", ()
   const ws = table(KANBAN).ws;
   expect(() => exportAll(ws, args(`--all --format md -o ${fresh()}`))).toThrow(/model files, not md/);
   expect(() => exportAll(ws, args("--all --format json"))).toThrow(/--all writes a folder: -o DIR/);
+});
+
+test("a folder that holds a template already is refused: its files would mix with the new ones (T376)", () => {
+  const dir = fresh();
+  writeFileSync(join(dir, "README.md"), "# about");
+  exportAll(table(KANBAN).ws, args(`--all -o ${dir}`));
+  expect(() => exportAll(table(FLOW).ws, args(`--all -o ${dir}`))).toThrow(/holds model files already/);
+});
+
+test("a project with no board, or one board named, is no template to write (T376)", () => {
+  expect(() => exportAll(table().ws, args(`--all -o ${fresh()}`))).toThrow(/no board to write/);
+  expect(() => exportAll(table(KANBAN).ws, args(`sprint --all -o ${fresh()}`))).toThrow(/every board/);
+});
+
+test("each model file ends its line, as export --format json writes it (T376)", () => {
+  const dir = fresh();
+  exportAll(table(KANBAN).ws, args(`--all -o ${dir}`));
+  expect(readFileSync(join(dir, "1-sprint.model.json"), "utf8").endsWith("}\n")).toBe(true);
+});
+
+test("a board whose cards cite images is said: the images do not go with the template (T376)", () => {
+  const said = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    exportAll(
+      table(KANBAN).script(`detail T1 "![](files/${"ab".repeat(32)}.png)"`).ws,
+      args(`--all -o ${fresh()}`),
+    );
+    expect(said.mock.calls.flat().join("\n")).toMatch(/sprint cites 1 image/);
+  } finally {
+    said.mockRestore();
+  }
 });

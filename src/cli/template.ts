@@ -27,7 +27,7 @@ export function readTemplate(dir: string): TemplateFile[] {
   if (shipped) return [...shipped.files];
   if (names.length === 0)
     throw new UsageError(
-      `${dir} is not a template: ${TEMPLATES.map((t) => t.id).join(" or ")}, or a folder of .model.json files, as export --format json writes`,
+      `${dir} is not a template: ${TEMPLATES.map((t) => t.id).join(" or ")}, or a folder of .model.json files, as export --all -o DIR writes`,
     );
   // By number, as people count: 10-x comes after 2-x.
   return names
