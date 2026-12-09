@@ -56,46 +56,45 @@ export function linkFrom(id: string, card: SVGGElement | undefined): void {
 }
 
 /**
- * Links `src` to `dst`, chosen while a link was drawn from `src`, and says so once it is saved. A link that is
+ * Links the card a link is drawn from to `dst`, chosen meanwhile, and says so once it is saved. A link that is
  * there already is left as it is, its name with it, and said to be there.
  */
-export function linkChosen(board: Board, src: string, dst: string, say: (words: string) => void): void {
+export function linkChosen(
+  board: Board,
+  dst: string,
+  say: (words: string) => void,
+  named: (id: string) => void,
+): void {
+  const src = state.linking;
+  if (!src) return;
   const link = t.linkBetween(src, dst);
   if (board.edges.some((e) => e.src === src && e.dst === dst)) return void say(THERE[locale](link));
-  void laid(board, src, dst).then((saved) => {
+  void laid(board, src, dst, named).then((saved) => {
     if (saved) say(t.wired(link, false));
   });
 }
 
 /**
  * Lays a link asked for in the page; whether it was saved. On a sequence, a link between two participants is a
- * message (T584), born named with its kind's word, its name then written (T599, N779).
+ * message (T584), born named with its kind's word: `named` is told its card, to write its name (T599, N779).
  */
-async function laid(board: Board, src: string, dst: string): Promise<boolean> {
+async function laid(board: Board, src: string, dst: string, named: (id: string) => void): Promise<boolean> {
   const format = findFormat(board.format);
   const label = format && drawnMessageName(board, format, { src, dst }, locale);
   const minted = await send({ kind: "link", board: board.id, src, dst, ...(label ? { label } : {}) });
   const message = label ? minted?.[0] : undefined;
-  if (message) nameWhenDrawn(message);
+  if (message) named(message);
   return minted !== undefined;
 }
 
-/**
- * Once the card of a message is drawn, as its event comes back, it takes the keyboard and its name is written as
- * Enter on it asks: the editor opens on the word, chosen. Looked for frame after frame, two seconds at most.
- */
-function nameWhenDrawn(id: string, frames = 120): void {
-  const card = document.querySelector<SVGGElement>(`g.card[data-id="${CSS.escape(id)}"]`);
-  if (!card) {
-    if (frames > 0) requestAnimationFrame(() => nameWhenDrawn(id, frames - 1));
-    return;
-  }
-  card.focus({ preventScroll: true });
-  card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-}
-
 /** A wire released on a card (S326): the link laid, or cut; whether it was saved. */
-export async function wireReleased(board: Board, src: string, dst: string, cut: boolean): Promise<boolean> {
-  if (!cut) return laid(board, src, dst);
+export async function wireReleased(
+  board: Board,
+  src: string,
+  dst: string,
+  cut: boolean,
+  named: (id: string) => void,
+): Promise<boolean> {
+  if (!cut) return laid(board, src, dst, named);
   return (await send({ kind: "unlink", board: board.id, src, dst })) !== undefined;
 }

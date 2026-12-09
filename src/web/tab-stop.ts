@@ -9,6 +9,8 @@ export interface TabStopHooks {
   node(id: string): SVGGElement | undefined;
   /** The element that writes on a card: a card just added takes the keyboard from it. */
   writing(): Element;
+  /** Opens the editor on a card's name. */
+  rename(id: string): void;
 }
 
 export class TabStop {
@@ -18,13 +20,22 @@ export class TabStop {
   private chosen = false;
   /** A card the human just added, not drawn yet: it comes back on the stream, after the save is answered. */
   private arriving: string | undefined;
+  /** The card arriving has its name written as it takes the keyboard. */
+  private naming = false;
 
   constructor(private readonly hooks: TabStopHooks) {}
 
   /** The card just added takes the keyboard once drawn. */
   expect(id: string): void {
     this.arriving = id;
+    this.naming = false;
   }
+
+  /** A message drawn in the page (T599): once drawn, it takes the keyboard and its name is written. */
+  readonly named = (id: string): void => {
+    this.arriving = id;
+    this.naming = true;
+  };
 
   /** Whether a card just added is still waited for. */
   waiting(): boolean {
@@ -93,9 +104,13 @@ export class TabStop {
   /** The card just added takes the keyboard once drawn, unless the human has gone on elsewhere. */
   land(alive: ReadonlySet<string>): void {
     if (!this.arriving || !alive.has(this.arriving)) return;
-    const id = this.arriving;
+    const [id, naming] = [this.arriving, this.naming];
     this.arriving = undefined;
     const at = document.activeElement;
-    if (at === null || at === document.body || at === this.hooks.writing()) this.focus(id);
+    // A message drawn ends on a card, which holds the keyboard: it is the human's gesture still.
+    const free = at === null || at === document.body || at === this.hooks.writing();
+    if (!free && !(naming && at.closest("g.card"))) return;
+    this.focus(id);
+    if (naming) this.hooks.rename(id);
   }
 }

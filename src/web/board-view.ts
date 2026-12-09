@@ -111,7 +111,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   }
 
   const nodes = new Map<string, CardNode>();
-  const stop = new TabStop({ node: (id) => nodes.get(id)?.g, writing: () => editor.el });
+  const stop = new TabStop({ node: (id) => nodes.get(id)?.g, writing: () => editor.el, rename });
   let board: Board | undefined;
   let unread: readonly string[] = [];
   let missed: readonly string[] = [];
@@ -373,7 +373,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       isLive() && !editor.writing() ? scene.cards.find((c) => c.id === state.selected) : undefined,
     toScene,
     linked: (src, dst) => board?.edges.some((e) => e.src === src && e.dst === dst) ?? false,
-    pulled: async (src, dst, cut) => !!board && wireReleased(board, src, dst, cut),
+    pulled: async (src, dst, cut) => !!board && wireReleased(board, src, dst, cut, stop.named),
     say: hooks.announce,
   });
 
@@ -798,7 +798,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   function choose(id: string): void {
     if (!board) return;
     pickedLink = undefined;
-    if (state.linking && state.linking !== id) linkChosen(board, state.linking, id, hooks.announce);
+    if (state.linking && state.linking !== id) linkChosen(board, id, hooks.announce, stop.named);
     state.linking = null;
     state.selected = id;
     changed();

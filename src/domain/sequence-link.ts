@@ -17,9 +17,8 @@ type Link = Extract<Command, { kind: "link" }>;
  * that this names again. A message has a name and a direction; only a message takes an alias.
  */
 export function messageOf(board: Board, format: Format, cmd: Link): ElementType | undefined {
-  const message = format.types.find((type) => type.arrow === "solid");
-  const said = message !== undefined && saysMessage(board, format, cmd);
-  if (!said) {
+  const message = messageSaid(board, format, cmd);
+  if (!message) {
     if (cmd.alias !== undefined)
       throw new CommandError(
         "--alias names a message: only a link between two participants of a sequence adds one",
@@ -42,8 +41,17 @@ export function drawnMessageName(
   ends: { src: string; dst: string },
   locale: Locale,
 ): string | undefined {
+  return messageSaid(board, format, ends)?.label[locale].toLowerCase();
+}
+
+/** The kind of message a link between these ends says, if it says one. */
+function messageSaid(
+  board: Board,
+  format: Format,
+  ends: { src: string; dst: string },
+): ElementType | undefined {
   const message = format.types.find((type) => type.arrow === "solid");
-  return message && saysMessage(board, format, ends) ? message.label[locale].toLowerCase() : undefined;
+  return message && saysMessage(board, format, ends) ? message : undefined;
 }
 
 /** Both ends are participants, and no link joins them yet. */
