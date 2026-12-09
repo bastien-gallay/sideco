@@ -12,11 +12,10 @@ All notable changes to Sideco are listed here. The format follows
   card the page cannot open, `warning: docs/x.md is not a file of the
   repository` or `warning: #T999 is on no board`, and write it all the same;
   the MCP tools return the same warning (T594).
-
 - For contributors: `bun run check` names the cards a commit cites since the
   last tag that have no entry here, and `bun run changelog --strict` fails on
-  them before a release is tagged. A card folded into another's entry is cited in it
-  (T626).
+  them before a release is tagged. A card folded into another's entry is cited
+  in it (T626).
 
 ## [0.6.0] - 2026-12-09
 

@@ -56,11 +56,12 @@ order.
 8. **Code review.** A second reader, human or agent, who did not write it.
 9. **Docs.** README, the guides and the agent skill, when the change shows
    there. The [PRD](docs/PRD.md) is a frozen history: it is not updated.
-   Each card a commit cites has its entry in the CHANGELOG's [Unreleased];
-   a card folded into another's entry is cited in it. `bun run check` names
-   the cards cited since the last tag that have none, as a warning. A release
-   is tagged once `bun run changelog --strict` finds none, its version's
-   section written.
+   Each card a commit cites between parentheses has its entry in the
+   CHANGELOG's [Unreleased], unless a version already holds it; a card folded
+   into another's entry is cited in it. `bun run check` names the cards cited
+   since the last tag that have none, as a warning. A release is tagged once
+   `bun run changelog --strict` finds none. Both read the clone's tags: the
+   CI does not run them.
 10. **Commit.** Stage the paths one by one. The message says what changed for
     the user, in the present tense, its first line a sentence. Never commit
     the workspace (`.sideco/`).
