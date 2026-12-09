@@ -20,7 +20,7 @@ import { buildPage } from "./page.ts";
 import { demoAt } from "./share.ts";
 import { companion, PROTOCOL, type Space, Spaces } from "./spaces.ts";
 
-export { homeDir, idOf, register, rekey, rootOf, workspaces } from "./home.ts";
+export { homeDir, idOf, isHome, real, register, rekey, rootOf, workspaces } from "./home.ts";
 export { IDLE_GRACE_MS } from "./idle.ts";
 export { journalBytes } from "./journal.ts";
 export { alive, Elsewhere } from "./lock.ts";

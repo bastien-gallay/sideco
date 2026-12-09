@@ -14,7 +14,16 @@ import {
   statSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
-import { dataDir, homeDir, journalBytes, register, rekey, rootOf, workspaces } from "../server/start.ts";
+import {
+  dataDir,
+  homeDir,
+  isHome,
+  journalBytes,
+  register,
+  rekey,
+  rootOf,
+  workspaces,
+} from "../server/start.ts";
 import type { Args } from "./args.ts";
 import { UsageError } from "./argv.ts";
 import { findRoot, keepTracesOut } from "./client.ts";
@@ -72,7 +81,7 @@ const STAYING = new Set(["server.json", ".gitignore"]);
  */
 export function moveData(root: string, home = homeDir()): string {
   const own = join(root, ".sideco");
-  if (resolve(own) === resolve(home)) throw new UsageError(`${own} is the home of Sideco itself`);
+  if (isHome(own, home)) throw new UsageError(`${own} is the home of Sideco itself`);
   const atHome = register(root, home);
   const from = dataDir(root, home);
   const to = from === atHome ? own : atHome;

@@ -15,13 +15,13 @@ export function homeDir(env: Record<string, string | undefined> = process.env): 
  * The home of Sideco, or `~/.sideco` though `$SIDECO_HOME` names another: the
  * boards of every project, never those of the folder that holds it (T573).
  */
-export function isHome(dir: string, home = homeDir()): boolean {
+export function isHome(dir: string, home: string): boolean {
   const it = real(dir);
   return it === real(home) || it === real(join(homedir(), ".sideco"));
 }
 
 /** The path with its links followed, as `findRoot` reads it: `/tmp` is `/private/tmp` on macOS. */
-const real = (path: string): string => (existsSync(path) ? realpathSync(path) : resolve(path));
+export const real = (path: string): string => (existsSync(path) ? realpathSync(path) : resolve(path));
 
 const registry = (home: string): string => join(home, "workspaces.json");
 

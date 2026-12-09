@@ -3,7 +3,7 @@
  * server, check it is the right one, talk JSON to it.
  */
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import type { Links } from "../domain/links.ts";
 import type { Workspace } from "../domain/workspace.ts";
 import { selfCommand } from "../self.ts";
@@ -15,6 +15,7 @@ import {
   kept,
   PROTOCOL,
   readNote,
+  real,
   register,
   serverNote,
 } from "../server/start.ts";
@@ -49,7 +50,7 @@ export function mayListen(): boolean {
  * the clone, found through the git directory they have in common.
  */
 export function findRoot(from: string): string | undefined {
-  let dir = existsSync(from) ? realpathSync(from) : resolve(from);
+  let dir = real(from);
   for (;;) {
     if (kept(dir)) return realpathSync(dir);
     const parent = dirname(dir);
