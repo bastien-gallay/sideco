@@ -6,6 +6,14 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-09
+
+A coffee shop to learn from and the sequence workshop made whole. Start a
+project from the filled template, `sideco init --template coffee`, or open the
+public demo, which shows the same eight boards; a tutorial walks them one
+question at a time. A sequence is reordered and grown from the page and
+exported to Mermaid. sideco.dev follows your system in light or dark.
+
 ### Added
 
 - sideco.dev and its guides follow the system's setting: a light theme joins
@@ -48,6 +56,9 @@ All notable changes to Sideco are listed here. The format follows
 
 - The public demo opens on that coffee shop, a project followed from one
   workshop to the next, a note on each board saying what to try (T604).
+- The coffee shop marks cards done on three boards, beside the kanban's Done,
+  and two steps of its story map hold several stories, in a release or across
+  them: the template, the demo and the tutorial's pictures alike (T617).
 
 ### Fixed
 
@@ -867,6 +878,7 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.6.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.6.0
 [0.5.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0
 [0.5.0-rc.6]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.6
 [0.5.0-rc.5]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.5
