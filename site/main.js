@@ -68,6 +68,10 @@ const stage = document.getElementById("ws-panel");
 if (stage) {
   const tabs = [...document.querySelectorAll(".ws__item")];
   const img = stage.querySelector("[data-ws-img]");
+  // Each workshop has a light take, data-src, and a dark one, which the picture's source holds.
+  const dark = stage.querySelector("[data-ws-dark]");
+  const inDark = matchMedia("(prefers-color-scheme: dark)");
+  const darkOf = (src) => src.replace(/\.png$/, "-dark.png");
   const title = stage.querySelector("[data-ws-title]");
   const question = stage.querySelector("[data-ws-q]");
   let wanted;
@@ -80,6 +84,7 @@ if (stage) {
     const asks = tab.querySelector(".ws__q").textContent;
     const swap = () => {
       img.src = src;
+      dark.srcset = darkOf(src);
       img.width = Number(w);
       img.height = Number(h);
       img.alt = alt;
@@ -88,7 +93,7 @@ if (stage) {
     };
     wanted = tab;
     const next = new Image();
-    next.src = src;
+    next.src = inDark.matches ? darkOf(src) : src;
     stage.dataset.swapping = "true";
     next.decode().catch(() => {}).finally(() => {
       if (wanted !== tab) return;

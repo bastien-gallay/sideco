@@ -15,7 +15,6 @@ import {
   renderGuide,
   rewriteLinks,
   scrollingTables,
-  unpicture,
   withIds,
 } from "../../scripts/docs-site.ts";
 
@@ -73,22 +72,17 @@ describe("the guides on the site", () => {
     );
   });
 
-  test("an image of docs/img is served from /docs/img in its dark take, and named to be copied", () => {
-    const { html, images } = rewriteLinks(
-      '<img alt="a" src="img/a.png"> <img src="img/b.png">',
-      "docs/guide.fr.md",
-      (file) => file === "docs/img/a-dark.png",
-    );
-    expect(html).toBe('<img alt="a" src="/docs/img/a-dark.png"> <img src="/docs/img/b.png">');
-    expect(images).toEqual(["docs/img/a-dark.png", "docs/img/b.png"]);
-  });
-
-  test("a picture becomes its image, whatever the order of its sources", () => {
+  test("an image of docs/img is served from /docs/img, a picture with its dark source, all named to be copied (T623)", () => {
     const picture = `<picture>
   <source srcset="img/a-dark.png" media="(prefers-color-scheme: dark)">
-  <img alt="A board" src="img/a.png">
-</picture>`;
-    expect(unpicture(picture)).toBe('<img alt="A board" src="img/a.png">');
+  <img alt="a" src="img/a.png">
+</picture> <img src="img/b.png">`;
+    const { html, images } = rewriteLinks(picture, "docs/guide.fr.md");
+    expect(html).toBe(`<picture>
+  <source srcset="/docs/img/a-dark.png" media="(prefers-color-scheme: dark)">
+  <img alt="a" src="/docs/img/a.png">
+</picture> <img src="/docs/img/b.png">`);
+    expect(images).toEqual(["docs/img/a-dark.png", "docs/img/a.png", "docs/img/b.png"]);
   });
 
   test("a Mermaid diagram leads to the guide on GitHub, where it is drawn", () => {

@@ -4,7 +4,7 @@
  * scripts/build-site.sh with Bun alone, no dependency installed, so the markdown is Bun's own. The nav, the footer
  * and the icons are the home page's, taken from it as it was built: one source for the site's chrome.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { esc } from "../src/domain/render/escape.ts";
 
@@ -87,11 +87,6 @@ export function withIds(html: string): string {
   });
 }
 
-/** A picture becomes its image, and `rewriteLinks` serves its dark take: the light ones wait for T623. */
-export function unpicture(html: string): string {
-  return html.replace(/<picture>[\s\S]*?(<img\b[^>]*>)[\s\S]*?<\/picture>/g, "$1");
-}
-
 /** A Mermaid diagram, which the site does not draw, becomes a line that leads to it drawn on GitHub. */
 export function mermaidAway(html: string, of: Guide): string {
   return html.replace(
@@ -112,27 +107,20 @@ function leadTo(href: string, source: string): string {
   return to ? `${to.url}${at}` : `${onGitHub("blob", file)}${at}`;
 }
 
-/** An image of docs/img in its dark take, when it has one. */
-const darkTake = (file: string, has: (file: string) => boolean): string => {
-  const dark = file.replace(/(?<!-dark)\.png$/, "-dark.png");
-  return dark !== file && has(dark) ? dark : file;
-};
-
-/** The links and images of a guide's html, as the site serves them; the images to copy, from the repository's root. */
-export function rewriteLinks(
-  html: string,
-  source: string,
-  has: (file: string) => boolean = existsSync,
-): { html: string; images: string[] } {
+/**
+ * The links and images of a guide's html, as the site serves them; the images to copy, from the repository's root.
+ * A picture keeps its dark source, which the site's theme picks as GitHub does (T623).
+ */
+export function rewriteLinks(html: string, source: string): { html: string; images: string[] } {
   const images: string[] = [];
   const out = html
     .replace(/ href="([^"]*)"/g, (_, href: string) => ` href="${leadTo(href, source)}"`)
-    .replace(/ src="([^"]*)"/g, (_, src: string) => {
-      if (outside(src)) return ` src="${src}"`;
-      const file = darkTake(normalize(join(dirname(source), src)), has);
-      if (!file.startsWith("docs/img/")) return ` src="${onGitHub("raw", file)}"`;
+    .replace(/ (src|srcset)="([^"]*)"/g, (_, attr: string, src: string) => {
+      if (outside(src)) return ` ${attr}="${src}"`;
+      const file = normalize(join(dirname(source), src));
+      if (!file.startsWith("docs/img/")) return ` ${attr}="${onGitHub("raw", file)}"`;
       images.push(file);
-      return ` src="/${file}"`;
+      return ` ${attr}="/${file}"`;
     });
   return { html: out, images };
 }
@@ -144,7 +132,7 @@ export function scrollingTables(html: string): string {
 
 /** A guide rendered: its html as the site serves it, and the images it needs. */
 export function renderGuide(of: Guide): { html: string; images: string[] } {
-  const html = scrollingTables(withIds(unpicture(Bun.markdown.html(readFileSync(of.source, "utf8")))));
+  const html = scrollingTables(withIds(Bun.markdown.html(readFileSync(of.source, "utf8"))));
   return rewriteLinks(mermaidAway(html, of), of.source);
 }
 

@@ -13,15 +13,11 @@ import { parseBatch } from "../src/cli/argv.ts";
 import { initRoot } from "../src/cli/client.ts";
 import { runHook } from "../src/cli/hook.ts";
 import { start } from "../src/server/start.ts";
-import { sitePictures } from "./site-pictures.ts";
+import { SCHEMES, type Scheme, sitePictures, suffix } from "./site-pictures.ts";
 
 const OUT = process.argv[2] ?? "docs/img";
 /** sideco.dev's own pictures, cut to its stage (T506). */
 const SITE_OUT = process.argv[3] ?? "site/img";
-/** Every picture is taken twice: GitHub shows the dark one to who reads in the dark. */
-const SCHEMES = ["light", "dark"] as const;
-type Scheme = (typeof SCHEMES)[number];
-const suffix = (scheme: Scheme) => (scheme === "dark" ? "-dark" : "");
 const SESSION = "readme";
 
 /**
@@ -96,11 +92,11 @@ add task "Search" --col 1
 add task "Compare" --col 2
 add task "Pay" --col 3
 add task "Track" --col 4
-add story "Search by name" --col 1
-add story "Product page" --col 2
-add story "Card payment" --col 3
-add story "E-mail tracking" --col 4
-slice add "Release 1"`,
+slice add "Release 1"
+add story "Search by name" --col 1 --lane lane-1
+add story "Product page" --col 2 --lane lane-1
+add story "Card payment" --col 3 --lane lane-1
+add story "E-mail tracking" --col 4 --lane lane-1`,
     shot: "board",
   },
   {

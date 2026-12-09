@@ -9,7 +9,7 @@ out="${1:-_site}"
 rm -rf "$out"
 cp -R site "$out"
 mkdir -p "$out/img"
-cp docs/img/sideco-marks-dark.png docs/img/social-preview.png "$out/img/"
+cp docs/img/sideco-marks.png docs/img/sideco-marks-dark.png docs/img/social-preview.png "$out/img/"
 rm -f "$out/DESIGN.md"
 version=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' package.json)
 [ -n "$version" ] || { echo "no version in package.json" >&2; exit 1; }

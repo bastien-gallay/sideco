@@ -16,9 +16,11 @@ export const WORKSHOPS = ["ordering", "payment", "sprint", "journey", "retro", "
 const PHONE = { width: 360, card: "Bank agrees?" };
 
 type Box = { x: number; y: number; width: number; height: number };
-/** A picture's theme: the dark take carries -dark in its name, as the README's do. */
-export type Scheme = "light" | "dark";
-const named = (name: string, scheme: Scheme) => `${name}${scheme === "dark" ? "-dark" : ""}.png`;
+/** Every picture is taken twice, in each theme: the dark take carries -dark in its name. */
+export const SCHEMES = ["light", "dark"] as const;
+export type Scheme = (typeof SCHEMES)[number];
+export const suffix = (scheme: Scheme) => (scheme === "dark" ? "-dark" : "");
+const named = (name: string, scheme: Scheme) => `${name}${suffix(scheme)}.png`;
 
 /** The board on screen and each of its cards. */
 async function boxes(page: Page): Promise<{ board: Box; cards: Box[] }> {
@@ -107,6 +109,8 @@ async function phone(browser: Browser, url: string, out: string, scheme: Scheme)
 
 export async function sitePictures(browser: Browser, url: string, out: string): Promise<void> {
   mkdirSync(out, { recursive: true });
-  await workshops(browser, url, out, "dark");
-  await phone(browser, url, out, "dark");
+  for (const scheme of SCHEMES) {
+    await workshops(browser, url, out, scheme);
+    await phone(browser, url, out, scheme);
+  }
 }

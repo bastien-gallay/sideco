@@ -143,7 +143,7 @@ all, only a heading block, then content ruled by hairlines.
 - Dark or light, as the system says: graphite or paper ground, three surface steps, two hairline weights.
 - One accent, blue, for the primary action, prompts, the selected state and focus.
 - Geist for words, Geist Mono only for commands, prompts and step numbers.
-- Real captures inside window chrome: the Sideco mark, a title, no other colour.
+- Real captures inside window chrome: the Sideco mark, a title, no other colour. Each is taken in both themes and shown in the page's.
 - Flat by default; shadow only under the hero window and the command bar.
 
 ## Colors
