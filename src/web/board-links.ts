@@ -129,10 +129,14 @@ function paintLight(
   for (const [id, node] of cards) node.g.classList.toggle("is-lit", lit?.cards.has(id) ?? false);
 }
 
+/** How long the pointer rests on a card before its light comes (T611): a pointer passing by lights nothing. */
+export const REST_MS = 300;
+
 /**
- * The spotlight of a board (S325): follows the pointer from card to card, and
- * gives back what repaints it when the link picked or the card chosen changes.
- * `at` says what may own it now: no links while nothing may, the board stays lit.
+ * The spotlight of a board (S325): follows the pointer from card to card once it
+ * rests there (T611), and gives back what repaints it when the link picked or the
+ * card chosen changes. `at` says what may own it now: no links while nothing may,
+ * the board stays lit.
  */
 export function watchLight(
   root: SVGSVGElement,
@@ -141,19 +145,26 @@ export function watchLight(
   at: () => { edges: readonly Ends[]; picked: Ends | undefined; chosen: string | undefined },
 ): () => void {
   let hovered: string | undefined;
+  let aimed: string | undefined;
+  let resting: ReturnType<typeof setTimeout> | undefined;
   const paint = (): void => {
     const now = at();
     paintLight(root, layer, cards, lightAt(now.edges, { hovered, picked: now.picked, chosen: now.chosen }));
   };
-  root.addEventListener("pointerover", (event) => {
-    const id = (event.target as Element | null)?.closest?.<SVGGElement>("g.card")?.dataset.id;
+  // The light changes hands once the pointer rests: passing over a card, or back to the one lit, changes nothing.
+  const aim = (id: string | undefined): void => {
+    if (id === aimed) return;
+    aimed = id;
+    clearTimeout(resting);
     if (id === hovered) return;
-    hovered = id;
-    paint();
-  });
-  root.addEventListener("pointerleave", () => {
-    hovered = undefined;
-    paint();
-  });
+    resting = setTimeout(() => {
+      hovered = id;
+      paint();
+    }, REST_MS);
+  };
+  root.addEventListener("pointerover", (event) =>
+    aim((event.target as Element | null)?.closest?.<SVGGElement>("g.card")?.dataset.id),
+  );
+  root.addEventListener("pointerleave", () => aim(undefined));
   return paint;
 }

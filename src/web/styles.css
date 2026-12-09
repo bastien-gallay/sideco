@@ -2306,14 +2306,15 @@ kbd {
 
 /*
  * The spotlight (S325, after faceto): what the reader looks at stays sharp,
- * its links stand out with a dot where they start, and the rest recedes.
+ * its links stand out with a dot where they start, and the rest recedes,
+ * gently and in a fade, never in a flash (T611).
  */
 .conn {
-  transition: opacity 150ms ease-out;
+  transition: opacity 250ms ease-out;
 }
 
 .is-spotlit .conn:not(.is-lit) {
-  opacity: 0.07;
+  opacity: 0.18;
 }
 
 .is-spotlit .conn.is-near:not(.is-lit) {
@@ -2321,7 +2322,7 @@ kbd {
 }
 
 .is-spotlit .card:not(.is-lit) {
-  opacity: 0.32;
+  opacity: 0.55;
 }
 
 .conn.is-lit path:not(.conn-hit) {

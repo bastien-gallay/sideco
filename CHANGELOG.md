@@ -52,6 +52,9 @@ All notable changes to Sideco are listed here. The format follows
 - A story map's lane is named on its own line, at its top and across the
   board, its stories under it: a long name no longer runs under the chevron
   and over the next column (T609).
+- The spotlight no longer flashes as the pointer crosses the board: a card
+  lights its links once the pointer rests on it, about 300 ms, and the rest
+  of the board recedes less and in a fade (T611).
 
 ## [0.5.0] - 2026-12-09
 

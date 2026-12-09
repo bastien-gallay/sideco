@@ -5211,6 +5211,48 @@ describe("the spotlight on links (S325)", () => {
     await leftBoard("phare");
   });
 
+  test("a pointer passing over the cards lights nothing; one resting on a card lights its links (T611)", async () => {
+    const [one, two, three] = await agent(
+      'board new "Passage" --format flow --id passage\nadd step "Un" --alias a\nadd step "Deux" --from @a\nadd step "Trois" --from @a',
+    );
+    await page.locator(".board-picker select").selectOption("passage");
+    await conn(one, three).waitFor();
+    await page.mouse.move(2, 2);
+    expect(await spotlit()).toBe(0);
+    // Whether the board ever recedes while the pointer sweeps across it.
+    await page.locator("svg.sideco-board").evaluate((svg) => {
+      const seen = window as unknown as { spotlitSeen?: boolean };
+      seen.spotlitSeen = false;
+      new MutationObserver(() => {
+        if (svg.classList.contains("is-spotlit")) seen.spotlitSeen = true;
+      }).observe(svg, { attributes: true, attributeFilter: ["class"] });
+    });
+    const centres = await Promise.all(
+      [one, two, three].map(async (id) => {
+        const box = await card(id).boundingBox();
+        if (!box) throw new Error(`card ${id} is drawn`);
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      }),
+    );
+    for (const at of centres) await page.mouse.move(at.x, at.y, { steps: 4 });
+    await page.mouse.move(2, 2, { steps: 4 });
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as unknown as { spotlitSeen?: boolean }).spotlitSeen)).toBe(
+      false,
+    );
+
+    // At rest on a card, its links light up, after a short wait.
+    const from = Date.now();
+    await card(one).hover();
+    await until("the card at rest is lit", async () => lit(conn(one, two)));
+    expect(Date.now() - from).toBeGreaterThanOrEqual(250);
+
+    await page.mouse.move(2, 2);
+    await until("the spotlight is out", async () => (await spotlit()) === 0);
+    await agent("board rm passage");
+    await leftBoard("passage");
+  });
+
   test("a link picked is reversed from its bar, and one Undo turns it back (S349)", async () => {
     const [stock, ship] = await agent(
       'board new "Sens" --format flow --id sens\nadd decision "En stock ?" --alias d\nadd step "Expédier" --from @d --edge oui',
