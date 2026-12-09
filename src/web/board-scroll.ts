@@ -45,3 +45,8 @@ export function onBoardScroll(scroll: HTMLElement, hooks: ScrollHooks): void {
     { passive: true },
   );
 }
+
+/** A card of the board brought whole into sight: one place for every gesture that shows a card. */
+export function bringInSight(el: Element | null | undefined): void {
+  el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}

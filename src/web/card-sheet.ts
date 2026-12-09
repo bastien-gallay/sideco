@@ -7,6 +7,7 @@
  */
 import type { Locale } from "../domain/i18n.ts";
 import type { Board } from "../domain/workspace.ts";
+import { bringInSight } from "./board-scroll.ts";
 import { onCardKey } from "./card-key.ts";
 import { cardBoard } from "./cited.ts";
 import type { DetailEdit } from "./detail-edit.ts";
@@ -106,7 +107,7 @@ class Sheet implements CardSheet {
     else this.hooks.repaint();
     this.sheet.focus();
     // In sight beside the sheet: the canvas keeps the sheet's width free on its right (styles.css).
-    requestAnimationFrame(() => cardNode(id)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+    requestAnimationFrame(() => bringInSight(cardNode(id)));
   }
 
   paint(board: Board | undefined, live: boolean, unread: string[]): void {

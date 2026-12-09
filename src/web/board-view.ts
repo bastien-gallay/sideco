@@ -26,7 +26,7 @@ import type { BoardHooks, BoardView } from "./board-api.ts";
 import { dressHost } from "./board-classes.ts";
 import { type CardKey, cardKey } from "./board-keys.ts";
 import * as links from "./board-links.ts";
-import { onBoardScroll } from "./board-scroll.ts";
+import { bringInSight, onBoardScroll } from "./board-scroll.ts";
 import { CardCarry, DRAG_THRESHOLD } from "./card-carry.ts";
 import { keyCommand, snapCommand } from "./card-drop.ts";
 import { mountEditor } from "./card-editor.ts";
@@ -106,7 +106,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     settling = setTimeout(() => {
       const id = state.selected;
       if (!id) return;
-      nodes.get(id)?.g.scrollIntoView({ block: "nearest", inline: "nearest" });
+      bringInSight(nodes.get(id)?.g);
       paintTools();
     }, CARD_MOVE_MS);
   }
@@ -353,7 +353,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
    */
   function follow(id: string): void {
     window.setTimeout(() => {
-      nodes.get(id)?.g.scrollIntoView({ block: "nearest", inline: "nearest" });
+      bringInSight(nodes.get(id)?.g);
       paintTools();
     }, CARD_MOVE_MS);
   }
@@ -989,7 +989,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       for (const [cardId, node] of nodes) node.g.classList.toggle("is-pointed", cardId === id);
     },
     reveal(id) {
-      nodes.get(id)?.g.scrollIntoView({ block: "nearest", inline: "nearest" });
+      bringInSight(nodes.get(id)?.g);
     },
     focus: (id, centred) => stop.focus(id, centred),
     snap(on) {

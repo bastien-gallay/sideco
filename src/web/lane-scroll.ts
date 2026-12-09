@@ -16,6 +16,7 @@ import { laneStack } from "../domain/layout/folded.ts";
 import { pilesOpenFor, shownAs } from "../domain/layout/piles.ts";
 import { MARGIN, type View } from "../domain/layout/scene.ts";
 import type { Board } from "../domain/workspace.ts";
+import { bringInSight } from "./board-scroll.ts";
 import { changed, currentBoard, state } from "./store.ts";
 
 /** A window too short to scroll columns in: under this, the board scrolls whole, as before. */
@@ -240,7 +241,7 @@ export function focusCardInView(given: string): void {
   const to = (): void => {
     const g = cardNode(id);
     g?.focus({ preventScroll: true });
-    g?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    bringInSight(g);
   };
   if (cardNode(id) && !isScrolledOut(id)) {
     changed();
