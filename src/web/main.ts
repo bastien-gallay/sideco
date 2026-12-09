@@ -66,6 +66,7 @@ import { turnFor } from "./owners-words.ts";
 import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
 import { editFromPanel } from "./panel-keys.ts";
+import { pendingChanges } from "./pending.ts";
 import { topButton, toTop } from "./pile-top.ts";
 import { readerNow } from "./reader.ts";
 import { meetUpdates } from "./reload.ts";
@@ -114,7 +115,6 @@ import {
   historyStops,
   listensFor,
   mentions,
-  pendingChanges,
   recentTurns,
   redoTarget,
   sinceLastVisit,

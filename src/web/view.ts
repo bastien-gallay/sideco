@@ -23,11 +23,6 @@ import { readerTrail } from "./reader.ts";
 export { agentStatus, handOverHint, handOverNotice, heardBy, listensFor, type Tone } from "./agent-status.ts";
 export { claudeWaits, tabTitle, type Waiting, type WaitsNotice, waitsNotice } from "./waits.ts";
 
-/** What the agent would be told now: the same digest it will read. Without a session, nothing was read yet. */
-export function pendingChanges(events: readonly Recorded[], session: Session | undefined): Changes {
-  return describeChanges(events, session?.deliveredUpTo ?? 0);
-}
-
 /** What Claude changed on a board while the reader was away: how many changes, and the cards still there to mark. */
 export interface Visit {
   count: number;

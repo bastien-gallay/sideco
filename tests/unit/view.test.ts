@@ -5,6 +5,7 @@ import { shownStatus } from "../../src/web/agent-status.ts";
 import { discussions } from "../../src/web/discussions.ts";
 import { describeEvent } from "../../src/web/event-words.ts";
 import { MESSAGES, pickLocale } from "../../src/web/messages.ts";
+import { pendingChanges } from "../../src/web/pending.ts";
 import {
   addOffers,
   agentStatus,
@@ -19,7 +20,6 @@ import {
   historyStops,
   keptLines,
   oneLine,
-  pendingChanges,
   recentTurns,
   redoTarget,
   undoTarget,

@@ -10,7 +10,8 @@ import type { Actor } from "../../src/domain/events.ts";
 import { readerOf } from "../../src/domain/sessions.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
-import { pendingChanges, unreadOn } from "../../src/web/view.ts";
+import { pendingChanges } from "../../src/web/pending.ts";
+import { unreadOn } from "../../src/web/view.ts";
 import { KANBAN, ORDERING, T0 } from "../support.ts";
 
 const batch = (script: string, board?: string): Command[] => parseBatch(script, board).map(parseCommand);
