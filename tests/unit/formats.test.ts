@@ -116,6 +116,22 @@ test("a letter a kind gave up is never given to another kind, but those given be
   expect(givenAgain).toEqual(GIVEN_AGAIN_BEFORE_THE_RULE);
 });
 
+test("a letter shared by kinds of different names is one concept, and only these share one (S472, D51)", () => {
+  const names = new Map<string, Set<string>>();
+  for (const type of FORMATS.flatMap((f) => f.types)) {
+    names.set(type.prefix, (names.get(type.prefix) ?? new Set()).add(type.id));
+  }
+  const shared = [...names]
+    .filter(([, ids]) => ids.size > 1)
+    .map(([letter, ids]) => [letter, [...ids].sort()]);
+  // A card crosses workshops by its letter: a new name under a taken letter retypes cards there, so it is a decision.
+  expect(shared.sort()).toEqual([
+    ["P", ["actor", "person"]],
+    ["T", ["action", "task"]],
+    ["X", ["external", "system"]],
+  ]);
+});
+
 /** Every letter a kind minted before and gave up since. */
 function retired(): Set<string> {
   return new Set(FORMATS.flatMap((f) => f.types.flatMap((t) => t.formerPrefixes ?? [])));

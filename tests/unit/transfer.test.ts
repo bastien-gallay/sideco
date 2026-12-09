@@ -85,6 +85,24 @@ board new "Rétro" --format retro --id retro`;
     expect(() => t.script("copy F1 --to-board retro", "agent", "flux")).toThrow('no "action (F)"');
   });
 
+  test("a card under a former letter is not moved where that letter is another kind's: renumber it first (S472)", () => {
+    const t = table(STORMING);
+    t.ws.boards[0]?.elements.push({ ...t.ws.boards[0].elements[1], id: "X7" } as never);
+    expect(() => t.script("move X7 --to-board contexte", "agent", "domaine")).toThrow(
+      'X7 cannot move to "contexte": X stands for external there, not person; sideco renumber X7 first',
+    );
+    t.script("copy X7 --to-board contexte", "agent", "domaine");
+    expect(on(t, "contexte").elements.map((e) => [e.id, e.type])).toEqual([["P2", "person"]]);
+  });
+
+  test("a card of a kind its own workshop does not know is refused, not guessed from its id (S472)", () => {
+    const t = table(STORMING);
+    t.ws.boards[0]?.elements.push({ ...t.ws.boards[0].elements[1], id: "P9", type: "policy-old" } as never);
+    expect(() => t.script("move P9 --to-board contexte", "agent", "domaine")).toThrow(
+      'P9 is a "policy-old", a kind Event Storming does not know',
+    );
+  });
+
   test("a card under a letter its kind took before still moves: the letter is that kind's (S472)", () => {
     const t = table(`board new "Flux" --format flow --id flux
 board new "Autre" --format flow --id autre`);

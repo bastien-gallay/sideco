@@ -27,10 +27,6 @@ export interface Crossing {
 }
 
 /**
- * Where the cards go on the other board, moved (T331) or copied (T398): the lane they had when that
- * board has it, else `--lane` or the kind's home; from one timeline to another, their column (T367).
- */
-/**
  * The kind a card becomes on another workshop: the one of its letter, its concept (T206), not of its name. An event
  * storming's system is external, as on a C4, whose own system is Y (S472, D51).
  */
@@ -38,6 +34,10 @@ function sameConcept(format: Format, letter: string): ElementType | undefined {
   return format.types.find((t) => t.prefix === letter);
 }
 
+/**
+ * Where the cards go on the other board, moved (T331) or copied (T398): the lane they had when that
+ * board has it, else `--lane` or the kind's home; from one timeline to another, their column (T367).
+ */
 export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board; cards: Crossing[] } {
   if (cmd.to === from.id) throw new CommandError(`the cards are already on "${from.id}"`);
   const to = findBoard(ws, cmd.to);
@@ -48,7 +48,9 @@ export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board
   const keepCol = format.layout === "timeline" && fromFormat.layout === "timeline";
   const cards = [...new Set(cmd.ids)].map((id) => {
     const el = requireElement(from, id);
-    const letter = findType(fromFormat, el.type)?.prefix ?? idParts(el.id).prefix;
+    const letter = findType(fromFormat, el.type)?.prefix;
+    if (!letter)
+      throw new CommandError(`${el.id} is a "${el.type}", a kind ${fromFormat.name.en} does not know`);
     const type = sameConcept(format, letter);
     if (!type)
       throw new CommandError(`${noKind(format, `${el.type} (${letter})`)}: ${el.id} cannot go there`);
@@ -62,8 +64,23 @@ export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board
   return { to, cards };
 }
 
+/**
+ * A card moved keeps its id: under a letter its kind took before, it moves only where no kind holds that letter, as
+ * `claim` allows (S472). Elsewhere the id would say another concept, an actor X7 an external on a C4.
+ */
+function idHolds(el: Element, type: ElementType, format: Format, board: string): void {
+  const { prefix } = idParts(el.id);
+  if (prefix === type.prefix || !format.types.some((t) => t.prefix === prefix)) return;
+  const other = sameConcept(format, prefix)?.id;
+  throw new CommandError(
+    `${el.id} cannot move to "${board}": ${prefix} stands for ${other} there, not ${type.id}; sideco renumber ${el.id} first`,
+  );
+}
+
 export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[] {
   const { to, cards: taken } = crossing(ws, from, cmd);
+  const format = requireFormat(to.format);
+  for (const { el, type } of taken) idHolds(el, type, format, to.id);
   const moving = new Set(taken.map(({ el }) => el.id));
   const { fell, left } = parentsOnMove(from, to, moving);
   const restored = taken.map(

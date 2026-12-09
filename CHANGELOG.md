@@ -56,7 +56,9 @@ All notable changes to Sideco are listed here. The format follows
   letter, its concept, and no longer the kind of its name: an event
   storming's external system X1 arrives on a C4 context as an external
   system, no longer as the system we build, and a kanban task T as a retro
-  action. A letter the other workshop has not is refused (S472, D51).
+  action. A letter the other workshop has not is refused (S472, D51). A card
+  moved under a former letter that stands for another kind there is refused
+  too, with `sideco renumber` to run first.
 - The companion replays its journal 2.4 times faster at start (T555): each
   event checked every way back of the other authors, cutting their keys apart
   each time; what they write is now worked out once, read without cutting,
