@@ -24,8 +24,9 @@ test("the via is the last key, click or menu of the second before a command (T57
   expect(viaNow(3100)).toBe("drag");
 });
 
-test("the page's keys are counted by name, sent in one batch, and no more once refused (T576)", async () => {
-  const keys = counted({ find: () => true, keys: () => undefined });
+test("the page's keys it takes are counted by name and sent in one batch; a refusal drops them, the next go (T576)", async () => {
+  const keys = counted({ find: () => true, keys: () => undefined, send: () => false });
+  keys.send();
   keys.find();
   keys.find();
   keys.keys();
@@ -43,5 +44,9 @@ test("the page's keys are counted by name, sent in one batch, and no more once r
   await sendCounts(answer(403));
   keys.find();
   await sendCounts(answer(204));
-  expect(sent).toHaveLength(2);
+  expect(sent).toEqual([
+    { counts: { "page.find": 2, "page.keys": 1, "page.send": 1 } },
+    { counts: { "page.find": 1 } },
+    { counts: { "page.find": 1 } },
+  ]);
 });

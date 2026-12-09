@@ -101,6 +101,26 @@ describe("the usage journal (T576)", () => {
     ]);
   });
 
+  test("turned off, the counts held are dropped, not written at the stop (T576)", () => {
+    turnOn();
+    const u = usage();
+    u.count("hook", "tool-start");
+    rmSync(join(home, "usage", "on"));
+    clock = new Date("2026-12-10T09:20:00Z");
+    u.flush();
+    expect(existsSync(join(home, "usage", "2026-12.jsonl"))).toBe(false);
+  });
+
+  test("a day's counts go to that day's month, though written in the next", () => {
+    turnOn();
+    clock = new Date("2026-11-30T23:30:00Z");
+    const u = usage();
+    u.count("hook", "tool-start");
+    clock = new Date("2026-12-01T00:20:00Z");
+    u.flush();
+    expect(readdirSync(join(home, "usage")).sort()).toEqual(["2026-11.jsonl", "on"]);
+  });
+
   test("one file a month", () => {
     turnOn();
     const u = usage();

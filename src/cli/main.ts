@@ -64,6 +64,7 @@ export const CLI_VERBS: ReadonlySet<string> = new Set([
   "mcp",
   "statusline",
   "setup",
+  "usage",
   "init",
   "data",
   "serve",

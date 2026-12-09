@@ -163,7 +163,8 @@ async function posted(site: Site, request: Request, url: URL, keepOpen: () => vo
     case "/api/commands":
       return commands(site, request);
     case "/api/usage":
-      return usagePosted(site.usage, request);
+      // A visitor's keys are theirs, not this machine's human's: refused as if off.
+      return usagePosted(visitorOf(request) ? undefined : site.usage, request);
     // A tool call may wait for the human (sideco_turn's wait, T351): longer than the idle timeout.
     case "/mcp":
       keepOpen();

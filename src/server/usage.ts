@@ -93,22 +93,21 @@ export class Usage {
     if (now.getTime() - this.flushedAt >= FLUSH_MS) this.flush();
   }
 
-  /** Writes the counts held so far, one line per day, surface and name. */
+  /** Writes the counts held so far, one line per day, surface and name; turned off meanwhile, drops them. */
   flush(): void {
     this.flushedAt = this.now().getTime();
-    if (this.counts.size === 0) return;
     const lines = [...this.counts.values()];
     this.counts.clear();
-    this.write(lines);
+    if (lines.length > 0 && this.on()) this.write(lines);
   }
 
+  /** Each line in the file of its own month: a day's counts written after midnight stay with their day. */
   private write(lines: readonly (GestureLine | CountLine)[]): void {
     const dir = usageDir(this.home);
     mkdirSync(dir, { recursive: true });
-    appendFileSync(
-      join(dir, `${this.now().toISOString().slice(0, 7)}.jsonl`),
-      lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
-    );
+    const months = Map.groupBy(lines, (line) => ("day" in line ? line.day : line.ts).slice(0, 7));
+    for (const [month, held] of months)
+      appendFileSync(join(dir, `${month}.jsonl`), held.map((line) => `${JSON.stringify(line)}\n`).join(""));
   }
 }
 

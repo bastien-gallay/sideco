@@ -3,7 +3,7 @@
  * for, and how often each key of the page was used. Nothing waits for it
  * (S438): the via rides along with the commands, the counts go every half
  * minute and when the page is hidden. The companion refuses them while the
- * journal is off; the page then stops sending.
+ * journal is off: they are dropped, and the next go once it is on.
  */
 import type { Via } from "../domain/usage-names.ts";
 
@@ -21,7 +21,6 @@ const EVENTS: Readonly<Record<string, Via>> = {
 
 let last: { via: Via; at: number } | undefined;
 let counts = new Map<string, number>();
-let refused = false;
 
 /** Notes the human's last gesture, before any handler of the page sees it. */
 export function listenVia(page: EventTarget, now: () => number = () => Date.now()): void {
@@ -39,7 +38,7 @@ export function viaNow(now = Date.now()): Via | undefined {
 }
 
 export function countGesture(name: string): void {
-  if (!refused) counts.set(name, (counts.get(name) ?? 0) + 1);
+  counts.set(name, (counts.get(name) ?? 0) + 1);
 }
 
 /** The same keys, each counted as `page.<its name>` when used. */
@@ -48,27 +47,28 @@ export function counted<T extends object>(keys: T): T {
   for (const [name, act] of Object.entries(keys))
     if (typeof act === "function")
       wrapped[name] = (...args: unknown[]) => {
-        countGesture(`page.${name}`);
-        return act(...args);
+        const done = act(...args);
+        // A key that answers false was not taken: the browser had it, not the page.
+        if (done !== false) countGesture(`page.${name}`);
+        return done;
       };
   return wrapped as T;
 }
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
-/** Sends the counts held so far; a refusal means the journal is off, and the page stops counting. */
+/** Sends the counts held so far; refused, the journal is off: they are dropped. */
 export async function sendCounts(send: Fetch = (input, init) => fetch(input, init)): Promise<void> {
-  if (refused || counts.size === 0) return;
+  if (counts.size === 0) return;
   const body = JSON.stringify({ counts: Object.fromEntries(counts) });
   counts = new Map();
   try {
-    const answer = await send("api/usage", {
+    await send("api/usage", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body,
       keepalive: true,
     });
-    if (answer.status === 403) refused = true;
   } catch {
     // Out of reach: these counts are lost, the next ones will go.
   }
@@ -77,18 +77,14 @@ export async function sendCounts(send: Fetch = (input, init) => fetch(input, ini
 /** Listens for how commands are asked for, and sends the counts every half minute and as the page is hidden. */
 export function startUsage(): void {
   listenVia(document);
-  const timer = setInterval(() => {
-    if (refused) clearInterval(timer);
-    else void sendCounts();
-  }, EVERY_MS);
+  setInterval(() => void sendCounts(), EVERY_MS);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") void sendCounts();
   });
 }
 
-/** For tests: nothing held, nothing refused. */
+/** For tests: nothing held. */
 export function resetUsage(): void {
   last = undefined;
   counts = new Map();
-  refused = false;
 }
