@@ -60,6 +60,25 @@ describe("each event that arrives is told as a replay of the whole journal tells
   });
 });
 
-test("an empty journal, while the past is fetched, tells nothing and keeps nothing", () => {
-  expect(pendingChanges([], read(5)).count).toBe(0);
+test("an empty journal, while the past is fetched, tells nothing and keeps the digest told before", () => {
+  const t = table(`${KANBAN}\nadd story "Lire" --lane todo`);
+  const session = read(2);
+  const told = pendingChanges(t.events, session);
+  expect(pendingChanges([], session).count).toBe(0);
+  expect(pendingChanges(t.events, session)).toBe(told);
+});
+
+test("a journal replaced, a session that reads on, and more sessions than kept: each told as a whole replay", () => {
+  const t = table(KANBAN);
+  const start = t.events.at(-1)?.seq ?? 0;
+  t.script('add story "Lire" --lane todo', "human");
+  t.script('rename S1 "Relire"', "human");
+  const sessions = [0, 1, 2, 3, 4, 5].map((k) => read(start + k));
+  for (const session of sessions) expect(pendingChanges(t.events, session)).toEqual(whole(t.events, session));
+  // The past prepended, or a journal fetched again: another array.
+  const again = [...t.events];
+  for (const session of sessions) expect(pendingChanges(again, session)).toEqual(whole(again, session));
+  t.script('add story "Écrire" --lane todo', "human");
+  const first = sessions[0] ?? read(0);
+  expect(pendingChanges(t.events, first)).toEqual(whole(t.events, first));
 });

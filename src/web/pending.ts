@@ -19,7 +19,7 @@ interface Replay {
   now: Fold;
   /** The seqs told as cancelled out when `now` was advanced. */
   silent: Set<number>;
-  told?: { length: number; changes: Changes };
+  told?: { length: number; last: number | undefined; changes: Changes };
 }
 
 /** The replays of one journal, one per point a session has read up to, the least used let go. */
@@ -37,7 +37,8 @@ class Replays {
       this.byAfter.clear();
     }
     const replay = this.replayAt(events, after);
-    if (replay.told?.length === events.length) return replay.told.changes;
+    const last = events.at(-1)?.seq;
+    if (replay.told?.length === events.length && replay.told.last === last) return replay.told.changes;
     // The undos that cancel out are among the reader's own gestures, after what they know; one begun before is not.
     let from = replay.known.done;
     while (joined(events[from])) from++;
@@ -46,7 +47,7 @@ class Replays {
     replay.silent = silent;
     advance(replay.now, events, "human", silent);
     const changes = describeNet(netOf(replay.now), events);
-    replay.told = { length: events.length, changes };
+    replay.told = { length: events.length, last, changes };
     return changes;
   }
 
@@ -79,7 +80,10 @@ const joined = (e: Recorded | undefined): boolean => e !== undefined && "joined"
 /** Two sessions are told about on a paint: the one chosen and the board's reader; a few more are kept. */
 const replays = new Replays(4);
 
-/** What the agent would be told now: the same digest it will read. Without a session, nothing was read yet. */
+/**
+ * What the agent would be told now: the same digest it will read. Without a session, nothing was read yet. The
+ * journal grows only at its end; replaced, as by its past prepended, it is another array and folded anew.
+ */
 export function pendingChanges(events: readonly Recorded[], session: Session | undefined): Changes {
   return replays.changes(events, session?.deliveredUpTo ?? 0);
 }

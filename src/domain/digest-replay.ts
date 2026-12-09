@@ -58,7 +58,7 @@ export function advance(fold: Fold, events: readonly Recorded[], by: Actor, sile
   fold.last = events.at(-1)?.seq;
 }
 
-/** What the fold has to tell. */
+/** What the fold has to tell: its workspace and its `gone` are the fold's own, good until it advances again. */
 export function netOf(fold: Fold): Net {
   const { ws, p } = fold;
   const turns = [...p.entries.values()].flatMap(({ change }) => (change.kind === "passed" ? [change] : []));
