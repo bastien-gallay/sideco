@@ -1313,7 +1313,7 @@ describe("the human edits, the agent is told", () => {
     await agent("board rm fleche-carte");
   });
 
-  test("on a sequence, a message dragged above another takes its row; one Undo puts it back (T598)", async () => {
+  test("on a sequence, a message dragged above another, or by Shift and an arrow, takes its row; the agent is told, one Undo puts it back (T598)", async () => {
     const [, , first = "", second = ""] = await agent(
       'board new "Connexion" --format sequence --id ordre-messages\nadd person "Client" --alias client\nadd external "Banque" --alias banque\nlink @client @banque "login"\nlink @banque @client "jeton"',
     );
@@ -1326,8 +1326,19 @@ describe("the human edits, the agent is told", () => {
     const above = await settled(first);
     await dragTo(second, above.x + above.width / 2, above.y + 2);
     await until("the second message first", async () => (await order())?.[0] === second);
+    expect(await pending()).toContain(`→ ${second} moved before ${first}`);
     await page.locator("button", { hasText: "Undo" }).first().click();
     await until("the messages in their order again", async () => (await order())?.[0] === first);
+    // Shift and an arrow does it too, from the keyboard: once the page shows the order given back.
+    await until("the page shows the first message above", async () => {
+      const [a, b] = [await card(first).boundingBox(), await card(second).boundingBox()];
+      return a !== null && b !== null && a.y < b.y;
+    });
+    await card(second).focus();
+    await page.keyboard.press("Shift+ArrowUp");
+    await until("the second message first, by the keyboard", async () => (await order())?.[0] === second);
+    await page.locator("button", { hasText: "Undo" }).first().click();
+    await until("the messages in their order again, once more", async () => (await order())?.[0] === first);
     await page.locator(".board-picker select").selectOption("commande");
     await card("E1").waitFor();
     await agent("board rm ordre-messages");
