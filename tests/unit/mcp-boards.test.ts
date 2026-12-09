@@ -79,6 +79,20 @@ describe("sideco_boards writes the boards as the command line does (T463)", () =
     expect(findBoard(hub.workspace, "sprint")?.title).toBe("Lot 2");
   });
 
+  test("hint describes a lane, a story map's version as a kanban's column, and show reads it (T637)", async () => {
+    expect(
+      (await call("sideco_boards", { action: "hint", board: "sprint", lane: "doing", hint: "En cours" }))
+        .isError,
+    ).toBe(false);
+    expect(sprint().hints?.doing).toBe("En cours");
+    expect((await call("sideco_boards", { action: "show", board: "sprint" })).text).toContain("En cours");
+    const refused = await call("sideco_boards", { action: "hint", board: "sprint" });
+    expect(refused).toEqual({
+      text: "hint needs the lane it describes, by its id (see show)",
+      isError: true,
+    });
+  });
+
   test("url says the address of a board, of a card, or of the page", async () => {
     expect((await call("sideco_boards", { action: "url", board: "sprint" })).text).toBe(
       `${ORIGIN}/go/sprint`,
@@ -108,7 +122,7 @@ describe("sideco_boards writes the boards as the command line does (T463)", () =
 
   test("only the actions that read are sent again when an answer is lost", () => {
     expect(["list", "show", "find", "url"].every((a) => readsOnly("sideco_boards", a))).toBe(true);
-    expect(["new", "rm", "retitle", "open"].some((a) => readsOnly("sideco_boards", a))).toBe(false);
+    expect(["new", "rm", "hint", "retitle", "open"].some((a) => readsOnly("sideco_boards", a))).toBe(false);
     expect(readsOnly("sideco_cards", "add")).toBe(false);
   });
 });

@@ -162,6 +162,7 @@ describe("the MCP dialogue (T349)", () => {
       "new",
       "rm",
       "origin",
+      "hint",
       "retitle",
       "url",
       "open",

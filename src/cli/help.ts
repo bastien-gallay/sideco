@@ -83,7 +83,8 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco purpose "Question?"          ask this board its own question; "" gives the workshop's back
   sideco folder "Name"                file this board in a folder of the project, one level deep; "" takes it out
   sideco origin ID | --clear          this board details card ID, of another board: one card, one board (S13)
-  sideco lane hint LANE "What for"     say what a column stands for on this board; "" gives the workshop's back
+  sideco lane hint LANE "What for"     say what a column stands for on this board, or a story map's version (its goal,
+                                    its measure: show and the exports say it); "" gives the workshop's back
   sideco axis x|y "Name" [Low] [High] name an axis of a plan and its ends (left/bottom, right/top); "" gives it back
   sideco lane add "Name" [--before L] a kanban column, or a story map's lane across, of this board's own; lane rm L (empty) · lane move L [--before L]
   sideco link SRC DST ["label"] [--undirected | --directed]   no direction: a plain relation, no arrow; sideco unlink SRC DST

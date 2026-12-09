@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A story map's version has a description, its goal and its measure:
+  `sideco lane hint`, or `hint` of the MCP tool `sideco_boards`, writes it;
+  `sideco show` and the Markdown and HTML exports say it after its name
+  (T637).
 - `sideco move ID... --lane L` or `--col N` moves several cards at once, in
   one gesture one undo takes back; `sideco help` gives `insert-col` a line
   of its own, and `move-col` past the last column proposes it (T638).

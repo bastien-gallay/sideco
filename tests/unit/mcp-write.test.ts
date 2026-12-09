@@ -41,7 +41,7 @@ describe("the writing tools say what the command line says (T350)", () => {
       TOOLS.map((t) => [t.name, (t.inputSchema.properties.action as { enum: string[] }).enum]),
     );
     expect(actions).toEqual({
-      sideco_boards: ["list", "show", "find", "new", "rm", "origin", "retitle", "url", "open"],
+      sideco_boards: ["list", "show", "find", "new", "rm", "origin", "hint", "retitle", "url", "open"],
       sideco_cards: [
         "add",
         "rename",

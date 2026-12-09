@@ -39,6 +39,20 @@ describe("the lanes in the exports", () => {
     expect(section).toContain("- **S3** Retour (Colonne 1)");
   });
 
+  test("a version's description goes under its name, in Markdown and HTML (T637)", () => {
+    const board = table(`${MAP}lane hint lane-1 "Trouver un livre en 2 min"`).board();
+    const md = exportBoard(board, "md", at);
+    const section = md.slice(md.indexOf("### Décembre"));
+    expect(section.split("\n").slice(0, 5)).toEqual([
+      "### Décembre",
+      "",
+      "Trouver un livre en 2 min",
+      "",
+      "- **S2** Paiement (Colonne 2)",
+    ]);
+    expect(exportBoard(board, "html", at)).toMatch(/<h3>Décembre<\/h3>\s*<p>Trouver un livre en 2 min<\/p>/);
+  });
+
   test("HTML: the same column and sections", () => {
     const html = exportBoard(inLanes(), "html", at);
     expect(html).toContain("<th>Couloir</th>");

@@ -116,6 +116,8 @@ function lanesSection(board: Board, locale: Locale): string[] {
     ...groups.flatMap(({ lane, stories }) => [
       `### ${inline(storyLaneName(board, lane, locale))}`,
       "",
+      // A version's description under its name, as a card's detail (T637).
+      ...(board.hints?.[lane] ? [inline(board.hints[lane]), ""] : []),
       ...(stories.length === 0
         ? [w.noElement]
         : byColumn(stories).map(

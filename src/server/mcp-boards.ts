@@ -55,6 +55,17 @@ export const BOARD_ACTIONS = {
       card,
     });
   },
+  // A lane described (T637): a story map's version, as the column of a kanban; `sideco lane hint` on the shell.
+  hint: (context: ToolContext, args: Args): string => {
+    const lane = text(args, "lane");
+    if (lane === undefined) throw new Refused("hint needs the lane it describes, by its id (see show)");
+    return run(context, {
+      kind: "hint-lane",
+      board: boardOf(context.hub.workspace, text(args, "board")).id,
+      lane,
+      hint: text(args, "hint") ?? "",
+    });
+  },
   retitle: (context: ToolContext, args: Args): string =>
     run(context, {
       kind: "retitle",

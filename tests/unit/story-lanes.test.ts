@@ -306,6 +306,14 @@ describe("the lanes told to the agent", () => {
     expect(describeCard(t.board(), "S2")).toContain("  in col 1, lane lane-1");
   });
 
+  test("`sideco show` says a version's description after its name, in the board and in its lane (T637)", () => {
+    const t = table(MAP).script(
+      'lane add "Décembre"\nmove S2 --lane lane-1\nlane hint lane-1 "Trouver un livre en 2 min"',
+    );
+    expect(describeBoard(t.board())).toContain('  lane lane-1 "Décembre": Trouver un livre en 2 min');
+    expect(describeBoard(t.board(), { lane: "lane-1" })).toContain("Trouver un livre en 2 min");
+  });
+
   test("the changes say the lane added above To sort", () => {
     const t = table(MAP);
     const mark = t.seq;

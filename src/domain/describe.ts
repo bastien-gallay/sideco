@@ -205,6 +205,10 @@ function storyLanePart(board: Board, kind: string, lane: string, col: number | u
 const laneSaid = (board: Board, lane: string): string =>
   `${lane} ${quote(storyLaneName(board, lane, "en"))}${lane === DEFAULT_LANE ? " (default)" : ""}`;
 
+/** A version's description after its name, as a card's detail says what it is for (T637). */
+const described = (board: Board, lane: string): string =>
+  board.hints?.[lane] ? `: ${board.hints[lane]}` : "";
+
 /** A timeline column by column, its rows in order. */
 function timelineLines(
   board: Board,
@@ -236,7 +240,9 @@ function cellLines(
   const groups = inLanes ? storiesByLane(board, here) : [];
   if (groups.length === 0) return here.map(show);
   return groups.flatMap(({ lane, stories }) =>
-    stories.length > 0 ? [`  lane ${laneSaid(board, lane)}`, ...stories.map(show)] : [],
+    stories.length > 0
+      ? [`  lane ${laneSaid(board, lane)}${described(board, lane)}`, ...stories.map(show)]
+      : [],
   );
 }
 
