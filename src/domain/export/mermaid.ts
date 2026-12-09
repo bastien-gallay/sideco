@@ -3,8 +3,9 @@
  * Mermaid cannot say everything a board says; each export names what it drops in
  * a leading `%% lossy:` comment instead of dropping it silently.
  */
-import { type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
+import { drawnAsArrow, type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale } from "../i18n.ts";
+import { messagesInOrder } from "../layout/sequence.ts";
 import { framesOf, parentOf } from "../parent.ts";
 import { techSaid } from "../render/labels.ts";
 import { storiesByLane, storyLaneName } from "../story-lanes.ts";
@@ -17,6 +18,7 @@ export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE): string
   const c4 = C4_DIAGRAMS[format.id as keyof typeof C4_DIAGRAMS];
   if (c4) return c4Diagram(board, c4);
   if (format.id === "class-diagram") return classDiagram(board);
+  if (format.layout === "sequence") return sequenceDiagram(board, format);
   return flowchart(board, format, locale);
 }
 
@@ -28,8 +30,6 @@ function flowchart(board: Board, format: Format, locale: Locale): string {
   const timeline = format.layout === "timeline";
   const lines: string[] = [];
   if (timeline) lines.push("%% lossy: the order of stickies inside a step is not kept");
-  if (format.layout === "sequence")
-    lines.push("%% lossy: a sequence written as a flowchart, its messages' order not kept");
   lines.push(timeline ? "flowchart LR" : "flowchart TD");
 
   if (timeline) {
@@ -222,6 +222,31 @@ function classDiagram(board: Board): string {
       `  ${edge.src} ${edge.undirected ? "--" : "-->"} ${edge.dst}${edge.label ? ` : ${relationLabel(edge.label)}` : ""}`,
     );
   return lines.join("\n");
+}
+
+/**
+ * Mermaid's sequenceDiagram (T586, S375): the participants in the order of their columns, the messages in the
+ * order of their rows, a return dashed; nothing else (N332). A message without both ends is said, not drawn.
+ */
+function sequenceDiagram(board: Board, format: Format): string {
+  const said = messagesInOrder(board, format);
+  const kept = new Set(said.map((m) => m.message.id));
+  const lost = board.elements.filter((e) => drawnAsArrow(format, e.type) && !kept.has(e.id));
+  const lines = lost.map((e) => `%% lossy: ${e.id} has no sender or no receiver: left out`);
+  lines.push("sequenceDiagram");
+  for (const e of board.elements)
+    if (!drawnAsArrow(format, e.type))
+      lines.push(`  participant ${e.id} as ${sequenceText(labelSaid(board, e))}`);
+  for (const m of said)
+    lines.push(
+      `  ${m.from}${m.dashed ? "-->>" : "->>"}${m.to}: ${sequenceText(labelSaid(board, m.message))}`,
+    );
+  return lines.join("\n");
+}
+
+/** A name on a line of a sequenceDiagram: # and ; as Mermaid's entities, a line break a space. */
+function sequenceText(label: string): string {
+  return label.replace(/[#;]/g, (c) => (c === "#" ? "#35;" : "#59;")).replace(/\n/g, " ");
 }
 
 /** A relation's label, after its colon, where ; and : end it for Mermaid (checked with mmdc). */

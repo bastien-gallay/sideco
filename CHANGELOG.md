@@ -31,6 +31,10 @@ All notable changes to Sideco are listed here. The format follows
   step shows (T606).
 - `sideco init --template` ends by saying where the page opens the boards it
   made, and that `sideco open` shows them (T606).
+- `sideco export --format mermaid` writes a sequence as a `sequenceDiagram`
+  (T586): its participants in the order of their columns, its messages in
+  the order of their rows, a return dashed; the design note in Markdown
+  carries it. A message without both ends is named in a `%% lossy:` line.
 
 ### Changed
 
