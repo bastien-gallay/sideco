@@ -1280,6 +1280,30 @@ describe("the human edits, the agent is told", () => {
     expect(await pending()).toContain("~ E1");
   });
 
+  test("on a sequence, a message's arrow is its card: clicked, it is chosen; double-clicked, renamed (T585)", async () => {
+    const [, , message = ""] = await agent(
+      'board new "Connexion" --format sequence --id fleche-carte\nadd person "Client" --alias client\nadd container "API" --alias api\nlink @client @api "login"',
+    );
+    await page.locator(".board-picker select").selectOption("fleche-carte");
+    const arrow = card(message).locator("rect.card-arrow-hit");
+    await arrow.click();
+    await until("the message chosen", async () =>
+      ((await card(message).getAttribute("class")) ?? "").includes("is-selected"),
+    );
+    await arrow.dblclick();
+    const editor = page.locator("textarea.card-editor");
+    await editor.waitFor({ state: "visible" });
+    expect(await editor.inputValue()).toBe("login");
+    await typeInEditor("se connecter");
+    await until(
+      "the message renamed",
+      async () => (await elementOf("fleche-carte", message))?.label === "se connecter",
+    );
+    await page.locator(".board-picker select").selectOption("commande");
+    await card("E1").waitFor();
+    await agent("board rm fleche-carte");
+  });
+
   test("a drag moves a sticky to another step", async () => {
     const col = async (id: string): Promise<number | undefined> => (await elementOf("commande", id))?.col;
     expect(await col("E3")).toBe(3);

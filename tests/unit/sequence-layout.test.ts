@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { Recorded } from "../../src/domain/events.ts";
+import { toExcalidraw } from "../../src/domain/export/excalidraw.ts";
 import type { Format } from "../../src/domain/formats.ts";
 import { LABEL_CHAR_W } from "../../src/domain/layout/connector-labels.ts";
 import { cardMaker } from "../../src/domain/layout/index.ts";
+import type { Card } from "../../src/domain/layout/scene.ts";
 import { layoutSequence } from "../../src/domain/layout/sequence.ts";
-import { connectorMarkup } from "../../src/domain/render/svg.ts";
+import { cardMarkup, connectorMarkup } from "../../src/domain/render/svg.ts";
 import { findBoard, replay } from "../../src/domain/workspace.ts";
 
 /** A sequence as T582 will give it: participants, messages drawn solid, returns dashed. */
@@ -81,54 +83,66 @@ function sequence(messages: [string, string, string, string, string][]) {
   if (!board) throw new Error("no board");
   return layoutSequence(board, SEQ, cardMaker(board, SEQ, "en"));
 }
-const arrows = (scene: ReturnType<typeof sequence>) => scene.connectors.filter((c) => c.label !== undefined);
+/** The messages' cards, each drawn as its arrow, in its row. */
+const arrows = (scene: ReturnType<typeof sequence>) => scene.cards.filter((c) => c.arrow !== undefined);
+/** Where a point of a card's arrow lies on the board: the card's frame moved by its place. */
+const onBoard = (c: Card | undefined, x: number, y: number) => [(c?.x ?? 0) + x, (c?.y ?? 0) + y];
+const people = (scene: ReturnType<typeof sequence>) => scene.cards.filter((c) => c.arrow === undefined);
 
-describe("a sequence laid out (T583)", () => {
-  test("each participant heads a column with its lifeline; messages are cards drawn as arrows, row by row", () => {
+describe("a sequence laid out (T583, T585)", () => {
+  test("each participant heads a column with its lifeline; each message is a card drawn as its arrow, row by row", () => {
     const scene = sequence([
       ["M1", "message", "log in", "P1", "Y1"],
       ["M2", "message", "check", "Y1", "Y2"],
       ["MR1", "return", "ok", "Y2", "Y1"],
     ]);
-    expect(scene.cards.map((c) => c.id)).toEqual(["P1", "Y1", "Y2"]);
-    const [p, y1, y2] = scene.cards.map((c) => c.x + c.w / 2);
-    const lifelines = scene.connectors.filter((c) => c.label === undefined);
-    expect(lifelines).toHaveLength(3);
-    expect(lifelines.every((l) => l.dashed && l.undirected)).toBe(true);
+    expect(scene.cards.map((c) => c.id)).toEqual(["P1", "Y1", "Y2", "M1", "M2", "MR1"]);
+    const [p, y1, y2] = people(scene).map((c) => c.x + c.w / 2);
+    expect(scene.connectors).toHaveLength(3);
+    expect(scene.connectors.every((l) => l.dashed && l.undirected)).toBe(true);
     const [login, check, ok] = arrows(scene);
-    expect([login?.src, login?.dst, login?.message]).toEqual(["P1", "Y1", "M1"]);
-    expect(login?.d).toBe(`M ${p} ${(login?.labelY ?? 0) + 6} L ${y1} ${(login?.labelY ?? 0) + 6}`);
-    expect(check?.labelY).toBeGreaterThan(login?.labelY ?? 0);
-    expect(ok?.dashed).toBe(true);
-    expect(ok?.d.startsWith(`M ${y2} `)).toBe(true);
-    expect(login?.dashed).toBeUndefined();
+    const [startX, startY] =
+      /^M (\d+) (\d+)/
+        .exec(login?.arrow?.d ?? "")
+        ?.slice(1)
+        .map(Number) ?? [];
+    expect(onBoard(login, startX ?? 0, 0)[0]).toBe(p ?? -1);
+    expect(login?.arrow?.d).toBe(`M 0 ${startY} L ${(y1 ?? 0) - (p ?? 0)} ${startY}`);
+    expect(check?.y).toBeGreaterThan(login?.y ?? 0);
+    expect(ok?.arrow?.dashed).toBe(true);
+    // A return goes right to left: from Y2's line back to Y1's.
+    expect(onBoard(ok, Number(/^M (\d+)/.exec(ok?.arrow?.d ?? "")?.[1]), 0)[0]).toBe(y2 ?? -1);
+    expect(login?.arrow?.dashed).toBeUndefined();
   });
 
   test("a message's name stays between its two lifelines, cut to the arrow, never across the next one", () => {
     const long = "submit e-mail, password and the one-time code sent by text, then wait for the answer";
     const scene = sequence([["M1", "message", long, "P1", "Y1"]]);
-    const [p, y1] = scene.cards.map((c) => c.x + c.w / 2);
-    const [arrow] = arrows(scene);
-    expect(arrow?.labelX).toBeGreaterThan(p ?? 0);
-    expect((arrow?.labelX ?? 0) + (arrow?.labelWidth ?? 0)).toBeLessThan(y1 ?? 0);
-    const markup = connectorMarkup(arrow ?? { src: "", dst: "", d: "", labelX: 0, labelY: 0 });
+    const [p, y1] = people(scene).map((c) => c.x + c.w / 2);
+    const [card] = arrows(scene);
+    const a = card?.arrow;
+    expect(onBoard(card, a?.nameX ?? 0, 0)[0]).toBeGreaterThan(p ?? 0);
+    expect(onBoard(card, (a?.nameX ?? 0) + (a?.nameWidth ?? 0), 0)[0]).toBeLessThan(y1 ?? 0);
+    const markup = card ? cardMarkup(card) : "";
     for (const line of markup.matchAll(/<tspan[^>]*>([^<]*)</g))
-      expect((line[1] ?? "").length * LABEL_CHAR_W).toBeLessThanOrEqual(arrow?.labelWidth ?? 0);
+      expect((line[1] ?? "").length * LABEL_CHAR_W).toBeLessThanOrEqual(a?.nameWidth ?? 0);
     expect(markup).toContain(`<title>${long}</title>`);
   });
 
   test("a name is written on a ground of its own: the lifeline it crosses does not strike it through", () => {
-    const [arrow] = arrows(sequence([["M1", "message", "load profile", "P1", "Y2"]]));
-    const markup = connectorMarkup(arrow ?? { src: "", dst: "", d: "", labelX: 0, labelY: 0 });
-    expect(markup).toMatch(/<rect class="conn-label-ground"[^>]*>.*<text class="conn-label"/);
+    const [card] = arrows(sequence([["M1", "message", "load profile", "P1", "Y2"]]));
+    expect(card ? cardMarkup(card) : "").toMatch(
+      /<rect class="conn-label-ground"[^>]*>.*<text class="conn-label"/,
+    );
   });
 
   test("a message to oneself loops back to its own lifeline, its name beside the loop", () => {
     const scene = sequence([["M1", "message", "retry", "Y1", "Y1"]]);
-    const y1 = (scene.cards[1]?.x ?? 0) + (scene.cards[1]?.w ?? 0) / 2;
+    const y1 = people(scene)[1];
     const [loop] = arrows(scene);
-    expect(loop?.d).toMatch(new RegExp(`^M ${y1} \\d+ h \\d+ v \\d+ h -\\d+$`));
-    expect(loop?.labelX).toBeGreaterThan(y1);
+    expect(loop?.x).toBe((y1?.x ?? 0) + (y1?.w ?? 0) / 2);
+    expect(loop?.arrow?.d).toMatch(/^M 0 \d+ H \d+ V \d+ H 0$/);
+    expect(loop?.arrow?.nameX).toBeGreaterThan(0);
   });
 
   test("a two-line name under a loop clears the loop; a loop on the last line keeps its name in the scene", () => {
@@ -137,13 +151,13 @@ describe("a sequence laid out (T583)", () => {
       ["M2", "message", "check credentials and the one-time code sent", "Y2", "Y1"],
     ]);
     const [loop, next] = arrows(scene);
-    const loopFoot =
-      Number(/v (\d+)/.exec(loop?.d ?? "")?.[1]) + Number(/^M \d+ (\d+)/.exec(loop?.d ?? "")?.[1]);
-    const markup = connectorMarkup(next ?? { src: "", dst: "", d: "", labelX: 0, labelY: 0 });
-    const groundTop = Number(/conn-label-ground" x="[\d.]+" y="([\d.]+)"/.exec(markup)?.[1]);
+    const d = loop?.arrow?.d ?? "";
+    const loopFoot = (loop?.y ?? 0) + Number(/V (\d+)/.exec(d)?.[1]);
+    const markup = next ? cardMarkup(next) : "";
+    const groundTop = (next?.y ?? 0) + Number(/conn-label-ground" x="[\d.]+" y="([\d.]+)"/.exec(markup)?.[1]);
     expect(markup.match(/<tspan/g)).toHaveLength(2);
     expect(groundTop).toBeGreaterThan(loopFoot);
-    expect((loop?.labelX ?? 0) + (loop?.labelWidth ?? 0)).toBeLessThanOrEqual(scene.width);
+    expect((loop?.x ?? 0) + (loop?.w ?? 0)).toBeLessThanOrEqual(scene.width);
   });
 
   test("its ends are the participants it is linked from and to, whatever else it is linked to", () => {
@@ -152,13 +166,19 @@ describe("a sequence laid out (T583)", () => {
       ["M0", "message", "ping", "P1", "M1"],
       ["M1", "message", "ask", "P1", "Y1"],
     ]);
-    expect(arrows(scene).map((a) => [a.label, a.src, a.dst])).toEqual([["ask", "P1", "Y1"]]);
+    expect(arrows(scene).map((a) => a.label)).toEqual(["ask"]);
   });
 
-  test("lifelines come first, under everything; they and the returns are dashed", () => {
+  test("the lifelines are the scene's only links, under every card; they and the returns are dashed", () => {
     const scene = sequence([["MR1", "return", "ok", "Y1", "P1"]]);
-    expect(scene.connectors.map((c) => c.label)).toEqual([undefined, undefined, undefined, "ok"]);
+    expect(scene.connectors.map((c) => [c.src, c.dst])).toEqual([
+      ["P1", "P1"],
+      ["Y1", "Y1"],
+      ["Y2", "Y2"],
+    ]);
     for (const c of scene.connectors) expect(connectorMarkup(c)).toContain('stroke-dasharray="6 4"');
+    const [ok] = arrows(scene);
+    expect(ok ? cardMarkup(ok) : "").toContain('stroke-dasharray="6 4"');
   });
 
   test("a message with an end missing is not drawn, and keeps no row", () => {
@@ -168,4 +188,20 @@ describe("a sequence laid out (T583)", () => {
     ]);
     expect(arrows(scene).map((a) => a.label)).toEqual(["found"]);
   });
+
+  test("a message is drawn as its arrow, not as a sticky: no box, no id strip; its notes are counted", () => {
+    const [card] = arrows(sequence([["M1", "message", "log in", "P1", "Y1"]]));
+    const markup = card ? cardMarkup({ ...card, notes: 2 }) : "";
+    expect(markup).toContain('class="card-arrow"');
+    expect(markup).not.toContain('class="card-id"');
+    expect(markup).toContain('class="card-notes"');
+  });
+});
+
+test("in Excalidraw, a message is the arrow it draws, its name with it, and not a box (T585)", () => {
+  const scene = sequence([["M1", "message", "log in", "P1", "Y1"]]);
+  const elements: { id: string; type: string; text?: string }[] = JSON.parse(toExcalidraw(scene)).elements;
+  expect(elements.some((e) => e.type === "rectangle" && e.id.startsWith("M1"))).toBe(false);
+  expect(elements.filter((e) => e.type === "arrow").map((e) => e.id)).toContain("M1->M1");
+  expect(elements.some((e) => e.type === "text" && e.text === "log in")).toBe(true);
 });

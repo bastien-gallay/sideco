@@ -49,6 +49,8 @@ export interface Card {
   notes: number;
   /** Drawn round the cards it holds, open inside: its name at its head (S456). */
   frame?: true;
+  /** Drawn as a message's arrow across its row, not as a sticky (T585). */
+  arrow?: Arrow;
 }
 
 /** The head of a frame, over the cards it holds: its id, its name and its kind. */
@@ -109,10 +111,19 @@ export interface Connector {
   undirected?: true;
   /** Drawn dashed: a lifeline, or a return of a sequence (S371). */
   dashed?: true;
-  /** The message card the arrow draws, on a sequence: the arrow is that card, not a link (S371). */
-  message?: string;
-  /** How wide its name may be written: cut to it, on a ground of its own, so that no line strikes it through (S371). */
-  labelWidth?: number;
+}
+
+/**
+ * A sequence's message drawn as its arrow (S371, T585), in the card's own frame: the card is the row the arrow
+ * takes, so that it is picked, named, noted and removed as any card. Its name is cut to `nameWidth`, on a ground of
+ * its own, so that no lifeline strikes it through.
+ */
+export interface Arrow {
+  d: string;
+  dashed?: true;
+  nameX: number;
+  nameY: number;
+  nameWidth: number;
 }
 
 export interface Scene {

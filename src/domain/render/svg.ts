@@ -5,6 +5,7 @@
  */
 
 import {
+  type Arrow,
   type Band,
   BLURB_H,
   blurbHeight,
@@ -177,15 +178,14 @@ export function connectorMarkup(c: Connector): string {
     ? ""
     : c.unwritten
       ? `<title>${esc(c.label)}</title>`
-      : c.labelWidth !== undefined
-        ? groundedName(c.label, c.labelX, c.labelY, c.labelWidth)
-        : connectorName(c.label, c.labelX, c.labelY);
+      : connectorName(c.label, c.labelX, c.labelY);
   const dashed = c.dashed ? ' stroke-dasharray="6 4"' : "";
   return `<g class="conn" data-src="${esc(c.src)}" data-dst="${esc(c.dst)}"><path d="${c.d}"${c.undirected ? "" : ' marker-end="url(#sideco-arrow)"'}${dashed}/>${label}</g>`;
 }
 
 /** A card drawn at the origin; the caller positions it. In outline, it wears the tones of its kind. */
 export function cardMarkup(c: Card): string {
+  if (c.arrow) return arrowCardMarkup(c, c.arrow);
   const head = headOf(c.shape);
   const parts = c.frame
     ? frameCardMarkup(c)
@@ -200,6 +200,21 @@ export function cardMarkup(c: Card): string {
       ].join("");
   if (!c.tone) return parts;
   return `<g class="card-outline" style="--tone-light:${esc(c.tone.light)};--tone-dark:${esc(c.tone.dark)}">${parts}</g>`;
+}
+
+/**
+ * A sequence's message (T585): its arrow across its row, its name above it, on a band that takes the pointer
+ * as a sticky would. Its open notes are counted at the arrow's head.
+ */
+function arrowCardMarkup(c: Card, a: Arrow): string {
+  const dashed = a.dashed ? ' stroke-dasharray="6 4"' : "";
+  return [
+    `<title>${esc(tooltip(c))}</title>`,
+    `<rect class="card-arrow-hit" width="${c.w}" height="${c.h}" fill="transparent"/>`,
+    `<path class="card-arrow" d="${a.d}" marker-end="url(#sideco-arrow)"${dashed}/>`,
+    c.label ? groundedName(c.label, a.nameX, a.nameY, a.nameWidth) : "",
+    c.notes > 0 ? badge("card-notes", c.w - 3, 3, String(c.notes)) : "",
+  ].join("");
 }
 
 /**

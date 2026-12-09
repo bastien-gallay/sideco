@@ -558,8 +558,8 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     const svg = (await sideco(["export", "connexion", "--format", "svg"])).out;
     expect(svg).toContain(">login<");
     expect(svg).toContain(">jeton<");
-    // The return's arrow is dashed, the message's not: the lifelines, dashed too, prove nothing here.
-    const arrowOf = (name: string) => svg.split('<g class="conn"').find((g) => g.includes(`>${name}<`));
+    // The return's arrow is dashed, the message's not: each is a card of its own (T585), the lifelines aside.
+    const arrowOf = (name: string) => svg.split("<g transform=").find((g) => g.includes(`>${name}<`));
     expect(arrowOf("jeton")).toContain('stroke-dasharray="6 4"');
     expect(arrowOf("login")).not.toContain("stroke-dasharray");
     const [person, container] = made.out.trim().split(": ").at(-1)?.split(" ") ?? [];

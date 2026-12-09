@@ -107,6 +107,33 @@ function cardElements(card: Card, arrows: readonly string[], frameId: string | n
   }));
 }
 
+/**
+ * A sequence's messages (T585) are cards drawn as arrows: Excalidraw has no such card, so each is the arrow it
+ * draws, on the board's frame, its name with it.
+ */
+function arrowsAsLinks(scene: Scene): Scene {
+  const links = scene.cards.flatMap((c): Connector[] => {
+    if (!c.arrow) return [];
+    const points = pathPoints(c.arrow.d).map(([x, y], i) => `${i === 0 ? "M" : "L"} ${c.x + x} ${c.y + y}`);
+    const at = { labelX: c.x + c.arrow.nameX, labelY: c.y + c.arrow.nameY };
+    return [
+      {
+        src: c.id,
+        dst: c.id,
+        d: points.join(" "),
+        label: c.label,
+        ...at,
+        ...(c.arrow.dashed ? { dashed: true } : {}),
+      },
+    ];
+  });
+  return {
+    ...scene,
+    cards: scene.cards.filter((c) => !c.arrow),
+    connectors: [...scene.connectors, ...links],
+  };
+}
+
 /** The corners of an SVG path as the layouts write it (M, L, H, V, C): a curve keeps its end. */
 export function pathPoints(d: string): Point[] {
   const points: Point[] = [];
@@ -248,7 +275,7 @@ function axisElements(band: Band): Element[] {
  * column of an event storming frames only when it holds a card: the last one, empty, is where the next goes.
  */
 export function toExcalidraw(laid: Scene, frames?: Band["kind"]): string {
-  const scene = frames === "slice" ? spread(laid) : laid;
+  const scene = arrowsAsLinks(frames === "slice" ? spread(laid) : laid);
   const arrowId = (c: Connector) => `${c.src}->${c.dst}`;
   const arrowsOf = (card: string) =>
     scene.connectors.filter((c) => c.src === card || c.dst === card).map(arrowId);

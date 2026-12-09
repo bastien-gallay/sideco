@@ -1,10 +1,10 @@
 /**
  * A sequence laid out (S371, from the spike T503): each participant heads a column, its lifeline under it; each
- * message is a row, in the order of the cards, drawn as an arrow from its sender's line to its receiver's, dashed
- * for a return; a message to oneself loops back to its own line. A message's name is written between its two
+ * message is a row, in the order of the cards: a card of the scene drawn as an arrow from its sender's line to its
+ * receiver's (T585), dashed for a return; a message to oneself loops back to its own line. A message's name is written between its two
  * lines, cut to the arrow, on a ground of its own: the line it crosses does not strike it through (N413).
  */
-import { drawnAsArrow, type Format } from "../formats.ts";
+import { drawnAsArrow, type Format, findType } from "../formats.ts";
 import type { Board, Element } from "../workspace.ts";
 import type { Card, Connector, Scene } from "./scene.ts";
 
@@ -38,37 +38,51 @@ function endsOf(
   };
 }
 
-/** One message's arrow at height y, between the lifelines at x1 and x2, the same one for a loop. */
-function arrow(m: Element, ends: { from: string; to: string }, x1: number, x2: number, y: number): Connector {
+/** Above the arrow, room for its name; under it, a band that takes the pointer as well. */
+const ABOVE = ROW - 8;
+const BELOW = 8;
+
+/** One message's card, the row of its arrow at height y between the lifelines at x1 and x2; a loop takes a row and its loop. */
+function messageCard(m: Element, card: MakeCard, x1: number, x2: number, y: number, dashed: boolean): Card {
   const loop = x1 === x2;
-  const left = loop ? x1 + LOOP : Math.min(x1, x2);
-  const width = loop ? COLUMN - LOOP : Math.abs(x2 - x1);
-  return {
-    src: ends.from,
-    dst: ends.to,
-    message: m.id,
-    d: loop ? `M ${x1} ${y} h ${LOOP} v ${LOOP_H} h ${-LOOP}` : `M ${x1} ${y} L ${x2} ${y}`,
-    label: m.label,
-    labelX: left + PAD,
-    labelY: y - OVER,
-    labelWidth: width - 2 * PAD,
+  const left = Math.min(x1, x2);
+  const width = loop ? COLUMN : Math.abs(x2 - x1);
+  const top = y - ABOVE;
+  const at = ABOVE;
+  const d = loop
+    ? `M 0 ${at} H ${LOOP} V ${at + LOOP_H} H 0`
+    : x1 < x2
+      ? `M 0 ${at} L ${width} ${at}`
+      : `M ${width} ${at} L 0 ${at}`;
+  const start = loop ? LOOP : 0;
+  const arrow = {
+    d,
+    ...(dashed ? { dashed: true as const } : {}),
+    nameX: start + PAD,
+    nameY: at - OVER,
+    nameWidth: width - start - 2 * PAD,
   };
+  return { ...card(m, left, top, width), h: ABOVE + BELOW + (loop ? LOOP_H : 0), arrow };
 }
 
-/** The arrows, row under row from `top`: a loop's row is the taller by its loop, so the next name clears it. */
-function arrowsOf(board: Board, format: Format, lineOf: ReadonlyMap<string, number>, top: number) {
-  const drawn = new Map(format.types.flatMap((t) => (t.arrow ? [[t.id, t.arrow] as const] : [])));
-  const arrows: Connector[] = [];
+/** The messages' cards, row under row from `top`: a loop's row is the taller by its loop, so the next name clears it. */
+function messagesOf(
+  board: Board,
+  format: Format,
+  card: MakeCard,
+  lineOf: ReadonlyMap<string, number>,
+  top: number,
+) {
+  const messages: Card[] = [];
   let y = top;
-  for (const m of board.elements.filter((e) => drawn.has(e.type))) {
+  for (const m of board.elements.filter((e) => drawnAsArrow(format, e.type))) {
     const { from, to } = endsOf(board, m.id, (id) => lineOf.has(id));
     const [x1, x2] = [lineOf.get(from ?? ""), lineOf.get(to ?? "")];
-    if (from === undefined || to === undefined || x1 === undefined || x2 === undefined) continue;
-    const drawnAs = arrow(m, { from, to }, x1, x2, y);
-    arrows.push(drawn.get(m.type) === "dashed" ? { ...drawnAs, dashed: true } : drawnAs);
+    if (x1 === undefined || x2 === undefined) continue;
+    messages.push(messageCard(m, card, x1, x2, y, findType(format, m.type)?.arrow === "dashed"));
     y += x1 === x2 ? ROW + LOOP_H : ROW;
   }
-  return { arrows, bottom: y };
+  return { messages, bottom: y };
 }
 
 export function layoutSequence(board: Board, format: Format, card: MakeCard): Scene {
@@ -76,8 +90,8 @@ export function layoutSequence(board: Board, format: Format, card: MakeCard): Sc
   const cards = people.map((e, i) => card(e, MARGIN + i * COLUMN, MARGIN));
   const lineOf = new Map(cards.map((c) => [c.id, c.x + c.w / 2]));
   const top = MARGIN + Math.max(0, ...cards.map((c) => c.h)) + ROW;
-  const { arrows, bottom } = arrowsOf(board, format, lineOf, top);
-  // Drawn first, the lifelines lie under the arrows and under the grounds of their names.
+  const { messages, bottom } = messagesOf(board, format, card, lineOf, top);
+  // The lifelines are links: drawn under every card, the messages' arrows and the grounds of their names included.
   const lifelines: Connector[] = cards.map((c) => {
     const x = lineOf.get(c.id) ?? 0;
     return {
@@ -91,12 +105,12 @@ export function layoutSequence(board: Board, format: Format, card: MakeCard): Sc
     };
   });
   // A loop on the last line writes its name past it: the scene holds that name too.
-  const reach = Math.max(0, ...arrows.map((a) => a.labelX + (a.labelWidth ?? 0) + MARGIN));
+  const reach = Math.max(0, ...messages.map((m) => m.x + m.w + MARGIN));
   return {
     width: Math.max(MARGIN * 2 + Math.max(1, people.length) * COLUMN, reach),
     height: bottom + MARGIN,
     bands: [],
-    cards,
-    connectors: [...lifelines, ...arrows],
+    cards: [...cards, ...messages],
+    connectors: lifelines,
   };
 }
