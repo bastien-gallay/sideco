@@ -43,15 +43,28 @@ function wantedOrder(
 }
 
 /**
- * Where each card that changes group is on screen now, mid-glide included, before it changes parent. A card that
- * stays in its group does not glide: its style is not read, each reading lays the cards out again (T600).
+ * Where each card that changes group or place is on screen now, mid-glide included, before it is put back: putting
+ * it back stops its glide. A card that keeps its group and its place is not read, each reading lays the cards out
+ * again (T600).
  */
 function placesNow(moving: readonly [SVGGElement, SVGGElement[]][]): Map<SVGGElement, string> {
   const from = new Map<SVGGElement, string>();
   for (const [group, members] of moving)
-    for (const g of members)
-      if (g.parentNode !== null && g.parentNode !== group) from.set(g, getComputedStyle(g).transform);
+    members.forEach((g, i) => {
+      if (g.parentNode !== null && group.children[i] !== g) from.set(g, getComputedStyle(g).transform);
+    });
   return from;
+}
+
+/**
+ * Puts `children` in `parent`, in order, moving only those out of their place: a node taken out and put back stops
+ * its glide, so those that keep their place are left where they are (T600).
+ */
+function reorder(parent: Element, children: readonly Element[]): void {
+  children.forEach((child, i) => {
+    if (parent.children[i] !== child) parent.insertBefore(child, parent.children[i] ?? null);
+  });
+  while (parent.children.length > children.length) parent.lastElementChild?.remove();
 }
 
 /** Each card that changed parent glides from where it was to where it is now. */
@@ -82,8 +95,8 @@ export function arrange(
   if (moving.length === 0 && same(layer, wanted)) return;
   const focused = document.activeElement;
   const from = glide && !reducedMotion.matches ? placesNow(moving) : new Map<SVGGElement, string>();
-  for (const [g, members] of moving) g.replaceChildren(...members);
-  if (!same(layer, wanted)) layer.replaceChildren(...wanted);
+  for (const [g, members] of moving) reorder(g, members);
+  if (!same(layer, wanted)) reorder(layer, wanted);
   for (const [label, g] of groups) if (!inside.has(g)) groups.delete(label);
   glideFrom(from);
   if (focused instanceof SVGElement && focused !== document.activeElement && focused.isConnected)

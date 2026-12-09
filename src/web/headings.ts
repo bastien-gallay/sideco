@@ -171,6 +171,8 @@ export interface Held {
   /** The lanes are the board's own, as a kanban's: their headings come down with the scroll. */
   ownLanes: boolean;
   timeline: boolean;
+  /** Read the scroll on the board itself: a pointer's hit, out of any paint. */
+  live?: boolean;
   /** The lane and the step in the human's hand, carried sideways by so much. */
   lane?: { lane: string; dx: number };
   step?: { from: number; dx: number };
@@ -183,7 +185,7 @@ export interface Held {
  */
 export function holdInView(at: Held): void {
   const { heads, scroll, zoom, scene, frozen } = at;
-  const scrolled = scrolledOf(scroll);
+  const scrolled = scrolledOf(scroll, zoom);
   const sx = scrolled.left / zoom;
   const sy = scrolled.top / zoom;
   const steps = heads.querySelector(".heads-steps");
@@ -234,26 +236,36 @@ function holdLane(at: Held, head: SVGGElement, band: Band, sx: number): void {
  * each paint, among the board's other changes, each measure laid the whole board out again first.
  */
 const lengths = new Map<string, number>();
-if (typeof document !== "undefined") document.fonts?.addEventListener("loadingdone", () => lengths.clear());
+const LENGTHS_KEPT = 500;
+if (typeof document !== "undefined") {
+  document.fonts?.addEventListener("loadingdone", () => lengths.clear());
+  void document.fonts?.ready.then(() => lengths.clear());
+}
 
 function textLength(text: SVGTextElement): number {
   const key = `${text.getAttribute("class")}|${text.textContent}`;
-  let length = lengths.get(key);
-  if (length === undefined) {
-    length = text.getComputedTextLength();
+  const known = lengths.get(key);
+  if (known !== undefined) return known;
+  const length = text.getComputedTextLength();
+  // A heading out of the page, or hidden, measures 0: measured again once shown.
+  if (length > 0 && text.isConnected) {
+    if (lengths.size >= LENGTHS_KEPT) lengths.clear();
     lengths.set(key, length);
   }
   return length;
 }
 
+/** How far the board is scrolled down: as kept while painting; read on it for a pointer, which comes before the scroll is told. */
+const topOf = (at: Held): number => (at.live ? at.scroll.scrollTop : scrolledOf(at.scroll, at.zoom).top);
+
 /** How far a lane's heading has come down with the scroll: it never leaves its own lane. */
-function headDrop({ scroll, zoom }: Held, band: { y: number; h: number }): number {
-  return Math.max(0, Math.min(scrolledOf(scroll).top / zoom - band.y, band.h - 56));
+function headDrop(at: Held, band: { y: number; h: number }): number {
+  return Math.max(0, Math.min(topOf(at) / at.zoom - band.y, band.h - 56));
 }
 
 /** How far the headings came down with the scroll, step numbers or kanban headings: what is offered there comes down too. */
 export function headingsDrop(at: Held): number {
-  if (at.timeline) return scrolledOf(at.scroll).top / at.zoom;
+  if (at.timeline) return topOf(at) / at.zoom;
   // The headings of a kanban come down together: the first says how far.
   const first = at.scene.bands.find((band) => band.kind === "lane");
   return first && at.ownLanes ? headDrop(at, first) : 0;

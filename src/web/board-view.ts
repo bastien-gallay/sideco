@@ -285,12 +285,12 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   }
 
   /** How far the headings came down with the scroll: what is offered there comes down too. */
-  const headsDrop = (): number => headingsDrop(held());
+  const headsDrop = (live = false): number => headingsDrop({ ...held(), live });
 
   /** What the pointer is on among the headings, as they are drawn after the scroll. */
   function inHeadings(x: number, y: number): Target | undefined {
     if (!board) return undefined;
-    const target = locate(board, x, y - headsDrop(), undefined, seen(board, span));
+    const target = locate(board, x, y - headsDrop(true), undefined, seen(board, span));
     return target.kind === "lane-edge" || target.kind === "boundary" || target.kind === "step-head"
       ? target
       : undefined;
@@ -982,7 +982,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (state.selected && cardAt(event.target as Element) === state.selected) paintTools();
   });
 
-  onBoardScroll(scroll, { paintTools, holdHeadings });
+  onBoardScroll(scroll, { paintTools, holdHeadings, zoom: () => zoom });
 
   function zoomTo(next: number): number {
     zoom = next;

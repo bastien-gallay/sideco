@@ -10,6 +10,7 @@
 export interface ScrollHooks {
   paintTools(): void;
   holdHeadings(): void;
+  zoom(): number;
 }
 
 /** Where the board is scrolled, in pixels. */
@@ -18,21 +19,26 @@ export interface Scrolled {
   top: number;
 }
 
-/** Where each board's scroll was last scrolled to, kept by its scroll event. */
-const scrolled = new WeakMap<HTMLElement, Scrolled>();
+/** Where each board's scroll was last scrolled to, and at what zoom, kept by its scroll event. */
+const scrolled = new WeakMap<HTMLElement, Scrolled & { zoom: number }>();
 
-/** Where the board is scrolled: as kept, else read once, before anything is drawn on it. */
-export function scrolledOf(scroll: HTMLElement): Scrolled {
-  const at = scrolled.get(scroll) ?? { left: scroll.scrollLeft, top: scroll.scrollTop };
-  scrolled.set(scroll, at);
-  return at;
+/**
+ * Where the board is scrolled: as its scroll event kept it, at this zoom. Zoomed since, or never listened to, it is
+ * read on the board itself: the browser may move the scroll for the new size without saying so yet.
+ */
+export function scrolledOf(scroll: HTMLElement, zoom: number): Scrolled {
+  const kept = scrolled.get(scroll);
+  return kept?.zoom === zoom ? kept : { left: scroll.scrollLeft, top: scroll.scrollTop };
 }
 
 export function onBoardScroll(scroll: HTMLElement, hooks: ScrollHooks): void {
+  const keep = () =>
+    scrolled.set(scroll, { left: scroll.scrollLeft, top: scroll.scrollTop, zoom: hooks.zoom() });
+  keep();
   scroll.addEventListener(
     "scroll",
     () => {
-      scrolled.set(scroll, { left: scroll.scrollLeft, top: scroll.scrollTop });
+      keep();
       hooks.paintTools();
       hooks.holdHeadings();
     },
