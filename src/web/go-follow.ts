@@ -23,17 +23,21 @@ document.addEventListener("visibilitychange", () => {
 /*
  * A tab on its way to another address is not the one to send: the link may be that very address, typed in this tab,
  * and the link's tab is this tab once it has left (T635). It says it is out of sight, and the link shows the card.
- * Left for a moment only, as a download does, it is in sight again soon after.
+ * However long the link takes to arrive: a navigation typed ends in the page gone. One that does not leave (a
+ * download, a mailto, Escape) leaves the page here, and the reader's next gesture in it, or its return from the
+ * back-forward cache, says it stayed.
  */
-let leavingAt = Number.NEGATIVE_INFINITY;
+let leaving = false;
 window.addEventListener("beforeunload", () => {
-  leavingAt = Date.now();
+  leaving = true;
 });
-const LEAVING_MS = 2000;
+for (const stayed of ["pageshow", "pointerdown", "keydown"])
+  window.addEventListener(stayed, () => {
+    leaving = false;
+  });
 
 /** Whether the reader sees this tab, or did a moment ago, and it is staying. */
-const inSight = (): boolean =>
-  Date.now() - leavingAt > LEAVING_MS && (!document.hidden || Date.now() - hiddenAt < JUST_HIDDEN_MS);
+const inSight = (): boolean => !leaving && (!document.hidden || Date.now() - hiddenAt < JUST_HIDDEN_MS);
 
 /** Goes where a link sends the page, when it is this tab's turn, and says it went. */
 export function followGo(data: string, open: (board: string, card?: string) => void): void {

@@ -28,6 +28,7 @@ import type { Locale } from "../../src/domain/i18n.ts";
 import { JUST_HIDDEN_MS } from "../../src/domain/links.ts";
 import { mint } from "../../src/domain/minting.ts";
 import type { Workspace } from "../../src/domain/workspace.ts";
+import { GO_WAIT_MS } from "../../src/server/go.ts";
 import { dataDir, type Running, start, workspaces } from "../../src/server/start.ts";
 
 // Playwright gives up first (4 s) and says which locator it was waiting for.
@@ -8588,7 +8589,12 @@ describe("a link from the terminal brings the page already open to the card (T37
     );
     try {
       // Typed in the address bar of the tab that shows Sideco: the page leaving is the one the link would send.
+      // It says at once that it is out of sight: the link answers with the card, without waiting its time out.
+      const asked = Date.now();
+      const answer = page.waitForResponse((r) => r.url().includes(`/go/${BOARD}/`));
       await page.goto(`${running.url}/go/${BOARD}/${id}`);
+      expect((await answer).status()).toBe(302);
+      expect(Date.now() - asked).toBeLessThan(GO_WAIT_MS);
       await until(
         "the tab shows the card on its board",
         async () => (await page.evaluate(() => location.hash)) === `#/b/${BOARD}/${id}`,
@@ -8596,6 +8602,8 @@ describe("a link from the terminal brings the page already open to the card (T37
       await card(id ?? "").waitFor();
     } finally {
       await agent(`board rm ${BOARD}`);
+      // The suite goes on from the page's own address, as it began.
+      await page.goto(`${running.url}/`);
     }
   });
 });
