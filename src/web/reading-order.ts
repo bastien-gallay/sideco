@@ -42,11 +42,15 @@ function wantedOrder(
   return { wanted, inside };
 }
 
-/** Where each card is on screen now, mid-glide included, before it changes parent. */
+/**
+ * Where each card that changes group is on screen now, mid-glide included, before it changes parent. A card that
+ * stays in its group does not glide: its style is not read, each reading lays the cards out again (T600).
+ */
 function placesNow(moving: readonly [SVGGElement, SVGGElement[]][]): Map<SVGGElement, string> {
   const from = new Map<SVGGElement, string>();
-  for (const [, members] of moving)
-    for (const g of members) if (g.parentElement !== null) from.set(g, getComputedStyle(g).transform);
+  for (const [group, members] of moving)
+    for (const g of members)
+      if (g.parentNode !== null && g.parentNode !== group) from.set(g, getComputedStyle(g).transform);
   return from;
 }
 

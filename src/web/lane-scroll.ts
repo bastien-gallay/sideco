@@ -45,14 +45,40 @@ let quiet: ReturnType<typeof setTimeout> | undefined;
 
 const scroller = (): HTMLElement | null => document.querySelector<HTMLElement>(".canvas-scroll");
 
+/**
+ * The scroller's height as last laid out, kept by an observer (T600): read at each painting, among the board's
+ * changes, it laid the whole board out again first.
+ */
+let seen: { el: HTMLElement; height: number } | undefined;
+const watcher =
+  typeof ResizeObserver === "undefined"
+    ? undefined
+    : new ResizeObserver(([entry]) => {
+        const el = entry?.target as HTMLElement | undefined;
+        if (!el || seen?.el !== el || seen.height === el.clientHeight) return;
+        // Read here, the layout is done: nothing is laid out again for it.
+        seen = { el, height: el.clientHeight };
+        settleWindow();
+      });
+
+function heightOf(scroll: HTMLElement): number {
+  if (seen?.el !== scroll) {
+    if (seen) watcher?.unobserve(seen.el);
+    seen = { el: scroll, height: scroll.clientHeight };
+    watcher?.observe(scroll);
+  }
+  return watcher ? seen.height : scroll.clientHeight;
+}
+
 /** The height a column may have, in the board's own units: the window, less the margins, whatever the zoom. */
 function tallNow(): number | undefined {
   const scroll = scroller();
   const svg = scroll?.querySelector<SVGSVGElement>("svg");
-  if (!scroll || !svg || scroll.clientHeight === 0) return undefined;
+  const height = scroll ? heightOf(scroll) : 0;
+  if (!scroll || !svg || height === 0) return undefined;
   const drawn = svg.viewBox.baseVal?.width ?? 0;
   const zoom = drawn > 0 ? Number(svg.getAttribute("width")) / drawn || 1 : 1;
-  return Math.max(MIN_TALL, Math.floor(scroll.clientHeight / zoom) - 2 * MARGIN - 4);
+  return Math.max(MIN_TALL, Math.floor(height / zoom) - 2 * MARGIN - 4);
 }
 
 /**

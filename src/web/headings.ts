@@ -13,6 +13,7 @@ import { type Band, headingSlide, type Scene } from "../domain/layout/index.ts";
 import type { Board } from "../domain/workspace.ts";
 import { WORDS as ARCHIVE } from "./archive-words.ts";
 import { ownLanes } from "./board-classes.ts";
+import { scrolledOf } from "./board-scroll.ts";
 import { svg } from "./dom.ts";
 import { locale, t } from "./locale.ts";
 
@@ -182,8 +183,9 @@ export interface Held {
  */
 export function holdInView(at: Held): void {
   const { heads, scroll, zoom, scene, frozen } = at;
-  const sx = scroll.scrollLeft / zoom;
-  const sy = scroll.scrollTop / zoom;
+  const scrolled = scrolledOf(scroll);
+  const sx = scrolled.left / zoom;
+  const sy = scrolled.top / zoom;
   const steps = heads.querySelector(".heads-steps");
   steps?.setAttribute("transform", `translate(0 ${sy})`);
   // On a story map, once the activities have scrolled under the numbers, each step says its activity and step card.
@@ -219,7 +221,7 @@ function holdLane(at: Held, head: SVGGElement, band: Band, sx: number): void {
   const words = [
     ...head.querySelectorAll<SVGTextElement>("text.lane-label:not(.is-upright), text.lane-hint"),
   ];
-  const room = Math.max(0, ...words.map((text) => text.getComputedTextLength())) + LANE_COUNT_ROOM;
+  const room = Math.max(0, ...words.map(textLength)) + LANE_COUNT_ROOM;
   const slide = headingSlide(band, sx, room);
   for (const text of words) {
     if (slide > 0) text.setAttribute("transform", `translate(${slide} 0)`);
@@ -227,14 +229,31 @@ function holdLane(at: Held, head: SVGGElement, band: Band, sx: number): void {
   }
 }
 
+/**
+ * A heading's words are as long as their text in their font, wherever they are: measured once (T600). Measured at
+ * each paint, among the board's other changes, each measure laid the whole board out again first.
+ */
+const lengths = new Map<string, number>();
+if (typeof document !== "undefined") document.fonts?.addEventListener("loadingdone", () => lengths.clear());
+
+function textLength(text: SVGTextElement): number {
+  const key = `${text.getAttribute("class")}|${text.textContent}`;
+  let length = lengths.get(key);
+  if (length === undefined) {
+    length = text.getComputedTextLength();
+    lengths.set(key, length);
+  }
+  return length;
+}
+
 /** How far a lane's heading has come down with the scroll: it never leaves its own lane. */
 function headDrop({ scroll, zoom }: Held, band: { y: number; h: number }): number {
-  return Math.max(0, Math.min(scroll.scrollTop / zoom - band.y, band.h - 56));
+  return Math.max(0, Math.min(scrolledOf(scroll).top / zoom - band.y, band.h - 56));
 }
 
 /** How far the headings came down with the scroll, step numbers or kanban headings: what is offered there comes down too. */
 export function headingsDrop(at: Held): number {
-  if (at.timeline) return at.scroll.scrollTop / at.zoom;
+  if (at.timeline) return scrolledOf(at.scroll).top / at.zoom;
   // The headings of a kanban come down together: the first says how far.
   const first = at.scene.bands.find((band) => band.kind === "lane");
   return first && at.ownLanes ? headDrop(at, first) : 0;

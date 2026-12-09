@@ -86,7 +86,11 @@ All notable changes to Sideco are listed here. The format follows
   no new event costs nothing, an event that arrives about 1 ms. An undo of
   a change not yet read goes back to that fold, some 400 ms. The times the
   history and the notes show are formatted without making a formatter each
-  time, some 30 ms less a paint (T596).
+  time, some 30 ms less a paint (T596). A paint no longer reads where the
+  board is scrolled, how tall it is or how long a lane's name is among its
+  changes, nor where each card of a group is when one card changes group:
+  each reading laid the whole board out again; half the time a paint took
+  (T600).
 - A turn passed after the machine slept woke Claude again (T568). A turn an
   API error cut, as sleep does, now ends and parks its wake (StopFailure); a
   wake started with no page open parks all the same; one whose first poll
