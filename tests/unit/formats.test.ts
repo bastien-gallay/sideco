@@ -106,12 +106,12 @@ test("each format takes the letters of the project map", () => {
  * (D47: src/domain/ids.ts takes two until then); a letter given up is never given again. The single letters still
  * free are listed here, so that taking one is a decision this test makes visible.
  */
-const FREE_LETTERS = ["L", "M", "U", "W", "Z"];
+const FREE_LETTERS = ["L", "U", "W", "Z"];
 
 /** Letters given up then given to another kind before the rule (D43): an old card may still wear them. */
 const GIVEN_AGAIN_BEFORE_THE_RULE = ["A", "G", "P", "R", "S", "T", "X"];
 
-test("the single letters still free are the five the rule left, N kept for the notes (S472)", () => {
+test("the single letters still free are the four the rule left, M taken by the sequence's message, N kept for the notes (S472, T582)", () => {
   const taken = new Set(FORMATS.flatMap((f) => f.types.map((t) => t.prefix)).filter((p) => p.length === 1));
   const free = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(
     (letter) => !taken.has(letter) && letter !== NOTE_PREFIX && !retired().has(letter),
