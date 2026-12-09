@@ -20,6 +20,14 @@ All notable changes to Sideco are listed here. The format follows
   the version said in each file that says it and [Unreleased] made its dated
   section; CONTRIBUTING walks a release from there to its tag (T627).
 
+### Changed
+
+- The page comes back half a second after a companion restarts, no longer
+  after the three seconds a browser waits by default (T625).
+- CI: the page's end-to-end suite and the others run side by side, and each
+  job asks itself whether its commit was tested already, rather than
+  waiting on a job that asks (T625).
+
 ## [0.6.0] - 2026-12-09
 
 A coffee shop to learn from and the sequence workshop made whole. Start a

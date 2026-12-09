@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: read
+  # Each job asks whether this commit was tested already (see `seen` below).
+  actions: read
 
 # A branch pushed again before its run ends: the older run stops. On main each
 # commit has a group of its own: no run there is stopped, nor dropped while it waits.
@@ -13,24 +15,23 @@ concurrency:
   group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || 'latest' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# A branch is pushed, waits for this workflow, then main is fast-forwarded to the
+# same commit: that commit was tested as it is, and is not tested twice. Each job
+# asks for itself, first, rather than waiting on a job that asks (T625): any doubt,
+# an error of the API included, and the commit is tested. A run asked for again
+# ("Re-run all jobs") always tests: that is how a commit is tested twice.
+env:
+  GH_TOKEN: ${{ github.token }}
+  RUNS: repos/${{ github.repository }}/actions/workflows/ci.yml/runs
+
 jobs:
-  # A branch is pushed, waits for this workflow, then main is fast-forwarded to
-  # the same commit: that commit was tested as it is, and is not tested twice.
-  seen:
-    name: Was this commit tested already?
+  check:
+    name: Types, lint, unit and integration tests
     runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    outputs:
-      green: ${{ steps.find.outputs.green }}
     steps:
-      - id: find
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUNS: repos/${{ github.repository }}/actions/workflows/ci.yml/runs
-        # Any doubt, an error of the API included, and the commit is tested. A run asked
-        # for again ("Re-run all jobs") always tests: that is how a commit is tested twice.
-        run: |
+      - id: seen
+        name: Was this commit tested already?
+        run: &seen |
           count=$(gh api "$RUNS?head_sha=${{ github.sha }}&status=success&per_page=1" --jq '.total_count' || echo 0)
           if [ "${{ github.run_attempt }}" = "1" ] && [ "${count:-0}" -gt 0 ]; then
             echo "green=true" >> "$GITHUB_OUTPUT"
@@ -38,40 +39,53 @@ jobs:
             echo "green=false" >> "$GITHUB_OUTPUT"
           fi
           echo "attempt ${{ github.run_attempt }}, successful runs of this commit: ${count:-0}"
-
-  check:
-    name: Types, lint, unit and integration tests
-    needs: seen
-    # The question failing is a doubt too: the commit is tested.
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - if: steps.seen.outputs.green != 'true'
+        uses: actions/checkout@v7
+      - if: steps.seen.outputs.green != 'true'
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
-      - run: bun install --frozen-lockfile
-      - run: bun run typecheck
-      - run: bun run lint
-      - run: bun run test
+      - if: steps.seen.outputs.green != 'true'
+        run: bun install --frozen-lockfile
+      - if: steps.seen.outputs.green != 'true'
+        run: bun run typecheck
+      - if: steps.seen.outputs.green != 'true'
+        run: bun run lint
+      - if: steps.seen.outputs.green != 'true'
+        run: bun run test
 
   e2e:
-    name: End-to-end tests in Chrome
-    needs: seen
-    # The question failing is a doubt too: the commit is tested.
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'true' }}
+    # The page's suite and the site's run side by side (T625): `bun run test:e2e` runs both, one after the other.
+    name: End-to-end tests in Chrome (${{ matrix.part }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: page
+            files: tests/e2e/companion.test.ts
+          # Every other file of the suite, one added later included.
+          - part: the others
+            files: $(find tests/e2e -name '*.test.ts' ! -name companion.test.ts | sort)
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - id: seen
+        name: Was this commit tested already?
+        run: *seen
+      - if: steps.seen.outputs.green != 'true'
+        uses: actions/checkout@v7
+      - if: steps.seen.outputs.green != 'true'
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
-      - run: bun install --frozen-lockfile
-      - run: google-chrome --version
-      - run: bun run test:e2e
+      - if: steps.seen.outputs.green != 'true'
+        run: bun install --frozen-lockfile
+      - if: steps.seen.outputs.green != 'true'
+        run: google-chrome --version
+      - if: steps.seen.outputs.green != 'true'
+        run: bun test ${{ matrix.files }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: e2e-artifacts
+          name: e2e-artifacts-${{ strategy.job-index }}
           path: tests/e2e/artifacts/
           if-no-files-found: ignore
