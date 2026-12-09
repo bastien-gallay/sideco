@@ -243,6 +243,29 @@ describe("the lanes on the board", () => {
     expect(markup).toContain('class="band band-slice"');
   });
 
+  test("a lane's name is written at the top of its lane, across it, its stories under it (T609)", () => {
+    const t = table(MAP).script(
+      'lane add "v0.6.0 · ateliers : séquence, modèles de projet, fil rouge"\nmove S1 --lane lane-1',
+    );
+    const scene = layoutBoard(t.board());
+    const band = scene.bands.find((b) => b.kind === "slice" && b.id === "lane-1");
+    const story = scene.cards.find((c) => c.id === "S1");
+    if (!band || !story) throw new Error("no lane or no story");
+    const markup = bandMarkup(band);
+    const y = Number(/<text class="slice-label"[^>]*y="([\d.]+)"/.exec(markup)?.[1]);
+    expect(y).toBeGreaterThan(band.y);
+    // The name's line is clear of the stories: they start under it.
+    expect(story.y).toBeGreaterThanOrEqual(y + 8);
+    expect(story.y + story.h).toBeLessThanOrEqual(band.y + band.h);
+    // Its line, out of the margin, is the lane's name too: a double-click there renames it.
+    expect(locate(t.board(), 400, band.y + 10)).toEqual({ kind: "lane-name", lane: "lane-1" });
+    // A card carried there lands in that lane, at its top.
+    expect(locate(t.board(), story.x + 10, band.y + 10, "S2")).toMatchObject({
+      kind: "cell",
+      lane: "lane-1",
+    });
+  });
+
   test("in the page, a drop finds the card before it in its own lane, and a card added finds room in To sort", () => {
     const t = table(MAP).script('lane add "Décembre"\nmove S2 --lane lane-1\nadd story "Retour" --col 1');
     const scene = layoutBoard(t.board());

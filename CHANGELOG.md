@@ -107,6 +107,9 @@ from its card, and a page that keeps fluid on a long journal.
 
 ### Fixed
 
+- A story map's lane is named on its own line, at its top and across the
+  board, its stories under it: a long name no longer runs under the chevron
+  and over the next column (T609).
 - The trace of the sessions, read whole at each start, no longer grows
   without end: past 8 MB, a start drops the tools no page shows, keeping each
   session's start (T570).

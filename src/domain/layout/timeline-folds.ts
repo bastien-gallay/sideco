@@ -28,6 +28,9 @@ const NONE: ReadonlySet<string> = new Set();
 /** How tall a folded lane is: its name and its count, on one line. */
 export const FOLDED_LANE_H = 32;
 
+/** The line at the top of an open lane of stories that holds its name, across the board (T609). */
+export const LANE_TITLE_H = 22;
+
 export function foldsOf(board: Board, seen?: Seen): Folds {
   const ids = typeof seen === "object" ? seen.folded : undefined;
   const spans = activitySpans(board);

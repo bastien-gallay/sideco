@@ -34,7 +34,9 @@ function storyLaneOffers(board: Board, target: Target, bands: readonly Band[], l
   if (target.lane !== DEFAULT_LANE) {
     const order = lanesOf(board);
     const before = target.lane === "" ? undefined : order[order.indexOf(target.lane) + 1];
-    const y = band.y + band.h - OFFER_H / 2;
+    // Open, inside its foot, in the margin: the next lane's name is on the line under (T609).
+    const y =
+      band.kind === "slice" && !band.folded ? band.y + band.h - OFFER_H - 4 : band.y + band.h - OFFER_H / 2;
     offers.push({
       ...button,
       type: "lane",

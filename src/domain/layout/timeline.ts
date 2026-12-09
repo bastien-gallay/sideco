@@ -24,7 +24,7 @@ import {
   wrap,
 } from "./scene.ts";
 import { COL_W, FOLD_W, HEADER_W, type StepColumns } from "./step-columns.ts";
-import { FOLDED_LANE_H, type Folds, foldsOf } from "./timeline-folds.ts";
+import { FOLDED_LANE_H, type Folds, foldsOf, LANE_TITLE_H } from "./timeline-folds.ts";
 
 export { COL_W } from "./step-columns.ts";
 
@@ -62,11 +62,12 @@ export function timelineGrid(board: Board, format: Format, folds = foldsOf(board
   let y = TOP_H;
   const counted = tallies(board, format);
   const rowOf = (type: string, cards: Element[], lane?: string): Row => {
-    const tallest = Math.max(0, ...cellHeights(cards));
     const shut = lane !== undefined && folds.lanes.has(lane);
     // The activities' row keeps room under its cards for their tally (T523).
     const room = type === format.backbone?.[0] && counted ? TALLY_H : 0;
-    const h = shut ? FOLDED_LANE_H : (tallest === 0 ? EMPTY_ROW_H : 2 * ROW_PAD + tallest) + room;
+    // An open lane's name has its own line over its stories (T609).
+    const title = lane !== undefined ? LANE_TITLE_H : 0;
+    const h = shut ? FOLDED_LANE_H : openHeight(cards) + room + title;
     const row = {
       type,
       y,
@@ -87,8 +88,19 @@ export function timelineGrid(board: Board, format: Format, folds = foldsOf(board
   return { rows, columns: lastColumn(board) + 1 };
 }
 
+/** Whether `y` is on the line of an open lane's name, across the board (T609). */
+const onTitle = (row: Row, y: number): boolean =>
+  row.lane !== undefined && !row.folded && y < row.y + LANE_TITLE_H;
+
 /** Where a row's first card stands. */
-const cardsTop = (row: Row): number => row.y + ROW_PAD;
+const cardsTop = (row: Row): number =>
+  row.y + ROW_PAD + (row.lane !== undefined && !row.folded ? LANE_TITLE_H : 0);
+
+/** How tall an open row is for its cards: its tallest stack, padded, or the height of an empty one. */
+function openHeight(cards: Element[]): number {
+  const tallest = Math.max(0, ...cellHeights(cards));
+  return tallest === 0 ? EMPTY_ROW_H : 2 * ROW_PAD + tallest;
+}
 
 /** The row a card sits in: its type's, and of the stories, its lane's. */
 function rowFor(board: Board, rows: readonly Row[], e: Pick<Element, "type" | "lane">): Row | undefined {
@@ -344,7 +356,8 @@ export function locateInTimeline(
   const row = grid.rows.find((candidate) => y >= candidate.y && y < candidate.y + candidate.h);
   const col = steps.at(x);
   // In the margin, the name of a lane of the stories, or their row while they have one lane (T363).
-  if (row && format.sliced === row.type && x >= 0 && x < HEADER_W)
+  // Its name's line across the board too, but for a card carried there: it lands in that lane.
+  if (row && format.sliced === row.type && x >= 0 && (x < HEADER_W || (!moving && onTitle(row, y))))
     return { kind: "lane-name", lane: row.lane ?? "" };
   if (!row || row.folded || col < 1 || col > grid.columns || folds.hidden(col)) return { kind: "none" };
   // The stack as it would be without the card in the hand: the drop lands before the first card whose upper half is under the pointer.

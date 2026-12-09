@@ -24,7 +24,7 @@ import {
   sheetCount,
   sheetsOf,
 } from "../layout/scene.ts";
-import { HEADER_W } from "../layout/step-columns.ts";
+import { LANE_TITLE_H } from "../layout/timeline-folds.ts";
 import { inset, shapeMarkup } from "./card-shapes.ts";
 import { esc } from "./escape.ts";
 import { type Frame, frameMarkup, frameRoom } from "./frame.ts";
@@ -103,22 +103,30 @@ export function bandMarkup(b: Band): string {
   }
 }
 
+/** Where a story map's lane chevron stands, its right edge, before its name (T609). */
+const SLICE_FOLD_X = 24;
+
 /**
- * A band of stories across the board, a rule on top and its name in the margin, as a row's (S376);
+ * A band of stories across the board, a rule on top and its name on its top line (S376, T609);
  * where a reader folds, its chevron at the margin's edge. Folded (T400), a strip the whole band of
  * which opens it, its name followed by how many stories it keeps.
  */
 function storyLaneMarkup(b: Band, mid: number): string {
-  // On the line of its name.
-  const fold = b.folded === undefined ? "" : foldButton(b, HEADER_W - 10, mid + 4);
+  // Open, its name on the top line of the lane, across it, over its stories; folded, along its strip (T609).
+  const line = b.folded ? mid + 4 : b.y + LANE_TITLE_H - 6;
+  // Its chevron before its name, on the same line.
+  const fold = b.folded === undefined ? "" : foldButton(b, SLICE_FOLD_X, line);
+  const x = fold ? SLICE_FOLD_X + 6 : 12;
   const name = b.folded ? `${b.label} · ${b.tally ?? b.count ?? 0}` : b.label;
-  // Open, on the line under its name: how far the lane has come (T523).
+  // Open, in the margin under its name: how far the lane has come (T523).
   const tally =
-    b.tally && !b.folded ? `<text class="slice-tally" x="12" y="${mid + 20}">${esc(b.tally)}</text>` : "";
+    b.tally && !b.folded
+      ? `<text class="slice-tally" x="12" y="${b.y + LANE_TITLE_H + 14}">${esc(b.tally)}</text>`
+      : "";
   const strip = b.folded
     ? `<rect class="lane-bg" data-fold="${esc(b.id)}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`
     : "";
-  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="12" y="${mid + 4}" data-lane="${esc(b.id)}">${esc(name)}</text>${tally}${fold}</g>`;
+  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="${x}" y="${line}" data-lane="${esc(b.id)}">${esc(name)}</text>${tally}${fold}</g>`;
 }
 
 /**
