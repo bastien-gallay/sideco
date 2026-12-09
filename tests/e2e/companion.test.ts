@@ -852,13 +852,20 @@ describe("the agent writes, the page follows", () => {
     );
     // Carried along its own column, a card chosen is put in its place alone.
     await page.locator(".chosen-bar", { hasText: "2 cards chosen" }).waitFor();
+    // The page draws the Undo after the model has it: wait for the card back in To do, its column (T595).
+    await until("the card back in To do on the page", async () => {
+      const [back, stayed] = [await card(a).boundingBox(), await card(b).boundingBox()];
+      return back !== null && stayed !== null && Math.abs(back.x - stayed.x) < stayed.width / 2;
+    });
     const top = await settled(a);
+    console.log("T595 top", JSON.stringify(top), JSON.stringify(await card(c).boundingBox()));
     await dragTo(c, top.x + top.width / 2, top.y + 4);
     const todo = async () =>
       ((await workspace()).boards.find((x) => x.id === "glisser-plusieurs")?.elements ?? [])
         .filter((e) => e.lane === "todo")
         .map((e) => e.id)
         .join();
+    console.log("T595 drop", await lanes(), await todo());
     await until("the card first in its column, alone", async () => (await todo()) === `${c},${a},${b}`);
     // A card chosen, only clicked, is chosen alone: the others let go.
     await settled(a);
