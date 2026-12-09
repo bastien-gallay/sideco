@@ -14,6 +14,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { MADE_UP_SESSION } from "../domain/events.ts";
 import { answerTo, PROJECT_METHODS, readsOnly, SESSION_HEADER } from "../server/start.ts";
 import { ensureServer, findRoot, initRoot, post, type Server, sendAsHook } from "./client.ts";
 import { cut, watchCards } from "./mcp-watch.ts";
@@ -95,7 +96,7 @@ class Relaying {
     const { env, cwd } = io;
     const given = env.SIDECO_SESSION || env.CLAUDE_CODE_SESSION_ID;
     this.own = !given;
-    this.session = given || `mcp-${randomUUID().slice(0, 8)}`;
+    this.session = given || `${MADE_UP_SESSION}${randomUUID().slice(0, 8)}`;
     this.dir = env.CLAUDE_PROJECT_DIR || cwd;
   }
 

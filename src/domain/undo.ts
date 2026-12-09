@@ -6,7 +6,7 @@
  * The trails are a projection like the rest of the board: replaying the journal
  * rebuilds them, so they survive a restart and a reload.
  */
-import type { BoardEvent, Envelope, Recorded } from "./events.ts";
+import { type BoardEvent, type Envelope, MADE_UP_SESSION, type Recorded } from "./events.ts";
 import { lanesOf } from "./formats.ts";
 import { nameOf } from "./gesture-name.ts";
 import { scatteredByUnlink } from "./groups.ts";
@@ -39,17 +39,27 @@ export type Blocker = Who & { seq: number; name: string };
 
 /**
  * Whose trail a gesture is filed on: its author's, through the public host; else its actor's (T471). An agent's is
- * its session's: two sessions on one project never take back each other's gestures (T610).
+ * its session's: two sessions on one project never take back each other's gestures (T610). A session the MCP relay
+ * made up lasts one process: its gestures stay on the agent's, so a relay started again still takes them back.
  */
 export const whoseTrail = (who: Who): string =>
-  who.author ?? (who.actor === "agent" && who.session ? `agent ${who.session}` : who.actor);
+  who.author ?? (who.actor === "agent" && own(who.session) ? `agent ${who.session}` : who.actor);
+
+/** The sessions of the agent that can take something back on a board, or put it back (T610). */
+export const agentSessions = (board: Board): string[] =>
+  Object.entries(board.trails)
+    .filter(([whose, trail]) => whose.startsWith("agent ") && trail.undo.length + trail.redo.length > 0)
+    .map(([whose]) => whose.slice("agent ".length));
+
+const own = (session: string | undefined): session is string =>
+  session !== undefined && session !== "" && !session.startsWith(MADE_UP_SESSION);
 
 export interface Trail {
   undo: Gesture[];
   redo: Gesture[];
 }
 
-/** The ways back of a board, by actor; a guest through the public host has one by e-mail (T471). */
+/** The ways back of a board, by actor; a guest through the public host has one by e-mail (T471), an agent one by session (T610). */
 export type Trails = Record<string, Trail>;
 
 type Happened = Extract<Recorded, { board: string }>;
@@ -354,6 +364,7 @@ export function supersede(board: Board, e: Happened): void {
     seq: e.seq,
     actor: e.actor,
     ...(e.author ? { author: e.author } : {}),
+    ...(e.session ? { session: e.session } : {}),
     name: nameOf(board, e),
   };
   const mine = whoseTrail(e);

@@ -260,6 +260,9 @@ export type SidecoEvent = BoardEvent | SessionEvent | ProjectEvent;
 export type EventName = SidecoEvent["event"];
 
 /** Who, when, and in which terminal session. `seq` is the journal's total order. */
+/** The start of a session the MCP relay made up, for a client that gave none: it lasts one relay process. */
+export const MADE_UP_SESSION = "mcp-";
+
 export interface Envelope {
   seq: number;
   ts: string;

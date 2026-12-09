@@ -559,6 +559,22 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect(self.err).toContain("is one of the cards moved");
   });
 
+  test("undo takes back the session's own gesture; with two sessions and none said, it asks which (T610)", async () => {
+    const { run: sideco } = await project();
+    await sideco(["board", "new", "Deux", "--format", "kanban", "--id", "deux", "--session", "ui"]);
+    const one = (
+      await sideco(["add", "task", "Un", "--lane", "todo", "--board", "deux", "--session", "ui"])
+    ).out.trim();
+    await sideco(["rename", one, "Un, par ui", "--board", "deux", "--session", "ui"]);
+    await sideco(["add", "task", "Deux", "--lane", "todo", "--board", "deux", "--session", "hq"]);
+    const guessed = await sideco(["undo", "--board", "deux"]);
+    expect(guessed.code).not.toBe(0);
+    expect(guessed.err).toContain("--session");
+    const undone = await sideco(["undo", "--board", "deux", "--session", "ui"]);
+    expect(undone.out).toContain(`rename ${one}`);
+    expect((await sideco(["show", "deux", "--brief"])).out).toContain(`${one} task "Un"`);
+  });
+
   test("move --to-new-board makes a board of the same workshop for the cards; one undo takes it all back (T366)", async () => {
     const { run: sideco } = await project();
     await sideco(["board", "new", "Source", "--format", "kanban", "--id", "source"]);

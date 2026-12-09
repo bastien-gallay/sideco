@@ -61,7 +61,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco gather Q1 Q2                 points of a retro that say the same, one group; sideco ungather Q2 takes one out
   sideco top Q2                       Q2 goes on top of its pile, the card seen for the group
   sideco undo [--dry-run]             take back your own last gesture, named; sideco redo puts it back.
-                                    Never the human's: one they changed since is refused, and says why
+                                    Never the human's, nor another session's: one they changed since is refused, and says why
   sideco rm ID                        sideco rm-col N (an empty column)
   sideco insert-col N                 an empty column N on a timeline, the columns from N on one further right
   sideco move-col FROM TO             a column takes the number TO, its cards with it

@@ -50,7 +50,7 @@ export function reverse(
   const anyway = cmd.ifChanged === "overwrite";
   if (anyway && who.actor !== "human") throw new CommandError("only the human undoes anyway");
   if (live && gesture.blocked && !anyway) {
-    const refusal = refuseUndo(board, cmd.kind, trail);
+    const refusal = refuseUndo(board, cmd.kind, trail, who);
     // Kept as the human chose: the refusal is written, and is no error to answer.
     return cmd.ifChanged === "keep" ? { events: refusal.events } : refusal;
   }
@@ -76,7 +76,7 @@ const WHO: Record<Actor, string> = { human: "the human", agent: "Claude", system
  * refuses them all at once, names them and what changed them, and says what the
  * next undo takes back. Modelled on `git revert`: a conflict stops, and says so.
  */
-function refuseUndo(board: Board, way: "undo" | "redo", trail: readonly Gesture[]): Reversal {
+function refuseUndo(board: Board, way: "undo" | "redo", trail: readonly Gesture[], who: Who): Reversal {
   let below = trail.length;
   while (below > 0 && trail[below - 1]?.blocked) below--;
   const refused = trail.slice(below).reverse();
@@ -100,6 +100,12 @@ function refuseUndo(board: Board, way: "undo" | "redo", trail: readonly Gesture[
         at: blocker.seq,
       },
     ],
-    refused: `refused: ${whose} changed since by ${blocker.author ?? WHO[blocker.actor]} (seq ${blocker.seq}: ${blocker.name}); ${then}`,
+    refused: `refused: ${whose} changed since by ${blocker.author ?? WHO[blocker.actor]}${elsewhere(blocker, who)} (seq ${blocker.seq}: ${blocker.name}); ${then}`,
   };
 }
+
+/** Another session of the agent changed it, not the one that undoes (T610): said, as both are Claude. */
+const elsewhere = (blocker: Who, who: Who): string =>
+  blocker.actor === "agent" && who.actor === "agent" && blocker.session !== who.session
+    ? " in another session"
+    : "";

@@ -46,7 +46,7 @@ import { relabel } from "./relabel.ts";
 import { renumberAll } from "./renumber-all.ts";
 import { resetFrom } from "./reset.ts";
 import { serveForeground } from "./serve.ts";
-import { readSetting } from "./setting.ts";
+import { readSetting, sessionGiven } from "./setting.ts";
 import { agyHint, setup } from "./setup.ts";
 import { share } from "./share.ts";
 import { statusText, watchers } from "./status.ts";
@@ -244,7 +244,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
       return 0;
     }
     case "sessions":
-      console.log(describeSessions(read(), sessionGiven(args), Date.now()));
+      console.log(describeSessions(read(), sessionGiven(args.flags), Date.now()));
       return 0;
     case "show": {
       const { board, card } = named(read(), args);
@@ -257,7 +257,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
         ),
       );
       warnIfOld(server);
-      await followQuietly(root, sessionGiven(args), board.id);
+      await followQuietly(root, sessionGiven(args.flags), board.id);
       return 0;
     }
     case "export":
@@ -268,7 +268,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
 
   const server = await ensureServer(root);
   const actor = args.flags.get("as") ?? setting("SIDECO_ACTOR") ?? "agent";
-  const session = sessionGiven(args) ?? latestSession(read())?.id;
+  const session = sessionGiven(args.flags) ?? latestSession(read())?.id;
 
   switch (verb) {
     case "changes": {
@@ -350,8 +350,8 @@ async function run(verb: string, rest: string[]): Promise<number> {
   );
   const { kind, board } = action.command;
   if ((kind === "undo" || kind === "redo") && typeof board === "string")
-    return takeBack({ kind, board }, read(), actor, session, args.flags.has("dry-run"), (command) =>
-      post(server, actor, session, [command]),
+    return takeBack({ kind, board }, read(), actor, args.flags, (command, mine) =>
+      post(server, actor, mine, [command]),
     );
   // The board a copy or a move leaves, as it is before: what stays behind is read there.
   const before = kind === "copy" || kind === "transfer" ? read() : undefined;
@@ -364,9 +364,6 @@ async function run(verb: string, rest: string[]): Promise<number> {
 const BOARDLESS: ReadonlySet<string> = new Set(["board", "session", "colour"]);
 
 const setting = (name: string): string | undefined => readSetting(name, process.env);
-
-/** The session a command speaks for: the one named, else the one the shell says. */
-const sessionGiven = (args: Args) => args.flags.get("session") ?? setting("SIDECO_SESSION");
 
 /**
  * The language of what a human will read (an export, the page a companion
