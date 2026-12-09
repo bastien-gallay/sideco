@@ -78,6 +78,26 @@ function messageCard(m: Element, card: MakeCard, { from, to, x1, x2, y, dashed }
   return { ...card(m, left, top, width), h: ABOVE + BELOW + (loop ? LOOP_H : 0), arrow };
 }
 
+/** A message as a sequence says it: its card, its sender and its receiver, dashed for a return. */
+export interface SaidMessage {
+  message: Element;
+  from: string;
+  to: string;
+  dashed: boolean;
+}
+
+/** The messages in the order of their rows: one without both ends, a participant each, is left out. */
+export function messagesInOrder(board: Board, format: Format): SaidMessage[] {
+  const lines = new Set(board.elements.filter((e) => !drawnAsArrow(format, e.type)).map((e) => e.id));
+  return board.elements.flatMap((message) => {
+    const drawn = findType(format, message.type)?.arrow;
+    const { from, to } = drawn ? endsOf(board, message.id, (id) => lines.has(id)) : {};
+    return drawn && from !== undefined && to !== undefined
+      ? [{ message, from, to, dashed: drawn === "dashed" }]
+      : [];
+  });
+}
+
 /** The messages' cards, row under row from `top`: a loop's row is the taller by its loop, so the next name clears it. */
 function messagesOf(
   board: Board,
@@ -88,13 +108,10 @@ function messagesOf(
 ) {
   const messages: Card[] = [];
   let y = top;
-  for (const m of board.elements) {
-    const drawn = findType(format, m.type)?.arrow;
-    if (!drawn) continue;
-    const { from, to } = endsOf(board, m.id, (id) => lineOf.has(id));
-    const [x1, x2] = [lineOf.get(from ?? ""), lineOf.get(to ?? "")];
-    if (from === undefined || to === undefined || x1 === undefined || x2 === undefined) continue;
-    messages.push(messageCard(m, card, { from, to, x1, x2, y, dashed: drawn === "dashed" }));
+  for (const { message, from, to, dashed } of messagesInOrder(board, format)) {
+    const [x1, x2] = [lineOf.get(from), lineOf.get(to)];
+    if (x1 === undefined || x2 === undefined) continue;
+    messages.push(messageCard(message, card, { from, to, x1, x2, y, dashed }));
     y += x1 === x2 ? ROW + LOOP_H : ROW;
   }
   return { messages, bottom: y };
