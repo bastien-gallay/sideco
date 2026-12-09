@@ -12,6 +12,8 @@ import type { Hub } from "./hub.ts";
 import { sayFor, visitorOf } from "./share.ts";
 
 const KEEPALIVE_MS = 25_000;
+/** How soon a page cut from the companion asks again. */
+const RECONNECT_MS = 500;
 
 /** `GET /api/events`: the page's stream, from a snapshot or from the event it last had. */
 export function stream(site: Site, request: Request, url: URL): Response {
@@ -31,9 +33,13 @@ export function stream(site: Site, request: Request, url: URL): Response {
   const body = new ReadableStream<Uint8Array>(
     {
       start(controller) {
+        // A page cut from a companion that restarts asks again soon, not after the browser's 3 s (T625):
+        // a field of the first frame.
+        let retry = `retry: ${RECONNECT_MS}\n`;
         const send = (text: string): void => {
           try {
-            controller.enqueue(encoder.encode(text));
+            controller.enqueue(encoder.encode(retry + text));
+            retry = "";
             // A page that reads no more is let go: it comes back from the event it last had.
             if ((controller.desiredSize ?? 0) < -holds) {
               close();

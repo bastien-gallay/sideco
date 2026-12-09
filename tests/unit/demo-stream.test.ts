@@ -59,7 +59,8 @@ async function firstFrame(response: Response): Promise<string> {
   const reader = response.body?.getReader();
   const chunk = await reader?.read();
   await reader?.cancel();
-  return new TextDecoder().decode(chunk?.value);
+  // Past the field that says how soon to ask again (T625): the frame itself.
+  return new TextDecoder().decode(chunk?.value).replace(/^retry: \d+\n/, "");
 }
 
 describe("the demo's stream (T542)", () => {

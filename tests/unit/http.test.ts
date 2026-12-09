@@ -184,6 +184,13 @@ describe("the event stream", () => {
     await stream.close();
   });
 
+  test("tells the page to ask again half a second after a cut, as a restart makes (T625)", async () => {
+    const reader = (await get("/api/events")).body?.getReader();
+    const first = new TextDecoder().decode((await reader?.read())?.value);
+    expect(first).toStartWith("retry: 500\n");
+    await reader?.cancel();
+  });
+
   test("a batch comes as one frame, so the page draws it whole (T380)", async () => {
     await say('board new "B" --id b');
     const stream = frames(await get("/api/events"));
