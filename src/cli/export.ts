@@ -53,14 +53,17 @@ export async function exportOne(root: string, ws: Workspace, args: Args, locale:
  */
 export function exportAll(ws: Workspace, args: Args): number {
   const out = allInto(ws, args);
+  // With --empty, each board keeps its lanes and its question, not its cards (N780).
+  const empty = args.flags.has("empty");
   mkdirSync(out, { recursive: true });
   ws.boards.forEach((board, i) => {
+    const model = toModel(board);
     writeFileSync(
       join(out, `${i + 1}-${board.id}.${EXTENSION.json}`),
-      `${JSON.stringify(toModel(board), null, 2)}\n`,
+      `${JSON.stringify(empty ? { ...model, elements: [], edges: [] } : model, null, 2)}\n`,
     );
     // The template takes the model files only: an image cited stays in this project (T376).
-    const images = imagesOf(board).length;
+    const images = empty ? 0 : imagesOf(board).length;
     if (images > 0)
       console.error(
         `sideco: ${board.id} cites ${images} image${images === 1 ? "" : "s"}, left out of the template`,

@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { parseArgs, tokenize } from "../../src/cli/args.ts";
 import { exportAll } from "../../src/cli/export.ts";
 import { readTemplate } from "../../src/cli/template.ts";
+import { type Model, toModel } from "../../src/domain/export/model.ts";
+import type { Board } from "../../src/domain/model.ts";
 import { templateCommands } from "../../src/domain/template.ts";
 import { FLOW, IMPACT_EFFORT, KANBAN, table } from "../support.ts";
 
@@ -69,4 +71,15 @@ test("a board whose cards cite images is said: the images do not go with the tem
   } finally {
     said.mockRestore();
   }
+});
+
+test("--empty keeps each board, its lanes and its question, and leaves its cards and links out (T376, N780)", () => {
+  const dir = fresh();
+  const project = table(`${KANBAN}\nlane doing "En cours"\n${FLOW}`).ws;
+  exportAll(project, args(`--all --empty -o ${dir}`));
+  const [sprint, livraison] = readTemplate(dir).map((f) => f.model as Model);
+  expect(sprint).toMatchObject({ title: "Sprint 12", format: "kanban", elements: [], edges: [] });
+  expect(sprint?.lanes).toEqual({ doing: "En cours" });
+  expect(toModel(project.boards[0] as Board).elements.length).toBeGreaterThan(0);
+  expect(livraison).toMatchObject({ format: "flow", elements: [], edges: [] });
 });

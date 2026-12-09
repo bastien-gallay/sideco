@@ -23,7 +23,8 @@ from its card, and a page that keeps fluid on a long journal.
 - `sideco export --all -o DIR` writes every board of the project as
   a model file, numbered in the project's order: the folder is a template of
   your own, which `sideco init --template DIR` makes again in another project
-  (T376). A template folder is now read by the numbers in its file names,
+  (T376). Its cards and links go along; `--empty` keeps only the boards, their
+  lanes and their questions. A template folder is now read by the numbers in its file names,
   `10-` after `2-`, and not by their spelling; the images the cards cite stay
   in the project, and each board citing some is said.
 - A sequence workshop, `sideco board new "Title" --format sequence` (S371):
