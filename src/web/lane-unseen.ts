@@ -103,17 +103,23 @@ function draw(canvas: HTMLElement): void {
   settleWindow();
 }
 
-/** Follows the scroll and the size of what scrolls: one drawing a frame, whatever asks for it. */
+/**
+ * Follows the scroll and the size of what scrolls: one drawing a frame, whatever asks for it. Drawn just after the
+ * frame is painted, where the page is still laid out: a panel opening eases the board's width at each frame, and
+ * measuring the columns before the paint laid it out again each time (T629).
+ */
 function follow(canvas: HTMLElement, scroll: HTMLElement): void {
   listening = scroll;
   let waiting = false;
   later = (): void => {
     if (waiting) return;
     waiting = true;
-    requestAnimationFrame(() => {
-      waiting = false;
-      draw(canvas);
-    });
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        waiting = false;
+        draw(canvas);
+      }),
+    );
   };
   scroll.addEventListener("scroll", later, { passive: true });
   new ResizeObserver(later).observe(scroll);

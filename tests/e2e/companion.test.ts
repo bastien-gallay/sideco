@@ -6255,21 +6255,6 @@ describe("side panels folded away", () => {
   const folded = (side: "left" | "right") =>
     page.locator(".work").evaluate((w, s) => w.classList.contains(`fold-${s}`), side);
 
-  test("a panel folds or opens at once: its width is not eased, which laid the board out at each frame (T629)", async () => {
-    // Each property eased, with how long: `all` for 0 s is the default, which eases nothing.
-    const eased = await page.locator(".work").evaluate((w) => {
-      const style = getComputedStyle(w);
-      const lasts = style.transitionDuration.split(",").map((d) => Number.parseFloat(d));
-      return style.transitionProperty
-        .split(",")
-        .map((p, i) => [p.trim(), lasts[i % lasts.length] ?? 0] as const)
-        .filter(([, d]) => d > 0)
-        .map(([p]) => p);
-    });
-    // Nothing of the work area is eased: its columns, or the widths they are drawn from.
-    expect(eased).toEqual([]);
-  });
-
   test("each folds into a rail, by its button or a key, and stays so after a reload", async () => {
     await page.locator(".board-picker select").selectOption("commande");
     // The board made again as the last one: its event, whatever id it was given.
