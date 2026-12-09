@@ -84,7 +84,7 @@ if (stage) {
     const asks = tab.querySelector(".ws__q").textContent;
     const swap = () => {
       img.src = src;
-      dark.srcset = darkOf(src);
+      if (dark) dark.srcset = darkOf(src);
       img.width = Number(w);
       img.height = Number(h);
       img.alt = alt;

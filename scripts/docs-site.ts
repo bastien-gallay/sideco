@@ -113,14 +113,20 @@ function leadTo(href: string, source: string): string {
  */
 export function rewriteLinks(html: string, source: string): { html: string; images: string[] } {
   const images: string[] = [];
+  const served = (src: string): string => {
+    if (outside(src)) return src;
+    const file = normalize(join(dirname(source), src));
+    if (!file.startsWith("docs/img/")) return onGitHub("raw", file);
+    images.push(file);
+    return `/${file}`;
+  };
   const out = html
     .replace(/ href="([^"]*)"/g, (_, href: string) => ` href="${leadTo(href, source)}"`)
-    .replace(/ (src|srcset)="([^"]*)"/g, (_, attr: string, src: string) => {
-      if (outside(src)) return ` ${attr}="${src}"`;
-      const file = normalize(join(dirname(source), src));
-      if (!file.startsWith("docs/img/")) return ` ${attr}="${onGitHub("raw", file)}"`;
-      images.push(file);
-      return ` ${attr}="/${file}"`;
+    .replace(/ src="([^"]*)"/g, (_, src: string) => ` src="${served(src)}"`)
+    // A srcset names one image or several, each maybe with its size: only their paths change.
+    .replace(/ srcset="([^"]*)"/g, (_, set: string) => {
+      const each = set.split(",").map((one) => one.trim().replace(/^\S+/, served));
+      return ` srcset="${each.join(", ")}"`;
     });
   return { html: out, images };
 }

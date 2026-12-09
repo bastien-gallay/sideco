@@ -131,12 +131,43 @@ test("on a phone the hero shows one card, its thread and Send to Claude, still, 
   const still = page.locator(".window--hero img");
   expect(await still.isVisible()).toBe(true);
   expect(await still.evaluate((img) => (img as HTMLImageElement).currentSrc)).toEndWith(
-    "/img/sideco-card-thread-dark.png",
+    "/img/sideco-card-thread.png",
   );
   expect(await still.getAttribute("alt")).toStartWith("One card of a flow");
   expect(await page.locator(".window--hero video").isVisible()).toBe(false);
   expect(await page.locator(".window__pause").isVisible()).toBe(false);
   expect(films).toEqual([]);
+});
+
+test("in the dark, each workshop and the phone's still show their dark take (T623)", async () => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.reload({ waitUntil: "load" });
+    const shown = await page.evaluate(async () => {
+      const takes: string[] = [];
+      for (const tab of document.querySelectorAll<HTMLElement>(".ws__item")) {
+        tab.click();
+        const img = document.querySelector<HTMLImageElement>("[data-ws-img]");
+        if (!img) return ["no stage"];
+        while (!img.src.endsWith(tab.dataset.src ?? "") || img.closest("[data-swapping]"))
+          await new Promise((done) => requestAnimationFrame(done));
+        await img.decode();
+        takes.push(img.currentSrc.replace(/^.*\/img\//, ""));
+      }
+      return takes;
+    });
+    expect(shown).toHaveLength(7);
+    for (const take of shown) expect(take).toMatch(/^ws-[a-z]+-dark\.png$/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload({ waitUntil: "load" });
+    const still = page.locator(".window--hero img");
+    expect(await still.evaluate((img) => (img as HTMLImageElement).currentSrc)).toEndWith(
+      "/img/sideco-card-thread-dark.png",
+    );
+  } finally {
+    await page.emulateMedia({ colorScheme: "light" });
+  }
 });
 
 // On a wide screen the hero is a film, twice as sharp as it shows, at the size of the page (T509).

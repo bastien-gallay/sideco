@@ -82,7 +82,13 @@ describe("the guides on the site", () => {
   <source srcset="/docs/img/a-dark.png" media="(prefers-color-scheme: dark)">
   <img alt="a" src="/docs/img/a.png">
 </picture> <img src="/docs/img/b.png">`);
-    expect(images).toEqual(["docs/img/a-dark.png", "docs/img/a.png", "docs/img/b.png"]);
+    expect(images).toEqual(["docs/img/a.png", "docs/img/b.png", "docs/img/a-dark.png"]);
+  });
+
+  test("a srcset of several images, with their sizes, has each path served (T623)", () => {
+    const { html, images } = rewriteLinks('<source srcset="img/a.png 1x, img/a@2x.png 2x">', "docs/guide.md");
+    expect(html).toBe('<source srcset="/docs/img/a.png 1x, /docs/img/a@2x.png 2x">');
+    expect(images).toEqual(["docs/img/a.png", "docs/img/a@2x.png"]);
   });
 
   test("a Mermaid diagram leads to the guide on GitHub, where it is drawn", () => {
