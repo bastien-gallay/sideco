@@ -5219,27 +5219,31 @@ describe("the spotlight on links (S325)", () => {
     await conn(one, three).waitFor();
     await page.mouse.move(2, 2);
     expect(await spotlit()).toBe(0);
-    // Whether the board ever recedes while the pointer sweeps across it.
-    await page.locator("svg.sideco-board").evaluate((svg) => {
-      const seen = window as unknown as { spotlitSeen?: boolean };
-      seen.spotlitSeen = false;
-      new MutationObserver(() => {
-        if (svg.classList.contains("is-spotlit")) seen.spotlitSeen = true;
-      }).observe(svg, { attributes: true, attributeFilter: ["class"] });
-    });
-    const centres = await Promise.all(
-      [one, two, three].map(async (id) => {
-        const box = await card(id).boundingBox();
-        if (!box) throw new Error(`card ${id} is drawn`);
-        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      }),
+    // The pointer sweeps across the three cards and off the board in one go, whatever the machine's speed:
+    // the board never recedes, even well past the rest a card needs.
+    const receded = await page.locator("svg.sideco-board").evaluate(
+      async (svg, ids) => {
+        let seen = false;
+        // Every class the svg wore, even one lit and put out in the same moment.
+        const watch = new MutationObserver((changes) => {
+          seen ||=
+            svg.classList.contains("is-spotlit") ||
+            changes.some((change) => change.oldValue?.split(" ").includes("is-spotlit"));
+        });
+        watch.observe(svg, { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+        const over = (at: Element) => at.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+        for (const id of ids) {
+          const g = svg.querySelector(`g.card[data-id="${id}"]`);
+          if (g) over(g.firstElementChild ?? g);
+        }
+        svg.dispatchEvent(new PointerEvent("pointerleave"));
+        await new Promise((done) => setTimeout(done, 600));
+        watch.disconnect();
+        return seen;
+      },
+      [one, two, three],
     );
-    for (const at of centres) await page.mouse.move(at.x, at.y, { steps: 4 });
-    await page.mouse.move(2, 2, { steps: 4 });
-    await page.waitForTimeout(500);
-    expect(await page.evaluate(() => (window as unknown as { spotlitSeen?: boolean }).spotlitSeen)).toBe(
-      false,
-    );
+    expect(receded).toBe(false);
 
     // At rest on a card, its links light up, after a short wait.
     const from = Date.now();

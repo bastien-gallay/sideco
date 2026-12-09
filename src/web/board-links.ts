@@ -130,7 +130,7 @@ function paintLight(
 }
 
 /** How long the pointer rests on a card before its light comes (T611): a pointer passing by lights nothing. */
-export const REST_MS = 300;
+const REST_MS = 300;
 
 /**
  * The spotlight of a board (S325): follows the pointer from card to card once it
