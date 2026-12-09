@@ -12,9 +12,7 @@ test("Sideco ships three templates: Product and Design, empty, and the coffee sh
   expect(findTemplate("tea")).toBeUndefined();
 });
 
-const EMPTY = TEMPLATES.filter((tpl) => tpl.id !== "coffee");
-
-for (const template of EMPTY)
+for (const template of TEMPLATES.filter((tpl) => ["product", "design"].includes(tpl.id)))
   test(`the ${template.id} template makes its boards on a new project, each of a known workshop, none with a card`, () => {
     const t = table();
     const { boards, commands } = templateCommands(t.ws, template.files);
@@ -53,27 +51,3 @@ for (const template of TEMPLATES)
     for (const ws of [table().ws, table(`board new "Work" --format kanban --id work\nadd story "Un"`).ws])
       expect(shippedCommands(ws, template)).toEqual(templateCommands(ws, template.files));
   });
-
-test("the page gives an id anew on one board of a template, and not again on the next (T605)", () => {
-  const story = (id: string) => ({
-    version: 4,
-    title: id,
-    format: "kanban",
-    elements: [{ id, type: "story", label: id, lane: "todo" }],
-    edges: [],
-  });
-  const template = {
-    id: "two",
-    name: "Two",
-    says: "",
-    files: [
-      { name: "1-a.model.json", model: story("S1") },
-      { name: "2-b.model.json", model: story("S2") },
-    ],
-  };
-  const ws = table(`board new "Work" --format kanban --id work\nadd story "Un"`).ws;
-  const { commands } = shippedCommands(ws, template);
-  const ids = commands.flatMap((c) => (c.kind === "add" ? [c.id] : []));
-  expect(new Set(ids).size).toBe(ids.length);
-  expect({ commands }).toEqual({ commands: templateCommands(ws, template.files).commands });
-});

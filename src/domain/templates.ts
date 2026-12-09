@@ -8,9 +8,9 @@
  */
 import { freeBoardId } from "./board-from.ts";
 import type { Command } from "./commands.ts";
+import type { Recorded } from "./events.ts";
 import { fromModel, modelSlug } from "./export/model.ts";
-import { idParts } from "./ids.ts";
-import type { Board, Element } from "./model.ts";
+import { remember } from "./minting.ts";
 import type { TemplateFile } from "./template.ts";
 import coffeeEvents from "./templates/coffee/1-coffee-events.model.json";
 import coffeeContext from "./templates/coffee/2-coffee-context.model.json";
@@ -26,7 +26,7 @@ import paths from "./templates/design/3-paths.model.json";
 import journey from "./templates/product/1-journey.model.json";
 import work from "./templates/product/2-work.model.json";
 import next from "./templates/product/3-next.model.json";
-import type { Workspace } from "./workspace.ts";
+import { apply, findBoard, type Workspace } from "./workspace.ts";
 
 export interface Template {
   /** What `sideco init --template` takes. */
@@ -96,31 +96,28 @@ export function shippedCommands(
   const made = template.files.map((file) => {
     const board = freeBoardId(plan, modelSlug(file.model, file.name));
     const commands = fromModel(file.model, board, plan);
-    plan.boards.push(holding(board, commands));
+    hold(plan, board, commands);
     return { board, commands };
   });
   return { boards: made.map((m) => m.board), commands: made.flatMap((m) => m.commands) };
 }
 
-/** A board planned, as the next one reads it: its id, and the card ids it gives with the highest of each letter. */
-function holding(board: string, commands: readonly Command[]): Board {
-  const ids = commands.flatMap((c) => (c.kind === "add" && c.id ? [c.id] : []));
-  const minted: Record<string, number> = {};
-  for (const { prefix, number } of ids.map(idParts)) minted[prefix] = Math.max(minted[prefix] ?? 0, number);
-  return {
-    id: board,
+/** A board planned, made on the plan as the next one reads it: its id, the card ids it gives, the highest of each letter. */
+function hold(plan: Workspace, board: string, commands: readonly Command[]): void {
+  apply(plan, {
+    seq: plan.seq + 1,
+    ts: "",
+    actor: "system",
+    event: "BoardCreated",
+    board,
     title: "",
     format: "",
-    elements: ids.map((id) => ({ id }) as Element),
-    edges: [],
-    lanes: {},
-    notes: [],
-    focus: null,
-    turn: null,
-    minted,
-    retired: [],
-    trails: {},
-    createdSeq: 0,
-    changedSeq: 0,
-  };
+  } as Recorded);
+  const held = findBoard(plan, board);
+  if (!held) return;
+  for (const command of commands)
+    if (command.kind === "add" && command.id) {
+      held.retired.push(command.id);
+      remember(held, command.id);
+    }
 }
