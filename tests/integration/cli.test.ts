@@ -565,7 +565,7 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     const [person, container] = made.out.trim().split(": ").at(-1)?.split(" ") ?? [];
     const moved = await sideco(["move", container ?? "", "--before", person ?? "", "--board", "connexion"]);
     expect(moved.err).toContain("in the order they were added");
-    expect((await sideco(["formats"])).out).toContain("a message linked from its sender to its receiver");
+    expect((await sideco(["formats"])).out).toContain('a message: link SENDER RECEIVER "name"');
   });
 
   test("board new --from makes the container diagram of a context: every card copied, the board detailing the system (S8, S13)", async () => {

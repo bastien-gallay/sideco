@@ -64,3 +64,37 @@ test("elsewhere a link is a link, and a card still cannot link to itself", () =>
   expect(t.board().elements.length).toBe(2);
   expect(() => t.do({ kind: "link", board: "flux", src: "F1", dst: "F1" })).toThrow(CommandError);
 });
+
+test("a message has a name and a direction; only a message takes an alias", () => {
+  const t = table(SIGN_IN);
+  const link = (more: Record<string, unknown>) => () =>
+    t.do({ kind: "link", board: "connexion", src: "P1", dst: "CT1", ...more });
+  expect(link({})).toThrow("a message needs its name");
+  expect(link({ label: "sync", undirected: true })).toThrow("it has a direction");
+  t.script('add return "jeton"');
+  expect(() => t.do({ kind: "link", board: "connexion", src: "CT1", dst: "RT1", alias: "r" })).toThrow(
+    "--alias names a message",
+  );
+  expect(t.board().elements.length).toBe(4);
+});
+
+test("each link between two participants is a message of its own: the same call twice is two messages", () => {
+  const t = table(SIGN_IN);
+  t.do({ kind: "link", board: "connexion", src: "CT1", dst: "DB1", label: "lire" });
+  t.do({ kind: "link", board: "connexion", src: "CT1", dst: "DB1", label: "lire" });
+  expect(
+    t
+      .board()
+      .elements.filter((e) => e.type === "message")
+      .map((e) => e.id),
+  ).toEqual(["M1", "M2"]);
+});
+
+test("a link laid between two participants before messages were links is named again, not made a message", () => {
+  const t = table(SIGN_IN);
+  // As the journal of a board from before (T583) has it: the two participants linked directly.
+  t.board().edges.push({ src: "P1", dst: "CT1", by: "agent" });
+  t.do({ kind: "link", board: "connexion", src: "P1", dst: "CT1", label: "appelle" });
+  expect(edges(t)).toEqual(["P1>CT1:appelle"]);
+  expect(t.board().elements.length).toBe(3);
+});
