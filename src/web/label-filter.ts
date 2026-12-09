@@ -10,10 +10,11 @@ import type { Locale } from "../domain/i18n.ts";
 import { hasLabel, sameLabel } from "../domain/labels.ts";
 import { type Chosen, chipText, labelColours } from "../domain/render/labels.ts";
 import type { Board } from "../domain/workspace.ts";
+import { onCanvasPress } from "./canvas-press.ts";
 import { h, region } from "./dom.ts";
 import { locale } from "./locale.ts";
 import { rovingCard } from "./roving-card.ts";
-import { currentBoard, shown, state } from "./store.ts";
+import { currentBoard, shown } from "./store.ts";
 
 interface Words {
   filter: string;
@@ -41,9 +42,6 @@ const WORDS: Record<Locale, Words> = {
   },
 };
 const w = WORDS[locale];
-
-/** How far a press may travel and still be a press on a chip, not a card carried by it. */
-const PRESS_REACH = 4;
 
 let label: string | undefined;
 let hooks: { changed: () => void; speak: (words: string) => void } = { changed: () => {}, speak: () => {} };
@@ -83,21 +81,8 @@ const count = (board: Board, by: string): string => {
  */
 export function mountLabelFilter(canvas: HTMLElement, on: typeof hooks): void {
   hooks = on;
-  let down: { x: number; y: number } | undefined;
-  const carried = (): boolean => canvas.querySelector("g.card.is-dragging") !== null;
-  canvas.addEventListener("pointerdown", (event) => {
-    down = state.linking === null ? { x: event.clientX, y: event.clientY } : undefined;
-  });
-  canvas.addEventListener("pointermove", (event) => {
-    if (down && (carried() || Math.hypot(event.clientX - down.x, event.clientY - down.y) > PRESS_REACH))
-      down = undefined;
-  });
-  canvas.addEventListener("click", (event) => {
-    const pressed = down !== undefined && event.detail < 2;
-    down = undefined;
-    if (!pressed) return;
-    // The board holds the pointer while a card is pressed: what is under it says which chip.
-    const chip = document.elementFromPoint(event.clientX, event.clientY)?.closest<SVGGElement>(".card-chip");
+  onCanvasPress(canvas, (under) => {
+    const chip = under?.closest<SVGGElement>(".card-chip");
     if (chip?.dataset.label) toggleLabelFilter(chip.dataset.label);
   });
   // The bar goes with the filter: the keyboard that pressed "Show all" goes back to the board, not nowhere.
