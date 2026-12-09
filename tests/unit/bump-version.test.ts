@@ -1,0 +1,77 @@
+/**
+ * A release prepared by one command (T627): the version in each file that says it, [Unreleased] made the version's
+ * section, dated, and its link at the foot of the CHANGELOG.
+ */
+import { describe, expect, test } from "bun:test";
+import { bump, VERSION_FILES } from "../../scripts/bump-version.ts";
+
+const files = {
+  "package.json": '{\n  "name": "sideco",\n  "version": "0.6.0",\n  "dependencies": { "x": "0.6.0" }\n}\n',
+  ".claude-plugin/plugin.json": '{\n  "name": "sideco",\n  "version": "0.6.0",\n}\n',
+  ".claude-plugin/marketplace.json":
+    '{\n  "metadata": { "version": "0.6.0" },\n  "plugins": [{ "version": "0.6.0", }]\n}\n',
+  "README.md": "> Early: version 0.6.0, for one person per workspace.\n",
+  "CHANGELOG.md": `# Changelog
+
+## [Unreleased]
+
+### Added
+
+- A check of the changelog (T626).
+
+## [0.6.0] - 2026-12-09
+
+- The coffee shop (T605).
+
+[0.6.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.6.0
+[0.5.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0
+`,
+};
+
+describe("a version bumped", () => {
+  const out = bump(files, "0.7.0", "2026-12-20");
+
+  test("is said by every file that says the version, and nothing else changes there", () => {
+    expect(Object.keys(files).sort()).toEqual([...VERSION_FILES, "CHANGELOG.md"].sort());
+    expect(out["package.json"]).toBe(
+      files["package.json"].replace('"version": "0.6.0"', '"version": "0.7.0"'),
+    );
+    expect(out[".claude-plugin/marketplace.json"]).not.toContain("0.6.0");
+    expect(out[".claude-plugin/plugin.json"]).toContain('"version": "0.7.0"');
+    expect(out["README.md"]).toBe("> Early: version 0.7.0, for one person per workspace.\n");
+  });
+
+  test("makes [Unreleased] its section, dated, an empty [Unreleased] above it", () => {
+    expect(out["CHANGELOG.md"]).toContain(
+      "## [Unreleased]\n\n## [0.7.0] - 2026-12-20\n\n### Added\n\n- A check of the changelog (T626).",
+    );
+  });
+
+  test("puts its link at the head of the links", () => {
+    expect(out["CHANGELOG.md"]).toContain(
+      "\n[0.7.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.7.0\n[0.6.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.6.0\n",
+    );
+  });
+});
+
+describe("a version refused", () => {
+  test("is one that is not X.Y.Z", () => {
+    expect(() => bump(files, "v0.7", "2026-12-20")).toThrow("X.Y.Z");
+  });
+
+  test("is one the changelog already holds", () => {
+    expect(() => bump(files, "0.6.0", "2026-12-20")).toThrow("0.6.0");
+  });
+
+  test("is one with nothing in [Unreleased] to release", () => {
+    const empty = {
+      ...files,
+      "CHANGELOG.md": files["CHANGELOG.md"].replace(/### Added\n\n- A check.*\n\n/, ""),
+    };
+    expect(() => bump(empty, "0.7.0", "2026-12-20")).toThrow("[Unreleased]");
+  });
+
+  test("is one a file does not say the current version in", () => {
+    expect(() => bump({ ...files, "README.md": "> Early.\n" }, "0.7.0", "2026-12-20")).toThrow("README.md");
+  });
+});

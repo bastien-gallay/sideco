@@ -16,6 +16,9 @@ All notable changes to Sideco are listed here. The format follows
   last tag that have no entry here, and `bun run changelog --strict` fails on
   them before a release is tagged. A card folded into another's entry is cited
   in it (T626).
+- For contributors: `bun scripts/bump-version.ts X.Y.Z` prepares a release,
+  the version said in each file that says it and [Unreleased] made its dated
+  section; CONTRIBUTING walks a release from there to its tag (T627).
 
 ## [0.6.0] - 2026-12-09
 

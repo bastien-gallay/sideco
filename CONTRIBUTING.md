@@ -86,3 +86,21 @@ order.
 **Report.** The cycle ends on a report: the output of each command that
 proves a claim, what was not verified, and what remains. "Done", "pushed" or
 "green" is said only next to the output that shows it.
+
+## Releasing
+
+A version is prepared on a branch like any change, then tagged and published:
+
+1. `bun scripts/bump-version.ts X.Y.Z` says the version in `package.json`,
+   the plugin's two manifests and the README, makes [Unreleased] the
+   section `[X.Y.Z]`, dated, and adds its link at the foot of the CHANGELOG.
+   It refuses a version already there, or an empty [Unreleased].
+2. Write the version's summary under its heading, in a few sentences.
+3. `bun run changelog --strict` finds no card without its entry, then the
+   cycle above: check, branch, CI, merge.
+4. Tag the merged commit, annotated, and push the tag:
+   `git tag -a vX.Y.Z -m "vX.Y.Z: …"`, `git push origin vX.Y.Z`.
+5. Bastien publishes the release from the tag, its notes being the version's
+   section of the CHANGELOG. The Binaries workflow then attaches the binaries
+   and `SHA256SUMS`, pushes the image to ghcr.io and writes its digest in the
+   notes, under "Image". He alone deploys that image on the public demo.
