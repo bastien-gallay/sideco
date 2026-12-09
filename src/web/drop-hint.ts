@@ -22,15 +22,12 @@ export function showDrop(
         ? scene.bands.find((b) => b.kind === "lane" && b.id === target.lane)
         : undefined;
   // A sequence has no band: a message carried shows only the row it would take (T598).
-  const held = scene.cards.find((c) => c.id === moving);
-  if (target.kind === "slot" && held?.arrow) {
+  if (target.kind === "order") {
     hint.setAttribute("visibility", "hidden");
-    const rows = scene.cards.filter((c) => c.arrow && c !== held);
-    drawLine(
-      marks.line,
-      rows.find((c) => c.id === target.before) ?? rows.at(-1),
-      target.before !== undefined,
-    );
+    const message = scene.cards.find((c) => c.id === moving)?.arrow;
+    const rows = scene.cards.filter((c) => c.arrow && c.id !== moving);
+    const at = message ? (rows.find((c) => c.id === target.before) ?? rows.at(-1)) : undefined;
+    drawLine(marks.line, at, target.before !== undefined);
     return;
   }
   if (!band) {

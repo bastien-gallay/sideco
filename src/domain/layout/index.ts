@@ -92,15 +92,29 @@ function linked(board: Board, scene: Scene): Scene {
   return placeConnectorLabels(scene);
 }
 
-/** What a point of the scene means on this board: a cell, a slot in a lane, or nothing. */
-export function locate(board: Board, x: number, y: number, moving?: string, seen?: Seen): Target {
+/**
+ * What a point of the scene means on this board: a cell, a slot in a lane, a place in a sequence's order, or nothing.
+ * `scene`, the one the page drew, spares laying the board out again at each move of the pointer.
+ */
+export function locate(
+  board: Board,
+  x: number,
+  y: number,
+  moving?: string,
+  seen?: Seen,
+  scene?: Scene,
+): Target {
   const format = findFormat(board.format);
   if (!format) return { kind: "none" };
   return byLayout<Target>(format.layout, {
     timeline: () => locateInTimeline(board, format, x, y, moving, seen),
     columns: () => locateInColumns(board, format, x, y, moving, seen),
     graph: () => ({ kind: "none" }),
-    sequence: () => locateInSequence(board, layoutBoard(board, DEFAULT_LOCALE, seen), x, y, moving),
+    // With no card in hand, a point of a sequence means nothing: no layout for it.
+    sequence: () =>
+      moving
+        ? locateInSequence(scene ?? layoutBoard(board, DEFAULT_LOCALE, seen), x, y, moving)
+        : { kind: "none" },
   });
 }
 

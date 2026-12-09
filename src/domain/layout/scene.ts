@@ -178,6 +178,8 @@ export type Target =
   /** In the margin of a story map, the name of a lane; "" for the stories' row of a map of one lane (T363). */
   | { kind: "lane-name"; lane: string }
   | { kind: "slot"; lane: string; before?: string }
+  /** On a sequence, a card's place is its order: the card of its own kind a drop lands before; last with none (T598). */
+  | { kind: "order"; before?: string }
   /** The edge between two steps of a timeline: a column inserted there takes the number `col`. */
   | { kind: "boundary"; col: number }
   /** The middle of a step's heading: what is done to the whole column. */

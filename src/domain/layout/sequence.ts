@@ -132,13 +132,12 @@ export function layoutSequence(board: Board, format: Format, card: MakeCard): Sc
 
 /**
  * Where a card let go lands (T598): a message above the middle of another's row goes before it, a participant left
- * of another's middle, before it; past the last, at the end. With no card in hand, a point means nothing.
+ * of another's middle, before it; past the last, at the end.
  */
-export function locateInSequence(board: Board, scene: Scene, x: number, y: number, moving?: string): Target {
+export function locateInSequence(scene: Scene, x: number, y: number, moving: string): Target {
   const held = scene.cards.find((c) => c.id === moving);
-  const lane = board.elements.find((e) => e.id === moving)?.lane;
-  if (!held || lane === undefined) return { kind: "none" };
+  if (!held) return { kind: "none" };
   const peers = scene.cards.filter((c) => c !== held && !c.arrow === !held.arrow);
   const before = held.arrow ? peers.find((c) => y < c.y + c.h / 2) : peers.find((c) => x < c.x + c.w / 2);
-  return { kind: "slot", lane, before: before?.id };
+  return { kind: "order", before: before?.id };
 }

@@ -95,8 +95,9 @@ export class CardCarry {
       if (g) g.style.transform = `translate(${c.x + dx}px, ${c.y + dy}px)`;
     }
     const id = drag.hand[0].id;
-    drag.target = locate(board, at.x, at.y, id, seen(board, hooks.span()));
-    showDrop(hooks.drop, hooks.scene(), board, drag.target, id);
+    const scene = hooks.scene();
+    drag.target = locate(board, at.x, at.y, id, seen(board, hooks.span()), scene);
+    showDrop(hooks.drop, scene, board, drag.target, id);
   }
 
   /** The pointer let go: the card lands, or is chosen. */

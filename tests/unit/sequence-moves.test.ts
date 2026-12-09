@@ -76,20 +76,16 @@ test("a message let go above another's arrow lands before it; under the last, at
   const scene = layoutBoard(t.board());
   const row = (id: string) => scene.cards.find((c) => c.id === id) ?? { x: 0, y: 0, w: 0, h: 0 };
   const m1 = row("M1");
-  expect(locate(t.board(), m1.x, m1.y + 1, "M3")).toEqual({ kind: "slot", lane: "", before: "M1" });
+  expect(locate(t.board(), m1.x, m1.y + 1, "M3")).toEqual({ kind: "order", before: "M1" });
   const m3 = row("M3");
-  expect(locate(t.board(), m3.x, m3.y + m3.h + 40, "M1")).toEqual({
-    kind: "slot",
-    lane: "",
-    before: undefined,
-  });
+  expect(locate(t.board(), m3.x, m3.y + m3.h + 40, "M1")).toEqual({ kind: "order", before: undefined });
 });
 
 test("a participant let go left of another's middle lands before it", () => {
   const t = table(SIGN_IN);
   const scene = layoutBoard(t.board());
   const p1 = scene.cards.find((c) => c.id === "P1") ?? { x: 0, y: 0 };
-  expect(locate(t.board(), p1.x + 1, p1.y, "DB1")).toEqual({ kind: "slot", lane: "", before: "P1" });
+  expect(locate(t.board(), p1.x + 1, p1.y, "DB1")).toEqual({ kind: "order", before: "P1" });
 });
 
 test("a point of a sequence with no card in hand means nothing", () => {

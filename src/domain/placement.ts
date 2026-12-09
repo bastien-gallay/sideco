@@ -68,11 +68,8 @@ export function move(board: Board, format: Format, cmd: Extract<Command, { kind:
     case "columns": {
       refuse(cmd.col, "col", format, "cards move between columns (--lane)");
       const lane = requireLane(board, format, cmd.lane ?? el.lane);
-      if (cmd.before !== undefined) {
-        const anchor = requireElement(board, cmd.before);
-        if (anchor.id === el.id) throw new CommandError(`${el.id} cannot be placed before itself`);
-        if (anchor.lane !== lane) throw new CommandError(`${anchor.id} is not in column "${lane}"`);
-      }
+      const anchor = anchorOf(board, el, cmd.before);
+      if (anchor && anchor.lane !== lane) throw new CommandError(`${anchor.id} is not in column "${lane}"`);
       return { event: "ElementMoved", board: board.id, id: el.id, col: el.col, lane, before: cmd.before };
     }
     case "graph":
@@ -116,12 +113,10 @@ function moveInSequence(
   const why = "a card moves before another (--before)";
   refuse(cmd.col, "col", format, why);
   refuse(cmd.lane, "lane", format, why);
-  const anchor = cmd.before === undefined ? undefined : requireElement(board, cmd.before);
-  if (anchor?.id === el.id) throw new CommandError(`${el.id} cannot be placed before itself`);
-  const message = drawnAsArrow(format, el.type);
-  if (anchor && drawnAsArrow(format, anchor.type) !== message)
+  const anchor = anchorOf(board, el, cmd.before);
+  if (anchor && !sameRow(format, anchor.type, el.type))
     throw new CommandError(
-      message
+      drawnAsArrow(format, el.type)
         ? `${anchor.id} is not a message, like ${el.id}`
         : `${anchor.id} is a message, not a participant like ${el.id}`,
     );
@@ -133,6 +128,13 @@ function moveInSequence(
     lane: el.lane,
     before: anchor?.id,
   };
+}
+
+/** The card a move goes before, if one is said: never the moved card itself. */
+function anchorOf(board: Board, el: Element, before: string | undefined): Element | undefined {
+  const anchor = before === undefined ? undefined : requireElement(board, before);
+  if (anchor?.id === el.id) throw new CommandError(`${el.id} cannot be placed before itself`);
+  return anchor;
 }
 
 /** Where a card goes when no lane is said: its kind's home, when the board has it, else the first lane. */
@@ -151,14 +153,13 @@ function moveInTimeline(
   el: Element,
   cmd: Extract<Command, { kind: "move" }>,
 ): Moved {
-  const anchor = cmd.before === undefined ? undefined : requireElement(board, cmd.before);
+  const anchor = anchorOf(board, el, cmd.before);
   const given = laneGiven(board, format, el.type, cmd.lane);
   // A story sent to a lane keeps its column; before a card, it takes that card's cell.
   const col = cmd.col ?? anchor?.col ?? (given === undefined ? undefined : el.col);
   if (col === undefined) throw new CommandError(`moving ${el.id} needs a column`);
   const lane = given ?? anchor?.lane ?? el.lane;
   if (anchor) {
-    if (anchor.id === el.id) throw new CommandError(`${el.id} cannot be placed before itself`);
     if (anchor.type !== el.type) throw new CommandError(`${anchor.id} is not a ${el.type}, like ${el.id}`);
     if (anchor.col !== col) throw new CommandError(`${anchor.id} is not in column ${col}`);
     const lanes = lanesOf(board);
