@@ -26,6 +26,7 @@ import type { BoardHooks, BoardView } from "./board-api.ts";
 import { dressHost } from "./board-classes.ts";
 import { type CardKey, cardKey } from "./board-keys.ts";
 import * as links from "./board-links.ts";
+import { onBoardScroll } from "./board-scroll.ts";
 import { CardCarry, DRAG_THRESHOLD } from "./card-carry.ts";
 import { keyCommand, snapCommand } from "./card-drop.ts";
 import { mountEditor } from "./card-editor.ts";
@@ -981,14 +982,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (state.selected && cardAt(event.target as Element) === state.selected) paintTools();
   });
 
-  scroll.addEventListener(
-    "scroll",
-    () => {
-      paintTools();
-      holdHeadings();
-    },
-    { passive: true },
-  );
+  onBoardScroll(scroll, { paintTools, holdHeadings });
 
   function zoomTo(next: number): number {
     zoom = next;
