@@ -21,20 +21,23 @@ document.addEventListener("visibilitychange", () => {
 });
 
 /*
- * A tab on its way to another address is not the one to send: the link may be that very address, typed in this tab,
- * and the link's tab is this tab once it has left (T635). It says it is out of sight, and the link shows the card.
- * However long the link takes to arrive: a navigation typed ends in the page gone. One that does not leave (a
- * download, a mailto, Escape) leaves the page here, and the reader's next gesture in it, or its return from the
- * back-forward cache, says it stayed.
+ * A tab on its way to another address is not the one to send: the link may be that very address, typed in this tab
+ * (T635). It says it is out of sight, and the link shows the card. A navigation that does not leave (a download,
+ * Escape) is undone by the reader's next gesture here, or the page's return from the back-forward cache.
  */
 let leaving = false;
 window.addEventListener("beforeunload", () => {
   leaving = true;
 });
+// In the capture: a key or a click stopped on its way still says the page stayed.
 for (const stayed of ["pageshow", "pointerdown", "keydown"])
-  window.addEventListener(stayed, () => {
-    leaving = false;
-  });
+  window.addEventListener(
+    stayed,
+    () => {
+      leaving = false;
+    },
+    true,
+  );
 
 /** Whether the reader sees this tab, or did a moment ago, and it is staying. */
 const inSight = (): boolean => !leaving && (!document.hidden || Date.now() - hiddenAt < JUST_HIDDEN_MS);
