@@ -122,12 +122,16 @@ test("the reset stays on this machine", async () => {
 test("the seed the repository keeps for the demo goes through the reset whole (T499)", async () => {
   const { url, server } = await demo();
   const seed = readFileSync(join(import.meta.dir, "../../demo/seed.sideco"), "utf8");
-  expect(await reset(server, seed)).toStartWith("the demo is back to its seed: 4 boards");
+  expect(await reset(server, seed)).toStartWith("the demo is back to its seed: 8 boards");
   expect((await workspace(url)).boards.map((board) => board.id)).toEqual([
-    "welcome",
-    "coffee",
-    "trip",
-    "containers",
+    "coffee-events",
+    "coffee-context",
+    "coffee-containers",
+    "coffee-flow",
+    "coffee-map",
+    "coffee-work",
+    "coffee-retro",
+    "coffee-next",
   ]);
 });
 

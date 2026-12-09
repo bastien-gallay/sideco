@@ -41,7 +41,7 @@ answers
 sideco board new "Smoke" --format kanban --id smoke >/dev/null
 sideco reset /app/demo/seed.sideco >/dev/null
 boards="$(sideco boards)"
-has welcome "$boards" || { echo "the reset did not lay the seed's welcome board" >&2; exit 1; }
+has coffee-events "$boards" || { echo "the reset did not lay the seed's first board, coffee-events" >&2; exit 1; }
 if has smoke "$boards"; then
   echo "the reset left a board the seed does not have" >&2
   exit 1
@@ -49,5 +49,5 @@ fi
 docker rm -f "$name" >/dev/null
 run
 answers
-has welcome "$(sideco boards)" || { echo "the seed's boards were not kept in the volume" >&2; exit 1; }
+has coffee-events "$(sideco boards)" || { echo "the seed's boards were not kept in the volume" >&2; exit 1; }
 echo "image $image: the demo on $port, read-only, reset from its seed, kept in the volume"

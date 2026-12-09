@@ -1,7 +1,6 @@
 /**
- * The coffee shop in a real browser (T603, S473): the batch of examples/ written by the agent on a companion of
- * its own, then each of its boards opened, every card drawn and nothing said wrong. The seed of the demo will be
- * this project (N664): here it cannot rot unseen.
+ * The coffee shop in a real browser (T603, S473): the demo's seed (T604, N664) written by the agent on a companion
+ * of its own, then each of its boards opened, every card drawn and nothing said wrong: here it cannot rot unseen.
  *
  * Needs a local port and Chrome: run it outside the sandbox (`bun run test:e2e`).
  */
@@ -20,7 +19,7 @@ import { type Running, start } from "../../src/server/start.ts";
 
 setDefaultTimeout(20_000);
 
-const SEED = readFileSync(join(import.meta.dir, "..", "..", "examples", "coffee-shop.sideco"), "utf8");
+const SEED = readFileSync(join(import.meta.dir, "..", "..", "demo", "seed.sideco"), "utf8");
 
 let root: string;
 let running: Running;

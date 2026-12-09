@@ -1,6 +1,7 @@
 /**
- * The coffee shop, the project followed from one workshop to the next (T602, S473): a batch that replays on an
- * empty space. Each step to the next board shows a gesture of Sideco; these tests keep each one there.
+ * The coffee shop, the project followed from one workshop to the next (T602, S473) and the seed of the public demo
+ * (T604, N664): a batch that replays on an empty space. Each step to the next board shows a gesture of Sideco; these
+ * tests keep each one there.
  */
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -10,7 +11,7 @@ import { framesOf } from "../../src/domain/parent.ts";
 import { DEMO_LIMITS } from "../../src/server/demo.ts";
 import { table } from "../support.ts";
 
-const SEED = readFileSync(join(import.meta.dir, "..", "..", "examples", "coffee-shop.sideco"), "utf8");
+const SEED = readFileSync(join(import.meta.dir, "..", "..", "demo", "seed.sideco"), "utf8");
 const { boards } = table(SEED).ws;
 
 function board(id: string): Board {
@@ -88,7 +89,7 @@ test("the retro gathers two points that say the same", () => {
   expect(new Set(groups).size).toBe(1);
 });
 
-test("the coffee shop fits the demo, which may come to hold it", () => {
+test("the coffee shop fits the demo, which holds it", () => {
   expect(boards.length).toBeLessThanOrEqual(DEMO_LIMITS.boards);
   expect(boards.reduce((n, b) => n + b.elements.length, 0)).toBeLessThanOrEqual(DEMO_LIMITS.cards);
 });

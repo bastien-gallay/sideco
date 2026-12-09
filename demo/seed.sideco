@@ -1,74 +1,151 @@
-# The public demo of Sideco, demo.sideco.dev (S457): the boards a visitor
-# finds, each with a note that says what to try. In English, as the site is.
+# The public demo of Sideco, demo.sideco.dev (S457), is the coffee shop: a
+# project followed from one workshop to the next (S473, N664). A customer orders
+# and pays ahead in an app, then picks the coffee up; a barista sees the queue
+# on a screen; a payment service outside says yes or no. Each board answers its
+# workshop's question, each step to the next shows a gesture of Sideco, and a
+# note on each says what to try. In English, as the site is.
+#
 # The reset (T498) replays it on an empty space; the image carries it (T502):
 #
 #   sideco reset /app/demo/seed.sideco
 #
-# tests/unit/demo-seed.test.ts replays it too: a line it refuses fails there.
+# Outside the demo, `sideco apply demo/seed.sideco` writes it in a project.
+# tests/unit/coffee-shop.test.ts replays it, and tests/e2e/coffee-shop.test.ts
+# opens each board in a browser: a line refused fails there.
 
-board new "Welcome: a kanban" --format kanban --id welcome
-add story "Try Sideco, no account needed" --lane doing --alias try
-add task "Drag me to Done" --from @try
-add task "Rename me with a double click" --from @try
-add task "Press ? to see every key" --lane todo
-add task "Open another board from the picker" --lane todo
-add blocker "This demo goes back to its start now and then" --lane todo --alias reset
-add task "Read the note on the story" --lane done
-detail @try "Sideco is a board you and Claude edit together: Claude writes from the terminal, you edit here, and each sees the other's changes within a second.\n\nHere no Claude session is running: the notes were left for you, and the other visitors edit beside you."
-note "Welcome! Everything on this page can be edited: drag a card to another lane, double-click a name, add a card with the + of a lane. Undo is ⌘Z, or Ctrl+Z." --on @try
-note "Nothing you do here is kept: the demo goes back to these boards now and then, for everyone." --on @reset
-
-board new "Ordering a coffee" --format event-storming --id coffee
+board new "1 · What happens when a coffee is ordered ahead?" --format event-storming --id coffee-events
 add actor "Customer" --col 1 --alias customer
-add command "Order a coffee" --col 1 --alias order
+add command "Order ahead" --col 1 --alias order
 add aggregate "Order" --col 1 --alias aggregate
-add event "Coffee ordered" --col 1 --alias ordered
-add policy "When a coffee is ordered, brew it" --col 2 --alias brew-policy
-add command "Brew the coffee" --col 2 --alias brew
-add event "Coffee brewed" --col 2 --alias brewed
-add readmodel "Pickup screen" --col 3 --alias screen
-add event "Coffee picked up" --col 3 --alias picked
-add hotspot "What if nobody picks it up?" --col 3 --alias nobody
+add event "Order placed" --col 1 --alias placed
+add system "Beanbank" --col 2 --alias bank
+add event "Payment accepted" --col 2 --alias accepted
+add event "Payment refused" --col 2 --alias refused
+add policy "When paid, queue it" --col 3 --alias queue-it
+add readmodel "Barista queue" --col 3 --alias queue
+add command "Mark the drink ready" --col 3 --alias mark
+add event "Drink ready" --col 3 --alias ready
+add event "Order picked up" --col 4 --alias picked
+add hotspot "What if nobody picks it up?" --col 4 --alias nobody
 link @customer @order
 link @order @aggregate
-link @aggregate @ordered
-link @ordered @brew-policy
-link @brew-policy @brew
-link @brew @brewed
-link @brewed @screen
-link @screen @picked
-note "An event storming tells what happens, in order, left to right. Add the next event with the + of a column, or drag a card to another column." --on @ordered
-note "A hotspot is an open question. Answer it in this thread, or add a hotspot or a note of your own." --on @nobody
+link @aggregate @placed
+link @placed @bank
+link @bank @accepted
+link @bank @refused
+link @accepted @queue-it
+link @queue-it @queue
+link @queue @mark
+link @mark @ready
+link @ready @picked
+detail @bank "The payment service, outside our control: a made-up name, so that it looks like none."
+note "Nothing you do here is kept: the demo goes back to these boards now and then, for everyone."
+note "An event storming tells what happens, in order, left to right. A hotspot is an open question: answer it in its thread." --on @nobody
 
-board new "Planning a trip" --format story-map --id trip
+board new "2 · Who uses it, and with what?" --format c4-context --id coffee-context
+copy @customer @bank --to-board coffee-context --board coffee-events
+add person "Barista" --alias barista
+add system "Order-ahead app" --alias app
+link P2 @app "orders and pays ahead in"
+link @barista @app "sees the queue in"
+link @app X2 "asks for the payment to"
+detail @app "The system we build: an app to order a coffee ahead, pay for it, and pick it up when it is ready."
+note "The customer and Beanbank were copied from the event storming: an actor arrives a person, an outside system an external one." --on P2
+
+# By hand, `sideco board new "Title" --from coffee-context` makes this board in
+# one gesture; it runs alone, not in a batch, so the seed does it in its steps.
+board new "3 · What is the app made of?" --format c4-container --id coffee-containers --on Y1
+copy P2 @barista @app X2 --to-board coffee-containers --board coffee-context
+add container "Mobile app" --alias mobile
+add container "Order API" --alias api
+add database "Orders" --alias orders
+add container "Barista screen" --alias screen
+attach @mobile Y2
+attach @api Y2
+attach @orders Y2
+attach @screen Y2
+relink P4 Y2 --to @mobile
+relink P5 Y2 --to @screen
+relink Y2 X3 --from @api
+link @mobile @api "sends the order to"
+link @api @orders "keeps the orders in"
+link @screen @api "reads the queue from"
+label @mobile tech:Swift tech:Kotlin
+label @api tech:TypeScript
+label @orders tech:PostgreSQL
+label @screen tech:TypeScript
+note "This board details the app of the context: ↑ goes back to it. Drop a card inside the app's frame to make it a part of the app." --on Y2
+
+board new "4 · Which way does an order go?" --format flow --id coffee-flow
+add action "Place the order" --alias place
+add action "Pay" --from @place --alias pay
+add decision "Payment accepted?" --from @pay --alias paid
+add outcome "Order cancelled" --from @paid --edge "no"
+add action "Prepare the drink" --from @paid --edge "yes" --alias prepare
+add decision "Picked up within 15 min?" --from @prepare --alias in-time
+add outcome "Enjoyed" --from @in-time --edge "yes"
+add action "Remind the customer" --from @in-time --edge "no" --alias remind
+add outcome "Given to the next in line" --from @remind
+note "A decision splits the path; each way out is a link with a name. Drag a card: the drawing stays yours." --on @in-time
+
+board new "5 · What ships first?" --format story-map --id coffee-map
 lane add "First release"
 lane add "Later"
-add activity "Choose where to go" --col 1 --alias choose
-add step "Compare places" --col 1
-add story "List three places" --col 1 --lane lane-1
-add story "Show the weather of each" --col 1 --lane lane-2
-add activity "Book" --col 2
-add step "Book a room" --col 2
-add story "Pick dates on a calendar" --col 2 --lane lane-1
-add step "Book the travel" --col 3
-add story "Find a train" --col 3 --lane lane-2
-add activity "Go" --col 4
-add step "Pack" --col 4
-add story "A list of what to take" --col 4 --lane lane-2
-note "A story map reads left to right as the journey; its lanes say what ships first. Drag a story to another lane, or add a lane of your own." --on @choose
+add activity "Choose" --col 1 --alias choose
+add step "Browse the menu" --col 1
+add story "See the drinks and their prices" --col 1 --lane lane-1 --alias menu
+add step "Pick a drink" --col 2
+add story "Choose a size and a milk" --col 2 --lane lane-1 --alias size
+add story "Order a favourite again" --col 2 --lane lane-2
+add activity "Pay" --col 3
+add step "Pay in the app" --col 3
+add story "Pay by card" --col 3 --lane lane-1 --alias card
+add story "Pay with stamps" --col 3 --lane lane-2
+add step "Get a receipt" --col 4
+add story "A receipt by email" --col 4 --lane lane-2
+add activity "Pick up" --col 5
+add step "Know it is ready" --col 5
+add story "See the order's state" --col 5 --lane lane-1 --alias state
+add story "A notice when it is ready" --col 5 --lane lane-2
+add step "Collect it" --col 6
+add story "Show a code at the counter" --col 6 --lane lane-2
+note "Read the journey left to right; the lanes say what ships first. Drag a story to Later, or back." --on @choose
 
-board new "The demo, as containers" --format c4-container --id containers
-add person "Visitor" --alias visitor
-add system "Sideco demo" --alias demo
-add container "Page" --from @visitor --edge "edits the boards in" --alias page
-add external "Cloudflare" --from @page --edge "sends each change through" --alias cloudflare
-add container "Companion" --from @cloudflare --edge "tunnels to" --alias companion
-add database "Journal" --from @companion --edge "appends every event to" --alias journal
-attach @page @demo
-attach @companion @demo
-attach @journal @demo
-label @page tech:TypeScript
-label @companion tech:Bun
-label @journal tech:JSONL
-detail @demo "The demo itself: one space, open to anyone, reset now and then."
-note "A system is drawn round its containers. Drag it by its head and they follow; drop a card inside it to make it part of the system." --on @demo
+board new "6 · What is moving?" --format kanban --id coffee-work
+# The first release's stories copied: the map keeps the journey whole, and the
+# copies are S10 to S13 here, in the order given.
+copy @menu @size @card @state --to-board coffee-work --lane todo --board coffee-map
+add task "Menu from the API" --from S10 --lane done --alias t-menu
+add task "Menu screen" --from S10 --lane done
+add task "Sizes and milks in the order" --from S11 --lane doing
+add task "Card form" --from S12 --lane todo
+add task "Payment call to Beanbank" --from S12 --lane todo --alias t-pay
+add blocker "Beanbank's sandbox keys" --lane todo --alias keys
+add task "Order states in the API" --from S13 --lane doing
+add task "State on the order screen" --from S13 --lane todo
+move S10 --lane done
+move S11 --lane doing
+link @keys @t-pay "blocks"
+label S12 epic:payment
+label @t-pay epic:payment
+view folded
+note "Each task sits under its story. ⋯ › Plain shows them where they are; drag one to Done." --on S11
+
+board new "7 · What did we learn?" --format retro --id coffee-retro
+add point "The flow showed the refused payment early" --lane went-well --alias early
+add point "Drawing the containers first saved a rewrite" --lane went-well
+add point "We waited two days for the sandbox keys" --lane went-badly --alias waited
+add point "Nobody owned the keys" --lane went-badly --alias owner
+add point "Pair on the API and the screen" --lane keep
+gather @waited @owner
+add action "Ask Beanbank for keys when a story starts" --lane try
+add action "Name who owns each outside service" --lane try
+note "Two points say the same: they are gathered in one pile. Drag one onto another to gather them." --on @waited
+
+board new "8 · What next?" --format impact-effort --id coffee-next
+add item "Loyalty stamps" --lane bet
+add item "Order a favourite again" --lane quick
+add item "A notice when it is ready" --lane quick
+add item "Tips" --lane fill
+add item "Gift cards" --lane avoid
+note "Place each idea by what it brings and what it costs. The axes can be renamed." --on I1
