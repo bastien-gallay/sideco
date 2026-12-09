@@ -16,7 +16,7 @@ import { locale } from "./locale.ts";
 import { OWN_CHORD } from "./own-chord.ts";
 import { toPicker } from "./picker-keys.ts";
 import { isWide, ROOM, toggleWidth } from "./right-width.ts";
-import { state } from "./store.ts";
+import { postsBegun, settled, state } from "./store.ts";
 import { LETTERED, letterOfTab, type Tab, tabOfLetter } from "./tab-keys.ts";
 import { tabName } from "./tabs.ts";
 import { counted } from "./usage.ts";
@@ -46,8 +46,8 @@ export const KEYS_NAMED: `page.${keyof PageKeys}` extends (typeof PAGE_GESTURES)
 
 /**
  * ⌘↵ in a field hands the turn over from there too (T615): the field first does with the Enter what it
- * does (a title saved, a label added), then, once what it sent is kept, the turn goes. Listened in the
- * capture, as most fields stop their Enter; a field marked OWN_CHORD, or one in a dialog, keeps the chord.
+ * does (a title saved, a label added), then, once that is kept, the turn goes; refused, it stays. Listened
+ * in the capture, as most fields stop their Enter; a field marked OWN_CHORD, or one in a dialog, keeps the chord.
  */
 function mountSendFromFields(on: PageKeys): void {
   window.addEventListener(
@@ -56,23 +56,32 @@ function mountSendFromFields(on: PageKeys): void {
       const chord =
         event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
       const field = event.target;
-      if (!chord || event.isComposing || !typing(field) || document.querySelector("dialog[open]")) return;
-      if (field instanceof Element && field.closest(`[${OWN_CHORD}]`)) return;
+      if (!chord || event.isComposing || !editable(field) || dialogOpen() || field.closest(`[${OWN_CHORD}]`))
+        return;
+      const posts = postsBegun();
+      const gestures = state.gestures;
       // After the field's own keys, which run once this capture is over.
-      setTimeout(on.send);
+      setTimeout(() => {
+        if (postsBegun() === posts) on.send();
+        else void settled().then(() => state.gestures > gestures && on.send());
+      });
     },
     true,
   );
 }
 
-/** A text being typed has its own keys, and a question asked in a dialog comes first. */
-function typing(target: EventTarget | null): boolean {
-  if (document.querySelector("dialog[open]")) return true;
+const dialogOpen = (): boolean => document.querySelector("dialog[open]") !== null;
+
+/** A field the keyboard writes in. */
+function editable(target: EventTarget | null): target is HTMLElement {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
   );
 }
+
+/** A text being typed has its own keys, and a question asked in a dialog comes first. */
+const typing = (target: EventTarget | null): boolean => dialogOpen() || editable(target);
 
 /** What a key alone asks for, by what it writes; undefined for a key the page does not take. */
 function plain(key: string, on: PageKeys): (() => unknown) | undefined {

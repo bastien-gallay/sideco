@@ -381,6 +381,9 @@ const SEND_TIMEOUT_MS = 8000;
 /** A save answered sooner says nothing: the board changing is answer enough. */
 const SLOW_MS = 300;
 let inFlight = 0;
+/** The posts begun since the page opened: whether a gesture sent something (T615). */
+let begun = 0;
+export const postsBegun = (): number => begun;
 /** Waiting for every save under way to be answered. */
 const quiet: (() => void)[] = [];
 
@@ -403,6 +406,7 @@ export const sendTogether = (commands: Command[]): Promise<(string | null)[] | u
 async function post(commands: Command[], together = false): Promise<(string | null)[] | undefined> {
   if (!isLive()) return undefined;
   inFlight++;
+  begun++;
   const posted = await postCommands(
     JSON.stringify({ actor: "human", from: "page", commands, together, via: viaNow() }),
     {
