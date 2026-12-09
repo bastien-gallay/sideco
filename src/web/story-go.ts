@@ -6,10 +6,10 @@ import { kinOf } from "../domain/kin.ts";
 import { onCardKey } from "./card-key.ts";
 import { currentBoard } from "./store.ts";
 
-/** Listens to the ↳ of the cards and to U; `goTo` chooses a card and brings it in sight. */
-export function mountStoryGo(goTo: (id: string) => void): void {
+/** Listens to the ↳ of the cards on `canvas` and to U; `goTo` chooses a card and brings it in sight. */
+export function mountStoryGo(canvas: HTMLElement, goTo: (id: string) => void): void {
   // Read under the pointer, not on the event: the card chosen as it was pressed is drawn anew before the click.
-  document.addEventListener("click", ({ clientX, clientY }) => {
+  canvas.addEventListener("click", ({ clientX, clientY }) => {
     const up = document
       .elementsFromPoint(clientX, clientY)
       .find((el) => el.matches("text.card-kin[data-go]"))

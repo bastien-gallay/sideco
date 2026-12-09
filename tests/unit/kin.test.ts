@@ -84,7 +84,7 @@ test("a task's ↳ leads to its story: the mark names it, the page reaches it by
   if (!task || !story) throw new Error("the cards are drawn");
   expect(task.up).toBe(pay);
   expect(cardMarkup(task)).toMatch(
-    new RegExp(`<text class="card-kin is-link"[^>]* data-go="${pay}"[^>]*>↳ ${pay}</text>`),
+    new RegExp(`<text class="card-kin"[^>]* data-go="${pay}"[^>]*>↳ ${pay}</text>`),
   );
   // A story's count leads nowhere.
   expect(story.up).toBeUndefined();

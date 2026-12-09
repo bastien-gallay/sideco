@@ -1430,7 +1430,7 @@ function render(): void {
 onSessionChosen(render);
 mountLabelFilter(canvas, { changed: render, speak });
 mountLinkHint(canvas, speak);
-mountStoryGo(goTo);
+mountStoryGo(canvas, goTo);
 start(render);
 // Where the human is writing, told to the companion (T449).
 watchWriting();
