@@ -52,6 +52,9 @@ test("a task an older journal left on a story map is read as a step, and renumbe
 test("a kanban's task is not a step: a story map refuses it, its letter T has no kind there (S472, D51)", () => {
   const t = table(`board new "Sprint" --format kanban --id sprint\nadd task "Brancher" --lane todo\n${MAP}`);
   expect(() => t.script("move T1 --to-board carte", "agent", "sprint")).toThrow(
-    'Story Mapping has no "task (T)"',
+    'Story Mapping has no "task (T)" (types: activity (A), step (J), story (S)): T1 cannot go there; sideco retype T1 story first',
   );
+  t.script("retype T1 story", "agent", "sprint");
+  t.script("move S1 --to-board carte", "agent", "sprint");
+  expect(findElement(t.board("carte"), "S1")?.type).toBe("story");
 });

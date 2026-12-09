@@ -83,6 +83,8 @@ board new "Rétro" --format retro --id retro`;
       'Retrospective has no "action (F)" (types: point (Q), action (T)): F1 cannot go there',
     );
     expect(() => t.script("copy F1 --to-board retro", "agent", "flux")).toThrow('no "action (F)"');
+    // A flow and a retro share no kind: no retype would let F1 cross, so the refusal offers none.
+    expect(() => t.script("move F1 --to-board retro", "agent", "flux")).not.toThrow("retype");
   });
 
   test("a card under a former letter is not moved where that letter is another kind's: renumber it first (S472)", () => {

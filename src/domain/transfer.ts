@@ -35,6 +35,16 @@ function sameConcept(format: Format, letter: string): ElementType | undefined {
 }
 
 /**
+ * What to do with a card the other workshop refuses (D54): retype it here, first, to a kind both workshops share,
+ * as a kanban's task to a story before a story map. Nothing when they share none.
+ */
+function retypeFirst(el: Element, here: Format, there: Format): string {
+  // Named as this workshop names it, where the retype runs: an event storming's actor, a C4's person.
+  const shared = here.types.find((h) => h.id !== el.type && there.types.some((t) => t.prefix === h.prefix));
+  return shared ? `; sideco retype ${el.id} ${shared.id} first` : "";
+}
+
+/**
  * Where the cards go on the other board, moved (T331) or copied (T398): the lane they had when that
  * board has it, else `--lane` or the kind's home; from one timeline to another, their column (T367).
  */
@@ -53,7 +63,9 @@ export function crossing(ws: Workspace, from: Board, cmd: Transfer): { to: Board
       throw new CommandError(`${el.id} is a "${el.type}", a kind ${fromFormat.name.en} does not know`);
     const type = sameConcept(format, letter);
     if (!type)
-      throw new CommandError(`${noKind(format, `${el.type} (${letter})`)}: ${el.id} cannot go there`);
+      throw new CommandError(
+        `${noKind(format, `${el.type} (${letter})`)}: ${el.id} cannot go there${retypeFirst(el, fromFormat, format)}`,
+      );
     const lane = cmd.lane ?? (lanesOf(to).includes(el.lane) ? el.lane : undefined);
     const place = placeNew(to, format, type, {
       col: keepCol ? el.col : undefined,
