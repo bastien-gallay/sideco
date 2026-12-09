@@ -262,7 +262,7 @@ sideco show                       # le tableau en texte, comme l'agent le lit
 sideco export --format md -o docs/design/commande.md   # les images des détails à côté, sous docs/design/files/ ; en html, dans la page
 sideco export --format md --lang fr   # le même, en français
 sideco export --format json -o commande.json   # le modèle, version 4 ; sideco import commande.json le refait (un fichier sans version se lit en version 1)
-sideco export --all --format json -o mon-modele   # tout le projet, un .model.json par tableau, numérotés dans son ordre : sideco init --template mon-modele le refait ailleurs
+sideco export --all -o mon-modele   # tout le projet, un .model.json par tableau, numérotés dans son ordre : sideco init --template mon-modele le refait ailleurs
 sideco init --template product   # les tableaux d'un modèle, en un lot : product (story map, kanban, impact / effort, vides), design (contexte C4, event storming, flow, vides), ou un dossier de .model.json lus par ordre de nom ; un id déjà pris est redonné. L'accueil vide les propose aussi
 sideco export --format excalidraw -o commande.excalidraw   # à ouvrir et retoucher dans Excalidraw
 sideco board rm brouillon         # supprime un tableau ; son histoire reste dans le journal

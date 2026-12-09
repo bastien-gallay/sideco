@@ -20,7 +20,7 @@ from its card, and a page that keeps fluid on a long journal.
 
 ### Added
 
-- `sideco export --all --format json -o DIR` writes every board of the project as
+- `sideco export --all -o DIR` writes every board of the project as
   a model file, numbered in the project's order: the folder is a template of
   your own, which `sideco init --template DIR` makes again in another project
   (T376).

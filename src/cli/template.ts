@@ -1,7 +1,7 @@
 /**
  * `sideco init --template NAME|DIR` (T375): the boards of a template made in a project, in one batch. A template is
- * one Sideco ships, by its name, or a folder of model files, as `sideco export --format json` writes them, read in the
- * order of their names; another kind of file there is left for later (S473), and said nothing of.
+ * one Sideco ships, by its name, or a folder of model files, as `sideco export --all` writes them, read in the
+ * order of their names, numbers counted; another kind of file there is left for later (S473), and said nothing of.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -29,7 +29,10 @@ export function readTemplate(dir: string): TemplateFile[] {
     throw new UsageError(
       `${dir} is not a template: ${TEMPLATES.map((t) => t.id).join(" or ")}, or a folder of .model.json files, as export --format json writes`,
     );
-  return names.sort().map((name) => ({ name, model: parsed(name, readFileSync(join(dir, name), "utf8")) }));
+  // By number, as people count: 10-x comes after 2-x.
+  return names
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+    .map((name) => ({ name, model: parsed(name, readFileSync(join(dir, name), "utf8")) }));
 }
 
 function parsed(name: string, text: string): unknown {

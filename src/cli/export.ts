@@ -1,12 +1,13 @@
 /**
  * What takes the boards out of the workspace from the terminal: one board in a
- * format, all of them as model files, a template of the project (T376), or all of
- * them as a static site.
+ * format, all of them as model files (a template, T376), or all of them as a
+ * static site.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { toIndexHtml } from "../domain/export/html.ts";
 import { EXPORT_FORMATS, EXTENSION, exportBoard } from "../domain/export/index.ts";
+import { toModel } from "../domain/export/model.ts";
 import { IMAGE_TYPES, type ImageKind, imagesOf } from "../domain/files-at.ts";
 import { type Locale, WORDS } from "../domain/i18n.ts";
 import type { Workspace } from "../domain/workspace.ts";
@@ -16,11 +17,11 @@ import { chooseBoard } from "./choose.ts";
 import { findServer } from "./client.ts";
 
 /**
- * Writes one board in the format asked for, to a file or to the terminal, or with `--all` every board as a template.
- * To the terminal it waits until all is written: a pipe holds 64 KB, and a reader slow to empty it lost the rest when
- * the command left at once (T302).
+ * Writes one board in the format asked for, to a file or to the terminal. To the terminal it waits until all is
+ * written: a pipe holds 64 KB, and a reader slow to empty it lost the rest when the command left at once (T302).
  */
 export async function exportOne(root: string, ws: Workspace, args: Args, locale: Locale): Promise<number> {
+  // Every board, as a template (T376).
   if (args.flags.has("all")) return exportAll(ws, args);
   const board = chooseBoard(ws, args.positional[0] ?? args.flags.get("board"));
   const format = EXPORT_FORMATS.find((f) => f === (args.flags.get("format") ?? "md"));
@@ -48,19 +49,19 @@ export async function exportOne(root: string, ws: Workspace, args: Args, locale:
 
 /**
  * Writes every board as a model file into a folder, which `sideco init --template DIR` reads again (T376). The files
- * are numbered, as the template reads them by name: its boards come in the project's order.
+ * are numbered, as the template reads them in the order of their names: its boards come in the project's order.
  */
 export function exportAll(ws: Workspace, args: Args): number {
-  if (args.flags.get("format") !== "json")
-    throw new UsageError("--all writes the boards as model files: --format json");
+  const format = args.flags.get("format") ?? "json";
+  if (format !== "json") throw new UsageError(`--all writes the boards as model files, not ${format}`);
   const out = args.flags.get("out");
   if (!out) throw new UsageError("--all writes a folder: -o DIR");
   mkdirSync(out, { recursive: true });
-  const width = String(ws.boards.length).length;
-  const meta = { exportedAt: new Date().toISOString(), locale: "en" as const, colours: ws.colours };
   ws.boards.forEach((board, i) => {
-    const name = `${String(i + 1).padStart(width, "0")}-${board.id}.${EXTENSION.json}`;
-    writeFileSync(join(out, name), exportBoard(board, "json", meta));
+    writeFileSync(
+      join(out, `${i + 1}-${board.id}.${EXTENSION.json}`),
+      JSON.stringify(toModel(board), null, 2),
+    );
   });
   console.log(`wrote ${ws.boards.length} model file${ws.boards.length === 1 ? "" : "s"} to ${out}`);
   return 0;
