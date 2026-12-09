@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Browser, chromium, type Page } from "playwright-core";
+import { pastWelcome } from "../../scripts/welcomed.ts";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { initRoot } from "../../src/cli/client.ts";
 import { FORMATS } from "../../src/domain/formats.ts";
@@ -42,7 +43,7 @@ beforeAll(async () => {
   page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(4000);
   // The first steps and the guides' tags lie over a board: seen already, as by a visitor who came before.
-  await page.addInitScript(() => localStorage.setItem("sideco.welcomed", "1"));
+  await pastWelcome(page);
   await page.addInitScript(
     (ids) => localStorage.setItem("sideco.guides-seen", JSON.stringify(ids)),
     FORMATS.map((format) => format.id),

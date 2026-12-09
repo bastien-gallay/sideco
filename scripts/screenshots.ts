@@ -13,8 +13,9 @@ import { parseBatch } from "../src/cli/argv.ts";
 import { initRoot } from "../src/cli/client.ts";
 import { runHook } from "../src/cli/hook.ts";
 import { start } from "../src/server/start.ts";
+import { readmePicture, STILLS } from "./readme-pictures.ts";
 import { SCHEMES, type Scheme, sitePictures, suffix } from "./site-pictures.ts";
-import { welcomed } from "./welcomed.ts";
+import { pastWelcome } from "./welcomed.ts";
 
 const OUT = process.argv[2] ?? "docs/img";
 /** sideco.dev's own pictures, cut to its stage (T506). */
@@ -161,7 +162,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 /** A page of the browser past its welcome: the pictures show a session at work. */
 async function open(options: Parameters<typeof browser.newPage>[0]): Promise<Page> {
   const page = await browser.newPage(options);
-  await page.addInitScript(welcomed);
+  await pastWelcome(page);
   return page;
 }
 mkdirSync(OUT, { recursive: true });
@@ -234,7 +235,7 @@ async function marks(sharp: Page, scheme: Scheme): Promise<void> {
     figure { margin: 0; width: 290px; text-align: center; white-space: nowrap; }
     img { width: 250px; display: block; margin: 0 auto 10px; }
   </style><main>${cut.map((one) => `<figure><img src="data:image/png;base64,${one.png}">${one.says}</figure>`).join("")}</main>`);
-  const path = join(OUT, `sideco-marks${suffix(scheme)}.png`);
+  const path = join(OUT, readmePicture(STILLS.marks, scheme));
   await page.locator("main").screenshot({ path });
   console.log(path);
   await page.close();
@@ -306,7 +307,7 @@ async function twoWorkshops(scheme: Scheme): Promise<void> {
     const [r, g, b] = pen.getImageData(0, 0, 1, 1).data;
     (document.getElementById("right") as HTMLElement).style.background = `rgb(${r}, ${g}, ${b})`;
   });
-  const path = join(OUT, `sideco-two-workshops${suffix(scheme)}.png`);
+  const path = join(OUT, readmePicture(STILLS.twoWorkshops, scheme));
   await page.screenshot({ path });
   console.log(path);
   await page.close();

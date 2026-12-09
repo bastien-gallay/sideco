@@ -17,7 +17,8 @@ import { parseBatch } from "../src/cli/argv.ts";
 import { initRoot } from "../src/cli/client.ts";
 import { runHook } from "../src/cli/hook.ts";
 import { start } from "../src/server/start.ts";
-import { welcomed } from "./welcomed.ts";
+import { FILM, readmePicture } from "./readme-pictures.ts";
+import { pastWelcome } from "./welcomed.ts";
 
 // `--site [DIR]` films sideco.dev's hero; otherwise the README's GIFs go to the folder given.
 const SITE_RUN = process.argv[2] === "--site";
@@ -165,7 +166,7 @@ async function film(scheme: Scheme, cut: Cut = README): Promise<{ list: string; 
   const frames = mkdtempSync(join(tmpdir(), "sideco-loop-frames-"));
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   const context = await browser.newContext({ viewport: cut.stage, deviceScaleFactor: cut.scale, colorScheme: scheme });
-  await context.addInitScript(welcomed);
+  await pastWelcome(context);
   const page = await context.newPage();
   // The stage is written over the companion's own page: an iframe the page opens from about:blank is a
   // third party to the companion, which then sends it nothing it can show.
@@ -320,7 +321,7 @@ async function gif(scheme: Scheme): Promise<void> {
   mkdirSync(OUT, { recursive: true });
   const filter =
     "fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle";
-  ffmpeg(["-f", "concat", "-safe", "0", "-i", list, "-vf", filter], join(OUT, `sideco-loop${scheme === "dark" ? "-dark" : ""}.gif`));
+  ffmpeg(["-f", "concat", "-safe", "0", "-i", list, "-vf", filter], join(OUT, readmePicture(FILM, scheme, "gif")));
   console.log(`${length.toFixed(1)} s`);
 }
 

@@ -4,8 +4,7 @@
  * as it hides everything but the board. In English for now, as the rest of the welcome: listed on T529 to translate.
  */
 import { h } from "./dom.ts";
-
-const KEPT = "sideco.welcomed";
+import { WELCOMED as KEPT } from "./welcomed-key.ts";
 
 const WORDS = {
   label: "First steps",

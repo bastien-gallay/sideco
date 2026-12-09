@@ -19,6 +19,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Browser, chromium, type Locator, type Page } from "playwright-core";
+import { pastWelcome } from "../../scripts/welcomed.ts";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { initRoot } from "../../src/cli/client.ts";
 import { runHook } from "../../src/cli/hook.ts";
@@ -223,7 +224,7 @@ beforeAll(async () => {
   page.setDefaultTimeout(4000);
   await slowDown(page);
   // The first steps (T529) lie over the foot of a board: closed here, opened by their own test in a browser of its own.
-  await page.addInitScript(() => localStorage.setItem("sideco.welcomed", "1"));
+  await pastWelcome(page);
   // The guides' tag (T530) the same, for every workshop: shown to its own test.
   await page.addInitScript(
     (ids) => localStorage.setItem("sideco.guides-seen", JSON.stringify(ids)),
