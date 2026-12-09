@@ -40,6 +40,8 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
 }
 
 export class DetailEdit {
+  /** The box that scrolls where the field is painted, found on opening (T628). */
+  private scroller: HTMLElement | null = null;
   readonly field: HTMLTextAreaElement;
   /** The card whose detail is being written, and where the keyboard was when it was asked for. */
   private edit: { id: string; from: DetailFrom } | undefined;
@@ -88,15 +90,16 @@ export class DetailEdit {
     this.field.setAttribute("aria-label", t.detailOf(id));
     this.hooks.reveal(id);
     this.hooks.repaint();
+    // Painted in the panel or the card's sheet: what scrolls there, looked up once, not at each key.
+    this.scroller = scrollerOf(this.field);
     this.fit();
     this.field.focus();
     this.field.setSelectionRange(0, 0);
     // The field does not scroll, its panel does: the panel shows its first line.
-    const scroller = scrollerOf(this.field);
-    const above = scroller
-      ? scroller.getBoundingClientRect().top - this.field.getBoundingClientRect().top
-      : 0;
-    if (scroller && above > 0) scroller.scrollTop -= above;
+    if (this.scroller) {
+      const above = this.scroller.getBoundingClientRect().top - this.field.getBoundingClientRect().top;
+      if (above > 0) this.scroller.scrollTop -= above;
+    }
   }
 
   /** The field, what its keys do, and its buttons: painted where the detail is written. */
@@ -165,11 +168,10 @@ export class DetailEdit {
 
   /** The field as tall as its words, measured once folded: the panel that scrolls keeps its place meanwhile (T628). */
   private fit(): void {
-    const scroller = scrollerOf(this.field);
-    const kept = scroller?.scrollTop ?? 0;
+    const kept = this.scroller?.scrollTop ?? 0;
     this.field.style.height = "auto";
     this.field.style.height = `${this.field.scrollHeight + 2}px`;
-    if (scroller) scroller.scrollTop = kept;
+    if (this.scroller) this.scroller.scrollTop = kept;
   }
 
   private onKey(event: KeyboardEvent): void {
