@@ -318,8 +318,6 @@ describe("a lane's line of name, after T609 (T620)", () => {
   const LONG = "v0.6.0 · ateliers : séquence, modèles de projet, fil rouge, site";
   const lanes = () =>
     table(MAP).script(`lane add "${LONG}"\nlane add "v0.7.0 · finition"\nmove S1 --lane lane-1`);
-  /** Bold 12 px, a little wide: the name ends no further than this. */
-  const nameEnd = (x: number, name: string) => x + name.length * 7.2;
 
   test("its line has one ground, from the margin's start to the lane's end, open or folded", () => {
     for (const folded of [new Set<string>(), new Set(["lane-1", "lane-2"])]) {
@@ -345,20 +343,23 @@ describe("a lane's line of name, after T609 (T620)", () => {
     for (const [i, b] of bands.entries()) if (b.kind === "slice") expect(i).toBeLessThan(activity);
   });
 
-  test("a folded lane's + stands on its own strip, 8 px at least from every name", () => {
+  test("a folded lane offers no button by its name, clear of which none would fit: it is opened first", () => {
     const t = lanes();
     const bands = layoutBoard(t.board(), "en", { folded: new Set(["lane-1", "lane-2"]) }).bands;
-    const slices = bands.filter((b) => b.kind === "slice");
-    for (const band of slices.filter((b) => b.folded)) {
-      const plus = offersAt(t.board(), { kind: "lane-name", lane: band.id }, "en", undefined, bands).find(
-        (o) => o.type === "lane",
-      );
-      if (!plus) throw new Error(`no + on ${band.id}`);
-      expect(plus.y).toBeGreaterThanOrEqual(band.y);
-      expect(plus.y + plus.h).toBeLessThanOrEqual(band.y + band.h);
-      const name = /<text class="slice-label" x="([\d.]+)"[^>]*>([^<]*)</.exec(bandMarkup(band));
-      expect(plus.x).toBeGreaterThanOrEqual(nameEnd(Number(name?.[1]), name?.[2] ?? "") + 8);
-    }
+    const offers = (lane: string) =>
+      offersAt(t.board(), { kind: "lane-name", lane }, "en", undefined, bands).map((o) => o.type);
+    expect(offers("lane-1")).toEqual([]);
+    expect(offers("lane-2")).toEqual([]);
+    expect(offers("to-sort")).toEqual([]);
+    expect(
+      offersAt(
+        t.board(),
+        { kind: "lane-name", lane: "lane-1" },
+        "en",
+        undefined,
+        layoutBoard(t.board()).bands,
+      ).map((o) => o.type),
+    ).toEqual(["lane"]);
   });
 });
 

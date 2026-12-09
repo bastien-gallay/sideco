@@ -112,7 +112,7 @@ const TITLE_DESCENT = 6;
 const TALLY_DROP = 20;
 
 /** A lane's name as drawn, and where it starts: folded, followed by how many stories it keeps. */
-export const sliceName = (b: Band): { x: number; text: string } => ({
+const sliceName = (b: Band): { x: number; text: string } => ({
   x: b.folded === undefined ? 12 : SLICE_FOLD_X + CHEVRON_GAP,
   text: b.folded ? `${b.label} · ${b.tally ?? b.count ?? 0}` : b.label,
 });
