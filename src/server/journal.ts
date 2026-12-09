@@ -2,7 +2,15 @@
  * The journal on disk: one JSON object per line, appended and never rewritten.
  * It is the only durable state; everything else is rebuilt from it at start-up.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { isDesignEvent, isKnownEvent, type Recorded } from "../domain/events.ts";
 import type { Journal } from "./hub.ts";
@@ -17,11 +25,29 @@ export const JOURNAL_FILES = ["boards.jsonl", "sessions.jsonl"] as const;
  * committed: it is the design history. Session events (prompts, commands run) go
  * to `sessions.jsonl`, which stays on this machine. `seq` orders them together.
  */
-export function openJournal(dir: string): Journal {
+/** Past this weight, a start drops from the session trace what no page shows (T570): a few days of work. */
+export const SESSIONS_CAP = 8 * 1024 * 1024;
+
+export function openJournal(dir: string, { sessionsCap = SESSIONS_CAP } = {}): Journal {
   const boards = join(dir, JOURNAL_FILES[0]);
   const sessions = join(dir, JOURNAL_FILES[1]);
   return {
     dir,
+    // Only the companion that holds the project writes the trace (its server.json says so): nothing lands between read and rename.
+    trim(keep) {
+      if (!existsSync(sessions) || statSync(sessions).size <= sessionsCap) return false;
+      const kept = readFileSync(sessions, "utf8")
+        .split("\n")
+        .filter((line) => {
+          if (line.trim() === "") return false;
+          const event = upcast(JSON.parse(line));
+          return event === undefined || keep(event);
+        });
+      const fresh = `${sessions}.trimmed`;
+      writeFileSync(fresh, kept.length > 0 ? `${kept.join("\n")}\n` : "");
+      renameSync(fresh, sessions);
+      return true;
+    },
     load() {
       return [...read(boards), ...read(sessions)].sort((a, b) => a.seq - b.seq);
     },

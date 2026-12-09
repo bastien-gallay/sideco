@@ -106,3 +106,55 @@ describe("the journal on disk", () => {
     expect(done.events[0]?.seq).toBe(4);
   });
 });
+
+describe("a session trace kept within bounds (T570)", () => {
+  /** Six turns of three tools each in s1, a board between them: only the tools of the last four turns are shown. */
+  function long(): ReturnType<typeof table> {
+    const t = table();
+    t.do({ kind: "session-start", cwd: "/repo" }, "agent", "s1");
+    t.script(ORDERING);
+    for (let turn = 1; turn <= 6; turn++) {
+      t.do({ kind: "prompt", text: `tour ${turn}` }, "agent", "s1");
+      for (let k = 1; k <= 3; k++) {
+        t.do({ kind: "tool-start", call: `c${turn}.${k}`, tool: "Bash", summary: `pas ${k}` }, "agent", "s1");
+        t.do({ kind: "tool-finish", call: `c${turn}.${k}`, ok: true }, "agent", "s1");
+      }
+      t.do({ kind: "turn-end" }, "agent", "s1");
+    }
+    return t;
+  }
+  const calls = (): string[] =>
+    (lines("sessions.jsonl") as { call?: string }[]).flatMap((e) => (e.call === undefined ? [] : [e.call]));
+
+  test("past the cap, a start drops the tools of the turns no page shows, and nothing else", () => {
+    const t = long();
+    openJournal(dir).append(t.journal);
+    const boards = readFileSync(join(dir, "boards.jsonl"), "utf8");
+    const hub = new Hub(openJournal(dir, { sessionsCap: 1 }));
+    expect(calls().some((c) => c.startsWith("c1.") || c.startsWith("c2."))).toBe(false);
+    expect(calls().filter((c) => c.startsWith("c6."))).toHaveLength(6);
+    expect(
+      (lines("sessions.jsonl") as { event: string }[]).filter((e) => e.event === "PromptSubmitted"),
+    ).toHaveLength(6);
+    expect(readFileSync(join(dir, "boards.jsonl"), "utf8")).toBe(boards);
+    const shown = (ws: ReturnType<typeof replay>) => ws.sessions[0]?.turns.slice(-4);
+    expect(shown(hub.workspace)).toEqual(shown(t.ws));
+    expect(hub.events.every((e) => !("call" in e) || !String(e.call).match(/^c[12]\./))).toBe(true);
+    expect(hub.workspace).toEqual(replay(openJournal(dir).load()));
+    expect(hub.workspace.seq).toBe(t.ws.seq);
+  });
+
+  test("under the cap, the trace is left as it was written", () => {
+    openJournal(dir).append(long().journal);
+    const before = readFileSync(join(dir, "sessions.jsonl"), "utf8");
+    new Hub(openJournal(dir));
+    expect(readFileSync(join(dir, "sessions.jsonl"), "utf8")).toBe(before);
+  });
+
+  test("a line a newer Sideco wrote stays, though this one cannot read it", () => {
+    openJournal(dir).append(long().journal);
+    appendFileSync(join(dir, "sessions.jsonl"), `${JSON.stringify({ seq: 9999, event: "FromTheFuture" })}\n`);
+    new Hub(openJournal(dir, { sessionsCap: 1 }));
+    expect(readFileSync(join(dir, "sessions.jsonl"), "utf8")).toContain("FromTheFuture");
+  });
+});
