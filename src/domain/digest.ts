@@ -12,15 +12,8 @@
  */
 
 import { quote, under } from "./describe.ts";
-import {
-  type Added,
-  type Change,
-  type Entry,
-  type Net,
-  netChanges,
-  nextInLane,
-  type Origin,
-} from "./digest-net.ts";
+import { type Added, type Change, type Entry, type Net, nextInLane, type Origin } from "./digest-net.ts";
+import { netChanges } from "./digest-replay.ts";
 import type { Actor, Recorded } from "./events.ts";
 import { findFormat, planAxis } from "./formats.ts";
 import { arrowOf } from "./model.ts";
@@ -57,7 +50,11 @@ export function describeChanges(
   only?: (board: string) => boolean,
 ): Changes {
   const read = only ? events.filter((e) => !("board" in e) || only(e.board)) : events;
-  const net = netChanges(read, after, by);
+  return describeNet(netChanges(read, after, by), events);
+}
+
+/** The digest of a replay of `events`: its lines, worded against the workspace it ends at. */
+export function describeNet(net: Net, events: readonly Recorded[]): Changes {
   const told = net.entries.flatMap((entry) => {
     const line = word(net.ws, entry.board, entry.change);
     return line === undefined ? [] : [{ ...entry, line: `${line}${byWhom(entry)}` }];

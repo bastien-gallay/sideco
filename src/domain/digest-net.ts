@@ -5,22 +5,13 @@
  * none either. The journal is read once, each event told by the few lines that
  * know it; digest.ts words what is left.
  */
-import { cancelledOut } from "./cancelled.ts";
 import { columnRunAt, passedInRun } from "./column-run.ts";
 import { NOTES } from "./digest-notes.ts";
-import type { Actor, Point, Recorded } from "./events.ts";
+import type { Point, Recorded } from "./events.ts";
 import { membersOf } from "./groups.ts";
 import { kindOf } from "./model.ts";
 import { asLaneRecord } from "./story-lanes.ts";
-import {
-  apply,
-  type Board,
-  type Element,
-  emptyWorkspace,
-  findBoard,
-  findElement,
-  type Workspace,
-} from "./workspace.ts";
+import { apply, type Board, type Element, findBoard, findElement, type Workspace } from "./workspace.ts";
 
 /** One thing to tell, as data: netted while the journal is read, worded once it is read. */
 export type Change =
@@ -106,7 +97,7 @@ interface Shelf {
 }
 
 /** What is pending for the reader while the journal is read. */
-interface Pending {
+export interface Pending {
   entries: Map<string, Entry>;
   /** Per thread, the replies told in this span. */
   replies: Map<string, string[]>;
@@ -154,7 +145,7 @@ function unshelve(p: Pending, board: string): void {
 }
 
 /** How an event stands for the reader: cancelled by its undo, the actor's own news, or known already. */
-interface Standing {
+export interface Standing {
   quiet: boolean;
   mine: boolean;
   known: boolean;
@@ -372,10 +363,29 @@ function tell(
   (TELL[e.event] as ((c: Telling, e: Recorded) => void) | undefined)?.(telling, e);
 }
 
-export function netChanges(events: readonly Recorded[], after: number, by: Actor): Net {
-  const ws = emptyWorkspace();
-  const silent = cancelledOut(events, after, by);
-  const p: Pending = {
+/** One event of the journal, told if it is the reader's to hear, then folded into the workspace. */
+export function step(
+  p: Pending,
+  ws: Workspace,
+  raw: Recorded,
+  at: Standing,
+  events: readonly Recorded[],
+  i: number,
+): void {
+  // A story map's slices, before T404, are its lanes.
+  const e = asLaneRecord(raw);
+  if (e.event === "BoardCreated") {
+    p.shelved.delete(e.board);
+    p.absent.delete(e.board);
+  }
+  if (e.event === "BoardRemoved") boardRemoved(p, e, at);
+  else if (e.event === "BoardRestored") boardRestored(p, e, at);
+  else if (at.mine && "board" in e) tell(p, ws, e, events, i);
+  apply(ws, e);
+}
+
+export function freshPending(): Pending {
+  return {
     entries: new Map(),
     replies: new Map(),
     hushed: new Map(),
@@ -386,23 +396,6 @@ export function netChanges(events: readonly Recorded[], after: number, by: Actor
     absent: new Set(),
     shelved: new Map(),
   };
-  for (const [i, raw] of events.entries()) {
-    // A story map's slices, before T404, are its lanes.
-    const e = asLaneRecord(raw);
-    const quiet = silent.has(e.seq);
-    const at = { quiet, mine: e.seq > after && e.actor === by && !quiet, known: e.seq <= after };
-    if (e.event === "BoardCreated") {
-      p.shelved.delete(e.board);
-      p.absent.delete(e.board);
-    }
-    if (e.event === "BoardRemoved") boardRemoved(p, e, at);
-    else if (e.event === "BoardRestored") boardRestored(p, e, at);
-    else if (at.mine && "board" in e) tell(p, ws, e, events, i);
-    apply(ws, e);
-  }
-  const turns = [...p.entries.values()].flatMap(({ change }) => (change.kind === "passed" ? [change] : []));
-  const words = [...new Set(turns.flatMap((turn) => (turn.message ? [turn.message] : [])))];
-  return { ws, entries: [...p.entries.values()], gone: p.gone, passed: turns.length > 0, words };
 }
 
 /** An element as an addition to tell: what it is and where it sits. */
