@@ -10,6 +10,7 @@ import type { Command } from "../domain/commands.ts";
 import { findFormat } from "../domain/formats.ts";
 import { framedDrop, placeCommand } from "../domain/frame-drop.ts";
 import { layoutBoard, type Scene, type Target } from "../domain/layout/index.ts";
+import { orderStep } from "../domain/placement.ts";
 import { storyMapDrop, storyMapKey } from "../domain/story-gestures.ts";
 import { cellDrop } from "../domain/story-moves.ts";
 import { type Board, findElement } from "../domain/workspace.ts";
@@ -91,6 +92,8 @@ export function keyCommand(board: Board, scene: Scene, id: string, direction: Di
   const el = findElement(board, id);
   const story = el && storyMapKey(board, el, direction);
   if (story) return story.command;
+  const format = findFormat(board.format);
+  if (format?.layout === "sequence") return orderStep(board, format, id, direction);
   // Folded, the last task of a lane's last block goes out at its foot (T481).
   if (findFormat(board.format)?.layout !== "graph")
     return keyMove(board, id, direction) ?? (direction === "down" ? outAtFoot(board, id) : undefined);

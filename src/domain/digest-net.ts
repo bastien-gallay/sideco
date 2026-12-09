@@ -8,8 +8,10 @@
 import { columnRunAt, passedInRun } from "./column-run.ts";
 import { NOTES } from "./digest-notes.ts";
 import type { Point, Recorded } from "./events.ts";
+import { findFormat } from "./formats.ts";
 import { membersOf } from "./groups.ts";
 import { kindOf } from "./model.ts";
+import { sameRow } from "./placement.ts";
 import { asLaneRecord } from "./story-lanes.ts";
 import { apply, type Board, type Element, findBoard, findElement, type Workspace } from "./workspace.ts";
 
@@ -416,7 +418,11 @@ function remember(origin: Map<string, Origin>, key: string, board: Board | undef
   return first;
 }
 
+/** The card after it in its lane; on a sequence, of its own kind: a message's next row, a participant's next column. */
 export function nextInLane(board: Board, el: Element): string | undefined {
-  const lane = board.elements.filter((other) => other.lane === el.lane);
+  const format = findFormat(board.format);
+  const lane = board.elements.filter(
+    (other) => other.lane === el.lane && (!format || sameRow(format, other.type, el.type)),
+  );
   return lane[lane.indexOf(el) + 1]?.id;
 }

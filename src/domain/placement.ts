@@ -94,7 +94,7 @@ export function stays(board: Board, format: Format, moved: Moved): boolean {
 }
 
 /** Two cards of one cell share its row too: on a timeline, their type; on a sequence, a message or a participant. */
-function sameRow(format: Format, a: string, b: string): boolean {
+export function sameRow(format: Format, a: string, b: string): boolean {
   if (format.layout === "timeline") return a === b;
   if (format.layout === "sequence") return drawnAsArrow(format, a) === drawnAsArrow(format, b);
   return true;
@@ -179,4 +179,28 @@ function laneGiven(board: Board, format: Format, type: string, lane: string | un
         : `${format.name.en} boards take no \`lane\`: cards are placed by column`,
     );
   return requireLane(board, format, lane);
+}
+
+/**
+ * Shift and an arrow on a sequence (T598): a message up or down a row, a participant left or right a column; the
+ * move that says it, or undefined at the end it goes towards, or for an arrow across its order.
+ */
+export function orderStep(
+  board: Board,
+  format: Format,
+  id: string,
+  direction: "up" | "down" | "left" | "right",
+): Extract<Command, { kind: "move" }> | undefined {
+  const el = findElement(board, id);
+  if (!el) return undefined;
+  const [back, on] = drawnAsArrow(format, el.type) ? ["up", "down"] : ["left", "right"];
+  const peers = board.elements.filter((other) => sameRow(format, other.type, el.type));
+  const at = peers.indexOf(el);
+  if (direction === back) {
+    const before = peers[at - 1];
+    return before && { kind: "move", board: board.id, id, before: before.id };
+  }
+  if (direction !== on || at === peers.length - 1) return undefined;
+  const after = peers[at + 2];
+  return { kind: "move", board: board.id, id, ...(after ? { before: after.id } : {}) };
 }

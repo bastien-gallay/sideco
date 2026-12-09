@@ -4,8 +4,11 @@
  */
 import { expect, test } from "bun:test";
 import { CommandError } from "../../src/domain/commands.ts";
+import { describeChanges } from "../../src/domain/digest.ts";
+import { findFormat } from "../../src/domain/formats.ts";
 import { nameOf } from "../../src/domain/gesture-name.ts";
 import { layoutBoard, locate } from "../../src/domain/layout/index.ts";
+import { orderStep } from "../../src/domain/placement.ts";
 import { table } from "../support.ts";
 
 const SIGN_IN = `
@@ -91,4 +94,30 @@ test("a participant let go left of another's middle lands before it", () => {
 test("a point of a sequence with no card in hand means nothing", () => {
   const t = table(SIGN_IN);
   expect(locate(t.board(), 10, 10)).toEqual({ kind: "none" });
+});
+
+test("the agent is told the order the human gave: the card a message now stands before, or the end", () => {
+  const t = table(SIGN_IN);
+  const mark = t.seq;
+  t.script("move M3 --before M1", "human");
+  expect(describeChanges(t.events, mark).text).toBe('board connexion "Connexion"\n  → M3 moved before M1');
+  const again = t.seq;
+  t.do(move("M3"), "human");
+  expect(describeChanges(t.events, again).text).toBe('board connexion "Connexion"\n  → M3 moved to the end');
+});
+
+test("Shift and an arrow: a message up or down a row, a participant left or right a column (T598)", () => {
+  const t = table(SIGN_IN);
+  const format = findFormat("sequence");
+  if (!format) throw new Error("no sequence");
+  const step = (id: string, way: "up" | "down" | "left" | "right") => orderStep(t.board(), format, id, way);
+  expect(step("M2", "up")).toEqual(move("M2", "M1"));
+  expect(step("M1", "down")).toEqual(move("M1", "M3"));
+  expect(step("M2", "down")).toEqual(move("M2"));
+  expect(step("M1", "up")).toBeUndefined();
+  expect(step("M3", "down")).toBeUndefined();
+  expect(step("M1", "left")).toBeUndefined();
+  expect(step("CT1", "left")).toEqual(move("CT1", "P1"));
+  expect(step("P1", "right")).toEqual(move("P1", "DB1"));
+  expect(step("P1", "up")).toBeUndefined();
 });

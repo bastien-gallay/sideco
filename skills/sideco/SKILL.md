@@ -121,7 +121,7 @@ sideco wait
 | who uses the system, what it depends on (C4 level 1) | `c4-context` | `--from ID --edge "uses"`; the detail is the description |
 | what the system is made of, who talks to what (C4 level 2) | `c4-container` | as `c4-context`; `container` CT, `database` DB; its technology: `label CT1 tech:Bun`, shown `[Container: Bun]`; from level 1: `board new "Title" --from CONTEXT [--system Y1]` copies every card and link onto a board that details the system; the system detailed is a frame round its containers and databases: `attach CT1 Y1` |
 | which objects, their properties, how they hold together | `class-diagram` | `add class "Board" --detail "id: string"`, one property per line; `--from ID --edge "contains"` |
-| who calls whom, in what order | `sequence` | participants are C4's kinds (`person` P, `system` Y, `container` CT, `database` DB, `external` X), in columns in the order added; a message: `link P1 CT1 "login"` adds M1 and its two links (`--alias` names it in a batch); a return: `add return "token"` (RT), dashed |
+| who calls whom, in what order | `sequence` | participants are C4's kinds (`person` P, `system` Y, `container` CT, `database` DB, `external` X), in columns in the order added, `move CT1 --before P1` to reorder (a message too); a message: `link P1 CT1 "login"` adds M1 and its two links (`--alias` names it in a batch); a return: `add return "token"` (RT), dashed |
 
 `sideco formats` lists every card type with its id prefix, and what each lane of `impact-effort` stands for (`quick`: high impact for a low effort; `avoid`: the reverse).
 

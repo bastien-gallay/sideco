@@ -122,7 +122,11 @@ export const CARDS: Writing = {
           description:
             "move, copy to another board: several cards at once, instead of card; gather: the cards that say the same.",
         },
-        before: { type: "string", description: "add, move: the card to stand before, in its cell." },
+        before: {
+          type: "string",
+          description:
+            "add, move: the card to stand before, in its cell; on a sequence, a message before a message, a participant before a participant.",
+        },
         from: { type: "string", description: "add: the card the new one follows, linked from it." },
         edge: { type: "string", description: "add: the label of the link from `from`." },
         labels: {

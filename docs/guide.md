@@ -112,7 +112,7 @@ The name in the first column is the one the `sideco` command takes, as in `sidec
 | `c4-context` | Who uses the system, and what does it depend on? | Link from another card |
 | `c4-container` | What is the system made of, and who talks to what? | Link from another card |
 | `class-diagram` | Which objects, with which properties, and how do they hold together? | Link from another card |
-| `sequence` | Who calls whom, and in what order? | Order added; `link A B "name"` between two participants adds the message |
+| `sequence` | Who calls whom, and in what order? | Order added, `move M2 --before M1` or a drag to reorder; `link A B "name"` between two participants adds the message |
 
 A card's letters stand for one concept in the whole project: `P` is a person or an actor wherever it is, `S` a story. A card goes to another workshop by its letter, and takes there the kind of that letter: an event storming's external system `X` becomes a C4's external system, its actor `P` a person. Moved, it keeps its id; copied, it takes a new one under the same letter. A letter the other workshop has not is refused, and the refusal names the kinds it takes.
 

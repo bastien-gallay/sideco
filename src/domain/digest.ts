@@ -225,7 +225,9 @@ function movedLine(ws: Workspace, boardId: string, id: string, from: Origin): st
   const board = findBoard(ws, boardId);
   const el = board ? findElement(board, id) : undefined;
   if (!board || !el) return undefined;
-  if (findFormat(board.format)?.layout !== "columns")
+  const layout = findFormat(board.format)?.layout;
+  if (layout === "sequence") return orderLine(id, from.next, nextInLane(board, el));
+  if (layout !== "columns")
     return from.col === el.col ? undefined : `→ ${id} moved col ${from.col} → ${el.col}`;
   const next = nextInLane(board, el);
   if (from.lane !== el.lane)
@@ -234,6 +236,12 @@ function movedLine(ws: Workspace, boardId: string, id: string, from: Origin): st
   return next
     ? `→ ${id} moved before ${next} in lane ${el.lane}`
     : `→ ${id} moved to the end of lane ${el.lane}`;
+}
+
+/** A sequence's place is its order (T598): the card of its kind it now stands before, or the end. */
+function orderLine(id: string, was: string | undefined, next: string | undefined): string | undefined {
+  if (was === next) return undefined;
+  return next ? `→ ${id} moved before ${next}` : `→ ${id} moved to the end`;
 }
 
 function render({ ws, gone, passed, words }: Net, told: { board: string; line: string }[]): string {
