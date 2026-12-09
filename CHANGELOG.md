@@ -12,11 +12,28 @@ All notable changes to Sideco are listed here. The format follows
   Coffee shop » on the empty home page, makes the eight boards of an app to
   order a coffee ahead, from the event storming to what comes next, with their
   cards and links (T605, S473).
+- `sideco export --all -o DIR` writes every board of the project as
+  a model file, numbered in the project's order: the folder is a template of
+  your own, which `sideco init --template DIR` makes again in another project
+  (T376). Its cards and links go along; `--empty` keeps only the boards, their
+  lanes and their questions. A template folder is now read by the numbers in its file names,
+  `10-` after `2-`, and not by their spelling; the images the cards cite stay
+  in the project, and each board citing some is said.
+- A sequence is reordered in the page (T598): a message dragged above
+  another, or moved by Shift and an arrow, takes its row, a participant its
+  column, one undo putting it back, and the agent is told;
+  `sideco move M2 --before M1` says it too.
 
 ### Changed
 
 - The public demo opens on that coffee shop, a project followed from one
   workshop to the next, a note on each board saying what to try (T604).
+
+### Fixed
+
+- A story map's lane is named on its own line, at its top and across the
+  board, its stories under it: a long name no longer runs under the chevron
+  and over the next column (T609).
 
 ## [0.5.0] - 2026-12-09
 
@@ -32,13 +49,6 @@ from its card, and a page that keeps fluid on a long journal.
 
 ### Added
 
-- `sideco export --all -o DIR` writes every board of the project as
-  a model file, numbered in the project's order: the folder is a template of
-  your own, which `sideco init --template DIR` makes again in another project
-  (T376). Its cards and links go along; `--empty` keeps only the boards, their
-  lanes and their questions. A template folder is now read by the numbers in its file names,
-  `10-` after `2-`, and not by their spelling; the images the cards cite stay
-  in the project, and each board citing some is said.
 - A sequence workshop, `sideco board new "Title" --format sequence` (S371):
   participants of C4's kinds (`person` P, `system` Y, `container` CT,
   `database` DB, `external` X) in columns with their lifelines, and messages drawn as
@@ -48,10 +58,7 @@ from its card, and a page that keeps fluid on a long journal.
   `sideco link P1 CT1 "login"` between two participants adds the message
   and its two links in one gesture, one undo taking them back (T584). In
   the page, a message's arrow is its card: chosen by a click, renamed by a
-  double-click, noted and removed as any card (T585). A message dragged
-  above another, or moved by Shift and an arrow, takes its row, a
-  participant its column, one undo putting it back, and the agent is told;
-  `sideco move M2 --before M1` says it too (T598).
+  double-click, noted and removed as any card (T585).
 - A new project starts from a template, its boards made in one batch (T375):
   « Start with Product » or « Start with Design » on the empty home page, or
   `sideco init --template product|design|DIR`. Product is an empty story map,
@@ -119,9 +126,6 @@ from its card, and a page that keeps fluid on a long journal.
 
 ### Fixed
 
-- A story map's lane is named on its own line, at its top and across the
-  board, its stories under it: a long name no longer runs under the chevron
-  and over the next column (T609).
 - The trace of the sessions, read whole at each start, no longer grows
   without end: past 8 MB, a start drops the tools no page shows, keeping each
   session's start (T570).
