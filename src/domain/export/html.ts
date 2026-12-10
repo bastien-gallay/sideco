@@ -18,9 +18,9 @@ import { byColumn, diagramFrame, diagramTitle } from "./notation.ts";
 import { pilesSaid } from "./piles-said.ts";
 
 export const PAGE_STYLE = `
-:root { color-scheme: light dark; --sideco-bg: #FFFFFF; --sideco-ink: #1F2328; --sideco-muted: #59636E; --sideco-faint: #8C959F; --sideco-rule: #E3E6EA; --sideco-lane: #F3F4F6; --sideco-conn: #6E7781; }
+:root { color-scheme: light dark; --sideco-bg: #FFFFFF; --sideco-ink: #1F2328; --sideco-muted: #59636E; --sideco-faint: #8C959F; --sideco-rule: #E3E6EA; --sideco-lane: #F3F4F6; --sideco-conn: #6E7781; --sideco-link: #1A6FAE; }
 @media (prefers-color-scheme: dark) {
-  :root { --sideco-bg: #15181C; --sideco-ink: #E6EAEF; --sideco-muted: #A3ADB8; --sideco-faint: #7A8490; --sideco-rule: #2B3138; --sideco-lane: #1D2126; --sideco-conn: #8C959F; }
+  :root { --sideco-bg: #15181C; --sideco-ink: #E6EAEF; --sideco-muted: #A3ADB8; --sideco-faint: #7A8490; --sideco-rule: #2B3138; --sideco-lane: #1D2126; --sideco-conn: #8C959F; --sideco-link: #6CB6EE; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 32px 16px 64px; background: var(--sideco-bg); color: var(--sideco-ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -36,7 +36,7 @@ td.id { font-weight: 700; white-space: nowrap; }
 table.index { table-layout: fixed; }
 .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(0,0,0,.2); margin-right: 6px; vertical-align: -1px; }
 ul { padding-left: 20px; }
-a { color: #1A6FAE; }
+a { color: var(--sideco-link); }
 footer { margin-top: 40px; color: var(--sideco-faint); font-size: 13px; }
 `;
 

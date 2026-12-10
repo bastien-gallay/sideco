@@ -142,6 +142,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- The links of an exported page and of the published site read in the dark
+  theme: 3.33 to 1 on the background before, the page's own blue now (T695).
 - A double click on a story map version's name renames it again: since its
   name stays in sight in the headings as the board scrolls, the click went
   through it to the board; a click on a folded version's name opens it
