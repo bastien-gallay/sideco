@@ -74,13 +74,14 @@ link P1 Y1 "Débiter"`,
 
 /**
  * A board as its reading says it, details whole: its first line left out, which says the seq it was made at,
- * and its notes, a discussion the file does not carry, as the guide says.
+ * and its notes' lines, a discussion the file does not carry; its focus and the rest kept.
  */
-const body = (t: Table): string => {
-  const lines = describeBoard(t.board(), { details: true }).split("\n").slice(1);
-  const notes = lines.indexOf("open notes");
-  return (notes < 0 ? lines : lines.slice(0, notes)).join("\n");
-};
+const body = (t: Table): string =>
+  describeBoard(t.board(), { details: true })
+    .split("\n")
+    .slice(1)
+    .filter((line) => line !== "open notes" && !/^\s+N\d+ by /.test(line))
+    .join("\n");
 
 /** What each format says of the board: its title where the format has room for one, and a reading it can be opened with. */
 const SAYS: Record<string, (text: string, title: string) => boolean> = {
@@ -118,6 +119,13 @@ describe("every workshop leaves and comes back whole (S524)", () => {
       for (const out of EXPORT_FORMATS) {
         const text = exportBoard(board, out, META);
         const says = SAYS[out]?.(text, board.title) ?? false;
+        // A card at least, one in no pile: an export that dropped them all would still say its title.
+        const label = board.elements.at(-1)?.label ?? "";
+        expect({
+          format,
+          out,
+          card: text.includes(label) || text.includes(JSON.stringify(label).slice(1, -1)),
+        }).toEqual({ format, out, card: true });
         expect({ format, out, says, ends: /[^\n]\n$/.test(text) }).toEqual({
           format,
           out,

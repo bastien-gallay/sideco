@@ -106,7 +106,7 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
-- A retro's piles, and the point on top of each, come back from a board's
+- A retro's piles, in their order and with their top, come back from a board's
   json file: `sideco export --format json`, then `sideco import`, used to
   give them back loose (T668).
 - A story map's version moved to the end stays above To sort, as one added
