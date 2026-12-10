@@ -129,6 +129,61 @@ function corner(left: number, top: number): SVGGElement {
   return g;
 }
 
+/** Where the names lifted out of the bands go, from the bottom up. */
+interface Lifted {
+  heads: SVGGElement;
+  lanes: SVGGElement;
+  steps: SVGGElement;
+  rows: SVGGElement;
+}
+
+/** What a band's names need besides it: where the margin ends, and what a kanban's lane heading offers. */
+interface Around {
+  left: number;
+  keyed: boolean;
+  archivable: string | undefined;
+}
+
+/** Lifts one band's names to where they stay in sight; the height a kanban's lane heading takes, else 0. */
+function liftBand(group: Element, band: Band, index: number, into: Lifted, around: Around): number {
+  switch (band.kind) {
+    case "step":
+      into.steps.append(...group.querySelectorAll("text"));
+      return 0;
+    case "row":
+      into.rows.append(...group.querySelectorAll("rect, text"));
+      return 0;
+    // A story map's lane: its name stays in the frozen margin, like a row's; its line runs on under the cards.
+    case "slice":
+      into.lanes.append(
+        ...marginGround(group, around.left),
+        ...storyLaneHead(band, group.querySelectorAll("text")),
+      );
+      return 0;
+    case "lane":
+      into.heads.append(
+        archivedFrom(
+          laneHead(band, index, group.querySelectorAll("text"), around.keyed),
+          band,
+          around.archivable,
+        ),
+      );
+      return band.hint ? LANE_HEAD_HINTED : LANE_HEAD;
+    default:
+      return 0;
+  }
+}
+
+/** Lifts each band's names; the height the kanban's lane headings take. */
+function liftBands(bands: SVGGElement, scene: Scene, into: Lifted, around: Around): number {
+  let laneTop = 0;
+  bands.querySelectorAll(":scope > g.band").forEach((group, index) => {
+    const band = scene.bands[index];
+    if (band) laneTop = Math.max(laneTop, liftBand(group, band, index, into, around));
+  });
+  return laneTop;
+}
+
 /**
  * Takes the names out of `bands`, behind the cards, up to `heads`, the layer
  * over them, for `board`: its own lanes are reached by the keyboard, and its done column
@@ -164,22 +219,7 @@ export function liftHeadings(
     );
   if (Number.isFinite(left))
     lanes.append(svg("rect", { class: "heads-strip", width: left, height: scene.height }));
-  let laneTop = 0;
-  bands.querySelectorAll(":scope > g.band").forEach((group, index) => {
-    const band = scene.bands[index];
-    const kind = band?.kind;
-    if (kind === "step") steps.append(...group.querySelectorAll("text"));
-    else if (kind === "row") rows.append(...group.querySelectorAll("rect, text"));
-    // A story map's lane: its name stays in the frozen margin, like a row's; its line runs on under the cards.
-    else if (band && kind === "slice")
-      lanes.append(...marginGround(group, left), ...storyLaneHead(band, group.querySelectorAll("text")));
-    else if (band && kind === "lane") {
-      laneTop = Math.max(laneTop, band.hint ? LANE_HEAD_HINTED : LANE_HEAD);
-      heads.append(
-        archivedFrom(laneHead(band, index, group.querySelectorAll("text"), keyed), band, archivable),
-      );
-    }
-  });
+  const laneTop = liftBands(bands, scene, { heads, lanes, steps, rows }, { left, keyed, archivable });
   // The margin is drawn where it names something: a row or a lane; the corner with it, over the step numbers.
   const margin = named(lanes) || named(rows);
   if (margin) heads.append(lanes);
