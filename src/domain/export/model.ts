@@ -14,6 +14,7 @@ import { type Command, CommandError, type Spot, slugify } from "../commands.ts";
 import { addsLanes, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { idParts, isElementId } from "../ids.ts";
 import { heldBy, highestUsed } from "../minting.ts";
+import { checkOrigin } from "../origin.ts";
 import { holds, parentOf } from "../parent.ts";
 import { DEFAULT_LANE, laneOfSlice } from "../story-lanes.ts";
 import type { Board, Workspace } from "../workspace.ts";
@@ -47,6 +48,8 @@ export interface Model {
   /** The question the board asks, where it asks its own. */
   purpose?: string;
   folder?: string;
+  /** The card the board details (S13), kept by import where the card is there and opens no other board (T574). */
+  origin?: string;
   /** What the board says its lanes stand for, by lane id, where it says it its own way. */
   hints?: Record<string, string>;
   /** The axes of a plan the board names its own way. */
@@ -74,6 +77,7 @@ export function toModel(board: Board): Model {
     ...(board.laneOrder ? { laneOrder: [...board.laneOrder] } : {}),
     ...(board.purpose ? { purpose: board.purpose } : {}),
     ...(board.folder ? { folder: board.folder } : {}),
+    ...(board.origin ? { origin: board.origin } : {}),
     ...(board.hints && Object.keys(board.hints).length > 0 ? { hints: { ...board.hints } } : {}),
     ...(board.axes && Object.keys(board.axes).length > 0 ? { axes: structuredClone(board.axes) } : {}),
     ...(board.byHand ? { byHand: true as const } : {}),
@@ -123,7 +127,12 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
   const format = findFormat(formatId);
   const layout = format?.layout;
   const title = typeof model.title === "string" && model.title.trim() ? model.title : board;
-  const commands: Command[] = [{ kind: "create-board", board, title, format: formatId }];
+  // The card it details comes along where it can (T574): a model read without the project keeps it as given.
+  const origin =
+    typeof model.origin === "string" && !(ws && originLeftOut(model, board, ws)) ? model.origin : undefined;
+  const commands: Command[] = [
+    { kind: "create-board", board, title, format: formatId, ...(origin ? { origin } : {}) },
+  ];
   const names = (typeof model.lanes === "object" && model.lanes !== null ? model.lanes : {}) as Record<
     string,
     unknown
@@ -349,4 +358,17 @@ function parentsOf(
   for (const [src, dst] of links)
     if (!parents.has(dst) && holds({ format }, byId.get(src), byId.get(dst))) parents.set(dst, src);
   return parents;
+}
+
+/** Why the card a model's board details is left out of `board`, imported into `ws` (T574); undefined when kept. */
+export function originLeftOut(model: unknown, board: string, ws: Workspace): string | undefined {
+  const origin = (model as { origin?: unknown } | null)?.origin;
+  if (typeof origin !== "string") return undefined;
+  try {
+    checkOrigin(ws, board, origin);
+    return undefined;
+  } catch (error) {
+    if (error instanceof CommandError) return error.message;
+    throw error;
+  }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { parseCommand } from "../../src/domain/commands.ts";
+import { fromModel, originLeftOut, toModel } from "../../src/domain/export/model.ts";
 import { detailedIn, originOf } from "../../src/domain/origin.ts";
 import { findBoard, replay } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
@@ -143,5 +144,30 @@ describe("a board that knows the card it details (S13)", () => {
     expect(detailedIn(h.workspace, "Y1")).toBeUndefined();
     run(h, made("three", "Y1"));
     expect(() => run(h, { kind: "undo", board: "two" })).toThrow(/Y1 opens "three" already/);
+  });
+});
+
+describe("the card a board details, through export and import (T574)", () => {
+  test("the json model keeps it, and import gives it back where the card is free", () => {
+    const h = hub();
+    run(h, made("detail", "Y1"));
+    const model = JSON.parse(JSON.stringify(toModel(board(h, "detail"))));
+    expect(model.origin).toBe("Y1");
+    run(h, { kind: "remove-board", board: "detail" });
+    h.dispatch(fromModel(model, "again", h.workspace), { actor: "agent" });
+    expect(board(h, "again").origin).toBe("Y1");
+  });
+
+  test("a card absent or opening another board already: the board comes in without it, and import says why", () => {
+    const h = hub();
+    run(h, made("detail", "Y1"));
+    const model = JSON.parse(JSON.stringify(toModel(board(h, "detail"))));
+    h.dispatch(fromModel(model, "twice", h.workspace), { actor: "agent" });
+    expect(board(h, "twice").origin).toBeUndefined();
+    expect(originLeftOut(model, "twice", h.workspace)).toContain('Y1 opens "detail" already');
+    expect(originLeftOut({ ...model, origin: "Y9" }, "lone", hub().workspace)).toBe(
+      "no card Y9 on any board",
+    );
+    expect(originLeftOut(model, "lone", hub().workspace)).toBeUndefined();
   });
 });
