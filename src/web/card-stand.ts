@@ -8,9 +8,8 @@ import { state } from "./store.ts";
 
 /** The halo of a card moved again while it still shows: lit from the start, as for the first move. */
 function relight(g: SVGGElement, moved: number): void {
-  const again = g.dataset.movedAt !== undefined;
   g.dataset.movedAt = String(moved);
-  if (again) for (const glow of g.querySelector(".card-halo")?.getAnimations() ?? []) glow.currentTime = 0;
+  for (const glow of g.querySelector(".card-halo")?.getAnimations() ?? []) glow.currentTime = 0;
 }
 
 /** Stands the card; `held`, a card in the human's hand stays where the hand has it, whatever arrives meanwhile. */

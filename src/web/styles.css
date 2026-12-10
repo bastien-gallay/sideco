@@ -1928,23 +1928,25 @@ kbd {
   stroke-linejoin: round;
 }
 
+/* A card's glide, in its column or to another (reading-order.ts reads the same two values). */
 .card {
+  --glide: 260ms;
+  --glide-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   cursor: grab;
   outline: none;
   transition:
-    transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform var(--glide) var(--glide-ease),
     opacity 200ms;
 }
 
 /*
- * A card a session changed (T614): it glides longer and settles softly, so the eye can follow it there, then a
+ * A card a session moved (T614): it glides longer and settles softly, so the eye can follow it there, then a
  * halo lights around it as it arrives and puts itself out. Transform and opacity alone: no frame lays the page out.
  */
 .card.by-session {
   --glide: 640ms;
-  transition:
-    transform var(--glide) cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 200ms;
+  --glide-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* A sequence's message is not carried: its row follows the order of the cards (T585, T598). */
@@ -3385,7 +3387,6 @@ legend {
   /* A session's card goes at once; its halo, which does not move, alone says it arrived (T614). */
   .card.by-session {
     --glide: 0ms;
-    transition: none;
   }
 }
 

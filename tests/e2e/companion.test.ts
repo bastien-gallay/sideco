@@ -9587,12 +9587,31 @@ describe("a card a session moves glides softly and says it arrived (T614)", () =
     try {
       await page.locator(".board-picker select").selectOption(BOARD);
       await card(mine ?? "").waitFor();
+      // A card taken to another column changes group, and glides by the page's own animation: hear its length.
+      await page.evaluate(() => {
+        const glides: Record<string, number> = {};
+        (window as unknown as { glides: Record<string, number> }).glides = glides;
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (this: Element, frames, options) {
+          if (this.matches("g.card"))
+            glides[this.getAttribute("data-id") ?? ""] = Number(
+              (options as KeyframeAnimationOptions)?.duration ?? 0,
+            );
+          return animate.call(this, frames, options);
+        };
+      });
       await agent(`move ${moved} --lane doing`, BOARD);
       await until("marked as a session's", async () =>
         ((await card(moved ?? "").getAttribute("class")) ?? "").includes("by-session"),
       );
       const claude = await motion(moved ?? "");
       expect(claude.glide).toBeGreaterThanOrEqual(0.5);
+      // The card Claude took there glides long; the one that moves up in its place keeps the short glide.
+      const glides = await page.evaluate(
+        () => (window as unknown as { glides: Record<string, number> }).glides,
+      );
+      expect(glides[moved ?? ""]).toBeGreaterThanOrEqual(500);
+      expect(glides[mine ?? ""] ?? 260).toBeLessThan(500);
       expect(claude.halo.length).toBe(1);
       expect([...new Set(claude.halo.flat())]).toEqual(["opacity"]);
       // Moved again while its halo still shows: the halo lights anew, from its start.

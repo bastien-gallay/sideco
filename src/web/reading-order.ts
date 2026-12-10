@@ -67,14 +67,14 @@ function reorder(parent: Element, children: readonly Element[]): void {
   while (parent.children.length > children.length) parent.lastElementChild?.remove();
 }
 
-/** Each card that changed parent glides from where it was to where it is now. */
+/** Each card that changed parent glides from where it was to where it is now, as long and as soft as styles.css says. */
 function glideFrom(from: ReadonlyMap<SVGGElement, string>): void {
   for (const [g, was] of from) {
-    const to = g.style.transform;
-    if (was !== "none" && was !== getComputedStyle(g).transform)
+    const [to, style] = [g.style.transform, getComputedStyle(g)];
+    if (was !== "none" && was !== style.transform)
       g.animate([{ transform: was }, { transform: to }], {
-        duration: 260,
-        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        duration: Number.parseFloat(style.getPropertyValue("--glide")) || 260,
+        easing: style.getPropertyValue("--glide-ease").trim() || "ease-out",
       });
   }
 }
