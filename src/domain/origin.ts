@@ -60,18 +60,33 @@ export function opensOf(ws: Workspace, card: string): { id: string; title: strin
 
 /**
  * An undo or a redo that would give a board back its card while another board took it meanwhile: refused,
- * so that a card never opens two boards. `board`: the one the undo is on, a removed one carrying its origin still.
+ * so that a card never opens two boards. Nor may it leave a board holding the card it details (T575), read once
+ * all its events are played: an origin cleared and a card brought back in one step is not that. `board`: the one
+ * the undo is on, a removed one carrying its origin still.
  */
-export function originHeld(
-  ws: Workspace,
-  board: Pick<Board, "id" | "origin">,
-  events: readonly BoardEvent[],
-): void {
+export function originHeld(ws: Workspace, board: Board, events: readonly BoardEvent[]): void {
   for (const e of events) {
-    const card =
-      e.event === "BoardOriginSet" ? e.origin : e.event === "BoardRestored" ? board.origin : undefined;
+    const card = originGiven(board, e);
     const other = card ? detailedIn(ws, card) : undefined;
     if (card && other && other.id !== board.id)
       throw new CommandError(`${card} opens "${other.id}" already: one card, one board`);
   }
+  const origin = ownCardAfter(board, events);
+  if (origin) throw new CommandError(`"${board.id}" details ${origin} now: it cannot hold it`);
+}
+
+/** The card an event makes the board detail: "" when it lets it go, undefined when it says nothing of it. */
+const originGiven = (board: Board, e: BoardEvent): string | undefined =>
+  e.event === "BoardOriginSet" ? e.origin : e.event === "BoardRestored" ? (board.origin ?? "") : undefined;
+
+/** The card the board details and holds once the events are played, if it does. */
+function ownCardAfter(board: Board, events: readonly BoardEvent[]): string | undefined {
+  let origin = board.origin;
+  const held = new Map<string, boolean>();
+  for (const e of events) {
+    origin = originGiven(board, e) ?? origin;
+    if (e.event === "ElementRestored" || e.event === "ElementAdded") held.set(e.id, true);
+    if (e.event === "ElementRemoved") held.set(e.id, false);
+  }
+  return origin && (held.get(origin) ?? findElement(board, origin) !== undefined) ? origin : undefined;
 }

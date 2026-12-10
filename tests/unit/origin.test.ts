@@ -206,4 +206,31 @@ describe("a board never holds the card it details (T575)", () => {
     expect(() => run(h, { kind: "undo", board: "two" })).toThrow(/two" details Y1 now/);
     expect(board(h, "two").elements.some((e) => e.id === "Y1")).toBe(false);
   });
+
+  test("read once the whole undo is played: a card back with its origin let go in the same step goes", () => {
+    const h = hub();
+    run(h, two());
+    run(h, { kind: "transfer", board: "ctx", ids: ["Y1"], to: "two" });
+    // One gesture: the card leaves two, then two details it; its undo lets the origin go and brings the card back.
+    h.dispatch(
+      [
+        { kind: "transfer", board: "two", ids: ["Y1"], to: "ctx" },
+        { kind: "origin", board: "two", card: "Y1" },
+      ].map(parseCommand),
+      { actor: "agent", together: true },
+    );
+    run(h, { kind: "undo", board: "two" });
+    expect(board(h, "two").origin).toBeUndefined();
+    expect(board(h, "two").elements.some((e) => e.id === "Y1")).toBe(true);
+  });
+
+  test("an undo that would make a board detail a card it holds is refused", () => {
+    const h = hub();
+    run(h, two("Y1"));
+    h.dispatch([parseCommand({ kind: "origin", board: "two", card: "" })], { actor: "human" });
+    run(h, { kind: "transfer", board: "ctx", ids: ["Y1"], to: "two" });
+    expect(() => h.dispatch([parseCommand({ kind: "undo", board: "two" })], { actor: "human" })).toThrow(
+      /two" details Y1 now/,
+    );
+  });
 });
