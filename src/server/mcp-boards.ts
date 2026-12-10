@@ -31,6 +31,13 @@ const titleOf = (args: Args, action: string): string => {
   return title;
 };
 
+/** A setting given, or "" with clear: true; never taken away by omission, as origin and hint. */
+function cleared(args: Args, key: string, what: string): string {
+  const value = args.clear === true ? "" : text(args, key);
+  if (value === undefined) throw new Refused(`${key} needs ${what}, or clear: true`);
+  return value;
+}
+
 /** sideco_boards' actions that write, say the address and show the page. */
 export const BOARD_ACTIONS = {
   new: (context: ToolContext, args: Args): string => {
@@ -78,6 +85,43 @@ export const BOARD_ACTIONS = {
       kind: "view",
       board: boardOf(context.hub.workspace, text(args, "board")).id,
       ...view,
+    });
+  },
+  // A board's settings, as the shell has them (T663): its question, its folder, an axis of a sort, a key's colour.
+  purpose: (context: ToolContext, args: Args): string =>
+    run(context, {
+      kind: "purpose",
+      board: boardOf(context.hub.workspace, text(args, "board")).id,
+      purpose: cleared(args, "purpose", "the question the board answers"),
+    }),
+  folder: (context: ToolContext, args: Args): string =>
+    run(context, {
+      kind: "folder",
+      board: boardOf(context.hub.workspace, text(args, "board")).id,
+      folder: cleared(args, "folder", "the folder the board goes in"),
+    }),
+  axis: (context: ToolContext, args: Args): string => {
+    const axis = text(args, "axis");
+    if (axis !== "x" && axis !== "y") throw new Refused("axis needs the axis it names: x or y");
+    return run(context, {
+      kind: "name-axis",
+      board: boardOf(context.hub.workspace, text(args, "board")).id,
+      axis,
+      label: cleared(args, "name", "the axis's name"),
+      low: text(args, "low"),
+      high: text(args, "high"),
+    });
+  },
+  colour: (context: ToolContext, args: Args): string => {
+    const key = text(args, "key");
+    const colour = text(args, "colour");
+    if (key === undefined || colour === undefined)
+      throw new Refused("colour needs the key of a label (type, epic, @) and a colour, or auto");
+    // `@` alone is the short way to say the key of every `@name`, as on the shell.
+    return run(context, {
+      kind: "colour-label",
+      key: key === "@" ? "assignee" : key,
+      ...(colour === "auto" ? {} : { colour }),
     });
   },
   retitle: (context: ToolContext, args: Args): string =>

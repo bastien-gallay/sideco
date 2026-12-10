@@ -42,7 +42,7 @@ const NO_CHANGE = "no change from the human since you last asked";
 const BOARDS: Tool = {
   name: "sideco_boards",
   description:
-    "The Sideco boards the user and you edit together. list: every board, one line each. show: one board, each card with the first line of its details (details: all of them), or a part of it (lane, col, notes), or one card with its details, links and open threads (resolved: the closed ones too); reading a board follows it, so you are told the user's changes there. find: the cards that hold every word, on all boards or one. new: a board, with a title, a format, an id, and the card it details if any; rm removes one, its history kept; retitle: its id stays. hint: describes a lane, a story map's version (its goal, its measure) or a kanban's column, as show then says. view: a kanban folded, each story with its tasks under it, or plain. origin: the card the board details, one card one board; no card lets it go. url: the address of a board or a card, to cite it as a link; none, the page's. open: shows the page to the user, once, before your first write; a page already open is left alone.",
+    "The Sideco boards the user and you edit together. list: every board, one line each. show: one board, each card with the first line of its details (details: all of them), or a part of it (lane, col, notes), or one card with its details, links and open threads (resolved: the closed ones too); reading a board follows it, so you are told the user's changes there. find: the cards that hold every word, on all boards or one. new: a board, with a title, a format, an id, and the card it details if any; rm removes one, its history kept; retitle: its id stays. hint: describes a lane, a story map's version (its goal, its measure) or a kanban's column, as show then says. view: a kanban folded, each story with its tasks under it, or plain. origin: the card the board details, one card one board; no card lets it go. purpose: the question the board answers; folder: the folder it goes in; axis: the name of an axis of a sort, x or y, and its ends; colour: the colour of every label of a key, on every board. url: the address of a board or a card, to cite it as a link; none, the page's. open: shows the page to the user, once, before your first write; a page already open is left alone.",
   inputSchema: {
     type: "object",
     properties: {
@@ -87,9 +87,25 @@ const BOARDS: Tool = {
       },
       notes: { type: "boolean", description: "show: the open notes and nothing else." },
       words: { type: "string", description: "find: the words every card found holds." },
+      purpose: { type: "string", description: "purpose: the question the board answers." },
+      folder: {
+        type: "string",
+        description: "folder: the folder the board goes in, as the page groups them.",
+      },
+      axis: { type: "string", enum: ["x", "y"], description: "axis: the axis it names." },
+      name: { type: "string", description: "axis: its name; empty gives back the workshop's." },
+      low: { type: "string", description: "axis: the name of its low end." },
+      high: { type: "string", description: "axis: the name of its high end." },
+      key: { type: "string", description: "colour: the key of a label, type, epic or @ for every @name." },
+      colour: {
+        type: "string",
+        description:
+          "colour: blue, green, purple, orange, teal, pink, olive, grey, or auto to leave it to chance.",
+      },
       clear: {
         type: "boolean",
-        description: "origin: the board lets its card go. hint: the lane's description goes.",
+        description:
+          "origin: the board lets its card go. hint, purpose, folder: the lane's description, the question or the folder goes.",
       },
     },
     required: ["action"],

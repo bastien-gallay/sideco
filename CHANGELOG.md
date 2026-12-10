@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- The MCP tool `sideco_boards` sets a board's question (`purpose`), its
+  folder (`folder`), the name and ends of an axis of a sort (`axis`), and the
+  colour of a label's key (`colour`), as the command line does; `clear`
+  takes a question or a folder away (T663).
 - The Notes tab is read by the keyboard: on a thread's line, ↓ and ↑ go
   from thread to thread, R answers, Shift+R resolves and goes on to the
   next one, and Escape gives the keyboard to the thread's card; in an

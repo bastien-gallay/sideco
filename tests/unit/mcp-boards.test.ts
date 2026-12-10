@@ -72,6 +72,46 @@ describe("sideco_boards writes the boards as the command line does (T463)", () =
     expect(refused.text).toContain("title");
   });
 
+  test("purpose and folder set a board's question and folder, clear takes them away (T663)", async () => {
+    const boards = (args: Record<string, unknown>) => call("sideco_boards", { board: "sprint", ...args });
+    expect((await boards({ action: "purpose", purpose: "Que livrer ?" })).isError).toBe(false);
+    expect((await boards({ action: "folder", folder: "orga" })).isError).toBe(false);
+    expect(sprint()).toMatchObject({ purpose: "Que livrer ?", folder: "orga" });
+    await boards({ action: "purpose", clear: true });
+    await boards({ action: "folder", clear: true });
+    expect(sprint().purpose).toBeUndefined();
+    expect(sprint().folder).toBeUndefined();
+    // Never taken away by omission.
+    expect((await boards({ action: "purpose" })).text).toContain(
+      "purpose needs the question the board answers",
+    );
+  });
+
+  test("axis names an axis of a sort and its ends; colour gives a key its colour on every board (T663)", async () => {
+    await call("sideco_boards", { action: "new", title: "Tri", format: "impact-effort", id: "tri" });
+    const named = await call("sideco_boards", {
+      action: "axis",
+      board: "tri",
+      axis: "x",
+      name: "Coût",
+      low: "Bas",
+      high: "Haut",
+    });
+    expect(named.isError).toBe(false);
+    expect(findBoard(hub.workspace, "tri")?.axes?.x).toMatchObject({
+      label: "Coût",
+      low: "Bas",
+      high: "Haut",
+    });
+    expect(
+      (await call("sideco_boards", { action: "axis", board: "tri", axis: "z", name: "Non" })).text,
+    ).toContain("x or y");
+    expect((await call("sideco_boards", { action: "colour", key: "@", colour: "teal" })).isError).toBe(false);
+    expect(hub.workspace.colours).toEqual({ assignee: "teal" });
+    await call("sideco_boards", { action: "colour", key: "@", colour: "auto" });
+    expect(hub.workspace.colours).toEqual({});
+  });
+
   test("retitle gives a board another title, its id kept", async () => {
     expect(
       (await call("sideco_boards", { action: "retitle", board: "sprint", title: "Lot 2" })).isError,

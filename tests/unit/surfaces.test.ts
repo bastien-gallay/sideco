@@ -87,12 +87,12 @@ const SURFACES: Record<BoardKind, Row> = {
   },
   purpose: {
     cli: 'purpose "Pourquoi ?"',
-    mcp: { absent: "0.7: T663", action: "sideco_boards.purpose" },
+    mcp: { tool: "sideco_boards", args: { action: "purpose", board: "k", purpose: "Pourquoi ?" } },
     page: "src/web/board-changes.ts",
   },
   folder: {
     cli: "folder orga",
-    mcp: { absent: "0.7: T663", action: "sideco_boards.folder" },
+    mcp: { tool: "sideco_boards", args: { action: "folder", board: "k", folder: "orga" } },
     page: "src/web/board-changes.ts",
   },
   retitle: {
@@ -102,12 +102,12 @@ const SURFACES: Record<BoardKind, Row> = {
   },
   "name-axis": {
     cli: 'axis x "Coût"',
-    mcp: { absent: "0.7: T663", action: "sideco_boards.axis" },
+    mcp: { tool: "sideco_boards", args: { action: "axis", board: "p", axis: "x", name: "Coût" } },
     page: "src/web/board-view.ts",
   },
   "colour-label": {
-    cli: "colour prio red",
-    mcp: { absent: "0.7: T663", action: "sideco_boards.colour" },
+    cli: "colour prio blue",
+    mcp: { tool: "sideco_boards", args: { action: "colour", key: "prio", colour: "blue" } },
     page: "src/web/label-colour.ts",
   },
   "add-lane": {
@@ -372,6 +372,7 @@ function fixture(): Hub {
     'board new "Rétro" --format retro --id r',
     'add point "Un" --lane went-well --id Q1',
     'add point "Deux" --lane went-well --id Q2',
+    'board new "Tri" --format impact-effort --id p',
   ].join("\n");
   hub.dispatch(parseBatch(script, undefined).map(parseCommand), { actor: "human" as Actor });
   return hub;
