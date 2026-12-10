@@ -3187,9 +3187,12 @@ legend {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+/* The form takes the room the bar leaves it, its field growing into it, the button at the end (T659). */
 .pass {
-  flex: none;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
+  justify-content: flex-end;
   gap: 6px;
 }
 
@@ -3223,13 +3226,18 @@ legend {
   background: var(--surface);
   color: inherit;
   font: inherit;
-  width: 240px;
+  flex: 1 1 0;
+  min-width: 240px;
   max-height: 40vh;
   resize: none;
   field-sizing: content;
 }
 
-/* Empty, it stays one line tall: its invitation is cut short rather than wrapped. */
+/* Empty, it stays one line tall: its invitation is cut short rather than wrapped, the field's own lines too (T659). */
+.pass textarea:placeholder-shown:not(:focus) {
+  white-space: nowrap;
+}
+
 .pass textarea::placeholder {
   overflow: hidden;
   text-overflow: ellipsis;

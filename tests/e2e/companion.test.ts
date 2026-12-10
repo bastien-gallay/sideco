@@ -1879,6 +1879,38 @@ describe("the human edits, the agent is told", () => {
   });
 });
 
+describe("the bottom bar's field (S522)", () => {
+  test("empty and at rest, it stays one line tall and takes the room left of the button, in English and French (T659)", async () => {
+    const field = page.locator(".pass textarea");
+    const language = page.locator("select.language");
+    const oneLine = async () =>
+      field.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const line = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.2;
+        const frame =
+          Number.parseFloat(style.paddingTop) +
+          Number.parseFloat(style.paddingBottom) +
+          Number.parseFloat(style.borderTopWidth) +
+          Number.parseFloat(style.borderBottomWidth);
+        return el.getBoundingClientRect().height <= line + frame + 1;
+      });
+    try {
+      for (const lang of ["en", "fr"]) {
+        await language.selectOption(lang);
+        await page.waitForFunction((l) => document.documentElement.lang === l, lang);
+        await field.evaluate((el) => el.blur());
+        expect(await field.inputValue()).toBe("");
+        await until(`one line in ${lang}`, oneLine);
+        // Wider than it was (240 px): the room the bar leaves it.
+        expect((await field.boundingBox())?.width ?? 0).toBeGreaterThan(320);
+      }
+    } finally {
+      await language.selectOption("en");
+      await page.waitForFunction(() => document.documentElement.lang === "en");
+    }
+  });
+});
+
 describe("history", () => {
   test("stepping back shows the board as it was, read-only, and comes back", async () => {
     const live = await page.locator("g.card").count();
