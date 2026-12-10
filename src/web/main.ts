@@ -68,7 +68,7 @@ import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
 import { editFromPanel } from "./panel-keys.ts";
 import { pendingChanges } from "./pending.ts";
-import { type Pile, pileButtons, pileOf } from "./pile-top.ts";
+import { type Pile, pileButtons, pileOf } from "./pile-buttons.ts";
 import { readerNow } from "./reader.ts";
 import { meetUpdates } from "./reload.ts";
 import { paintWidth, widthButton } from "./right-width.ts";

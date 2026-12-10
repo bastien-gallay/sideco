@@ -7346,14 +7346,21 @@ describe("a story and the tasks that split it (S323)", () => {
       await card(first).click();
       await card(third).click();
       await page.getByRole("tab", { name: "Detail" }).click();
-      // In the dark theme too, it says what it does in words.
+      // In the dark theme too, its words read on the panel's ground.
       await page.emulateMedia({ colorScheme: "dark" });
       try {
+        const [ink, ground] = await out.evaluate((el) => [
+          getComputedStyle(el).color,
+          getComputedStyle(el.closest(".card-panel") ?? document.body).backgroundColor,
+        ]);
+        expect(ink).not.toBe(ground);
         expect(await out.textContent()).toBe("Take out of its pile");
       } finally {
         await page.emulateMedia({ colorScheme: "light" });
       }
-      await out.click();
+      // Pressed by the keyboard, it leaves the keyboard on the board, not on the page.
+      await out.focus();
+      await page.keyboard.press("Enter");
       await until(
         "the synthesis out, the two others still one pile",
         async () => (await groupOf(third)) === undefined,
@@ -7363,6 +7370,9 @@ describe("a story and the tasks that split it (S323)", () => {
       expect(await pending()).toContain(`~ ${third} out of its group`);
       // Out of a pile, no more to take it out of.
       await out.waitFor({ state: "detached" });
+      await until("the keyboard not on the page", async () =>
+        page.evaluate(() => document.activeElement !== document.body),
+      );
       // Of two, the last one left is no pile: both go, at once.
       await card(first).click();
       await card(second).click();

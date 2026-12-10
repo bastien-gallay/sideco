@@ -7,6 +7,7 @@ import { inPile, kinOf } from "../domain/kin.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
 import { locale } from "./locale.ts";
+import { backTo } from "./roving-card.ts";
 import { currentBoard, send } from "./store.ts";
 
 const WORDS = {
@@ -30,7 +31,11 @@ export function pileButtons(id: string, pile: Pile): HTMLElement[] {
   const button = (cls: string, words: string, kind: "top" | "ungather"): HTMLElement => {
     const press = (): void => {
       const board = currentBoard();
-      if (board) void send({ kind, board: board.id, id });
+      // The button pressed goes once done: the keyboard to the pile's other one, else back to the card Tab stops at.
+      if (board)
+        void send({ kind, board: board.id, id }).then(() =>
+          requestAnimationFrame(() => backTo(document.querySelector<HTMLElement>(".card-panel .pile-out"))),
+        );
     };
     return h("button", { type: "button", class: `quiet ${cls}`, onclick: press }, words);
   };

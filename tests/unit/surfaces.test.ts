@@ -253,12 +253,12 @@ const SURFACES: Record<BoardKind, Row> = {
   ungather: {
     cli: "ungather T1",
     mcp: { tool: "sideco_cards", args: { action: "ungather", card: "Q2" }, setup: "gather Q1 Q2 --board r" },
-    page: "src/web/pile-top.ts",
+    page: "src/web/pile-buttons.ts",
   },
   top: {
     cli: "top T1",
     mcp: { tool: "sideco_cards", args: { action: "top", card: "Q2" }, setup: "gather Q1 Q2 --board r" },
-    page: "src/web/pile-top.ts",
+    page: "src/web/pile-buttons.ts",
   },
   link: {
     cli: "link T1 T2",
