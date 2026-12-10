@@ -7,7 +7,6 @@
 
 import { addressIn } from "../domain/address.ts";
 import { boardMade, type Command } from "../domain/commands.ts";
-import { folderSaid } from "../domain/folders.ts";
 import { asElementId } from "../domain/ids.ts";
 import { said } from "../domain/take-back.ts";
 import { viewOf } from "../domain/viewing.ts";
@@ -134,19 +133,19 @@ export const BOARD_ACTIONS = {
       board: boardOf(context.hub.workspace, text(args, "board")).id,
       purpose: cleared(args, "purpose", "the question the board answers"),
     }),
+  // With rename, the folder named takes another name, every board of it (T686).
   folder: (context: ToolContext, args: Args): string => {
-    // A folder renamed, every board of it (T686): said with the boards that moved, read before the rename.
     const to = given(args, "rename");
-    if (to !== undefined) {
-      const command = { kind: "rename-folder", folder: text(args, "folder") ?? "", to } as const;
-      const said = folderSaid(context.hub.workspace, command);
-      return `${run(context, command)}\n${said}`;
-    }
-    return run(context, {
-      kind: "folder",
-      board: boardOf(context.hub.workspace, text(args, "board")).id,
-      folder: cleared(args, "folder", "the folder the board goes in"),
-    });
+    return run(
+      context,
+      to === undefined
+        ? {
+            kind: "folder",
+            board: boardOf(context.hub.workspace, text(args, "board")).id,
+            folder: cleared(args, "folder", "the folder the board goes in"),
+          }
+        : { kind: "rename-folder", folder: text(args, "folder"), to },
+    );
   },
   axis: (context: ToolContext, args: Args): string => {
     const axis = text(args, "axis");

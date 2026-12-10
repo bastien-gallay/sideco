@@ -1,8 +1,7 @@
 /** Apart from main.ts, which stands at its cap of lines. */
 
 import { parseCommand } from "../domain/commands.ts";
-import { describeCopy, describeDone, moveSaid } from "../domain/describe.ts";
-import { folderSaid } from "../domain/folders.ts";
+import { describeCopy, describeDone, folderSaid, moveSaid } from "../domain/describe.ts";
 import { linkOf } from "../domain/links.ts";
 import type { Workspace } from "../domain/workspace.ts";
 import { warnIfOld } from "./address.ts";

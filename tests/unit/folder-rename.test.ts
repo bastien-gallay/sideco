@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { boardAction, parseBatch } from "../../src/cli/argv.ts";
 import { parseCommand } from "../../src/domain/commands.ts";
-import { folderSaid } from "../../src/domain/folders.ts";
+import { folderSaid } from "../../src/domain/describe.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";

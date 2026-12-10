@@ -6,7 +6,8 @@
  * Lines carry a sign so the meaning survives without colour.
  */
 
-import { CommandError } from "./commands.ts";
+import { type Command, CommandError } from "./commands.ts";
+import { boardsIn } from "./folders.ts";
 import { type Format, findFormat, laneHint, laneName, lanesOf, planAxis, wearsDone } from "./formats.ts";
 import { type Kin, kinOf } from "./kin.ts";
 import { arrowOf, type Note, type Pair, pairKey, samePair } from "./model.ts";
@@ -416,4 +417,11 @@ export function moveSaid(
     ...fell.map((el) => `${el.id} is no longer a part of ${el.parent}, which stays on "${from.id}"`),
     ...left.map((part) => `${part.id} stays on "${from.id}", no longer a part of ${part.parent}`),
   ];
+}
+
+/** What a folder's rename says, read before it (T686): the folder, its new name or emptied, the boards that moved. */
+export function folderSaid(ws: Workspace, cmd: Extract<Command, { kind: "rename-folder" }>): string {
+  const ids = boardsIn(ws.boards, cmd.folder).map((board) => board.id);
+  const what = cmd.to ? `renamed ${quote(cmd.to)}` : "emptied";
+  return `folder ${quote(cmd.folder)} ${what}: ${ids.length} board${ids.length === 1 ? "" : "s"} (${ids.join(", ")})`;
 }

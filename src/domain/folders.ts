@@ -42,9 +42,13 @@ export function filedWith(from: Filed, to: Filed | undefined): BoardEvent[] {
     : [];
 }
 
+/** The boards a folder holds, in the project's order. */
+export const boardsIn = <T extends Filed>(boards: readonly T[], folder: string): T[] =>
+  boards.filter((board) => board.folder === folder);
+
 /** The boards a folder holds, refused where none carries it, naming those there are. */
 function filedIn(ws: Workspace, folder: string): Filed[] {
-  const filed = ws.boards.filter((board) => board.folder === folder);
+  const filed = boardsIn(ws.boards, folder);
   if (filed.length === 0) {
     const there = foldersOf(ws.boards);
     throw new CommandError(
@@ -62,11 +66,4 @@ export function renameFolder(ws: Workspace, cmd: RenameFolder): BoardEvent[] {
   const filed = filedIn(ws, cmd.folder);
   if (cmd.to === cmd.folder) return [];
   return filed.map((board) => ({ event: "BoardFoldered", board: board.id, folder: cmd.to }));
-}
-
-/** What a rename says, read before it: the folder, its new name or emptied, and the boards that moved. */
-export function folderSaid(ws: Workspace, cmd: RenameFolder): string {
-  const ids = ws.boards.filter((board) => board.folder === cmd.folder).map((board) => board.id);
-  const what = cmd.to ? `renamed ${JSON.stringify(cmd.to)}` : "emptied";
-  return `folder ${JSON.stringify(cmd.folder)} ${what}: ${ids.length} board${ids.length === 1 ? "" : "s"} (${ids.join(", ")})`;
 }

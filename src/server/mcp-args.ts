@@ -4,7 +4,7 @@
  */
 import { boardChoice, holderOf, noteHolderOf } from "../domain/choose-board.ts";
 import { parseCommand } from "../domain/commands.ts";
-import { describeCopy, describeDone, moveSaid, withWarnings } from "../domain/describe.ts";
+import { describeCopy, describeDone, folderSaid, moveSaid, withWarnings } from "../domain/describe.ts";
 import type { Board, Workspace } from "../domain/workspace.ts";
 import type { ToolContext } from "./mcp-tools.ts";
 import { Refused } from "./refused.ts";
@@ -42,7 +42,12 @@ export function boardOf(
 export function run({ hub, session }: ToolContext, raw: Record<string, unknown>): string {
   const command = parseCommand(raw);
   // A move says the parents it undoes, read before it (T455).
-  const undone = command.kind === "transfer" ? moveSaid(hub.workspace, command) : [];
+  const undone =
+    command.kind === "transfer"
+      ? moveSaid(hub.workspace, command)
+      : command.kind === "rename-folder"
+        ? [folderSaid(hub.workspace, command)]
+        : [];
   const done = hub.dispatch([command], { actor: "agent", session });
   // A copy says each card and its copy, as `sideco copy` does (T399).
   const said =
