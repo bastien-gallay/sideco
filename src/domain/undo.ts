@@ -104,17 +104,24 @@ const withdrawn = (b: string, note: { id: string; thread?: string }): BoardEvent
 });
 
 /**
- * A card taken out of its pile goes back in; the one on top goes back on top (T673). A pile leaves top first, so
- * the cards under it are back before it. A redo takes back the mark of the card seen in its place only where that
- * card had one: one on top for being the oldest is left unmarked, as the taking out left it. Alone in its group,
- * it is no pile: no top to give back.
+ * The top of `group` put back on top, with its card back in the group (T673): none where `el` is not that top.
+ * A redo takes back the mark of the card seen in its place only where that card had one: one on top for being the
+ * oldest is left unmarked, as the gesture left it.
+ */
+function topAgain(board: Board, el: Element, group: string): BoardEvent[] {
+  const [top, next] = membersOf(board, group);
+  if (el.topped === undefined || top?.id !== el.id) return [];
+  const was = next?.topped === undefined ? el.id : next.id;
+  return [{ event: "ElementTopped", board: board.id, id: el.id, group, was }];
+}
+
+/**
+ * A card taken out of its pile goes back in, its top on top (T673). A pile leaves top first, so the cards under it
+ * are back before it. Alone in its group, it is no pile: no top to give back.
  */
 function scatteredBack(board: Board, el: Element, group: string): BoardEvent[] {
   const back = groupAgain(board.id, el.id, el.group, group);
-  const [top, next] = membersOf(board, group);
-  if (el.topped === undefined || top?.id !== el.id || !next) return [back];
-  const was = next.topped === undefined ? el.id : next.id;
-  return [back, { event: "ElementTopped", board: board.id, id: el.id, group, was }];
+  return membersOf(board, group).length < 2 ? [back] : [back, ...topAgain(board, el, group)];
 }
 
 /**
