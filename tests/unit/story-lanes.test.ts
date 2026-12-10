@@ -291,6 +291,11 @@ describe("the lanes on the board", () => {
     expect(room?.y).toBe(s3.y + s3.h);
     expect((room?.y ?? 0) + (room?.h ?? 0)).toBe(below.y + below.h);
     expect(band("lane-1").y).toBeLessThan(below.y);
+    // Asked in a version, the room is that version's, under its last story (T677).
+    const s2 = scene.cards.find((c) => c.id === "S2");
+    const there = vacancy(t.board(), { kind: "cell", col: 1, type: "story", lane: "lane-1" });
+    expect(there?.y).toBe((s2?.y ?? 0) + (s2?.h ?? 0));
+    expect((there?.y ?? 0) + (there?.h ?? 0)).toBe(band("lane-1").y + band("lane-1").h);
   });
 });
 

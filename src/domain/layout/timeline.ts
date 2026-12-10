@@ -386,12 +386,13 @@ export function roomInTimeline(
   col: number,
   type: string,
   seen?: Seen,
+  lane = "",
 ): Room | undefined {
   const folds = foldsOf(board, seen);
   const { steps } = folds;
   const grid = timelineGrid(board, format, folds);
-  // A new story goes in To sort: its band holds the room.
-  const row = rowFor(board, grid.rows, { type, lane: "" });
+  // A new story goes in its version, To sort where none is asked: that band holds the room (T677).
+  const row = rowFor(board, grid.rows, { type, lane });
   if (!row || col < 1 || col > grid.columns) return undefined;
   const [stack] = cellHeights(
     board.elements.filter((e) => e.type === type && e.col === col && inRow(board, row, e)),

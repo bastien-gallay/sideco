@@ -331,7 +331,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (!room || !matrix || pointed.kind === "none") return;
     const corner = new DOMPoint(room.x, room.y).matrixTransform(matrix);
     const at = placeOn(pointed, typeId);
-    if (at) beginAdd(typeId, { ...at, x: corner.x, y: corner.y });
+    // At the foot of its cell, where its editor opens: not before the card under the pointer.
+    if (at) beginAdd(typeId, { ...at, before: undefined, x: corner.x, y: corner.y });
   }
 
   /**

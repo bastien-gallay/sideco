@@ -9,7 +9,8 @@ All notable changes to Sideco are listed here. The format follows
 ### Added
 
 - On a story map, a double click in a version's empty cell writes the story
-  in that version, where the pointer is, rather than in To sort (S500, T677).
+  in that version, where the pointer is, rather than in To sort; the "+" of a
+  cell under the pointer adds there too, at the foot of the version (S500, T677).
 - A retro's piles are said in its exports: Markdown and HTML name each one,
   its top first; Mermaid says each pile it draws loose in a `%% lossy:` line;
   an Excalidraw drawing lays the sheets of a pile under its top, as the svg

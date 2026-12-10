@@ -127,7 +127,7 @@ export function locate(
 export function vacancy(board: Board, target: Target, seen?: Seen): Room | undefined {
   const format = findFormat(board.format);
   if (format?.layout === "timeline" && target.kind === "cell")
-    return roomInTimeline(board, format, target.col, target.type, seen);
+    return roomInTimeline(board, format, target.col, target.type, seen, target.lane);
   if (format?.layout === "timeline" && target.kind === "boundary")
     return roomOnBoundary(board, target.col, seen);
   if (format?.layout === "timeline" && target.kind === "step-head")
