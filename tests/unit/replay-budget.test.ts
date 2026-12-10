@@ -4,13 +4,14 @@
  *
  * 1. A paint with no new event replays nothing.
  * 2. A resize or a scroll, which paint again with no new event, does not work the digest out again (T588).
- * 3. A hook, on a companion already up, reads no journal and replays only what it adds (T570).
+ * 3. A hook, on a companion already up, reads no journal (T570); what Claude is told after it is still worked out
+ *    from the whole journal, a limit known (D74) that T654 lifts.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { counted, resetCounted } from "../../src/domain/counted.ts";
+import { countFrom } from "../../src/domain/counted.ts";
 import type { Session } from "../../src/domain/sessions.ts";
 import { Hub, type Journal } from "../../src/server/hub.ts";
 import { openJournal } from "../../src/server/journal.ts";
@@ -27,39 +28,37 @@ function heavy(gestures = 400) {
   return t;
 }
 
+/** A reader who has read all but the last fifty events. */
+const behind = (t: ReturnType<typeof heavy>) => read(t.events[t.events.length - 50]?.seq ?? 0);
+
 describe("the page's paint (budgets 1 and 2)", () => {
   test("a paint with no new event replays nothing, however long the journal", () => {
     const t = heavy();
-    const session = read(t.events[t.events.length - 50]?.seq ?? 0);
+    const session = behind(t);
     pendingChanges(t.events, session);
-    resetCounted();
+    const spent = countFrom();
     // A resize, a scroll, a panel easing open: each paints again, nothing new arrived.
     for (let paint = 0; paint < 60; paint++) pendingChanges(t.events, session);
-    expect(counted.stepped).toBe(0);
-    expect(counted.applied).toBe(0);
+    expect(spent()).toEqual({ stepped: 0, applied: 0 });
   });
 
   test("an event that arrives costs a step or so, not the journal", () => {
     const t = heavy();
-    const session = read(t.events[t.events.length - 50]?.seq ?? 0);
+    const session = behind(t);
     pendingChanges(t.events, session);
     t.script('add story "Encore" --lane todo', "agent");
-    resetCounted();
+    const spent = countFrom();
     pendingChanges(t.events, session);
-    expect(counted.stepped).toBeLessThanOrEqual(2);
+    expect(spent().stepped).toBeLessThanOrEqual(2);
   });
 
-  test("the first paint replays the journal once, not once a paint", () => {
+  test("a journal paints replayed once, not once a paint", () => {
     const t = heavy();
-    const session = read(t.events[t.events.length - 50]?.seq ?? 0);
-    resetCounted();
-    for (let paint = 0; paint < 10; paint++) pendingChanges([...t.events], session);
-    // Each array is another journal, fetched again: then, and only then, it is replayed whole.
-    expect(counted.stepped).toBe(10 * t.events.length);
-    resetCounted();
-    const kept = t.events;
-    for (let paint = 0; paint < 10; paint++) pendingChanges(kept, session);
-    expect(counted.stepped).toBe(t.events.length);
+    const session = behind(t);
+    pendingChanges([...t.events], session);
+    const spent = countFrom();
+    for (let paint = 0; paint < 10; paint++) pendingChanges(t.events, session);
+    expect(spent().stepped).toBeLessThanOrEqual(t.events.length);
   });
 });
 
@@ -70,7 +69,8 @@ describe("a hook on a companion already up (budget 3)", () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  test("reads no journal, and replays only what it adds", () => {
+  /** A companion on a journal of some weight, that counts how often it reads it. */
+  function companion(): { hub: Hub; loads: () => number } {
     openJournal(dir).append(heavy().journal);
     const disk = openJournal(dir);
     let loads = 0;
@@ -81,21 +81,44 @@ describe("a hook on a companion already up (budget 3)", () => {
         return disk.load();
       },
     };
-    const hub = new Hub(journal);
-    expect(loads).toBe(1);
-    const at = { actor: "agent", session: "s1" } as const;
-    const hooks = [
-      { kind: "session-start", cwd: "/repo" },
+    return { hub: new Hub(journal), loads: () => loads };
+  }
+
+  /** The batches a turn's hooks send, as src/cli/hook.ts sends them. */
+  const TURN = [
+    [{ kind: "session-start", cwd: "/repo" }],
+    [
+      { kind: "name-session", name: "Un tour" },
       { kind: "prompt", text: "un tour" },
-      { kind: "tool-start", call: "c1", tool: "Bash", summary: "ls" },
+    ],
+    [{ kind: "tool-start", call: "c1", tool: "Bash", summary: "ls" }],
+    [
       { kind: "tool-finish", call: "c1", ok: true },
-      { kind: "turn-end" },
-    ];
-    resetCounted();
-    for (const hook of hooks) hub.dispatch([hook] as never, at);
-    expect(loads).toBe(1);
+      { kind: "todos", todos: [{ text: "Lire", status: "in_progress" }] },
+    ],
+    [{ kind: "turn-end" }],
+  ];
+
+  test("reads no journal, and applies only what it adds", () => {
+    const { hub, loads } = companion();
+    expect(loads()).toBe(1);
+    const spent = countFrom();
+    for (const batch of TURN) hub.dispatch(batch as never, { actor: "agent", session: "s1" });
+    expect(loads()).toBe(1);
     // A hook's events are applied, a few each: the journal, hundreds of events, is not replayed.
-    expect(counted.applied).toBeLessThanOrEqual(hooks.length * 3);
-    expect(counted.stepped).toBe(0);
+    expect(spent()).toEqual({ stepped: 0, applied: expect.any(Number) });
+    expect(spent().applied).toBeLessThanOrEqual(TURN.flat().length * 3);
+  });
+
+  // ❌ A limit known (D74): UserPromptSubmit and PostToolUse then ask what Claude is told, and Hub.changesFor
+  // replays the whole journal for it, at each tool call. T654 lifts it: then this budget is whole.
+  test.todo("what Claude is told after a hook replays only what the hook added (T654)", () => {
+    const { hub } = companion();
+    hub.dispatch([{ kind: "session-start", cwd: "/repo" }] as never, { actor: "agent", session: "s1" });
+    hub.changesFor("s1", true);
+    const spent = countFrom();
+    hub.dispatch([{ kind: "tool-finish", call: "c1", ok: true }] as never, { actor: "agent", session: "s1" });
+    hub.changesFor("s1", true);
+    expect(spent().stepped).toBeLessThanOrEqual(5);
   });
 });

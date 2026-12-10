@@ -5,7 +5,6 @@
  * none either. The journal is read once, each event told by the few lines that
  * know it; digest.ts words what is left.
  */
-
 import { columnRunAt, passedInRun } from "./column-run.ts";
 import { counted } from "./counted.ts";
 import { NOTES } from "./digest-notes.ts";
