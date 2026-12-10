@@ -1,7 +1,6 @@
 /** Where a version of a story map dragged by its name lands (S501, T679): before the version the pointer is above. */
 import { expect, test } from "bun:test";
-import type { Band } from "../../src/domain/layout/index.ts";
-import { sliceDrop } from "../../src/domain/layout/slice-drop.ts";
+import { type Band, sliceDrop } from "../../src/domain/layout/index.ts";
 
 const band = (id: string, y: number): Band => ({ kind: "slice", id, label: id, x: 0, y, w: 400, h: 100 });
 const BANDS = [band("lane-1", 100), band("lane-2", 200), band("lane-3", 300), band("to-sort", 400)];

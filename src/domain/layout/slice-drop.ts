@@ -14,6 +14,7 @@ export function sliceDrop(
   const slices = bands.filter((b) => b.kind === "slice");
   if (moving === DEFAULT_LANE || !slices.some((b) => b.id === moving)) return undefined;
   const others = slices.filter((b) => b.id !== moving);
+  // Under every version is To sort's own place: the story map's lanes keep it last (laneAnchor, story-lanes.ts).
   const next = others.find((b) => y < b.y + b.h / 2) ?? others.find((b) => b.id === DEFAULT_LANE);
   const order = slices.map((b) => b.id);
   if (!next || order[order.indexOf(moving) + 1] === next.id) return undefined;

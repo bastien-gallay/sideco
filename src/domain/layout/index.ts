@@ -285,6 +285,7 @@ function lookOf(
 const oneLineOf = (label: string): string => label.replace(/\s+/g, " ").trim();
 
 export type { Band, Card, Connector, Room, Scene, Seen, Target, View } from "./scene.ts";
+export { sliceDrop } from "./slice-drop.ts";
 export { headingSlide };
 
 /** What a card wears of its kin: its mark beside its id, and the story its ↳ leads to (T613). */

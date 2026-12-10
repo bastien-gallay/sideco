@@ -4,8 +4,7 @@
  * shows.
  */
 import { type Format, findFormat } from "../domain/formats.ts";
-import { laneDrop, type Scene } from "../domain/layout/index.ts";
-import { sliceDrop } from "../domain/layout/slice-drop.ts";
+import { laneDrop, type Scene, sliceDrop } from "../domain/layout/index.ts";
 import { DEFAULT_LANE } from "../domain/story-lanes.ts";
 import type { Board } from "../domain/workspace.ts";
 import { DRAG_THRESHOLD } from "./card-carry.ts";
