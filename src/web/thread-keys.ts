@@ -1,8 +1,9 @@
 /**
  * The lines of the Notes tab's threads by the keyboard (S521, T657): ↓ and ↑ go from one line to the next, R
  * answers the thread, Shift+R resolves it and the keyboard goes on to the next line, Escape gives the keyboard to the
- * thread's card, chosen. Only on a thread's line in the Notes tab: the keys of a card never fire there (card-key.ts),
- * and a field keeps its letters. It reaches the threads by their markup, as R on a card does (note-keys.ts).
+ * thread's card, chosen. Alt+Enter in a thread's answer answers and resolves it, as its button does, and the keyboard
+ * goes on to the next line (T658). Only in the Notes tab: the keys of a card never fire there (card-key.ts), and a
+ * field keeps its letters. It reaches the threads by their markup, as R on a card does (note-keys.ts).
  */
 import { focusCardInView } from "./lane-scroll.ts";
 import { state } from "./store.ts";
@@ -74,11 +75,29 @@ function press(event: KeyboardEvent, line: HTMLButtonElement): boolean {
   return true;
 }
 
+/** Alt+Enter in a thread's answer: the line of its thread, to answer and resolve it from; none for another key. */
+function answering(event: KeyboardEvent): HTMLButtonElement | undefined {
+  if (event.key !== "Enter" || !event.altKey || event.metaKey || event.ctrlKey || event.shiftKey)
+    return undefined;
+  const field = (event.target as Element | null)?.closest?.('.notes textarea[name^="reply-"]');
+  return field?.closest("li.thread")?.querySelector<HTMLButtonElement>("button.thread-line") ?? undefined;
+}
+
 document.addEventListener(
   "keydown",
   (event) => {
+    if (event.isComposing) return;
+    // Before the field's own Enter, which would send the answer alone; no line break, whatever the layout.
+    const from = answering(event);
+    const thread = from && threadOf(from);
+    if (from && thread) {
+      resolve(from, thread.id);
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const line = (event.target as Element | null)?.closest?.<HTMLButtonElement>(".notes button.thread-line");
-    if (!line || event.isComposing || !press(event, line)) return;
+    if (!line || !press(event, line)) return;
     event.preventDefault();
     event.stopPropagation();
   },

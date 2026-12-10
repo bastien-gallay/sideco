@@ -1060,6 +1060,19 @@ describe("the agent writes, the page follows", () => {
       await page.keyboard.press("Shift+R");
       await until("resolved", async () => (await page.locator(`li[data-resolved="${first}"]`).count()) === 1);
       await until("on the next line", () => at(second ?? ""));
+      // Alt+Enter in an answer: answered and resolved, as said, with no line break added (T658).
+      await page.keyboard.press("r");
+      await until("in the second answer", () => named(`reply-${second}`));
+      await page.keyboard.type("Demain");
+      await page.keyboard.press("Alt+Enter");
+      await until(
+        "answered and resolved",
+        async () => (await page.locator(`li[data-resolved="${second}"]`).count()) === 1,
+      );
+      const texts = ((await workspace()).boards.find((x) => x.id === "fils-s521")?.notes ?? []).map(
+        (n) => n.text,
+      );
+      expect(texts).toContain("Demain");
     } finally {
       await agent("pass", "fils-s521");
       await page.locator("#tab-session").click();

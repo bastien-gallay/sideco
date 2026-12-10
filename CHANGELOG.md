@@ -8,6 +8,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- The Notes tab is read by the keyboard: on a thread's line, ↓ and ↑ go
+  from thread to thread, R answers, Shift+R resolves and goes on to the
+  next one, and Escape gives the keyboard to the thread's card; in an
+  answer, Alt+Enter answers and resolves the thread at once (S506, S521,
+  T657, T658).
 - A story map's version can be put in focus by ◎ under its name, or by H
   then F: the other versions fold, To sort among them, and so do the
   activities that hold none of its stories; pressed again, the folds come
