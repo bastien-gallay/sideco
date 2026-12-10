@@ -148,6 +148,13 @@ async function typeInEditor(text: string): Promise<void> {
   await editor.press("Enter");
 }
 
+/** Back on the board the tests after this one read, where the suite has it; run alone, there is none. */
+async function backToCommande(): Promise<void> {
+  if ((await page.locator(".board-picker select option[value='commande']").count()) === 0) return;
+  await page.locator(".board-picker select").selectOption("commande");
+  await card("R1").waitFor();
+}
+
 /** Polls from this side: a predicate that awaits cannot run inside `page.waitForFunction`. */
 async function until(what: string, holds: () => Promise<boolean>): Promise<void> {
   for (let attempt = 0; attempt < 80; attempt++) {
@@ -1251,6 +1258,106 @@ describe("the agent writes, the page follows", () => {
     }
     await agent(`board rm ${await made()}`);
     await agent("board rm ctx-t569");
+  });
+
+  test("a C4 context: a person, a system and an external one drawn each its way, a detail read on the card, Snap (T671)", async () => {
+    const [person, system, outside] = await agent(
+      [
+        'board new "Contexte" --format c4-context --id ctx-t671',
+        'add person "Client" --alias p',
+        'add system "Boutique" --from @p --edge "commande" --detail "Vend le café en ligne" --alias y',
+        'add external "Banque" --from @y --edge "débite"',
+      ].join("\n"),
+    );
+    await page.locator(".board-picker select").selectOption("ctx-t671");
+    await card(outside).waitFor();
+    // Each kind its shape: a person's head on its body, a system's box, an external one shaded.
+    const shape = (id: string) =>
+      card(id)
+        .locator(".card-shape")
+        .first()
+        .evaluate((el) => ({ tag: el.tagName, shaded: el.classList.contains("is-shaded") }));
+    expect(await shape(person)).toEqual({ tag: "path", shaded: false });
+    expect(await shape(system)).toEqual({ tag: "rect", shaded: false });
+    expect(await shape(outside)).toEqual({ tag: "rect", shaded: true });
+    // The detail is its description, written on the card under its name.
+    expect(await card(system).locator(".card-blurb").textContent()).toContain("Vend le café en ligne");
+    expect(await page.locator(`g.conn[data-src="${person}"][data-dst="${system}"]`).textContent()).toContain(
+      "commande",
+    );
+    // Snap: the diagram stands where it is, then the keyboard moves a card a little.
+    const snap = page.locator(".palette button.snap");
+    await snap.click();
+    await until(
+      "the context is Snap",
+      async () => (await workspace()).boards.find((b) => b.id === "ctx-t671")?.byHand === true,
+    );
+    const before = await settled(outside);
+    await card(outside).focus();
+    await page.keyboard.press("Shift+ArrowRight");
+    await until("the external system moved right", async () => (await settled(outside)).x > before.x + 8);
+    await backToCommande();
+    await agent("board rm ctx-t671");
+  });
+
+  test("a class diagram: a class made from the palette, its properties a list, a link with its multiplicity, Snap (T671)", async () => {
+    const [order] = await agent(
+      'board new "Modèle" --format class-diagram --id classes-t671\nadd class "Commande" --detail "id: string\\ntotal: number"',
+    );
+    await page.locator(".board-picker select").selectOption("classes-t671");
+    await card(order).waitFor();
+    await paletteType("Class").click();
+    await typeInEditor("Ligne");
+    const classes = async () =>
+      (await workspace()).boards.find((b) => b.id === "classes-t671")?.elements ?? [];
+    await until("the class is made", async () => (await classes()).some((e) => e.label === "Ligne"));
+    const line = (await classes()).find((e) => e.label === "Ligne")?.id ?? "";
+    await card(line).waitFor();
+    // Its properties one a line, under a rule.
+    const listed = card(order).locator(".card-blurb.is-list tspan");
+    expect(await listed.allTextContents()).toEqual(["id: string", "total: number"]);
+    expect(await card(order).locator(".card-rule").count()).toBe(1);
+    await agent(`link ${order} ${line} "1..*" --board classes-t671`);
+    await until("the link is drawn, its multiplicity on it", async () =>
+      ((await page.locator(`g.conn[data-src="${order}"][data-dst="${line}"]`).textContent()) ?? "").includes(
+        "1..*",
+      ),
+    );
+    const snap = page.locator(".palette button.snap");
+    await snap.click();
+    await until("the diagram is Snap", async () => (await snap.getAttribute("aria-pressed")) === "true");
+    const before = await settled(line);
+    await card(line).focus();
+    await page.keyboard.press("Shift+ArrowDown");
+    await until("the class moved down", async () => (await settled(line)).y > before.y + 8);
+    await backToCommande();
+    await agent("board rm classes-t671");
+  });
+
+  test("impact / effort: Shift and an arrow take a card to the next cell, right then down, the keyboard on it (T671)", async () => {
+    const [item] = await agent(
+      'board new "Tri" --format impact-effort --id tri-t671\nadd item "Cache" --lane quick',
+    );
+    await page.locator(".board-picker select").selectOption("tri-t671");
+    await card(item).waitFor();
+    const lane = async () => (await elementOf("tri-t671", item))?.lane;
+    await card(item).focus();
+    await page.keyboard.press("Shift+ArrowRight");
+    await until("a big bet, the cell on the right", async () => (await lane()) === "bet");
+    await until("it keeps the keyboard", () =>
+      page.evaluate((id) => document.activeElement?.getAttribute("data-id") === id, item),
+    );
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Shift+ArrowDown");
+    await until("to avoid, the cell under it", async () => (await lane()) === "avoid");
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Shift+ArrowLeft");
+    await until("a fill-in, the cell on its left", async () => (await lane()) === "fill");
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Shift+ArrowUp");
+    await until("back to the quick wins", async () => (await lane()) === "quick");
+    await backToCommande();
+    await agent("board rm tri-t671");
   });
 });
 
