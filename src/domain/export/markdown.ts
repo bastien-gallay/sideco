@@ -35,7 +35,8 @@ export function toMarkdown(board: Board, meta: ExportMeta): string {
   const out: string[] = [`# ${diagramTitle(board, locale)}`, ""];
 
   if (format) out.push(`> **${format.name[locale]}** — ${boardPurpose(format, board, locale)}`, "");
-  out.push("```mermaid", toMermaid(board, locale), "```", "");
+  // The document keeps the details and the hints in its tables: its diagram need not say them lost (T681).
+  out.push("```mermaid", toMermaid(board, locale, false), "```", "");
   out.push(w.source(`\`${board.id}\``, board.changedSeq, meta.exportedAt.slice(0, 10)), "");
 
   if (format?.framed) {

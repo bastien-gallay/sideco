@@ -46,10 +46,22 @@ describe("Mermaid says the details and the hints it drops (T681)", () => {
     expect(toMermaid(hinted)).toContain("%% lossy: the hints of the lanes are not kept\n");
   });
 
-  test("the md export's diagram says them too", () => {
-    expect(exportBoard(oneCard("flow", "Zunique"), "md", META)).toContain(
-      "```mermaid\n%% lossy: the details of the cards are not kept: ",
+  test("the md export, whose tables keep the details and the hints, does not say them lost", () => {
+    const md = exportBoard(oneCard("impact-effort", "Zunique"), "md", META);
+    expect(md).toContain("Zunique");
+    expect(md).not.toMatch(/the details of the cards|the hints of the lanes/);
+  });
+
+  test("a class's braces said lost, after the diagram's front matter, which Mermaid reads first", () => {
+    const mermaid = toMermaid(oneCard("class-diagram", "items: Map<{k}, v>"));
+    expect(mermaid).toMatch(
+      /^---\ntitle: B\n---\n%% lossy: the braces of these properties are not kept: CL\d+\nclassDiagram\n/,
     );
+  });
+
+  test("a hint of spaces only is no hint", () => {
+    const blank = table('board new "K" --format kanban --id w\nlane hint todo "   "').board();
+    expect(toMermaid(blank)).not.toContain("the hints of the lanes");
   });
 });
 
@@ -62,6 +74,24 @@ describe("Excalidraw writes a detail where the svg does (T681)", () => {
 
   test("a C4 system's description, under its name", () => {
     expect(texts("c4-context", "Vend le café")).toContain("Carte\nVend le café");
+  });
+
+  test("the whole detail kept as the text Excalidraw lays out again, past the lines the card shows", () => {
+    const many = Array.from({ length: 12 }, (_, i) => `p${i}: int`).join("\\n");
+    const text = JSON.parse(exportBoard(oneCard("class-diagram", many), "excalidraw", META)).elements.find(
+      (e: { type: string; containerId?: string }) => e.type === "text" && e.containerId,
+    );
+    expect(text.originalText).toContain("p11: int");
+  });
+
+  test("a frame's head holds its name only, its description left to the svg's room", () => {
+    const framed = table(
+      'board new "C" --format c4-container --id w\nadd system "Boutique" --detail "Vend le café" --alias y\nadd container "API" --alias a\nattach @a @y',
+    ).board();
+    const texts = JSON.parse(exportBoard(framed, "excalidraw", META))
+      .elements.filter((e: { type: string }) => e.type === "text")
+      .map((e: { text: string }) => e.text);
+    expect(texts.some((t: string) => t.includes("Vend le café"))).toBe(false);
   });
 
   test("a class's properties, one a line", () => {

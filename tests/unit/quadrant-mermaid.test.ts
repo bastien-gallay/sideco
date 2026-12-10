@@ -104,7 +104,7 @@ describe("impact / effort in Mermaid (T670)", () => {
 
   test("the Markdown export carries the chart", () => {
     expect(exportBoard(table(SORT).board(), "md", { exportedAt: "x" })).toContain(
-      "```mermaid\n%% lossy: the hints of the lanes are not kept\nquadrantChart\n",
+      "```mermaid\nquadrantChart\n",
     );
   });
 });

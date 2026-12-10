@@ -15,20 +15,33 @@ import type { Board, Element } from "../workspace.ts";
 import { lossesOf } from "./mermaid-losses.ts";
 import { quadrantChart } from "./quadrant.ts";
 
-export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE): string {
+/**
+ * The board in Mermaid. Where the diagram drops the cards' details or the lanes' hints, it opens with a
+ * `%% lossy:` line saying so (T681), after its front matter if it has one, which Mermaid reads first; `losses`
+ * false leaves those out, for a document that carries them itself, as the Markdown export does.
+ */
+export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE, losses = true): string {
   const format = findFormat(board.format);
   if (!format) return "flowchart TD";
   const c4 = C4_DIAGRAMS[format.id as keyof typeof C4_DIAGRAMS];
-  // C4's descriptions and a class's properties are the details: those diagrams keep them (T681).
-  const keepsDetails = c4 !== undefined || format.id === "class-diagram";
-  const lost = lossesOf(board, format, locale, keepsDetails);
-  return [...lost, diagramOf(board, format, locale)].join("\n");
+  const diagram = diagramOf(board, format, locale, c4);
+  // C4's descriptions and a class's properties are the details: those diagrams keep them.
+  const lost = losses
+    ? lossesOf(board, format, locale, c4 !== undefined || format.id === "class-diagram")
+    : [];
+  if (lost.length === 0) return diagram;
+  const front = /^---\n[\s\S]*?\n---\n/.exec(diagram)?.[0] ?? "";
+  return `${front}${[...lost, diagram.slice(front.length)].join("\n")}`;
 }
 
 /** The board's diagram, in the kind of Mermaid that fits its workshop. */
-function diagramOf(board: Board, format: Format, locale: Locale): string {
+function diagramOf(
+  board: Board,
+  format: Format,
+  locale: Locale,
+  c4: (typeof C4_DIAGRAMS)[keyof typeof C4_DIAGRAMS] | undefined,
+): string {
   if (format.layout === "columns") return kanban(board, format, locale);
-  const c4 = C4_DIAGRAMS[format.id as keyof typeof C4_DIAGRAMS];
   if (c4) return c4Diagram(board, c4);
   if (format.id === "class-diagram") return classDiagram(board);
   if (format.layout === "sequence") return sequenceDiagram(board, format);

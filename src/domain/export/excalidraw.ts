@@ -132,10 +132,12 @@ function cardElements(card: Card, arrows: readonly string[], frameId: string | n
     roundness: card.shape === "sharp" || card.shape === "diamond" ? null : { type: 3 },
     boundElements: [{ id: words, type: "text" }, ...arrows.map((id) => ({ id, type: "arrow" }))],
   };
-  // Under its name, its detail where the svg writes it (T681): a C4 description, a class's properties. One
-  // text, bound to the card: Excalidraw centres it there again when it opens the file.
-  const lines = [...card.lines, ...(card.blurb ?? [])];
-  const whole = card.blurb?.length ? [card.label, ...card.blurb].join("\n") : card.label;
+  // Under its name, its detail where the svg writes it (T681): a C4 description, a class's properties; not
+  // in a frame's head, which holds its name only. One text, bound to the card: Excalidraw centres it there
+  // again when it opens the file, and lays the whole detail out again from it when the card is resized.
+  const blurb = card.frame ? [] : (card.blurb ?? []);
+  const lines = [...card.lines, ...blurb];
+  const whole = blurb.length > 0 && card.detail ? `${card.label}\n${card.detail}` : card.label;
   const height = Math.round(lines.length * CARD_FONT * LINE_HEIGHT);
   const top = card.frame ? 8 : (card.h - height) / 2;
   const inside = { x: card.x + 8, y: card.y + top, width: card.w - 16, size: CARD_FONT };
