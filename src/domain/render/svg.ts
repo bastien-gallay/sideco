@@ -23,6 +23,7 @@ import {
   SHEET_STEP,
   sheetCount,
   sheetsOf,
+  wrap,
 } from "../layout/scene.ts";
 import { inset, shapeMarkup } from "./card-shapes.ts";
 import { esc } from "./escape.ts";
@@ -63,6 +64,11 @@ export function arrowDefs(): string {
   const origin = `<marker id="sideco-origin" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle class="sideco-origin" cx="5" cy="5" r="4"/></marker>`;
   return `<defs>${arrow("sideco-arrow")}${arrow("sideco-arrow-lit")}${origin}</defs>`;
 }
+
+/** The baseline of an activity's name in the frozen headings, under the step numbers (S499, T680). */
+const HEAD_LINE = 38;
+/** About how wide a character of an activity's head is, to keep its name clear of its tally. */
+const HEAD_CHAR_W = 6.6;
 
 export function bandMarkup(b: Band): string {
   const mid = b.y + b.h / 2;
@@ -183,11 +189,6 @@ function activityMarkup(b: Band): string {
   return `<g class="band band-activity"><rect class="activity-span" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><title>${esc(b.label)}</title>${tally}${fold}</g>`;
 }
 
-/** The baseline of an activity's name in the frozen headings, under the step numbers (S499, T680). */
-const HEAD_LINE = 38;
-/** About how wide a character of an activity's head is, to keep its name clear of its tally. */
-const HEAD_CHAR_W = 6.6;
-
 /**
  * An activity of a story map in the frozen headings, once its band has scrolled away (S499, T680): its name once,
  * between its bounds, then its tally and its chevron, which folds it as the band's does (data-fold); the keyboard,
@@ -196,11 +197,7 @@ const HEAD_CHAR_W = 6.6;
 export function activityHead(b: Band): string {
   const right = b.x + b.w;
   const fold =
-    b.folded === false
-      ? foldButton(b, right - 4, HEAD_LINE + 2)
-          .replace('class="lane-fold', 'class="heads-activity-fold')
-          .replace('tabindex="0"', 'tabindex="-1" aria-hidden="true"')
-      : "";
+    b.folded === false ? foldButton(b, right - 4, HEAD_LINE + 2, "heads-activity-fold", false) : "";
   const tallyEnd = right - (fold ? 18 : 6);
   const tally = b.tally
     ? `<text class="heads-activity-tally" x="${tallyEnd}" y="${HEAD_LINE}">${esc(b.tally)}</text>`
@@ -209,24 +206,23 @@ export function activityHead(b: Band): string {
     0,
     Math.floor((tallyEnd - (b.tally?.length ?? 0) * HEAD_CHAR_W - b.x - 16) / HEAD_CHAR_W),
   );
-  // Cut where its room ends: the whole name in a tooltip.
-  const cut = b.label.length > room;
-  const name = cut
-    ? `<title>${esc(b.label)}</title>${esc(b.label.slice(0, Math.max(0, room - 1)))}…`
-    : esc(b.label);
+  // Cut where its room ends, as a step's caption is: the whole name in a tooltip.
+  const short = wrap(b.label, Math.max(1, room), 1)[0] ?? "";
+  const name = short === b.label ? esc(b.label) : `<title>${esc(b.label)}</title>${esc(short)}`;
   return `<g class="heads-activity"><rect class="heads-activity-span" x="${b.x}" y="${HEAD_LINE - 12}" width="${b.w}" height="17" rx="5"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><text class="heads-activity-label" x="${b.x + 8}" y="${HEAD_LINE}">${name}</text>${tally}${fold}</g>`;
 }
 
 /** The button that folds a lane, or opens it folded: a chevron that says which way, reached by the keyboard. */
-function foldButton(b: Band, x: number, y: number): string {
+function foldButton(b: Band, x: number, y: number, cls = "lane-fold", focusable = true): string {
   return headButton(
-    `lane-fold${b.folded ? " is-shut" : ""}`,
+    `${cls}${b.folded ? " is-shut" : ""}`,
     ["fold", b.id],
     ["expanded", !b.folded],
     b.foldSaid,
     x,
     y,
     b.folded ? "›" : "‹",
+    focusable,
   );
 }
 
@@ -239,8 +235,11 @@ function headButton(
   x: number,
   y: number,
   glyph: string,
+  focusable = true,
 ): string {
-  return `<text class="${cls}" data-${name}="${esc(value)}" role="button" tabindex="0" aria-${aria}="${on}" aria-label="${esc(said ?? "")}" x="${x}" y="${y}">${glyph}</text>`;
+  // Not focusable: a copy of a button the keyboard reaches elsewhere, hidden from it and from what reads the page.
+  const reach = focusable ? 'tabindex="0"' : 'tabindex="-1" aria-hidden="true"';
+  return `<text class="${cls}" data-${name}="${esc(value)}" role="button" ${reach} aria-${aria}="${on}" aria-label="${esc(said ?? "")}" x="${x}" y="${y}">${glyph}</text>`;
 }
 
 /** What a column that scrolls alone (S306) says to the page: its lane. How far it is scrolled is not drawn: the names stay in place while it scrolls. */

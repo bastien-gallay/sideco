@@ -31,14 +31,12 @@ export interface ActivitySpan {
 
 /**
  * The activities of a board, left to right, each with the columns it owns, the last
- * up to `last`; none on a board without. `kind` is the activities' card type, the
- * first of its workshop's backbone by default.
+ * up to the board's last column; none on a board without. Their card type is the
+ * first of the workshop's backbone.
  */
-export function activitySpans(
-  board: Board,
-  kind = activityKind(board),
-  last = lastColumn(board),
-): ActivitySpan[] {
+export function activitySpans(board: Board): ActivitySpan[] {
+  const kind = activityKind(board);
+  const last = lastColumn(board);
   if (!kind) return [];
   const owners: { col: number; id: string; label: string }[] = [];
   for (const e of board.elements)
