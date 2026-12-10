@@ -20,56 +20,73 @@ import { windowed } from "./lane-scroll.ts";
 import { changed, shown, state } from "./store.ts";
 
 const KEY = "sideco.lanes-folded";
+/** Where a board's version in focus is kept, beside the folds (S503): the version, and the folds it found. */
+const FOCUS_KEY = "sideco.lane-focus";
 
-/** What is kept where the browser keeps nothing: a private window, storage blocked. It lasts as long as the page. */
-let unkept: Record<string, string[]> | undefined;
+interface Focus {
+  lane: string;
+  before: string[];
+}
 
-/** The lanes folded, by board, read anew each time: another tab of this browser may have folded one. */
-function read(): Record<string, string[]> {
-  if (unkept) return unkept;
+/** What is kept where the browser keeps nothing, by key: a private window, storage blocked. It lasts as long as the page. */
+const unkept = new Map<string, Record<string, unknown>>();
+
+/** What is kept under `key`, by board, read anew each time: another tab of this browser may have changed it. */
+function read(key = KEY): Record<string, unknown> {
+  const kept = unkept.get(key);
+  if (kept) return kept;
   try {
-    const kept: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return typeof kept === "object" && kept !== null ? (kept as Record<string, string[]>) : {};
+    const all: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+    return typeof all === "object" && all !== null ? (all as Record<string, unknown>) : {};
   } catch {
-    unkept = {};
-    return unkept;
+    const none = {};
+    unkept.set(key, none);
+    return none;
   }
 }
 
-function keep(board: string, lanes: string[]): void {
-  const all = read();
-  if (lanes.length > 0) all[board] = lanes;
-  else delete all[board];
+/** Keeps `value` for the board under `key`; nothing, or an empty list, forgets it. */
+function keep(board: string, value: unknown, key = KEY): void {
+  const all = read(key);
+  if (value === undefined || (Array.isArray(value) && value.length === 0)) delete all[board];
+  else all[board] = value;
   try {
-    if (!unkept) localStorage.setItem(KEY, JSON.stringify(all));
+    if (!unkept.has(key)) localStorage.setItem(key, JSON.stringify(all));
   } catch {
-    unkept = all;
+    unkept.set(key, all);
   }
 }
 
-export const foldedOn = (board: string): string[] => {
-  const lanes = read()[board];
-  return Array.isArray(lanes) ? lanes.filter((lane) => typeof lane === "string") : [];
-};
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 
-/** Where a board's version in focus is kept, beside the folds: the version, then the folds it found (S503). */
-const focusKey = (board: string): string => `${board} focus`;
+export const foldedOn = (board: string): string[] => strings(read()[board]);
 
-/** The version of the board in focus, if one is. */
-export const focusOn = (board: string): string | undefined => foldedOn(focusKey(board))[0];
+/** The version of the board in focus, and the folds it found; none out of focus. */
+function focusOn(board: string): Focus | undefined {
+  const kept = read(FOCUS_KEY)[board] as Partial<Focus> | undefined;
+  return typeof kept?.lane === "string" ? { lane: kept.lane, before: strings(kept.before) } : undefined;
+}
+
+/** The card chosen lets go when what it is in folds among `folds`: it is put away. */
+function letGoIn(board: Board, folds: readonly string[]): void {
+  if (
+    state.selected &&
+    foldsWith(board, state.selected).some((fold) => fold !== undefined && folds.includes(fold))
+  )
+    state.selected = null;
+}
 
 /**
  * Puts the version in focus: the other versions and the activities with none of its stories fold, the folds found
  * kept. The version in focus again gives them back; another version takes the focus, the same folds still kept.
  */
 export function toggleFocus(board: Board, lane: string): void {
-  const [was, ...before] = foldedOn(focusKey(board.id));
-  const leaving = was === lane;
-  const folds = leaving ? before : focusFolds(board, lane);
-  keep(focusKey(board.id), leaving ? [] : [lane, ...(was === undefined ? foldedOn(board.id) : before)]);
-  // The card chosen in what folds is put away, as a fold does.
-  if (state.selected && foldsWith(board, state.selected).some((fold) => fold && folds.includes(fold)))
-    state.selected = null;
+  const was = focusOn(board.id);
+  const leaving = was !== undefined && was.lane === lane;
+  const folds = leaving ? was.before : focusFolds(board, lane);
+  keep(board.id, leaving ? undefined : { lane, before: was?.before ?? foldedOn(board.id) }, FOCUS_KEY);
+  letGoIn(board, folds);
   keep(board.id, folds);
   changed();
 }
@@ -96,30 +113,41 @@ export function seen(board: Board | undefined, span: number | undefined): View {
   const lanes = stillFolded(board, folded, atWork);
   if (lanes !== folded) keep(board.id, lanes);
   const opened = pilesOpenFor(board, atWork);
-  return windowed(board, { span, folded: new Set(lanes), colours, opened, focus: focusOn(board.id) }, atWork);
+  return windowed(
+    board,
+    { span, folded: new Set(lanes), colours, opened, focus: focusOn(board.id)?.lane },
+    atWork,
+  );
 }
 
 /** Folds the lane, or opens it folded. Folding the column of the card chosen lets the card go: it is put away. */
 export function toggleLane(board: Board, lane: string): void {
   const lanes = foldedOn(board.id);
-  const folding = !lanes.includes(lane);
-  if (folding && state.selected && foldsWith(board, state.selected).includes(lane)) state.selected = null;
+  if (!lanes.includes(lane)) letGoIn(board, [lane]);
   keep(board.id, toggled(lanes, lane));
   changed();
 }
 
-/** Folds the lane, or opens it, and keeps the keyboard on its fold, once drawn again two paintings later (T352). */
+/** A heading's button for a lane, by its class and the attribute that carries the lane. */
+const buttonOf = (cls: string, attr: string, lane: string): string =>
+  `.${cls}[${attr}="${CSS.escape(lane)}"]`;
+
+/** Gives the keyboard back to a heading's button once it is drawn again, two paintings later (T352). */
+function refocus(selector: string): void {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => document.querySelector<SVGElement>(selector)?.focus()),
+  );
+}
+
+/** Folds the lane, or opens it, and keeps the keyboard on its fold (T352). */
 export function foldLane(board: Board, lane: string): void {
-  const fold = document.querySelector<SVGElement>(`.lane-fold[data-fold="${CSS.escape(lane)}"]`);
+  const at = buttonOf("lane-fold", "data-fold", lane);
+  const fold = document.querySelector<SVGElement>(at);
   if (!fold) return;
   // A card of the column holding the keyboard would keep it open: the keyboard goes to the fold first.
   fold.focus({ preventScroll: true });
   toggleLane(board, lane);
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() =>
-      document.querySelector<SVGElement>(`.lane-fold[data-fold="${CSS.escape(lane)}"]`)?.focus(),
-    ),
-  );
+  refocus(at);
 }
 
 /**
@@ -139,12 +167,7 @@ export function mountLaneFold(root: SVGSVGElement, board: () => Board | undefine
     const on = board();
     if (!on) return false;
     toggleFocus(on, lane);
-    // Pressed by a key, the button drawn again keeps the keyboard, two paintings later.
-    if (byKey) requestAnimationFrame(() => requestAnimationFrame(() => focusButton(lane)?.focus()));
+    if (byKey) refocus(buttonOf("lane-focus", "data-focus", lane));
     return true;
   });
 }
-
-/** The button of a version in focus, as drawn now. */
-export const focusButton = (lane: string): SVGElement | null =>
-  document.querySelector<SVGElement>(`.lane-focus[data-focus="${CSS.escape(lane)}"]`);

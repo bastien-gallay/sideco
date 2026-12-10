@@ -1989,7 +1989,8 @@ kbd {
  * column, it stays in sight. A folded column opens by any point of its band.
  */
 .layer-heads .lane-fold,
-.layer-heads .lane-archive {
+.layer-heads .lane-archive,
+.lane-focus {
   pointer-events: auto;
   cursor: pointer;
   user-select: none;
@@ -2012,7 +2013,8 @@ kbd {
 }
 
 .layer-heads .lane-fold:focus-visible,
-.layer-heads .lane-archive:focus-visible {
+.layer-heads .lane-archive:focus-visible,
+.lane-focus:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 3px;
   border-radius: 3px;
@@ -2052,10 +2054,6 @@ kbd {
  * rest, in the accent while pressed; the keyboard reaches it as it does the chevron.
  */
 .lane-focus {
-  pointer-events: auto;
-  cursor: pointer;
-  user-select: none;
-  outline: none;
   fill: var(--muted);
   font-size: 15px;
 }
@@ -2063,12 +2061,6 @@ kbd {
 .lane-focus:hover,
 .lane-focus.is-on {
   fill: var(--accent-text);
-}
-
-.lane-focus:focus-visible {
-  outline: 2px solid var(--accent-text);
-  outline-offset: 3px;
-  border-radius: 3px;
 }
 
 .layer-heads .heads-lane-strip[data-fold],

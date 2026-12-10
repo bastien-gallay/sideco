@@ -130,18 +130,19 @@ function storyLaneMarkup(b: Band, mid: number): string {
   const { x, text: name } = sliceName(b);
   // Open, in the margin under its name: its buttons where a reader folds (S503), then how far it has come (T523).
   // Its buttons keep 8 px clear of its name (T620): their row, and the tally beside them, a little lower.
-  const icons = b.folded === false ? [focusButton(b, line + TALLY_DROP + ICON_DROP)] : [];
-  const tallyY = line + TALLY_DROP + (icons.length > 0 ? ICON_DROP : 0);
+  const buttons = b.folded === false;
+  const row = line + TALLY_DROP + (buttons ? ICON_DROP : 0);
+  const icons = buttons ? focusButton(b, row) : "";
   const tally =
     b.tally && !b.folded
-      ? `<text class="slice-tally" x="${12 + icons.length * ICON_W}" y="${tallyY}">${esc(b.tally)}</text>`
+      ? `<text class="slice-tally" x="${12 + (buttons ? ICON_W : 0)}" y="${row}">${esc(b.tally)}</text>`
       : "";
   const strip = b.folded
     ? `<rect class="lane-bg" data-fold="${esc(b.id)}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`
     : "";
   // One ground under its line of name, from the margin's start to the lane's end (T620).
   const ground = `<rect class="slice-head" x="0" y="${b.y}" width="${b.x + b.w}" height="${b.folded ? b.h : (b.head ?? 0)}"/>`;
-  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}${ground}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="${x}" y="${line}" data-lane="${esc(b.id)}">${esc(name)}</text>${icons.join("")}${tally}${fold}</g>`;
+  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}${ground}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="${x}" y="${line}" data-lane="${esc(b.id)}">${esc(name)}</text>${icons}${tally}${fold}</g>`;
 }
 
 /** The room a button of a version takes in its row, under its name: another (T637) stands after it. */
@@ -154,7 +155,15 @@ const ICON_DROP = 6;
  * the chevron that folds it and of the strip that opens a folded one; the first of the version's buttons.
  */
 function focusButton(b: Band, y: number): string {
-  return `<text class="lane-focus${b.focused ? " is-on" : ""}" data-focus="${esc(b.id)}" role="button" tabindex="0" aria-pressed="${b.focused === true}" aria-label="${esc(b.focusSaid ?? "")}" x="12" y="${y}">◎</text>`;
+  return headButton(
+    `lane-focus${b.focused ? " is-on" : ""}`,
+    ["focus", b.id],
+    ["pressed", b.focused === true],
+    b.focusSaid,
+    12,
+    y,
+    "◎",
+  );
 }
 
 /**
@@ -175,7 +184,28 @@ function activityMarkup(b: Band): string {
 
 /** The button that folds a lane, or opens it folded: a chevron that says which way, reached by the keyboard. */
 function foldButton(b: Band, x: number, y: number): string {
-  return `<text class="lane-fold${b.folded ? " is-shut" : ""}" data-fold="${esc(b.id)}" role="button" tabindex="0" aria-expanded="${!b.folded}" aria-label="${esc(b.foldSaid ?? "")}" x="${x}" y="${y}">${b.folded ? "›" : "‹"}</text>`;
+  return headButton(
+    `lane-fold${b.folded ? " is-shut" : ""}`,
+    ["fold", b.id],
+    ["expanded", !b.folded],
+    b.foldSaid,
+    x,
+    y,
+    b.folded ? "›" : "‹",
+  );
+}
+
+/** A button drawn in a heading, reached by the keyboard: what it carries for the page, its state, what it says. */
+function headButton(
+  cls: string,
+  [name, value]: [string, string],
+  [aria, on]: [string, boolean],
+  said: string | undefined,
+  x: number,
+  y: number,
+  glyph: string,
+): string {
+  return `<text class="${cls}" data-${name}="${esc(value)}" role="button" tabindex="0" aria-${aria}="${on}" aria-label="${esc(said ?? "")}" x="${x}" y="${y}">${glyph}</text>`;
 }
 
 /** What a column that scrolls alone (S306) says to the page: its lane. How far it is scrolled is not drawn: the names stay in place while it scrolls. */
