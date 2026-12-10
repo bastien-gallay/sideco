@@ -9674,7 +9674,7 @@ describe("a version of a story map in focus (S503)", () => {
     const [mine] = ids.slice(8);
     const folded = (id: string) => page.locator(`.is-folded [data-fold="${id}"]`).first();
     const isFolded = async (id: string) => (await folded(id).count()) > 0;
-    const focus = page.locator('.lane-focus[data-focus="lane-1"]');
+    const focus = page.locator('.lane-focus[data-version-focus="lane-1"]');
     try {
       await page.locator(".board-picker select").selectOption(BOARD);
       await card(mine ?? "").waitFor();
@@ -9715,6 +9715,13 @@ describe("a version of a story map in focus (S503)", () => {
         async () => (await focus.getAttribute("aria-pressed")) === "false",
       );
       expect(await isFolded("lane-2")).toBe(true);
+      // A click on a story chooses it: it puts no version in focus and folds nothing.
+      await card(mine ?? "").click();
+      await card(mine ?? "").dispatchEvent("click");
+      await page.waitForTimeout(300);
+      expect(await isFolded("to-sort")).toBe(false);
+      expect(await isFolded(first ?? "")).toBe(false);
+      await page.keyboard.press("Escape");
       await page.locator('.band-slice.is-folded rect.lane-bg[data-fold="lane-2"]').click();
     } finally {
       await agent(`board rm ${BOARD}`);

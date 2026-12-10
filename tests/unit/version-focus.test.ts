@@ -50,10 +50,10 @@ describe("a version in focus (S503)", () => {
       return band;
     };
     const open = bandMarkup(slice("lane-1"));
-    expect(open).toContain('data-focus="lane-1"');
+    expect(open).toContain('data-version-focus="lane-1"');
     expect(open).toContain('aria-pressed="true"');
     // Folded, the whole strip opens it: no button there.
-    expect(bandMarkup(slice("lane-2"))).not.toContain("data-focus");
+    expect(bandMarkup(slice("lane-2"))).not.toContain("data-version-focus");
     expect(exportBoard(board, "svg", { exportedAt: "2026-12-10T10:00:00.000Z" })).not.toContain("lane-focus");
   });
 });

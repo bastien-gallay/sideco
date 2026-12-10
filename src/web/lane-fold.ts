@@ -6,11 +6,12 @@
  * draws the band and its button (`data-fold`); this module keeps which
  * columns are folded and answers the click, Enter and Space on that button.
  * A story map's version in focus (S503) is a fold too: kept beside them with the
- * folds it found, given back as they were once it leaves focus (`data-focus`).
+ * folds it found, given back as they were once it leaves focus (`data-version-focus`).
  */
 
 import type { View } from "../domain/layout/index.ts";
 import { pilesOpenFor } from "../domain/layout/piles.ts";
+import { storyLanes } from "../domain/story-lanes.ts";
 import { focusFolds } from "../domain/version-focus.ts";
 import type { Board, Element } from "../domain/workspace.ts";
 import { foldsWith, stillFolded, toggled } from "./fold-rules.ts";
@@ -62,10 +63,16 @@ const strings = (value: unknown): string[] =>
 
 export const foldedOn = (board: string): string[] => strings(read()[board]);
 
-/** The version of the board in focus, and the folds it found; none out of focus. */
-function focusOn(board: string): Focus | undefined {
-  const kept = read(FOCUS_KEY)[board] as Partial<Focus> | undefined;
-  return typeof kept?.lane === "string" ? { lane: kept.lane, before: strings(kept.before) } : undefined;
+/**
+ * The version of the board in focus, and the folds it found; none out of focus. A version gone, or no longer drawn as
+ * a band, is out of focus: forgotten, the folds left as they are, so no stale focus outlives it.
+ */
+function focusOn(board: Board): Focus | undefined {
+  const kept = read(FOCUS_KEY)[board.id] as Partial<Focus> | undefined;
+  if (typeof kept?.lane !== "string") return undefined;
+  if (storyLanes(board).includes(kept.lane)) return { lane: kept.lane, before: strings(kept.before) };
+  keep(board.id, undefined, FOCUS_KEY);
+  return undefined;
 }
 
 /** The card chosen lets go when what it is in folds among `folds`: it is put away. */
@@ -82,7 +89,7 @@ function letGoIn(board: Board, folds: readonly string[]): void {
  * kept. The version in focus again gives them back; another version takes the focus, the same folds still kept.
  */
 export function toggleFocus(board: Board, lane: string): void {
-  const was = focusOn(board.id);
+  const was = focusOn(board);
   const leaving = was !== undefined && was.lane === lane;
   const folds = leaving ? was.before : focusFolds(board, lane);
   keep(board.id, leaving ? undefined : { lane, before: was?.before ?? foldedOn(board.id) }, FOCUS_KEY);
@@ -115,7 +122,7 @@ export function seen(board: Board | undefined, span: number | undefined): View {
   const opened = pilesOpenFor(board, atWork);
   return windowed(
     board,
-    { span, folded: new Set(lanes), colours, opened, focus: focusOn(board.id)?.lane },
+    { span, folded: new Set(lanes), colours, opened, focus: focusOn(board)?.lane },
     atWork,
   );
 }
@@ -132,10 +139,15 @@ export function toggleLane(board: Board, lane: string): void {
 const buttonOf = (cls: string, attr: string, lane: string): string =>
   `.${cls}[${attr}="${CSS.escape(lane)}"]`;
 
-/** Gives the keyboard back to a heading's button once it is drawn again, two paintings later (T352). */
-function refocus(selector: string): void {
+/** Gives the keyboard back to a heading's button once it is drawn again, two paintings later (T352); not drawn, to the next one named. */
+function refocus(...selectors: string[]): void {
   requestAnimationFrame(() =>
-    requestAnimationFrame(() => document.querySelector<SVGElement>(selector)?.focus()),
+    requestAnimationFrame(() =>
+      selectors
+        .map((at) => document.querySelector<SVGElement>(at))
+        .find(Boolean)
+        ?.focus(),
+    ),
   );
 }
 
@@ -163,11 +175,13 @@ export function mountLaneFold(root: SVGSVGElement, board: () => Board | undefine
     else toggleLane(on, lane);
     return true;
   });
-  mountHeadButton(root, "data-focus", (lane, byKey) => {
+  mountHeadButton(root, "data-version-focus", (lane, byKey) => {
     const on = board();
     if (!on) return false;
     toggleFocus(on, lane);
-    if (byKey) refocus(buttonOf("lane-focus", "data-focus", lane));
+    // Its version folded again as it was, its chevron takes the keyboard.
+    if (byKey)
+      refocus(buttonOf("lane-focus", "data-version-focus", lane), buttonOf("lane-fold", "data-fold", lane));
     return true;
   });
 }

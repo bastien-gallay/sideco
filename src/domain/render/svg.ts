@@ -157,7 +157,7 @@ const ICON_DROP = 6;
 function focusButton(b: Band, y: number): string {
   return headButton(
     `lane-focus${b.focused ? " is-on" : ""}`,
-    ["focus", b.id],
+    ["version-focus", b.id],
     ["pressed", b.focused === true],
     b.focusSaid,
     12,

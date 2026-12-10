@@ -139,7 +139,7 @@ function storyLaneAt(target: EventTarget | null): string | undefined {
   const head = (target as Element | null)?.closest?.<SVGElement>(
     "text.slice-label, .heads-rows .lane-fold, .lane-focus",
   );
-  return head?.dataset.lane ?? head?.dataset.fold ?? head?.dataset.focus;
+  return head?.dataset.lane ?? head?.dataset.fold ?? head?.dataset.versionFocus;
 }
 
 const H_WORDS: Record<Locale, { fold: string; choose: string; focus: string }> = {
