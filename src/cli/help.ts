@@ -52,7 +52,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco move ID... --to-new-board "Title"   the same, to a new board of this board's workshop; one undo takes it all back
   sideco archive [--board B] --to ARCHIVE [--dry-run]   the done cards go to the archive, but those linked to a card still open
   sideco copy ID... --to-board B [--lane L]   a copy of the cards on board B under new ids, with the links between them
-  sideco place ID X Y                 on a flow or a C4: the card goes to that point, and the whole diagram is
+  sideco place ID X Y                 on a diagram: the card goes to that point, and the whole diagram is
                                     placed by hand, its other cards where they stand; links then move nothing
   sideco placing hand|auto            a diagram placed by hand, or by its links again; the places are kept
   sideco view folded|plain            a kanban's tasks shown under their story, or where they are

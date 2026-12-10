@@ -1,0 +1,48 @@
+{
+  "version": 4,
+  "title": "9 · What does an order hold?",
+  "format": "class-diagram",
+  "elements": [
+    {
+      "id": "CL1",
+      "type": "class",
+      "label": "Order",
+      "detail": "id: OrderId\nplacedAt: Time\nstatus: Status"
+    },
+    {
+      "id": "CL2",
+      "type": "class",
+      "label": "Order line",
+      "detail": "size: Size\nquantity: int"
+    },
+    {
+      "id": "CL3",
+      "type": "class",
+      "label": "Drink",
+      "detail": "name: string\nprice: Money"
+    },
+    {
+      "id": "CL4",
+      "type": "class",
+      "label": "Payment",
+      "detail": "amount: Money\naccepted: bool"
+    }
+  ],
+  "edges": [
+    {
+      "src": "CL1",
+      "dst": "CL2",
+      "label": "1..*"
+    },
+    {
+      "src": "CL2",
+      "dst": "CL3",
+      "label": "1"
+    },
+    {
+      "src": "CL1",
+      "dst": "CL4",
+      "label": "0..1"
+    }
+  ]
+}

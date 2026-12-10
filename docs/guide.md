@@ -68,7 +68,7 @@ To give Claude a card along with your message, type `@` and its id or a word of 
 | Double-click a card | Renames it |
 | `⋯` menu, « Title, question and folder… », or double-click the question in the palette | Changes the board's title, the question it asks and its folder; a question emptied gives the workshop's back, a folder emptied takes the board out of it |
 | « How it works », under the question in the palette | Unfolds the workshop's guide: what it is for, how a session runs, what to ask Claude. Marked **New** until this browser first opens it |
-| Drag a card | Moves it to another column, or within its cell. On a `flow` or a `c4-context`, puts it where it is let go; Snap then keeps it there |
+| Drag a card | Moves it to another column, or within its cell. On a diagram, a `flow`, a C4 or a `class-diagram`, puts it where it is let go; Snap then keeps it there |
 | Select a card | Opens its action bar: rename, detail, a plus when the card leads to another, note for Claude; link, add a linked card, send to top or bottom, mark done and remove are under `⋯` |
 | `I` on a card | Reads its detail in the right panel, without opening it for writing |
 | `V` on a card, or `Read in a sheet` in its panel | Reads the card in a sheet anchored right over the board, the card still in sight beside it: its detail at a reading width, then its discussions, one open at a time, and a field for a new note on it. The sheet follows the card chosen; `V` again, `Escape` or its `×` closes it and gives the card the keyboard back; from a field of the sheet, `Escape` first gives the card the keyboard, the sheet still open. `E`, or `Edit the detail` under it, writes the detail in the sheet, as in the panel; the sheet closed meanwhile, the words go on in the panel. Its labels and links stay in the right panel |
@@ -117,7 +117,9 @@ The name in the first column is the one the `sideco` command takes, as in `sidec
 
 A card's letters stand for one concept in the whole project: `P` is a person or an actor wherever it is, `S` a story. A card goes to another workshop by its letter, and takes there the kind of that letter: an event storming's external system `X` becomes a C4's external system, its actor `P` a person. Moved, it keeps its id; copied, it takes a new one under the same letter. A letter the other workshop has not is refused, and the refusal names the kinds it takes.
 
-A `flow` or a `c4-context` can also go **Snap**: its cards stay where you put them. Drag a card, nudge it with `Shift` and an arrow, press the Snap button of the palette, or have Claude run `sideco place ID X Y`: the whole diagram stays where it stands. A link added then moves no card and is drawn as a curve; a card added goes under the one it comes from. Releasing Snap, or `sideco placing auto`, gives the placing back to the links, and the places come back with Snap. The [guide détaillé](guide.fr.md#les-ateliers) says more.
+Any diagram, a `flow`, a `c4-context`, a `c4-container` or a `class-diagram`, can also go **Snap**: its cards stay where you put them. Drag a card, nudge it with `Shift` and an arrow, press the Snap button of the palette, or have Claude run `sideco place ID X Y`: the whole diagram stays where it stands. A link added then moves no card and is drawn as a curve; a card added goes under the one it comes from. Releasing Snap, or `sideco placing auto`, gives the placing back to the links, and the places come back with Snap. The [guide détaillé](guide.fr.md#les-ateliers) says more.
+
+An `event-storming` reads left to right: a column is a moment, and `--col N` puts a card in it. Between two column numbers the page offers a « + » that inserts a column, the next ones moving one place right (`sideco insert-col N`); an empty column goes by the « × » at its top or `sideco rm-col N`; a column's header, dragged, moves it with its cards (`sideco move-col FROM TO`, or `FIRST-LAST TO` for a run of them). Undo takes each back.
 
 Event storming and flow are in the README's first picture; the others follow.
 
@@ -146,6 +148,16 @@ Event storming and flow are in the README's first picture; the others follow.
   <img alt="A C4 context diagram: a customer orders with the online shop, which charges through a bank and reserves stock in a warehouse" src="img/sideco-shop.png">
 </picture>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/sideco-parts-dark.png">
+  <img alt="A C4 container diagram: the online shop drawn as a frame round its web app, its order API and its orders database; the customer orders in the web app, and the API charges through a bank outside" src="img/sideco-parts.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/sideco-model-dark.png">
+  <img alt="A class diagram: an order holds one or more order lines and at most one payment, each line one product, each class its properties under its name" src="img/sideco-model.png">
+</picture>
+
 <sub>Source: `bun scripts/screenshots.ts docs/img`, which photographs the page as it is.</sub>
 
 ## Tasks, frames and piles
@@ -172,7 +184,7 @@ Claude runs `sideco` for you: in a session, the plugin puts it on the path of th
 | `sideco close` | Closes this project alone; the companion goes on serving the others, and stops with the last |
 | `sideco export BOARD --format md` | Writes one board as Markdown; also `html`, `svg`, `mermaid`, `json`, `excalidraw`, and `-o FILE`. The images cited in the details and the notes go along in `md` written with `-o`, beside it under `files/`, and inside an `html` page. The page's `⋯` menu, Export, offers the same |
 | `sideco export --all [--empty] -o DIR` | Writes every board of the project as a `.model.json` file into `DIR`, numbered in the project's order: a template of your own, for `sideco init --template DIR` in another project. Its cards and links go along; with `--empty`, only the boards, their lanes and their questions |
-| `sideco init --template product\|design\|coffee\|DIR` | Makes the boards of a template in the project, in one batch: `product` is an empty story map, kanban and impact / effort board, `design` an empty C4 context, event storming and flow, `coffee` the demo's coffee shop, eight boards filled in from the event storming to what comes next, without their notes, the retro's piles or the containers' way back to their system; a folder of `.model.json` files, as `sideco export --format json` writes them, is a template of your own, read in the order of their names. A board or a card id the project already holds is given anew, links and tasks' stories following. The empty home page offers the three as « Start with Product », « Start with Design » and « Start with Coffee shop » |
+| `sideco init --template product\|design\|coffee\|DIR` | Makes the boards of a template in the project, in one batch: `product` is an empty story map, kanban and impact / effort board, `design` an empty C4 context, event storming and flow, `coffee` the demo's coffee shop, nine boards filled in from the event storming to its class diagram, with the retro's piles and the containers' way back to their system, without their notes; a folder of `.model.json` files, as `sideco export --format json` writes them, is a template of your own, read in the order of their names. A board or a card id the project already holds is given anew, links and tasks' stories following. The empty home page offers the three as « Start with Product », « Start with Design » and « Start with Coffee shop » |
 | `sideco publish` | Writes every board as a static site under the `site/` folder of the workspace, with the images its cards cite |
 | `sideco retitle "Title"`, `sideco purpose "Question?"` | Give the board another title, or its own question; the page does both from the `⋯` menu |
 | `sideco folder "Name"` | Files the board in a folder of the project, one level deep; `""` takes it out. The list of boards, the palette and the home page group the boards by folder; a folder is there while a board carries it. `sideco archive` files an archive with no folder in its source's |

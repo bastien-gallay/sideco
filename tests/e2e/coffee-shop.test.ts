@@ -67,8 +67,8 @@ function shown(board: Board): string[] {
     .map((e) => e.id);
 }
 
-test("the coffee shop's eight boards are written", () => {
-  expect(boards.length).toBe(8);
+test("the coffee shop's nine boards are written", () => {
+  expect(boards.length).toBe(9);
 });
 
 test("each board of the coffee shop opens with every card drawn, and nothing said wrong", async () => {

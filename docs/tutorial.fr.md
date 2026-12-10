@@ -1,6 +1,6 @@
 # Un projet, d'un atelier à l'autre
 
-Un même projet suivi de la première question aux idées suivantes : une appli
+Un même projet suivi de la première question au modèle de ses données : une appli
 pour commander son café d'avance. Chaque tableau répond à la question de son
 atelier, et chaque passage au suivant montre un geste de Sideco.
 In English: [Tutorial](tutorial.md).
@@ -10,8 +10,7 @@ en anglais comme elle. Pour les avoir dans un de tes projets, clique sur
 **Start with Coffee shop** dans sa page d'accueil vide, ou lance
 `sideco init --template coffee` dans son dossier, puis `sideco open` au même
 endroit : init imprime aussi l'adresse, et `sideco url` la redonne. Le modèle
-laisse de côté les notes des tableaux, la pile de la rétro et le lien des
-conteneurs à leur système.
+laisse de côté les notes des tableaux.
 `sideco apply demo/seed.sideco`, depuis un clone du dépôt, les écrit en
 entier.
 
@@ -110,6 +109,18 @@ selon ce qu'elles apportent et ce qu'elles coûtent.
 
 **Le geste** : glisse une idée dans un autre quart. `Tab` jusqu'à un axe,
 puis `Entrée`, le renomme pour ce tableau.
+
+## 9. Que contient une commande ?
+
+Un **diagramme de classes** : ce que l'appli garde d'une commande, ses
+lignes, la boisson de chacune et son paiement. Les propriétés d'une classe
+sont son détail, une par ligne, et chaque lien dit combien.
+
+![Les classes d'une commande](img/coffee/9-coffee-classes.svg)
+
+**Le geste** : un double clic sur un lien le renomme : son nom est sa
+multiplicité. `sideco detail CL1 "id: OrderId"` écrit les propriétés d'une
+classe.
 
 ## Et ensuite
 

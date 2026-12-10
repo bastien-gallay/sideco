@@ -8,6 +8,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- The coffee shop, the demo and its template, gains a ninth board: a class
+  diagram of what an order holds; the template now keeps the retro's pile.
+  The tutorial says it, and the guide shows a C4 container diagram and a class
+  diagram, says that any diagram goes Snap, and how an event storming's
+  columns are inserted, removed and moved (T672).
 - On a story map, a double click in a version's empty cell writes the story
   in that version, rather than in To sort; the "+" of a cell under the pointer
   adds there too, at the foot of the version. On every board in columns, a

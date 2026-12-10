@@ -22,6 +22,7 @@ import coffeeMap from "./templates/coffee/5-coffee-map.model.json";
 import coffeeWork from "./templates/coffee/6-coffee-work.model.json";
 import coffeeRetro from "./templates/coffee/7-coffee-retro.model.json";
 import coffeeNext from "./templates/coffee/8-coffee-next.model.json";
+import coffeeClasses from "./templates/coffee/9-coffee-classes.model.json";
 import context from "./templates/design/1-context.model.json";
 import domain from "./templates/design/2-domain.model.json";
 import paths from "./templates/design/3-paths.model.json";
@@ -78,6 +79,7 @@ export const TEMPLATES: readonly Template[] = [
       "6-coffee-work": coffeeWork,
       "7-coffee-retro": coffeeRetro,
       "8-coffee-next": coffeeNext,
+      "9-coffee-classes": coffeeClasses,
     },
   ),
 ];

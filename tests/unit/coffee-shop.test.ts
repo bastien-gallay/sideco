@@ -36,6 +36,7 @@ test("the coffee shop replays on an empty space, one board a step, in the projec
     "kanban",
     "retro",
     "impact-effort",
+    "class-diagram",
   ]);
 });
 

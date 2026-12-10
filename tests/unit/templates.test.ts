@@ -29,7 +29,7 @@ test("the boards of each template, in order", () => {
   expect(boardsOf("design")).toEqual(["context", "domain", "paths"]);
 });
 
-test("the coffee template makes the demo's eight boards with their cards, links and origins, not their notes (T605, T653)", () => {
+test("the coffee template makes the demo's nine boards with their cards, links and origins, not their notes (T605, T653)", () => {
   const seed = table(readFileSync(join(import.meta.dir, "..", "..", "demo", "seed.sideco"), "utf8"));
   const t = table();
   const { boards, commands } = templateCommands(t.ws, findTemplate("coffee")?.files ?? []);

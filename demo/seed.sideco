@@ -153,6 +153,16 @@ add item "Tips" --lane fill
 add item "Gift cards" --lane avoid
 note "Place each idea by what it brings and what it costs. The axes can be renamed." --on I1
 
+board new "9 · What does an order hold?" --format class-diagram --id coffee-classes
+add class "Order" --detail "id: OrderId\nplacedAt: Time\nstatus: Status" --alias order-class
+add class "Order line" --detail "size: Size\nquantity: int" --alias line-class
+add class "Drink" --detail "name: string\nprice: Money" --alias drink-class
+add class "Payment" --detail "amount: Money\naccepted: bool" --alias payment-class
+link @order-class @line-class "1..*"
+link @line-class @drink-class "1"
+link @order-class @payment-class "0..1"
+note "A class's properties are its detail, one a line. A link's name is its multiplicity: double-click it to change it." --on @order-class
+
 # More stories for later, after the kanban's copies so that their ids stay S10 to S13:
 # a step may hold several stories, in one release or across them.
 add story "Search the menu" --col 1 --lane lane-2 --board coffee-map

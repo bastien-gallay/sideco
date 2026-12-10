@@ -14,6 +14,7 @@
 .slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
 .slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
 .lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.slice-head { fill: var(--sideco-lane, #F3F4F6); pointer-events: none; }
 .lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
 .lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
 .lane-count.is-folded { text-anchor: middle; }
@@ -70,9 +71,9 @@
 <g class="band band-activity"><rect class="activity-span" x="140" y="32" width="344" height="88" rx="10" fill="#1A6FAE"/><title>Choose</title><text class="activity-tally" x="148" y="114">1 done / 4</text></g>
 <g class="band band-activity"><rect class="activity-span" x="492" y="32" width="344" height="88" rx="10" fill="#1A6FAE"/><title>Pay</title><text class="activity-tally" x="500" y="114">0 done / 4</text></g>
 <g class="band band-activity"><rect class="activity-span" x="844" y="32" width="344" height="88" rx="10" fill="#1A6FAE"/><title>Pick up</title><text class="activity-tally" x="852" y="114">0 done / 3</text></g>
-<g class="band band-slice"><line class="slice-rule" x1="0" y1="192" x2="1392" y2="192"/><text class="slice-label" x="12" y="208" data-lane="lane-1">First release</text><text class="slice-tally" x="12" y="228">1 done / 4</text></g>
-<g class="band band-slice"><line class="slice-rule" x1="0" y1="294" x2="1392" y2="294"/><text class="slice-label" x="12" y="310" data-lane="lane-2">Later</text><text class="slice-tally" x="12" y="330">0 done / 7</text></g>
-<g class="band band-slice"><line class="slice-rule" x1="0" y1="452" x2="1392" y2="452"/><text class="slice-label" x="12" y="468" data-lane="to-sort">To sort</text></g>
+<g class="band band-slice"><rect class="slice-head" x="0" y="192" width="1392" height="22"/><line class="slice-rule" x1="0" y1="192" x2="1392" y2="192"/><text class="slice-label" x="12" y="208" data-lane="lane-1">First release</text><text class="slice-tally" x="12" y="228">1 done / 4</text></g>
+<g class="band band-slice"><rect class="slice-head" x="0" y="294" width="1392" height="22"/><line class="slice-rule" x1="0" y1="294" x2="1392" y2="294"/><text class="slice-label" x="12" y="310" data-lane="lane-2">Later</text><text class="slice-tally" x="12" y="330">0 done / 7</text></g>
+<g class="band band-slice"><rect class="slice-head" x="0" y="452" width="1392" height="22"/><line class="slice-rule" x1="0" y1="452" x2="1392" y2="452"/><text class="slice-label" x="12" y="468" data-lane="to-sort">To sort</text></g>
 <g transform="translate(148 44)"><title>A1 · Activity · added by Claude</title><rect class="card-shape" fill="#1A6FAE" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#FFFFFF">A1</text><g class="card-notes"><circle cx="149" cy="3" r="9"/><text x="149" y="6.5">1</text></g><text class="card-label" fill="#FFFFFF"><tspan x="76" y="35">Choose</tspan></text></g>
 <g transform="translate(148 132)"><title>J1 · Step · added by Claude</title><rect class="card-shape" fill="#6FCF97" width="152" height="48" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">J1</text><text class="card-label" fill="#1F2328"><tspan x="76" y="35">Browse the menu</tspan></text></g>
 <g transform="translate(148 226)"><title>S1 · Story · added by Claude · done</title><rect class="card-shape" fill="#FCEFA1" width="152" height="56" rx="2"/><text class="card-id" x="8" y="14" fill="#1F2328">S1</text><text class="card-done" x="25" y="14" fill="#1F2328">✓</text><text class="card-label card-label-done" fill="#1F2328"><tspan x="76" y="31">See the drinks and</tspan><tspan x="76" y="47">their prices</tspan></text></g>

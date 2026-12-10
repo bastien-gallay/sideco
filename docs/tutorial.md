@@ -1,6 +1,6 @@
 # A project, one workshop after another
 
-One project followed from the first question to the next ideas: an app to
+One project followed from the first question to the model of its data: an app to
 order a coffee ahead. Each board answers its workshop's question, and each
 step to the next shows a gesture of Sideco.
 En français : [Tutoriel](tutorial.fr.md).
@@ -9,8 +9,7 @@ The boards are the seed of the [public demo](https://demo.sideco.dev/). To
 have them in a project of yours, click **Start with Coffee shop** on its empty
 home page, or run `sideco init --template coffee` in its folder, then
 `sideco open` there: init prints the address too, and `sideco url` says it
-again. The template leaves out the boards' notes, the retro's pile and the
-containers' way back to their system.
+again. The template leaves out the boards' notes.
 `sideco apply demo/seed.sideco`, from a clone of the repository, writes them
 whole.
 
@@ -106,6 +105,17 @@ they bring and what they cost.
 
 **The gesture**: drag an idea to another quarter. `Tab` to an axis, then
 `Enter`, renames it for this board.
+
+## 9. What does an order hold?
+
+A **class diagram**: what the app keeps of an order, its lines, the drink of
+each, and its payment. A class's properties are its detail, one a line, and
+each link says how many.
+
+![The classes of an order](img/coffee/9-coffee-classes.svg)
+
+**The gesture**: a double click on a link renames it: its name is its
+multiplicity. `sideco detail CL1 "id: OrderId"` writes a class's properties.
 
 ## Where next
 

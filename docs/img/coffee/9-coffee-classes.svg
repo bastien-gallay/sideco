@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sideco-board" viewBox="0 0 480 633" width="480" height="633" role="img" aria-label="9 · What does an order hold?">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<title>9 · What does an order hold?</title>
+<style>
+.sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
+.band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
+.heads-backbone-strip { display: none; }
+.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
+.step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
+.activity-span { fill-opacity: 0.14; stroke: none; }
+.slice-rule { stroke: var(--sideco-ink, #1F2328); stroke-width: 2; stroke-dasharray: 8 4; }
+.slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
+.slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.slice-head { fill: var(--sideco-lane, #F3F4F6); pointer-events: none; }
+.lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
+.lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
+.lane-count.is-folded { text-anchor: middle; }
+.lane-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; }
+.lane-fold.is-shut { text-anchor: middle; }
+.is-folded .lane-bg { cursor: pointer; }
+.axis-bound { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.axis-bound.is-high { text-anchor: end; }
+.axis-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; text-anchor: middle; letter-spacing: 0.04em; }
+.lane-hint { fill: var(--sideco-muted, #59636E); font-size: 11px; }
+.conn path, .card-arrow { fill: none; stroke: var(--sideco-conn, #6E7781); stroke-width: 1.5; }
+.conn-label { fill: var(--sideco-muted, #59636E); font-size: 11px; paint-order: stroke; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 4px; stroke-linejoin: round; }
+.conn-label-ground { fill: var(--sideco-bg, #FFFFFF); }
+.sideco-arrow { fill: var(--sideco-conn, #6E7781); }
+.card-shape { stroke: rgba(0, 0, 0, 0.2); stroke-width: 1; }
+.card-id { font-size: 10px; font-weight: 700; }
+.card-label { font-size: 13px; text-anchor: middle; }
+.card-detail { font-size: 11px; text-anchor: end; }
+.card-done { font-size: 11px; font-weight: 700; }
+.card-kin { font-size: 10px; opacity: 0.75; }
+.card-blurb { font-size: 11px; text-anchor: middle; }
+.card-blurb.is-list { text-anchor: start; }
+.card-rule { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; }
+.card-label-chip { stroke: rgba(0, 0, 0, 0.15); stroke-width: 1; }
+.card-label-text { font-size: 10px; font-weight: 600; text-anchor: middle; }
+.card-label-done { text-decoration: line-through; opacity: 0.65; }
+.card-notes circle { fill: #1A6FAE; stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-notes text { fill: #FFFFFF; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-sheet.is-more { stroke-dasharray: 3 2; }
+.card-pile-count circle { fill: var(--sideco-ink, #1F2328); stroke: var(--sideco-bg, #FFFFFF); stroke-width: 2; }
+.card-pile-count text { fill: var(--sideco-bg, #FFFFFF); font-size: 10px; font-weight: 700; text-anchor: middle; }
+.card-kind { font-size: 11px; text-anchor: middle; }
+.frame-heading { fill: var(--sideco-ink, #1F2328); font-size: 15px; font-weight: 700; }
+.frame-key text { fill: var(--sideco-ink, #1F2328); font-size: 12px; }
+.card-outline .card-shape { fill: var(--sideco-bg, #FFFFFF); fill-opacity: 1; stroke: light-dark(var(--tone-light), var(--tone-dark)); stroke-width: 2; }
+.card-outline > text, .card-outline .card-strip > text { fill: light-dark(var(--tone-light), var(--tone-dark)); opacity: 1; }
+.card-outline .card-shape.is-shaded { fill: color-mix(in srgb, light-dark(var(--tone-light), var(--tone-dark)) 12%, var(--sideco-bg, #FFFFFF)); }
+.card-outline .card-label { font-weight: 600; }
+.card-frame { stroke-width: 2; stroke-dasharray: 8 4; }
+.card-outline .card-frame { stroke: light-dark(var(--tone-light), var(--tone-dark)); }
+.card-frame-name { font-size: 13px; font-weight: 700; }
+.card-frame-name .card-kind { font-weight: 400; text-anchor: start; }
+</style>
+<defs><marker id="sideco-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sideco-arrow-lit" d="M0 0L10 5L0 10z"/></marker><marker id="sideco-origin" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle class="sideco-origin" cx="5" cy="5" r="4"/></marker></defs>
+<g class="conn" data-src="CL1" data-dst="CL2"><path d="M240 139 V195 H124 V247" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="130" y="211">1..*</text></g>
+<g class="conn" data-src="CL2" data-dst="CL3"><path d="M124 366 V474" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="130" y="438">1</text></g>
+<g class="conn" data-src="CL1" data-dst="CL4"><path d="M240 139 V195 H356 V247" marker-end="url(#sideco-arrow)"/><text class="conn-label" x="362" y="211">0..1</text></g>
+<g transform="translate(140 24)"><g class="card-outline" style="--tone-light:#2E7D6B;--tone-dark:#6FCFB6"><title>CL1 · Class · added by Claude
+id: OrderId
+placedAt: Time
+status: Status</title><rect class="card-shape" fill="#2E7D6B" width="200" height="115" rx="8"/><text class="card-id" x="8" y="14" fill="#FFFFFF">CL1</text><rect class="card-detail-hit" x="169" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="184" y="14" fill="#FFFFFF">≡</text><g class="card-notes"><circle cx="197" cy="3" r="9"/><text x="197" y="6.5">1</text></g><text class="card-label" fill="#FFFFFF"><tspan x="100" y="47">Order</tspan></text><line class="card-rule" x1="8" y1="54" x2="192" y2="54"/><text class="card-blurb is-list" fill="#FFFFFF"><tspan x="12" y="64">id: OrderId</tspan><tspan x="12" y="77">placedAt: Time</tspan><tspan x="12" y="90">status: Status</tspan></text></g></g>
+<g transform="translate(24 251)"><g class="card-outline" style="--tone-light:#2E7D6B;--tone-dark:#6FCFB6"><title>CL2 · Class · added by Claude
+size: Size
+quantity: int</title><rect class="card-shape" fill="#2E7D6B" width="200" height="115" rx="8"/><text class="card-id" x="8" y="14" fill="#FFFFFF">CL2</text><rect class="card-detail-hit" x="177" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="192" y="14" fill="#FFFFFF">≡</text><text class="card-label" fill="#FFFFFF"><tspan x="100" y="53.5">Order line</tspan></text><line class="card-rule" x1="8" y1="60.5" x2="192" y2="60.5"/><text class="card-blurb is-list" fill="#FFFFFF"><tspan x="12" y="70.5">size: Size</tspan><tspan x="12" y="83.5">quantity: int</tspan></text></g></g>
+<g transform="translate(24 478)"><g class="card-outline" style="--tone-light:#2E7D6B;--tone-dark:#6FCFB6"><title>CL3 · Class · added by Claude
+name: string
+price: Money</title><rect class="card-shape" fill="#2E7D6B" width="200" height="115" rx="8"/><text class="card-id" x="8" y="14" fill="#FFFFFF">CL3</text><rect class="card-detail-hit" x="177" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="192" y="14" fill="#FFFFFF">≡</text><text class="card-label" fill="#FFFFFF"><tspan x="100" y="53.5">Drink</tspan></text><line class="card-rule" x1="8" y1="60.5" x2="192" y2="60.5"/><text class="card-blurb is-list" fill="#FFFFFF"><tspan x="12" y="70.5">name: string</tspan><tspan x="12" y="83.5">price: Money</tspan></text></g></g>
+<g transform="translate(256 251)"><g class="card-outline" style="--tone-light:#2E7D6B;--tone-dark:#6FCFB6"><title>CL4 · Class · added by Claude
+amount: Money
+accepted: bool</title><rect class="card-shape" fill="#2E7D6B" width="200" height="115" rx="8"/><text class="card-id" x="8" y="14" fill="#FFFFFF">CL4</text><rect class="card-detail-hit" x="177" y="0" width="22" height="24" fill="transparent"/><text class="card-detail" x="192" y="14" fill="#FFFFFF">≡</text><text class="card-label" fill="#FFFFFF"><tspan x="100" y="53.5">Payment</tspan></text><line class="card-rule" x1="8" y1="60.5" x2="192" y2="60.5"/><text class="card-blurb is-list" fill="#FFFFFF"><tspan x="12" y="70.5">amount: Money</tspan><tspan x="12" y="83.5">accepted: bool</tspan></text></g></g>
+</svg>

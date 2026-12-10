@@ -136,6 +136,46 @@ add external "Warehouse" --from @shop --edge "reserves stock in"`,
     shot: "board",
     size: { width: 700, height: 740 },
   },
+  {
+    id: "parts",
+    script: `board new "The shop's parts" --format c4-container --id parts
+add person "Customer" --alias customer
+add system "Online shop" --alias shop
+add container "Web app" --alias web
+add container "Order API" --alias api
+add database "Orders" --alias orders
+add external "Bank" --alias bank
+attach @web @shop
+attach @api @shop
+attach @orders @shop
+link @customer @web "orders in"
+link @web @api "sends the order to"
+link @api @orders "keeps the orders in"
+link @api @bank "charges through"
+label @web tech:TypeScript
+label @api tech:TypeScript
+label @orders tech:PostgreSQL
+place @customer 60 20
+place @web 60 270
+place @api 400 270
+place @orders 740 270
+place @bank 400 540`,
+    shot: "board",
+    size: { width: 1100, height: 860 },
+  },
+  {
+    id: "model",
+    script: `board new "What an order holds" --format class-diagram --id model
+add class "Order" --detail "id: OrderId\\nplacedAt: Time\\nstatus: Status" --alias order
+add class "Order line" --detail "quantity: int\\nprice: Money" --alias line
+add class "Product" --detail "name: string\\nprice: Money" --alias product
+add class "Payment" --detail "amount: Money\\naccepted: bool" --alias payment
+link @order @line "1..*"
+link @line @product "1"
+link @order @payment "0..1"`,
+    shot: "board",
+    size: { width: 820, height: 800 },
+  },
 ];
 
 const root = initRoot(realpathSync(mkdtempSync(join(tmpdir(), "sideco-shots-"))));

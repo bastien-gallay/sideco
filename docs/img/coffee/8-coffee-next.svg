@@ -14,6 +14,7 @@
 .slice-label { fill: var(--sideco-ink, #1F2328); font-size: 12px; font-weight: 700; }
 .slice-tally, .activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; }
 .lane-bg { fill: var(--sideco-lane, #F3F4F6); }
+.slice-head { fill: var(--sideco-lane, #F3F4F6); pointer-events: none; }
 .lane-label { fill: var(--sideco-ink, #1F2328); font-size: 13px; font-weight: 600; }
 .lane-count { fill: var(--sideco-muted, #59636E); font-size: 12px; text-anchor: end; }
 .lane-count.is-folded { text-anchor: middle; }
