@@ -94,6 +94,9 @@ export interface Band {
   room?: number;
   folded?: boolean;
   foldSaid?: string;
+  /** A story map's open version where a reader folds: whether it is in focus, and what its button says (S503). */
+  focused?: boolean;
+  focusSaid?: string;
   /** A step of a story map: the activity and the step card it belongs to, one line each. */
   caption?: string[];
   /** An axis: the words for where it starts and where it ends. */
@@ -159,6 +162,8 @@ export interface View {
   skip?: ReadonlyMap<string, number>;
   /** The piles the reader opened (T459), by their top: each card of them laid under it. */
   opened?: ReadonlySet<string>;
+  /** A story map's version the reader has in focus (S503): its button says it is pressed. */
+  focus?: string;
 }
 /** The width alone, or all the page gives. */
 export type Seen = number | View | undefined;

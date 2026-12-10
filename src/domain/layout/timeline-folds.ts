@@ -21,6 +21,8 @@ export interface Folds {
   hidden(col: number): boolean;
   /** The lanes of stories the reader folded (T400). */
   lanes: ReadonlySet<string>;
+  /** The version the reader has in focus (S503). */
+  focus: string | undefined;
 }
 
 const NONE: ReadonlySet<string> = new Set();
@@ -34,5 +36,6 @@ export function foldsOf(board: Board, seen?: Seen): Folds {
   const shut = ids ? spans.filter((span) => ids.has(span.id)) : [];
   const hidden = (col: number) => shut.some((span) => holds(span, col));
   // One space of ids: a lane folded is in it as an activity is.
-  return { steps: stepColumns(shut), spans, ids, hidden, lanes: ids ?? NONE };
+  const focus = typeof seen === "object" ? seen.focus : undefined;
+  return { steps: stepColumns(shut), spans, ids, hidden, lanes: ids ?? NONE, focus };
 }

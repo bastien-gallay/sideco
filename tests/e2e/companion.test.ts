@@ -9663,3 +9663,62 @@ describe("a card a session moves glides softly and says it arrived (T614)", () =
     }
   });
 });
+
+describe("a version of a story map in focus (S503)", () => {
+  test("◎ under its name folds the other versions and the empty activities; again, the folds as they were; H then F too", async () => {
+    const BOARD = "focus-s503";
+    const ids = await agent(
+      `board new "Focus" --format story-map --id ${BOARD}\nslice add "Lot 1"\nslice add "Lot 2"\nadd activity "Chercher" --col 1\nadd activity "Payer" --col 2\nadd activity "Livrer" --col 3\nadd step "Taper" --col 1\nadd step "Régler" --col 2\nadd step "Poster" --col 3\nadd story "Par nom" --col 1 --lane lane-1\nadd story "Par carte" --col 2 --lane lane-2\nadd story "Plus tard" --col 3`,
+    );
+    const [first, payer, livrer] = ids.slice(2, 5);
+    const [mine] = ids.slice(8);
+    const folded = (id: string) => page.locator(`.is-folded [data-fold="${id}"]`).first();
+    const isFolded = async (id: string) => (await folded(id).count()) > 0;
+    const focus = page.locator('.lane-focus[data-focus="lane-1"]');
+    try {
+      await page.locator(".board-picker select").selectOption(BOARD);
+      await card(mine ?? "").waitFor();
+      // Lot 2 folded by the reader before: the folds the focus will give back.
+      await page.locator('.lane-fold[data-fold="lane-2"]').click();
+      await folded("lane-2").waitFor();
+      // ◎ stands under the name, clear of it and of the chevron.
+      const [name, button] = [
+        await page.locator('text.slice-label[data-lane="lane-1"]').boundingBox(),
+        await focus.boundingBox(),
+      ];
+      if (!name || !button) throw new Error("drawn");
+      expect(button.y - (name.y + name.height)).toBeGreaterThanOrEqual(8);
+      expect(await focus.getAttribute("aria-pressed")).toBe("false");
+      await focus.click();
+      await until("the rest folded", async () =>
+        (await Promise.all(["lane-2", "to-sort", payer ?? "", livrer ?? ""].map(isFolded))).every(Boolean),
+      );
+      expect(await isFolded(first ?? "")).toBe(false);
+      expect(await focus.getAttribute("aria-pressed")).toBe("true");
+      await focus.click();
+      await until(
+        "the folds as they were",
+        async () => !(await isFolded("to-sort")) && !(await isFolded(payer ?? "")),
+      );
+      expect(await isFolded("lane-2")).toBe(true);
+      expect(await focus.getAttribute("aria-pressed")).toBe("false");
+      // From a story of the version, by the keyboard.
+      await card(mine ?? "").focus();
+      await page.keyboard.press("h");
+      await page.keyboard.press("f");
+      await until("in focus by H then F", async () => (await focus.getAttribute("aria-pressed")) === "true");
+      await card(mine ?? "").focus();
+      await page.keyboard.press("h");
+      await page.keyboard.press("f");
+      await until(
+        "out of focus by H then F",
+        async () => (await focus.getAttribute("aria-pressed")) === "false",
+      );
+      expect(await isFolded("lane-2")).toBe(true);
+      await page.locator('.band-slice.is-folded rect.lane-bg[data-fold="lane-2"]').click();
+    } finally {
+      await agent(`board rm ${BOARD}`);
+      await leftBoard(BOARD);
+    }
+  });
+});

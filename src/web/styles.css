@@ -2047,6 +2047,30 @@ kbd {
   opacity: 1;
 }
 
+/*
+ * A version of a story map in focus (S503): its button, under its name, the first of the version's buttons. Grey at
+ * rest, in the accent while pressed; the keyboard reaches it as it does the chevron.
+ */
+.lane-focus {
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  fill: var(--muted);
+  font-size: 15px;
+}
+
+.lane-focus:hover,
+.lane-focus.is-on {
+  fill: var(--accent-text);
+}
+
+.lane-focus:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
 .layer-heads .heads-lane-strip[data-fold],
 .sideco-board .lane-bg[data-fold] {
   pointer-events: auto;

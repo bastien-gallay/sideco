@@ -40,6 +40,9 @@ export interface Words {
   /** A lane of a story map's stories (T400). */
   foldStoryLane: (name: string) => string;
   openStoryLane: (name: string, stories: number) => string;
+  /** A version in focus, the rest folded, and out of it (S503). */
+  focusStoryLane: (name: string) => string;
+  unfocusStoryLane: string;
   /** A story map's progress (T523, T534): the stories done, out of all, as a story says its tasks. */
   doneOfAll: (done: number, all: number) => string;
   /** An author, in a table cell. */
@@ -91,6 +94,8 @@ export const WORDS: Record<Locale, Words> = {
     openActivity: (name, cards) => `Open the activity ${name}, ${cards} card${cards > 1 ? "s" : ""}`,
     foldStoryLane: (name) => `Fold the lane ${name}`,
     openStoryLane: (name, stories) => `Open the lane ${name}, ${stories} stor${stories > 1 ? "ies" : "y"}`,
+    focusStoryLane: (name) => `Show the lane ${name} alone: the other lanes and the empty activities fold`,
+    unfocusStoryLane: "Open everything again, as it was before",
     doneOfAll: (done, all) => `${done} done / ${all}`,
     who: { human: "human", agent: "agent", system: "system" },
     column: "Column",
@@ -134,6 +139,9 @@ export const WORDS: Record<Locale, Words> = {
     foldStoryLane: (name) => `Replier le couloir ${name}`,
     openStoryLane: (name, stories) =>
       `Ouvrir le couloir ${name}, ${stories} stor${stories > 1 ? "ies" : "y"}`,
+    focusStoryLane: (name) =>
+      `Montrer le couloir ${name} seul : les autres et les activités vides se replient`,
+    unfocusStoryLane: "Tout rouvrir, comme avant",
     doneOfAll: (done, all) => `${done} faite${done > 1 ? "s" : ""} / ${all}`,
     who: { human: "humain", agent: "agent", system: "système" },
     column: "Colonne",

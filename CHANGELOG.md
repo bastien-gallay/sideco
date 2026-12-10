@@ -8,6 +8,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A story map's version can be put in focus by ◎ under its name, or by H
+  then F: the other versions fold, To sort among them, and so do the
+  activities that hold none of its stories; pressed again, the folds come
+  back as they were. The page alone keeps it, as it keeps the folds (S503,
+  S520, T655, T656).
 - A project template keeps the card each board details: laid once all its
   boards are made, the card followed to the id the template gave it, the
   same from the page and from `sideco init --template`. The coffee shop's

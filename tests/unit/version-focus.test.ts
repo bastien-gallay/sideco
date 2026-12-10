@@ -3,6 +3,9 @@
  * activity that holds no story of it. What stays open is what the version holds.
  */
 import { describe, expect, test } from "bun:test";
+import { exportBoard } from "../../src/domain/export/index.ts";
+import { layoutBoard } from "../../src/domain/layout/index.ts";
+import { bandMarkup } from "../../src/domain/render/svg.ts";
 import { focusFolds } from "../../src/domain/version-focus.ts";
 import { table } from "../support.ts";
 
@@ -36,5 +39,21 @@ describe("a version in focus (S503)", () => {
   test("a version no story is in folds every activity", () => {
     const board = table(`${MAP}\nslice add "Lot 3"`).board();
     expect(focusFolds(board, "lane-3")).toEqual(expect.arrayContaining(["A1", "A2", "A3"]));
+  });
+
+  test("the page draws its button under an open version's name, pressed for the one in focus; paper has none", () => {
+    const board = table(MAP).board();
+    const scene = layoutBoard(board, "en", { folded: new Set(["lane-2"]), focus: "lane-1" });
+    const slice = (id: string) => {
+      const band = scene.bands.find((b) => b.kind === "slice" && b.id === id);
+      if (!band) throw new Error(`no band ${id}`);
+      return band;
+    };
+    const open = bandMarkup(slice("lane-1"));
+    expect(open).toContain('data-focus="lane-1"');
+    expect(open).toContain('aria-pressed="true"');
+    // Folded, the whole strip opens it: no button there.
+    expect(bandMarkup(slice("lane-2"))).not.toContain("data-focus");
+    expect(exportBoard(board, "svg", { exportedAt: "2026-12-10T10:00:00.000Z" })).not.toContain("lane-focus");
   });
 });

@@ -20,7 +20,7 @@ import { cardOf } from "./card-key.ts";
 import { lead } from "./chords.ts";
 import { chooseAll, chooseColumn } from "./chosen-more.ts";
 import { foldOf, storyLaneOf } from "./fold-rules.ts";
-import { foldLane } from "./lane-fold.ts";
+import { foldLane, toggleFocus } from "./lane-fold.ts";
 import { focusCardInView } from "./lane-scroll.ts";
 import { locale } from "./locale.ts";
 import { currentBoard } from "./store.ts";
@@ -136,13 +136,23 @@ function storyLaneAt(target: EventTarget | null): string | undefined {
   const card = cardOf(target);
   if (card) return board ? storyLaneOf(board, card) : undefined;
   // A story lane's name and chevron are lifted into the margin's rows; an activity's chevron is not.
-  const head = (target as Element | null)?.closest?.<SVGElement>("text.slice-label, .heads-rows .lane-fold");
-  return head?.dataset.lane ?? head?.dataset.fold;
+  const head = (target as Element | null)?.closest?.<SVGElement>(
+    "text.slice-label, .heads-rows .lane-fold, .lane-focus",
+  );
+  return head?.dataset.lane ?? head?.dataset.fold ?? head?.dataset.focus;
 }
 
-const H_WORDS: Record<Locale, { fold: string; choose: string }> = {
-  en: { fold: "fold the lane, or open it", choose: "choose the lane's stories" },
-  fr: { fold: "replier le couloir, ou l'ouvrir", choose: "choisir les stories du couloir" },
+const H_WORDS: Record<Locale, { fold: string; choose: string; focus: string }> = {
+  en: {
+    fold: "fold the lane, or open it",
+    choose: "choose the lane's stories",
+    focus: "the lane alone, or all again",
+  },
+  fr: {
+    fold: "replier le couloir, ou l'ouvrir",
+    choose: "choisir les stories du couloir",
+    focus: "le couloir seul, ou tout de nouveau",
+  },
 };
 
 // The lane across a story map, beside C, the column (T400).
@@ -165,10 +175,18 @@ lead("h", {
         const on = cardOf(target) ?? stories[0];
         if (on) chooseAll(on, stories);
       };
+    // The lane in focus, the rest folded; again, all as it was (S503).
+    if (key === "f")
+      return (target) => {
+        const board = storyMapBoard();
+        const lane = storyLaneAt(target);
+        if (board && lane !== undefined) toggleFocus(board, lane);
+      };
     return undefined;
   },
   hints: () => [
     ["Z", H_WORDS[locale].fold],
     ["A", H_WORDS[locale].choose],
+    ["F", H_WORDS[locale].focus],
   ],
 });

@@ -262,7 +262,9 @@ function laneBands(
     // Where a reader folds, its button says what it does (T400).
     const folded = row.folded === true;
     const said = folded ? words.openStoryLane(label, row.count ?? 0) : words.foldStoryLane(label);
-    const fold = folds.ids ? { folded, foldSaid: said } : {};
+    const focused = folds.focus === row.lane;
+    const focusSaid = focused ? words.unfocusStoryLane : words.focusStoryLane(label);
+    const fold = folds.ids ? { folded, foldSaid: said, focused, focusSaid } : {};
     // How many stories it holds: what its name says to a screen reader (T363).
     return [
       {

@@ -5,10 +5,13 @@
  * as the panels' is: the journal and Claude know nothing of it. The layout
  * draws the band and its button (`data-fold`); this module keeps which
  * columns are folded and answers the click, Enter and Space on that button.
+ * A story map's version in focus (S503) is a fold too: kept beside them with the
+ * folds it found, given back as they were once it leaves focus (`data-focus`).
  */
 
 import type { View } from "../domain/layout/index.ts";
 import { pilesOpenFor } from "../domain/layout/piles.ts";
+import { focusFolds } from "../domain/version-focus.ts";
 import type { Board, Element } from "../domain/workspace.ts";
 import { foldsWith, stillFolded, toggled } from "./fold-rules.ts";
 import { mountHeadButton } from "./head-button.ts";
@@ -49,6 +52,28 @@ export const foldedOn = (board: string): string[] => {
   return Array.isArray(lanes) ? lanes.filter((lane) => typeof lane === "string") : [];
 };
 
+/** Where a board's version in focus is kept, beside the folds: the version, then the folds it found (S503). */
+const focusKey = (board: string): string => `${board} focus`;
+
+/** The version of the board in focus, if one is. */
+export const focusOn = (board: string): string | undefined => foldedOn(focusKey(board))[0];
+
+/**
+ * Puts the version in focus: the other versions and the activities with none of its stories fold, the folds found
+ * kept. The version in focus again gives them back; another version takes the focus, the same folds still kept.
+ */
+export function toggleFocus(board: Board, lane: string): void {
+  const [was, ...before] = foldedOn(focusKey(board.id));
+  const leaving = was === lane;
+  const folds = leaving ? before : focusFolds(board, lane);
+  keep(focusKey(board.id), leaving ? [] : [lane, ...(was === undefined ? foldedOn(board.id) : before)]);
+  // The card chosen in what folds is put away, as a fold does.
+  if (state.selected && foldsWith(board, state.selected).some((fold) => fold && folds.includes(fold)))
+    state.selected = null;
+  keep(board.id, folds);
+  changed();
+}
+
 /** Whether a card of the board is drawn: not hidden by the label filter, nor in a folded column (T354). */
 export function drawnOn(board: string): (el: Element) => boolean {
   const folded = new Set(foldedOn(board));
@@ -71,7 +96,7 @@ export function seen(board: Board | undefined, span: number | undefined): View {
   const lanes = stillFolded(board, folded, atWork);
   if (lanes !== folded) keep(board.id, lanes);
   const opened = pilesOpenFor(board, atWork);
-  return windowed(board, { span, folded: new Set(lanes), colours, opened }, atWork);
+  return windowed(board, { span, folded: new Set(lanes), colours, opened, focus: focusOn(board.id) }, atWork);
 }
 
 /** Folds the lane, or opens it folded. Folding the column of the card chosen lets the card go: it is put away. */
@@ -110,4 +135,16 @@ export function mountLaneFold(root: SVGSVGElement, board: () => Board | undefine
     else toggleLane(on, lane);
     return true;
   });
+  mountHeadButton(root, "data-focus", (lane, byKey) => {
+    const on = board();
+    if (!on) return false;
+    toggleFocus(on, lane);
+    // Pressed by a key, the button drawn again keeps the keyboard, two paintings later.
+    if (byKey) requestAnimationFrame(() => requestAnimationFrame(() => focusButton(lane)?.focus()));
+    return true;
+  });
 }
+
+/** The button of a version in focus, as drawn now. */
+export const focusButton = (lane: string): SVGElement | null =>
+  document.querySelector<SVGElement>(`.lane-focus[data-focus="${CSS.escape(lane)}"]`);

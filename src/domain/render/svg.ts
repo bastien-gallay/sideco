@@ -128,17 +128,33 @@ function storyLaneMarkup(b: Band, mid: number): string {
   // Its chevron before its name, on the same line.
   const fold = b.folded === undefined ? "" : foldButton(b, SLICE_FOLD_X, line);
   const { x, text: name } = sliceName(b);
-  // Open, in the margin under its name: how far the lane has come (T523).
+  // Open, in the margin under its name: its buttons where a reader folds (S503), then how far it has come (T523).
+  // Its buttons keep 8 px clear of its name (T620): their row, and the tally beside them, a little lower.
+  const icons = b.folded === false ? [focusButton(b, line + TALLY_DROP + ICON_DROP)] : [];
+  const tallyY = line + TALLY_DROP + (icons.length > 0 ? ICON_DROP : 0);
   const tally =
     b.tally && !b.folded
-      ? `<text class="slice-tally" x="12" y="${line + TALLY_DROP}">${esc(b.tally)}</text>`
+      ? `<text class="slice-tally" x="${12 + icons.length * ICON_W}" y="${tallyY}">${esc(b.tally)}</text>`
       : "";
   const strip = b.folded
     ? `<rect class="lane-bg" data-fold="${esc(b.id)}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`
     : "";
   // One ground under its line of name, from the margin's start to the lane's end (T620).
   const ground = `<rect class="slice-head" x="0" y="${b.y}" width="${b.x + b.w}" height="${b.folded ? b.h : (b.head ?? 0)}"/>`;
-  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}${ground}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="${x}" y="${line}" data-lane="${esc(b.id)}">${esc(name)}</text>${tally}${fold}</g>`;
+  return `<g class="band band-slice${b.folded ? " is-folded" : ""}">${strip}${ground}<line class="slice-rule" x1="${b.x}" y1="${b.y}" x2="${b.x + b.w}" y2="${b.y}"/><text class="slice-label" x="${x}" y="${line}" data-lane="${esc(b.id)}">${esc(name)}</text>${icons.join("")}${tally}${fold}</g>`;
+}
+
+/** The room a button of a version takes in its row, under its name: another (T637) stands after it. */
+const ICON_W = 22;
+/** How much lower than a tally alone the row of a version's buttons stands, clear of its name. */
+const ICON_DROP = 6;
+
+/**
+ * The button that puts an open version in focus (S503), or takes it out: in the margin under the name, clear of
+ * the chevron that folds it and of the strip that opens a folded one; the first of the version's buttons.
+ */
+function focusButton(b: Band, y: number): string {
+  return `<text class="lane-focus${b.focused ? " is-on" : ""}" data-focus="${esc(b.id)}" role="button" tabindex="0" aria-pressed="${b.focused === true}" aria-label="${esc(b.focusSaid ?? "")}" x="12" y="${y}">◎</text>`;
 }
 
 /**

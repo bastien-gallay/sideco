@@ -74,7 +74,7 @@ const MORE: Record<Locale, More[]> = {
     {
       storyMap: true,
       after: "Space",
-      row: ["H then Z, H then A", "Fold the story's lane, or open it; choose the lane's stories"],
+      row: ["H then Z, A, F", "Fold the story's lane or open it; choose its stories; it alone"],
     },
     { after: "Space", row: ["F", "Put it in the focus or take it out; several, all"] },
     { after: "< and >, or [ and ]", row: ["B then N", "A new board: its title, its workshop"] },
@@ -149,10 +149,7 @@ const MORE: Record<Locale, More[]> = {
     {
       storyMap: true,
       after: "Espace",
-      row: [
-        "H puis Z, H puis A",
-        "Replier le couloir de la story, ou l'ouvrir ; choisir les stories du couloir",
-      ],
+      row: ["H puis Z, A, F", "Replier le couloir ou l'ouvrir ; ses stories ; lui seul"],
     },
     { after: "Espace", row: ["F", "La mettre au focus ou l'en sortir ; à plusieurs, toutes"] },
     { after: "< et >, ou [ et ]", row: ["B puis N", "Un nouveau tableau : son titre, son atelier"] },
