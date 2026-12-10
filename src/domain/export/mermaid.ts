@@ -12,11 +12,21 @@ import { framesOf, parentOf } from "../parent.ts";
 import { techSaid } from "../render/labels.ts";
 import { storiesByLane, storyLaneName } from "../story-lanes.ts";
 import type { Board, Element } from "../workspace.ts";
+import { lossesOf } from "./mermaid-losses.ts";
 import { quadrantChart } from "./quadrant.ts";
 
 export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE): string {
   const format = findFormat(board.format);
   if (!format) return "flowchart TD";
+  const c4 = C4_DIAGRAMS[format.id as keyof typeof C4_DIAGRAMS];
+  // C4's descriptions and a class's properties are the details: those diagrams keep them (T681).
+  const keepsDetails = c4 !== undefined || format.id === "class-diagram";
+  const lost = lossesOf(board, format, locale, keepsDetails);
+  return [...lost, diagramOf(board, format, locale)].join("\n");
+}
+
+/** The board's diagram, in the kind of Mermaid that fits its workshop. */
+function diagramOf(board: Board, format: Format, locale: Locale): string {
   if (format.layout === "columns") return kanban(board, format, locale);
   const c4 = C4_DIAGRAMS[format.id as keyof typeof C4_DIAGRAMS];
   if (c4) return c4Diagram(board, c4);

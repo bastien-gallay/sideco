@@ -13,6 +13,9 @@ add item "Refonte" --lane bet
 add item "Logo" --lane avoid
 add item "Doc" --lane quick`;
 
+/** The diagram under the `%% lossy:` lines that open it (T681): the lanes' hints, which it does not draw. */
+const diagram = (mermaid: string): string => mermaid.replace(/^(?:%%[^\n]*\n)*/, "");
+
 /** Each point as Mermaid draws it: its name, and where it stands from 0 to 1 on each axis. */
 const points = (mermaid: string) =>
   [...mermaid.matchAll(/^ {2}"(.+)": \[([\d.]+), ([\d.]+)\]$/gm)].map(([, name, x, y]) => ({
@@ -24,7 +27,7 @@ const points = (mermaid: string) =>
 describe("impact / effort in Mermaid (T670)", () => {
   test("a quadrantChart, its title, its axes, and its cells named as the lanes, read row after row", () => {
     const mermaid = toMermaid(table(SORT).board());
-    expect(mermaid.split("\n").slice(0, 8)).toEqual([
+    expect(diagram(mermaid).split("\n").slice(0, 8)).toEqual([
       "quadrantChart",
       "  title Tri",
       '  x-axis "low Effort" --> "high Effort"',
@@ -74,7 +77,7 @@ describe("impact / effort in Mermaid (T670)", () => {
 
   test("links, which a quadrantChart cannot draw, are said lost", () => {
     const mermaid = toMermaid(table(`${SORT}\nlink I1 I2`).board());
-    expect(mermaid.startsWith("%% lossy: links between cards are not kept\nquadrantChart\n")).toBe(true);
+    expect(mermaid).toContain("%% lossy: links between cards are not kept\nquadrantChart\n");
   });
 
   test("a name beginning with a backtick, which Mermaid would read as markdown, begins with an apostrophe", () => {
@@ -90,7 +93,7 @@ describe("impact / effort in Mermaid (T670)", () => {
 
   test("an empty board is its cells, no point", () => {
     const mermaid = toMermaid(table('board new "Vide" --format impact-effort --id w').board());
-    expect(mermaid.split("\n")).toHaveLength(8);
+    expect(diagram(mermaid).split("\n")).toHaveLength(8);
     expect(points(mermaid)).toEqual([]);
   });
 
@@ -101,7 +104,7 @@ describe("impact / effort in Mermaid (T670)", () => {
 
   test("the Markdown export carries the chart", () => {
     expect(exportBoard(table(SORT).board(), "md", { exportedAt: "x" })).toContain(
-      "```mermaid\nquadrantChart\n",
+      "```mermaid\n%% lossy: the hints of the lanes are not kept\nquadrantChart\n",
     );
   });
 });

@@ -132,18 +132,20 @@ function cardElements(card: Card, arrows: readonly string[], frameId: string | n
     roundness: card.shape === "sharp" || card.shape === "diamond" ? null : { type: 3 },
     boundElements: [{ id: words, type: "text" }, ...arrows.map((id) => ({ id, type: "arrow" }))],
   };
-  const height = Math.round(card.lines.length * CARD_FONT * LINE_HEIGHT);
+  // Under its name, its detail where the svg writes it (T681): a C4 description, a class's properties. One
+  // text, bound to the card: Excalidraw centres it there again when it opens the file.
+  const lines = [...card.lines, ...(card.blurb ?? [])];
+  const whole = card.blurb?.length ? [card.label, ...card.blurb].join("\n") : card.label;
+  const height = Math.round(lines.length * CARD_FONT * LINE_HEIGHT);
   const top = card.frame ? 8 : (card.h - height) / 2;
   const inside = { x: card.x + 8, y: card.y + top, width: card.w - 16, size: CARD_FONT };
   // A pile is one group (T669): its sheets move with its top.
   const groupIds = card.pile ? [`pile-${card.id}`] : [];
-  return [...sheets(card), shape, text(words, card.id, card.lines, card.label, inside, card.ink)].map(
-    (e) => ({
-      ...e,
-      groupIds,
-      frameId,
-    }),
-  );
+  return [...sheets(card), shape, text(words, card.id, lines, whole, inside, card.ink)].map((e) => ({
+    ...e,
+    groupIds,
+    frameId,
+  }));
 }
 
 /**
