@@ -69,6 +69,8 @@ export function arrowDefs(): string {
 const HEAD_LINE = 38;
 /** About how wide a character of an activity's head is, to keep its name clear of its tally. */
 const HEAD_CHAR_W = 6.6;
+/** The room an activity's name keeps in its head before its tally gives way: a step caption's (CAPTION_CHARS). */
+const HEAD_NAME_CHARS = 26;
 
 export function bandMarkup(b: Band): string {
   const mid = b.y + b.h / 2;
@@ -199,17 +201,18 @@ export function activityHead(b: Band): string {
   const fold =
     b.folded === false ? foldButton(b, right - 4, HEAD_LINE + 2, "heads-activity-fold", false) : "";
   const tallyEnd = right - (fold ? 18 : 6);
-  const tally = b.tally
-    ? `<text class="heads-activity-tally" x="${tallyEnd}" y="${HEAD_LINE}">${esc(b.tally)}</text>`
+  const roomFor = (beside: string): number =>
+    Math.max(1, Math.floor((tallyEnd - beside.length * HEAD_CHAR_W - b.x - 16) / HEAD_CHAR_W));
+  const label = b.label.replace(/\s+/g, " ").trim();
+  // Its name keeps the room a step's caption has: too narrow for both, the tally gives way; the band still says it.
+  const said = b.tally && roomFor(b.tally) >= Math.min(label.length, HEAD_NAME_CHARS) ? b.tally : "";
+  const tally = said
+    ? `<text class="heads-activity-tally" x="${tallyEnd}" y="${HEAD_LINE}">${esc(said)}</text>`
     : "";
-  const room = Math.max(
-    0,
-    Math.floor((tallyEnd - (b.tally?.length ?? 0) * HEAD_CHAR_W - b.x - 16) / HEAD_CHAR_W),
-  );
   // Cut where its room ends, as a step's caption is: the whole name in a tooltip.
-  const short = wrap(b.label, Math.max(1, room), 1)[0] ?? "";
-  const name = short === b.label ? esc(b.label) : `<title>${esc(b.label)}</title>${esc(short)}`;
-  return `<g class="heads-activity"><rect class="heads-activity-span" x="${b.x}" y="${HEAD_LINE - 12}" width="${b.w}" height="17" rx="5"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><text class="heads-activity-label" x="${b.x + 8}" y="${HEAD_LINE}">${name}</text>${tally}${fold}</g>`;
+  const short = wrap(label, roomFor(said), 1)[0] ?? "";
+  const name = short === label ? esc(label) : `<title>${esc(label)}</title>${esc(short)}`;
+  return `<g class="heads-activity" data-x="${b.x}" data-w="${b.w}"><rect class="heads-activity-span" x="${b.x}" y="${HEAD_LINE - 12}" width="${b.w}" height="17" rx="5"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><text class="heads-activity-label" x="${b.x + 8}" y="${HEAD_LINE}">${name}</text>${tally}${fold}</g>`;
 }
 
 /** The button that folds a lane, or opens it folded: a chevron that says which way, reached by the keyboard. */

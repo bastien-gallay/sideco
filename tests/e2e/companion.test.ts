@@ -5259,7 +5259,7 @@ describe("a story map scrolled down", () => {
   test("keeps each step's activity and task in sight under its number: the activity once, with its tally and its chevron (T633, S499, T680)", async () => {
     const stories = Array.from({ length: 14 }, (_, i) => `add story "Story ${i + 1}" --col 1`).join("\n");
     await agent(
-      `board new "Carte" --format story-map --id carte-longue\nadd activity "Trouver un livre" --col 1\nadd step "Chercher par titre" --col 1\nadd step "Parcourir" --col 2\n${stories}`,
+      `board new "Carte" --format story-map --id carte-longue\nadd activity "Trouver un livre" --col 1\nadd step "Chercher par titre" --col 1\nadd step "Parcourir" --col 2\nadd step "Loin" --col 8\n${stories}`,
     );
     await page.locator(".board-picker select").selectOption("carte-longue");
     await page.locator("g.card", { hasText: "Story 14" }).waitFor();
@@ -5276,7 +5276,7 @@ describe("a story map scrolled down", () => {
     await page.locator(".heads-steps .step-caption", { hasText: "Chercher par titre" }).waitFor();
     expect(await page.locator(".heads-steps .step-caption", { hasText: "Trouver un livre" }).count()).toBe(0);
     expect(await page.locator(".heads-steps .heads-activity-tally").first().textContent()).toMatch(
-      /\d+ \/ \d+|\d+/,
+      /^\d+ done \/ \d+$/,
     );
     // The blue edge of cards Claude just wrote (is-fresh, 2.4 s) is over before the pictures are taken.
     await until(
@@ -5318,7 +5318,16 @@ describe("a story map scrolled down", () => {
     } finally {
       await page.emulateMedia({ colorScheme: "light" });
     }
-    // Its chevron, there, folds the activity as the band's does; the keyboard keeps to the band's own.
+    // Scrolled sideways, its name follows, clear of the corner, while its steps are still in sight.
+    await page.locator(".canvas-scroll").evaluate((el) => {
+      el.scrollLeft = 500;
+    });
+    const corner = await page.locator(".heads-corner rect").boundingBox();
+    await until("the activity's name clear of the corner", async () => {
+      const name = await head.boundingBox();
+      return name !== null && corner !== null && name.x >= corner.x + corner.width;
+    });
+    // Its chevron, there at its right end, folds the activity as the band's does; the keyboard keeps to the band's own.
     const fold = page.locator(".heads-steps .heads-activity-fold");
     expect(await fold.getAttribute("tabindex")).toBe("-1");
     await fold.click();

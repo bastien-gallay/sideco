@@ -21,7 +21,7 @@ import { textLength } from "./text-length.ts";
 
 const LANE_HEAD = 38;
 const LANE_HEAD_HINTED = 44;
-/** What a story map's step numbers take more, once they say their activity and step card. */
+/** What a story map's step numbers take more, once their activity's head and their step card show under them. */
 const BACKBONE_H = 36;
 /** What a lane heading keeps beside its name: the inset on the left and the count on the right. */
 const LANE_COUNT_ROOM = 56;
@@ -270,14 +270,16 @@ export function holdInView(at: Held): void {
   const sy = scrolled.top / zoom;
   const steps = heads.querySelector(".heads-steps");
   steps?.setAttribute("transform", `translate(0 ${sy})`);
-  // On a story map, once the activities have scrolled under the numbers, each step says its activity and step card.
+  // On a story map, once the activities have scrolled under the numbers, each activity's head is over its steps, each
+  // step's card under its number (T680).
   const backbone = scene.backbone !== undefined && sy > scene.backbone - frozen.top;
   steps?.classList.toggle("shows-backbone", backbone);
-  // The corner as tall as the strip of the steps, which says their activity and step card once scrolled (T633).
+  // The corner as tall as the strip of the steps, with their activities and step cards once scrolled (T633).
   heads
     .querySelector(".heads-corner rect")
     ?.setAttribute("height", String(frozen.top + (backbone ? BACKBONE_H : 0)));
   holdSteps(at);
+  holdActivities(heads, sx + frozen.left);
   for (const rows of heads.querySelectorAll(".heads-rows"))
     rows.setAttribute("transform", `translate(${sx} 0)`);
   heads.querySelector(".heads-corner")?.setAttribute("transform", `translate(${sx} ${sy})`);
@@ -288,6 +290,24 @@ export function holdInView(at: Held): void {
   // A card the keyboard or a search brings into view lands clear of the frozen names, never under them.
   scroll.style.scrollPaddingTop = `${(frozen.top + (backbone ? BACKBONE_H : 0)) * zoom + 8}px`;
   scroll.style.scrollPaddingLeft = `${frozen.left * zoom + 8}px`;
+}
+
+/** What an activity's head keeps at its right for its tally and its chevron, past its name. */
+const ACTIVITY_END_ROOM = 104;
+
+/**
+ * An activity's name follows a sideways scroll, short of its tally at its right end (T680): drawn once over its
+ * steps, it would else pass under the corner while its steps are still in sight.
+ */
+function holdActivities(heads: SVGGElement, left: number): void {
+  for (const head of heads.querySelectorAll<SVGGElement>(".heads-steps g.heads-activity")) {
+    const name = head.querySelector<SVGTextElement>("text.heads-activity-label");
+    if (!name) continue;
+    const span = { x: Number(head.dataset.x), w: Number(head.dataset.w) };
+    const slide = headingSlide(span, left, textLength(name) + ACTIVITY_END_ROOM);
+    if (slide > 0) name.setAttribute("transform", `translate(${slide} 0)`);
+    else name.removeAttribute("transform");
+  }
 }
 
 /** The step in the human's hand stays there, its number and its captions, whatever is painted meanwhile. */

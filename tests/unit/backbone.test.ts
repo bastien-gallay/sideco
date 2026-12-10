@@ -34,6 +34,7 @@ describe("the steps of a story map", () => {
     const finding = scene.bands.find((b) => b.kind === "activity" && b.label === "Trouver un livre");
     if (!finding) throw new Error("no activity");
     const head = activityHead({ ...finding, folded: false, foldSaid: "Fold Trouver un livre" });
+    expect(head).toContain(`<g class="heads-activity" data-x="${finding.x}" data-w="${finding.w}">`);
     expect(head).toContain(`<rect class="heads-activity-span" x="${finding.x}"`);
     expect(head).toContain(`width="${finding.w}"`);
     expect(head.match(/>Trouver un livre</g)?.length).toBe(1);
@@ -43,6 +44,12 @@ describe("the steps of a story map", () => {
     expect(head).not.toContain("lane-fold");
     expect(head).toContain(`tabindex="-1"`);
     expect(head).toContain(`aria-hidden="true"`);
+    // One step wide, its name keeps the room a caption has: the tally gives way, the band still says it (T680).
+    const narrow = activityHead({ ...finding, w: 168, folded: false, tally: "3 faites / 14" });
+    expect(narrow).toContain(">Trouver un livre</text>");
+    expect(narrow).not.toContain("heads-activity-tally");
+    // Its name read as a caption's: spaces and line breaks said as one space.
+    expect(activityHead({ ...finding, label: "Trouver\nun  livre" })).toContain(">Trouver un livre</text>");
     // Where no reader folds, no chevron.
     expect(activityHead({ ...finding, folded: undefined })).not.toContain("data-fold");
   });
