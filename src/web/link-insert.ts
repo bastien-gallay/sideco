@@ -60,14 +60,20 @@ export function mountLinkInsert(
     shown?.remove();
     shown = undefined;
   };
-  const put = (link: Pair, conn: SVGGElement): void => {
+  /** The step's editor where the "+" of the link is, as drawn now, kept within the board's visible part. */
+  const put = (link: Pair): void => {
+    const conn = connOf(layer, link);
     const type = typeHere();
-    const spot = spotOf(conn);
-    if (!type || !spot) return;
+    const spot = conn && spotOf(conn);
     const ctm = layer.getScreenCTM();
-    if (!ctm) return;
+    if (!type || !spot || !ctm || hooks.busy()) return;
     const at = new DOMPoint(spot.x, spot.y).matrixTransform(ctm);
-    hooks.insert(type, link, { x: at.x, y: at.y });
+    const seen = layer.closest(".canvas-scroll")?.getBoundingClientRect();
+    const within = (v: number, lo = -Infinity, hi = Infinity): number => Math.min(Math.max(v, lo), hi);
+    hooks.insert(type, link, {
+      x: within(at.x, seen && seen.left + 80, seen && seen.right - 80),
+      y: within(at.y, seen && seen.top + 50, seen && seen.bottom - 50),
+    });
   };
   layer.addEventListener("pointerover", (event) => {
     const target = event.target as Element;
@@ -82,23 +88,35 @@ export function mountLinkInsert(
     shown = layer.appendChild(plus({ src, dst }, spot));
   });
   layer.addEventListener("pointerleave", hide);
-  // The "+" is its own gesture: neither a pull of the board nor a pick of its link.
-  const onPlus = (event: Event): SVGGElement | null => (event.target as Element).closest("g.link-insert");
+  listenToPlus(layer, hide, put);
+  return (link) => (link.src !== link.dst && connOf(layer, link) && typeHere() ? () => put(link) : undefined);
+}
+
+/** What the "+" answers: its click, once for a double click; any other press or key puts it away. */
+function listenToPlus(layer: SVGGElement, hide: () => void, put: (link: Pair) => void): void {
+  // Any other gesture puts it away: a press elsewhere, a key.
+  const onPlus = (event: Event): SVGGElement | null =>
+    (event.target as Element | null)?.closest?.("g.link-insert") ?? null;
+  layer.ownerDocument.addEventListener("keydown", hide);
+  layer.ownerDocument.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (!onPlus(event)) hide();
+    },
+    true,
+  );
+  // The "+" is its own gesture, not a pull of the board; its click goes on, and puts away the link picked.
   layer.addEventListener("pointerdown", (event) => {
     if (onPlus(event)) event.stopPropagation();
   });
   layer.addEventListener("click", (event) => {
     const { src, dst } = onPlus(event)?.dataset ?? {};
-    if (!src || !dst) return;
-    event.stopPropagation();
-    hide();
-    const conn = connOf(layer, { src, dst });
-    if (conn && !hooks.busy()) put({ src, dst }, conn);
+    // A double click puts one step, and names no link: its second click is the first's.
+    if (src && dst && event.detail <= 1) put({ src, dst });
   });
-  return (link) => {
-    const conn = connOf(layer, link);
-    return conn && typeHere() ? () => put(link, conn) : undefined;
-  };
+  layer.addEventListener("dblclick", (event) => {
+    if (onPlus(event)) event.stopPropagation();
+  });
 }
 
 /** "Insert a step" in the bar of a picked link: the keyboard's way to what the "+" does. */

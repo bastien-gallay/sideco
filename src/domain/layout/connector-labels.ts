@@ -175,14 +175,23 @@ const INSERT_CLEAR = 4;
 /** Where along a link the "+" may stand, the middle first, then further from it on either side. */
 const INSERT_SPOTS = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85];
 
-/** Where the "+" of a link stands: its middle, or the nearest point to it clear of the link's name. */
+/**
+ * Where the "+" of a link stands: its middle, or the nearest point to it clear of the link's name and
+ * of its two ends, where the cards drawn over the links would hide it.
+ */
 export function insertSpot(d: string, name?: Box): { x: number; y: number } | undefined {
   const points = along(d);
-  if (points.length === 0) return undefined;
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (!first || !last) return undefined;
   const at = (share: number) => points[Math.min(points.length - 1, Math.round(share * (points.length - 1)))];
   const reach = INSERT_RADIUS + INSERT_CLEAR;
-  const clear = ([x, y]: readonly [number, number]): boolean =>
-    !name || overlap(name, { x: x - reach, y: y - reach, w: 2 * reach, h: 2 * reach }) === 0;
+  const far = ([x, y]: readonly [number, number], [ex, ey]: readonly [number, number]): boolean =>
+    Math.hypot(x - ex, y - ey) >= reach;
+  const clear = (p: readonly [number, number]): boolean =>
+    far(p, first) &&
+    far(p, last) &&
+    (!name || overlap(name, { x: p[0] - reach, y: p[1] - reach, w: 2 * reach, h: 2 * reach }) === 0);
   const [x, y] = INSERT_SPOTS.map(at).find((p) => p !== undefined && clear(p)) ?? at(0.5) ?? [0, 0];
   return { x, y };
 }

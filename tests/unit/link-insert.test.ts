@@ -16,6 +16,9 @@ describe("the page puts a step on a link of a flow (T684)", () => {
     expect(spot?.y).toBe(0);
     expect(spot && (spot.x < 80 - 12 || spot.x > 120 + 12)).toBe(true);
     expect(insertSpot("")).toBeUndefined();
+    // Never against an end, where the card drawn over the link would hide it.
+    const short = insertSpot("M 0 0 L 40 0", { x: 12, y: -8, w: 16, h: 16 });
+    expect(short && short.x >= 12 && short.x <= 28).toBe(true);
   });
 
   test("its name adds the card between the link's ends, and nothing else says where", () => {

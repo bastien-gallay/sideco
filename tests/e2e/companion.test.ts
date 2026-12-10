@@ -6283,7 +6283,18 @@ describe("a step put on a link of a flow (S526, T684)", () => {
     await page.locator("textarea.card-editor").waitFor({ state: "hidden" });
     expect(await conn(stock, ship).count()).toBe(1);
 
+    // A double click on it puts one step, and does not name the link.
+    await page.mouse.move(start.x, start.y);
+    await plus().dblclick();
+    await page.locator("textarea.card-editor").waitFor();
+    expect(await page.locator("textarea.card-editor").inputValue()).toBe("");
+    expect(await page.locator("textarea.card-editor").getAttribute("placeholder")).not.toBe("oui");
+    await page.keyboard.press("Escape");
+    await page.locator("textarea.card-editor").waitFor({ state: "hidden" });
+    expect(await conn(stock, ship).locator("text.conn-label").textContent()).toBe("oui");
+
     // Its name written, the step stands on the link: the source keeps the link's name, the step goes on.
+    await page.mouse.move(2, 2);
     await page.mouse.move(start.x, start.y);
     await plus().click();
     await typeInEditor("Vérifier");
