@@ -8193,6 +8193,45 @@ describe("the keys sheet at 1440 by 900 (T318)", () => {
   });
 });
 
+describe("a story added in a version of a story map (T677)", () => {
+  test("a double click in a version's empty cell writes the story there, not in To sort", async () => {
+    const BOARD = "versions-t677";
+    const [, , , step] = await agent(
+      `board new "Versions" --format story-map --id ${BOARD}\nslice add "Lot 1"\nslice add "Lot 2"\nadd activity "Chercher" --col 1\nadd step "Taper" --col 1\nadd step "Trier" --col 2\nadd story "Par nom" --col 1 --lane lane-1\nadd story "Par date" --col 1 --lane lane-2`,
+    );
+    try {
+      await page.locator(".board-picker select").selectOption(BOARD);
+      await card(step).waitFor();
+      // Between the heads of the two versions: the first one's cells.
+      const head = (lane: string) => page.locator(`.lane-fold[data-fold="${lane}"]`).boundingBox();
+      const [top, foot, column] = await Promise.all([head("lane-1"), head("lane-2"), settled(step)]);
+      if (!top || !foot) throw new Error("no version heads");
+      // In the dark theme, its words read on the editor's ground.
+      await page.emulateMedia({ colorScheme: "dark" });
+      try {
+        await page.mouse.dblclick(column.x + column.width / 2, (top.y + foot.y) / 2);
+        const editor = page.locator("textarea.card-editor");
+        await editor.waitFor({ state: "visible" });
+        const [ink, ground] = await editor.evaluate((el) => [
+          getComputedStyle(el).color,
+          getComputedStyle(el).backgroundColor,
+        ]);
+        expect(ink).not.toBe(ground);
+        await typeInEditor("Par prix");
+      } finally {
+        await page.emulateMedia({ colorScheme: "light" });
+      }
+      const made = async () =>
+        (await workspace()).boards.find((b) => b.id === BOARD)?.elements.find((e) => e.label === "Par prix");
+      await until("the story written", async () => (await made()) !== undefined);
+      expect((await made())?.lane).toBe("lane-1");
+      expect((await made())?.col).toBe((await elementOf(BOARD, step))?.col);
+    } finally {
+      await agent(`board rm ${BOARD}`);
+    }
+  });
+});
+
 describe("a lane of a story map, folded and chosen (T400)", () => {
   test("its chevron folds it into a strip, H then Z too; H then A chooses its stories, C then A the activity's", async () => {
     const BOARD = "couloirs-t400";
