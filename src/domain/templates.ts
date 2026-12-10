@@ -4,8 +4,8 @@
  * under templates/; tests/unit/templates.test.ts makes each on a new project, so one that no longer loads fails
  * there, not on a newcomer's page. Coffee is filled (T605, S473): the boards of the demo's seed, written by
  * `sideco apply demo/seed.sideco` on an empty project and then `sideco export --all`; a model keeps the cards,
- * their links and their stories, not the notes, the piles of a retro, nor the card a board details: a model file says
- * it since T574, and the boards of a template leave it out until T653 follows their ids.
+ * their links, their stories and the card a board details, not the notes nor the piles of a retro. That card is
+ * laid once all the boards are made, followed to the id the template gave it (template-origins.ts, T653).
  */
 import { freeBoardId } from "./board-from.ts";
 import { type Command, CommandError } from "./commands.ts";
@@ -13,6 +13,7 @@ import type { Recorded } from "./events.ts";
 import { fromModel, modelSlug, withoutOrigin } from "./export/model.ts";
 import { remember } from "./minting.ts";
 import type { TemplateFile } from "./template.ts";
+import { templateOrigins } from "./template-origins.ts";
 import coffeeEvents from "./templates/coffee/1-coffee-events.model.json";
 import coffeeContext from "./templates/coffee/2-coffee-context.model.json";
 import coffeeContainers from "./templates/coffee/3-coffee-containers.model.json";
@@ -100,7 +101,9 @@ export function shippedCommands(
     hold(plan, board, commands);
     return { board, commands };
   });
-  return { boards: made.map((m) => m.board), commands: made.flatMap((m) => m.commands) };
+  // The card each board details, once all are made, as init lays it (T653).
+  const origins = templateOrigins(template.files, made);
+  return { boards: made.map((m) => m.board), commands: [...made.flatMap((m) => m.commands), ...origins] };
 }
 
 /** A file's refusal names the file, as `sideco init --template` does. */

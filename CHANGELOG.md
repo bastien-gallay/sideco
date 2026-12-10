@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A project template keeps the card each board details: laid once all its
+  boards are made, the card followed to the id the template gave it, the
+  same from the page and from `sideco init --template`. The coffee shop's
+  container diagram details its app again (T653).
 - `sideco apply` takes `board new "Title" --from CONTEXT [--system ID]`:
   the container diagram of a context, even one the same batch made, its
   copy one gesture; its id is the title's, as any `board new` in a batch,
@@ -58,8 +62,7 @@ All notable changes to Sideco are listed here. The format follows
 - `sideco export --format json` keeps the card a board details, with its
   name, and `sideco import` gives it back where a card of that id bears
   that name and opens no other board; otherwise the board comes in
-  without it, and import says why. A project template leaves it out for
-  now (T574, T653).
+  without it, and import says why (T574).
 - `sideco undo` and `redo`, from the command line or the MCP, take back
   the session's own gestures: no longer another session's on the same
   project (T610).
