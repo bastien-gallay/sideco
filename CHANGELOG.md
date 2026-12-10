@@ -53,6 +53,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- `bun run check` counts what a paint and a hook cost, instead of timing
+  them: a paint with no new event replays nothing, and a hook reads no
+  journal and loads no more than a hook needs (T591, T654, T571).
 - A card a session moves glides longer and settles softly, then a halo
   lights around it as it arrives and puts itself out; with reduced motion,
   the card goes at once and the halo alone says it (T614).
