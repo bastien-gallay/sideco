@@ -8,6 +8,7 @@ import { boardSheetWords, openBoardSheet } from "./board-sheet.ts";
 import { kindSwatch } from "./boards.ts";
 import { type Child, h } from "./dom.ts";
 import { locale, t } from "./locale.ts";
+import { FOLD_WORDS } from "./view-fold.ts";
 import { workshopGuide } from "./workshop-guide.ts";
 
 export interface PaletteModel {
@@ -113,18 +114,9 @@ function snapSwitch(on: boolean, live: boolean, acts: PaletteActs): Child {
   );
 }
 
-/** The fold switch's words: messages.ts is at its ceiling. */
-const FOLD = {
-  en: { name: "Folded", tip: "Folded: each story with its tasks under it; off, the cards in their order" },
-  fr: {
-    name: "Replié",
-    tip: "Replié : chaque story avec ses tâches dessous ; sinon, les cartes dans leur ordre",
-  },
-};
-
 /** The switch of a kanban between folded, each story's tasks under it, and its plain order (T457). */
 function foldSwitch(on: boolean, live: boolean, acts: PaletteActs): Child {
-  const words = FOLD[locale];
+  const words = FOLD_WORDS;
   return h(
     "button",
     {
