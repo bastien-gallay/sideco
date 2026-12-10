@@ -6,8 +6,8 @@
  * A hook must never get in the agent's way: with no workspace, no server, or any
  * failure at all, this exits 0 and says nothing.
  */
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { captureCommands, captureDiagrams } from "../domain/capture.ts";
 import { LIMITS } from "../domain/commands.ts";
 import { frameChanges } from "../domain/framed.ts";
@@ -101,14 +101,23 @@ async function react(
     post(server, "agent", session, commands, HOOK_TIMEOUT_MS);
 
   switch (event) {
-    case "SessionStart":
+    case "SessionStart": {
       await send([{ kind: "session-start", cwd: where }, ...named(input)]);
       exportSession(env, session);
+      const line = reminder(server.url, server.links);
       // Greeted last: a companion too slow to answer leaves the greeting for the next session.
-      return said(greeting(event, rewake, env), event, await welcome(server));
+      const told = said(greeting(event, rewake, env), event, `${await welcome(server)}\n${line}`);
+      remind(env, session, line);
+      return told;
+    }
     case "UserPromptSubmit": {
       await send([...named(input), { kind: "prompt", text: clip(str(input.prompt) ?? "", LIMITS.prompt) }]);
-      return context(event, await changes(server, session, false), reminder(server.url, server.links));
+      const news = await changes(server, session, false);
+      // Where the companion is, said again only when it moved or there is news to link (T572).
+      const line = reminder(server.url, server.links);
+      const lead = news !== "" || reminded(env, session) !== line ? line : "";
+      remind(env, session, line);
+      return context(event, news, lead);
     }
     case "PreToolUse":
       await send([
@@ -251,6 +260,33 @@ function said(toUser: string | undefined, event?: string, toClaude = ""): HookRe
 export function reminder(url: string, links: Links): string {
   const card = linkOf(links, "BOARD", "E1");
   return `Sideco runs at ${url}. When a reply cites a board or one of its cards, link it: [E1](${url}/${card}), [BOARD](${url}/${linkOf(links, "BOARD")}).`;
+}
+
+/**
+ * Where a session was last told the companion is (T572): under Sideco's home, a line a session, read and written by
+ * the hook alone. The line is 245 characters, said at each prompt it was some 4 000 times in three weeks.
+ */
+function remindedAt(env: Record<string, string | undefined>, session: string): string {
+  return join(homeDir({ ...process.env, ...env }), "reminded", session.replace(/[^\w-]/g, "_"));
+}
+
+function reminded(env: Record<string, string | undefined>, session: string): string | undefined {
+  try {
+    return readFileSync(remindedAt(env, session), "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+/** Says the session was told `line`. Anything amiss, and it will be told again: never a reason for a hook to fail. */
+function remind(env: Record<string, string | undefined>, session: string, line: string): void {
+  try {
+    const path = remindedAt(env, session);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, line);
+  } catch {
+    // Told again at the next prompt.
+  }
 }
 
 /** What the user reads under Claude Code's banner the first time Sideco starts with a session (T529). */

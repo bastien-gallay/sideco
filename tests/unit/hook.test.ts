@@ -67,7 +67,9 @@ function fire(
     permission_mode: "default",
     ...fields,
   };
-  return runHook(input, options.env ?? {}, options.rewake ?? false, async () => server);
+  // A home of its own each test: what a session was told is kept there (T572).
+  const env = { SIDECO_HOME: join(dir, "home"), ...options.env };
+  return runHook(input, env, options.rewake ?? false, async () => server);
 }
 
 const human = (script: string): void => {
@@ -292,15 +294,31 @@ describe("bringing the human's changes back to the agent", () => {
     expect(context(await fire("UserPromptSubmit", { prompt: "encore" }))).not.toContain("Commande validée");
   });
 
-  test("with nothing changed, a prompt carries only where the companion is, a tool nothing", async () => {
+  test("with nothing changed, a prompt carries where the companion is once, a tool nothing", async () => {
     expect(context(await fire("UserPromptSubmit", { prompt: "bonjour" }))).toBe(reminder(BASE, "go"));
+    // Said once, it is not said again while the address stays and the human wrote nothing (T572).
+    expect(await fire("UserPromptSubmit", { prompt: "encore" })).toEqual(QUIET);
     expect(await fire("PreToolUse", { tool_name: "Read", tool_use_id: "t1", tool_input: {} })).toEqual(QUIET);
     expect(await fire("PostToolUse", { tool_name: "Read", tool_use_id: "t1", tool_input: {} })).toEqual(
       QUIET,
     );
   });
 
-  test("every prompt says where the companion is, and how to link what a reply cites", async () => {
+  test("where the companion is: said at the start, then when it moves or the human wrote (T572)", async () => {
+    expect(context(await fire("SessionStart", { source: "startup" }))).toContain(reminder(BASE, "go"));
+    expect(await fire("UserPromptSubmit", { prompt: "bonjour" })).toEqual(QUIET);
+    // Another line, as from a companion that links otherwise after a restart: said again.
+    server = { ...server, links: "hash" };
+    expect(context(await fire("UserPromptSubmit", { prompt: "ailleurs" }))).toBe(reminder(BASE, "hash"));
+    expect(await fire("UserPromptSubmit", { prompt: "rien" })).toEqual(QUIET);
+    // Each session is told on its own.
+    expect(context(await fire("UserPromptSubmit", { prompt: "moi", session_id: "s2" }))).toBe(
+      reminder(BASE, "hash"),
+    );
+  });
+
+  test("a prompt after the human wrote says where the companion is, and how to link what a reply cites", async () => {
+    await fire("UserPromptSubmit", { prompt: "avant" });
     human('rename E1 "Commande validée"');
     const told = context(await fire("UserPromptSubmit", { prompt: "go" }));
     expect(told.startsWith(reminder(BASE, "go"))).toBe(true);
