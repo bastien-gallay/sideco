@@ -31,6 +31,7 @@ const flag = (l: Line, name: string) => l.flags.get(name);
 const add: Naming = (l) => ({
   type: l.need(0, "a type"),
   title: l.need(1, "a title"),
+  between: betweenOf(l),
   id: flag(l, "id"),
   col: l.number("col"),
   lane: flag(l, "lane"),
@@ -40,6 +41,19 @@ const add: Naming = (l) => ({
   edge: flag(l, "edge"),
   alias: flag(l, "alias"),
 });
+
+/** `--between SRC DST`: the link's start as the flag's word, its end the word after it (T683). */
+function betweenOf(l: Line): [string, string] | undefined {
+  const src = flag(l, "between");
+  if (src === undefined) return undefined;
+  const dst = l.at(2);
+  if (dst === undefined) throw new UsageError('usage: add TYPE "Title" --between SRC DST');
+  if (l.flags.has("from"))
+    throw new UsageError(
+      "--between and --from both link the new card: give one, --between SRC DST (the link to cut) or --from ID (the card it follows)",
+    );
+  return [src, dst];
+}
 
 const one: Naming = (l) => ({ card: l.need(0, "an id") });
 

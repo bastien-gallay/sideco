@@ -82,6 +82,8 @@ export type Command =
       before?: string;
       /** Also link from this element to the new one. */
       from?: string;
+      /** Put the new element on this link, cut through it (T683): on a diagram, not with `from`. */
+      between?: Pair;
       edgeLabel?: string;
       /** A name for the new element, for the commands after this one in the batch. */
       alias?: string;
@@ -323,6 +325,7 @@ export function parseCommand(input: unknown): Command {
         detail: optional(f, "detail", (x, k) => text(x, k, LIMITS.detail)),
         before: optional(f, "before", idOrName),
         from: optional(f, "from", idOrName),
+        between: optional(f, "between", pairOf),
         edgeLabel: optional(f, "edgeLabel", (x, k) => text(x, k, LIMITS.label)),
         alias: optional(f, "alias", alias),
       };

@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco add TYPE "Title" --between A B` puts a card on a diagram's link:
+  the link is cut through it, its name kept from A, in one Undo; the MCP's
+  add takes `between: [A, B]` (T683).
 - The coffee shop, the demo and its template, gains a ninth board: a class
   diagram of what an order holds; the template now keeps the retro's pile.
   The tutorial says it, and the guide shows a C4 container diagram and a class

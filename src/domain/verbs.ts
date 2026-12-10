@@ -33,6 +33,11 @@ const yesOrNo = (args: Named, key: string): boolean | undefined =>
   typeof args[key] === "boolean" ? args[key] : undefined;
 const strings = (args: Named, key: string): unknown => (Array.isArray(args[key]) ? args[key] : undefined);
 const card = (args: Named) => text(args, "card");
+/** A link said as its two ends, `[start, end]`, as the command takes it; anything else is left to refuse. */
+const link = (args: Named, key: string): unknown => {
+  const ends = args[key];
+  return Array.isArray(ends) && ends.length === 2 ? { src: ends[0], dst: ends[1] } : ends;
+};
 
 /** The cards sent to another board: the list, else the one card. */
 export const cardsOf = (args: Named): unknown => {
@@ -74,6 +79,7 @@ const add: Build = (args, board) => ({
   detail: text(args, "detail"),
   before: text(args, "before"),
   from: text(args, "from"),
+  between: link(args, "between"),
   edgeLabel: text(args, "edge"),
   alias: text(args, "alias"),
 });

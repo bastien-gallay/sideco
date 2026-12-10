@@ -150,7 +150,18 @@ export const CARDS: Writing = {
             "add, move: the card to stand before, in its cell; on a sequence, a message before a message, a participant before a participant.",
         },
         from: { type: "string", description: "add: the card the new one follows, linked from it." },
-        edge: { type: "string", description: "add: the label of the link from `from`." },
+        between: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 2,
+          maxItems: 2,
+          description:
+            "add, on a diagram: the link [start, end] the new card cuts through, linked on both sides; the link keeps its name to the new card. Not with from.",
+        },
+        edge: {
+          type: "string",
+          description: "add: the label of the link from `from`, or from the new card on with `between`.",
+        },
         labels: {
           type: "array",
           items: { type: "string" },

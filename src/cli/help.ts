@@ -46,6 +46,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
                                     --brief; a part with --lane L, --col N, --notes (the open notes only). The first line names the part.
   sideco show ID [--resolved]         one card: its detail, where it is, its links, its open threads; closed ones whole with --resolved
   sideco add TYPE "Title" [--col N | --lane L] [--before ID] [--id E1] [--from ID [--edge "label"]] [--detail "…"]
+  sideco add TYPE "Title" --between A B [--edge "label"]   on a diagram: cut the link A → B through the new card, its name kept from A
   sideco rename ID "Title"            sideco detail ID "Text"
   sideco move ID... --col N | --lane L [--before ID]   (--before alone: before that card, in its cell; on a sequence, a message's row or a participant's column)
   sideco move ID... --to-board B [--lane L]   the cards go to board B under their ids, with the links between them

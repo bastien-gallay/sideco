@@ -5,6 +5,7 @@
  * become from lane-decide.ts.
  */
 
+import { checkBetween, cutThrough, middleOf } from "./between.ts";
 import { pinEmptied, place, placeAdded, placing } from "./by-hand.ts";
 import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
@@ -319,6 +320,7 @@ function add(ws: Workspace, board: Board, format: Format, cmd: BoardCommand & { 
   const type = findType(format, cmd.type);
   if (!type) throw new CommandError(noKind(format, cmd.type));
   if (cmd.from) requireElement(board, cmd.from);
+  checkBetween(board, format, cmd);
   const id = cmd.id === undefined ? mint(ws, type.prefix) : claim(ws, type, cmd.id, format);
   const anchor = cmd.before === undefined ? undefined : requireElement(board, cmd.before);
   const { col, lane } = placeNew(board, format, type, {
@@ -341,6 +343,7 @@ function add(ws: Workspace, board: Board, format: Format, cmd: BoardCommand & { 
   // Added last in its cell, then put in its place: one gesture, one undo.
   if (anchor) events.push({ event: "ElementMoved", board: board.id, id, col, lane, before: anchor.id });
   if (cmd.from) events.push(fromCard(board, cmd.from, { id, type: type.id }, cmd.edgeLabel));
+  events.push(...cutThrough(board, cmd, id));
   // By hand, the new card takes a place of its own: only its kind and its words, which size it, matter here.
   const added = {
     id,
@@ -352,7 +355,11 @@ function add(ws: Workspace, board: Board, format: Format, cmd: BoardCommand & { 
     addedSeq: 0,
     changedSeq: 0,
   } as const;
-  const placed = placeAdded(board, added, cmd.from);
+  // On a link, at its middle where it is free (T683); else under the card it comes from.
+  const middle = board.byHand && cmd.between ? middleOf(board, cmd.between, added) : undefined;
+  const placed = middle
+    ? ({ event: "ElementPlaced", board: board.id, id, at: middle } as const)
+    : placeAdded(board, added, cmd.from ?? cmd.between?.src);
   if (placed) events.push(placed);
   return { events, minted: id };
 }
