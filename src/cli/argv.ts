@@ -82,12 +82,16 @@ export function boardAction(tokens: readonly string[], board: string | undefined
           return { command: { kind: "remove-board", board: id } };
         }
         if (at(0) !== "new")
-          throw new UsageError('usage: board new "Title" [--format F] [--id ID] [--on ID] | board rm ID');
+          throw new UsageError(
+            'usage: board new "Title" [--format F] [--id ID] [--on ID] [--from CONTEXT [--system ID]] | board rm ID',
+          );
         const title = need(1, "a title");
         if (flags.has("from")) {
           const grown = grownFromLine(title, flags);
           return { command: grown, board: String(grown.board) };
         }
+        if (flags.has("system"))
+          throw new UsageError("--system says the system a board --from details: give --from");
         const command = boardMade(title, flags.get("id"), flags.get("format"), flags.get("on"));
         return { command, board: "board" in command ? command.board : undefined };
       }

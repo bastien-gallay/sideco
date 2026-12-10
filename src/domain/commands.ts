@@ -224,7 +224,7 @@ const originGiven = (f: Fields): { origin?: string } =>
 /** The context a board is grown from in a batch, and the system it details, when given (T607). */
 const grownGiven = (f: Fields): { from?: string; system?: string } => ({
   ...(f.from === undefined ? {} : { from: boardId({ board: f.from }) }),
-  ...(f.system === undefined ? {} : { system: elementId(f, "system") }),
+  ...(f.system === undefined ? {} : { system: idOrName(f, "system") }),
 });
 
 /** The card a board details from now on, or none: "" lets it go (S13). */

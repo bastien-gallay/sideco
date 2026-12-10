@@ -675,6 +675,20 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect((await sideco(["undo", "--board", "conteneurs"])).err).toBe("");
     expect((await sideco(["boards"])).out).toMatch(/conteneurs {2}c4-container {2}0 cards/);
     expect((await sideco(["show", "ctx", "--brief"])).out).toMatch(/system "Sideco"/);
+
+    // A context of two systems: the batch names the one it details by its alias.
+    const two = await sideco(["apply"], {
+      stdin: [
+        'board new "Deux" --format c4-context --id deux',
+        'add system "Banque" --alias banque',
+        'add system "Boutique" --alias boutique',
+        'board new "Boutique en détail" --id boutique --from deux --system @boutique',
+      ].join("\n"),
+    });
+    expect(two.err).toBe("");
+    const boutique = (await sideco(["show", "boutique"])).out;
+    const detailed = /details: (Y\d+)/.exec(boutique)?.[1] ?? "";
+    expect((await sideco(["show", detailed])).out).toContain('system "Boutique"');
   });
 
   test("board new --from makes the container diagram of a context: every card copied, the board detailing the system (S8, S13)", async () => {

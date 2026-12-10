@@ -101,7 +101,7 @@ function withIds(command: Command, id: (given: string) => string): Command {
       return { ...command, to: id(command.to) };
     // The card a board details, named in the batch that made it (T608).
     case "create-board":
-      return { ...command, origin: optional(command.origin) };
+      return { ...command, origin: optional(command.origin), system: optional(command.system) };
     case "origin":
       return command.card === "" ? command : { ...command, card: id(command.card) };
     default:

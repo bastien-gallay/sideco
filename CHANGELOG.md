@@ -8,6 +8,12 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco apply` takes `board new "Title" --from CONTEXT [--system ID]`:
+  the container diagram of a context, even one the same batch made, its
+  copy one gesture; its id is the title's, as any `board new` in a batch,
+  unless `--id` (T607).
+- In a batch, `board new --on @name`, `--system @name` and `origin @name`
+  take the card an earlier line named, as `link` and `note` do (T608).
 - A story map's version has a description, its goal and its measure:
   `sideco lane hint`, or `hint` of the MCP tool `sideco_boards`, writes it;
   `sideco show` says it once under the lanes, and the Markdown and HTML
@@ -49,11 +55,6 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
-- In a batch, `board new --on @name` and `origin @name` take the card an
-  earlier line named, as `link` and `note` do (T608).
-- `sideco apply` takes `board new "Title" --from CONTEXT [--system ID]`, as
-  the command alone: the container diagram of a context, even one the same
-  batch made, its copy one gesture (T607).
 - `sideco undo` and `redo`, from the command line or the MCP, take back
   the session's own gestures: no longer another session's on the same
   project (T610).

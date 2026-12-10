@@ -93,21 +93,23 @@ interface Grown {
 }
 
 /**
- * Each command of a batch as it is decided: a board grown from a context is the board, then the copy, read on the
- * draft as the batch reaches it, so a context made earlier in the batch is there (T607).
+ * Each command of a batch as it is decided, its `@names` resolved: a board grown from a context is the board, then
+ * the copy, read on the draft as the batch reaches it, so a context made earlier in the batch is there (T607).
+ * `step` says whether to go on: once a command is refused, the next ones are not even grown.
  */
 function eachGrown(
   commands: readonly Command[],
   draft: Workspace,
   ctx: Context,
-  step: (grown: Grown) => void,
+  resolve: (command: Command) => Command,
+  step: (grown: Grown) => boolean,
 ): void {
-  commands.forEach((given, index) => {
-    const parts = atCommand(index, () => grownFrom(draft, given)) ?? [given];
-    parts.forEach((command, part) => {
-      step({ given, command, index, at: part === 0 ? ctx : { ...ctx, together: true } });
-    });
-  });
+  for (const [index, given] of commands.entries()) {
+    const resolved = atCommand(index, () => resolve(given));
+    const parts = atCommand(index, () => grownFrom(draft, resolved)) ?? [resolved];
+    for (const [part, command] of parts.entries())
+      if (!step({ given, command, index, at: part === 0 ? ctx : { ...ctx, together: true } })) return;
+  }
 }
 
 export class Hub {
@@ -168,28 +170,27 @@ export class Hub {
     }
 
     let refusal: BatchError | undefined;
-    eachGrown(commands, draft, ctx, ({ given, command, index, at }) => {
-      if (refusal) return;
+    const resolve = (command: Command): Command => resolveAliases(command, aliases);
+    eachGrown(commands, draft, ctx, resolve, ({ given, command, index, at }) => {
       // An image an agent read at its path under the data folder is kept as the page cites it (T422).
-      const decision = atCommand(index, () =>
-        decide(draft, citedIn(resolveAliases(command, aliases), this.dataDir), at),
-      );
+      const decision = atCommand(index, () => decide(draft, citedIn(command, this.dataDir), at));
       // A thread the human is replying in stays open under their words; a card they write on, the agent is warned.
       const warning = atCommand(index, () => this.typing.guard(ctx.actor, command, decision.events));
       if (warning) warnings.push(warning);
       // A refused undo is recorded alone: in a batch, the batch is refused and leaves no trace.
       if (decision.refused) {
         refusal = new BatchError(decision.refused, index);
-        if (!single) return;
+        if (!single) return false;
       }
       aliases = bindAlias(aliases, given, decision.minted);
-      // One id a command: a board grown from a context says the board's.
+      // One id a command: a board grown from a context, which mints none, says its copies'.
       minted[index] ??= decision.minted;
       for (const event of asGesture(at, staged.at(-1), decision.events)) {
         const recorded = this.stamp(event, at, ts, this.workspace.seq + staged.length + 1);
         staged.push(recorded);
         if (!single) apply(draft, recorded);
       }
+      return refusal === undefined;
     });
 
     if (refusal && !single) throw refusal;
