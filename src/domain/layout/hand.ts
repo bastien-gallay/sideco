@@ -12,7 +12,7 @@ import type { Board, Element } from "../workspace.ts";
 import { nodeHeight } from "./graph.ts";
 import { type Card, curve, FRAME_HEAD, MARGIN, type Scene } from "./scene.ts";
 
-const GAP_X = 32;
+export const GAP_X = 32;
 const GAP_Y = 64;
 /** Rows and places in a row tried for a card with no place, before it is put under its origin anyway. */
 const ROWS = 100;
@@ -88,8 +88,10 @@ function freePlace(board: Board, e: Element, placed: readonly Card[], card: Card
   return card(e, x0, y0);
 }
 
+type Box = Pick<Card, "x" | "y" | "w" | "h">;
+
 /** Closer than half a gap: two cards that would touch, or nearly. */
-const near = (a: Card, b: Card): boolean =>
+export const near = (a: Box, b: Box): boolean =>
   a.x < b.x + b.w + GAP_X / 2 &&
   b.x < a.x + a.w + GAP_X / 2 &&
   a.y < b.y + b.h + GAP_Y / 2 &&

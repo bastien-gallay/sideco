@@ -90,9 +90,7 @@ describe("a card put on a link (T683)", () => {
     });
 
     test("--between with --from", () => {
-      expect(() =>
-        parseBatch('add step "X" --between D1 F2 --from F1', "livraison").map(parseCommand),
-      ).toThrow("--between and --from");
+      expect(() => table(`${FLOW}\nadd step "X" --between D1 F2 --from F1`)).toThrow("--between and --from");
       const t = table(FLOW);
       expect(() =>
         t.do({

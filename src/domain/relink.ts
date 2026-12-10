@@ -5,7 +5,7 @@
  */
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
-import { requireElement } from "./guards.ts";
+import { requireElement, requireLink } from "./guards.ts";
 import { notesFollow } from "./link-notes.ts";
 import { kindOf } from "./model.ts";
 import type { Board } from "./workspace.ts";
@@ -33,8 +33,7 @@ export function linked(board: Board, cmd: Link): { events: BoardEvent[] } {
 /** The events that move the end, none when it is already there; refused where no link can be. */
 export function relink(board: Board, cmd: Relink): { events: BoardEvent[] } {
   const b = board.id;
-  const link = board.edges.find((e) => e.src === cmd.src && e.dst === cmd.dst);
-  if (!link) throw new CommandError(`no link ${cmd.src} → ${cmd.dst} on "${b}"`);
+  const link = requireLink(board, cmd.src, cmd.dst);
   requireElement(board, cmd.to);
   const [src, dst] = cmd.end === "src" ? [cmd.to, cmd.dst] : [cmd.src, cmd.to];
   if (src === cmd.src && dst === cmd.dst) return { events: [] };

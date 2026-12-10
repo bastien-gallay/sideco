@@ -5,6 +5,7 @@
  */
 import { CommandError } from "./commands.ts";
 import { addsLanes, type Format, findFormat, lanesOf, laneWord } from "./formats.ts";
+import type { Edge } from "./model.ts";
 import { type Board, type Element, findElement, type Note, type Workspace } from "./workspace.ts";
 
 export function noBoard(ws: Workspace, id: string): CommandError {
@@ -26,6 +27,18 @@ export function requireElement(board: Board, id: string): Element {
   const el = findElement(board, id);
   if (!el) throw new CommandError(`no card ${id} on "${board.id}"`);
   return el;
+}
+
+/** The link from `src` to `dst`, as it runs; refused where none does. */
+export function requireLink(board: Board, src: string, dst: string): Edge {
+  const link = board.edges.find((e) => e.src === src && e.dst === dst);
+  if (!link) throw new CommandError(`no link ${src} → ${dst} on "${board.id}"`);
+  return link;
+}
+
+/** Refused off a diagram, a board whose cards its links place: `why` says what the board does not have. */
+export function requireDiagram(format: Format, why: string): void {
+  if (format.layout !== "graph") throw new CommandError(`${format.name.en} boards ${why}`);
 }
 
 export function requireNote(board: Board, id: string): Note {

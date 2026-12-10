@@ -6,19 +6,21 @@
  * moves none. Going back to the links keeps those places for the way back; a
  * card added meanwhile takes, by hand, the place the links gave it.
  */
-import { type Command, CommandError } from "./commands.ts";
+import type { Command } from "./commands.ts";
 import type { BoardEvent, Point } from "./events.ts";
 import type { Format } from "./formats.ts";
-import { requireElement } from "./guards.ts";
+import { requireDiagram, requireElement } from "./guards.ts";
 import { DEFAULT_LOCALE } from "./i18n.ts";
+import { GAP_X, near } from "./layout/hand.ts";
 import { layoutBoard } from "./layout/index.ts";
+import type { Pair } from "./model.ts";
 import { framesOf } from "./parent.ts";
 import type { Board, Element } from "./workspace.ts";
 
 type Placed = Extract<BoardEvent, { event: "ElementPlaced" }>;
 
 export function place(board: Board, format: Format, cmd: Extract<Command, { kind: "place" }>): BoardEvent[] {
-  requireDiagram(format);
+  requireDiagram(format, PLACES_ITSELF);
   const given = new Set(cmd.cards.map((spot) => requireElement(board, spot.id).id));
   const events: BoardEvent[] = board.byHand ? [] : goingByHand(board, given, cmd.span);
   for (const spot of cmd.cards) {
@@ -34,20 +36,46 @@ export function placing(
   format: Format,
   cmd: Extract<Command, { kind: "placing" }>,
 ): BoardEvent[] {
-  requireDiagram(format);
+  requireDiagram(format, PLACES_ITSELF);
   if ((board.byHand === true) === cmd.byHand) return [];
   return cmd.byHand
     ? goingByHand(board, new Set(), cmd.span)
     : [{ event: "BoardPlacing", board: board.id, byHand: false }];
 }
 
-/** Where a card added by hand goes: under the card it comes from, at the first free place. */
-export function placeAdded(board: Board, added: Element, from?: string): Placed | undefined {
+const PLACES_ITSELF = "place their cards themselves: place works on a diagram";
+
+/** How far aside, in card widths each way, a card put on a link is tried before its usual place. */
+const ASIDE = [0, 1, -1, 2, -2, 3, -3];
+
+/**
+ * Where a card added by hand goes: put on a link (T683), at its middle, else beside it on that line where it is
+ * free; otherwise under the card it comes from, the link's start for one put on a link, at the first free place.
+ */
+export function placeAdded(board: Board, added: Element, from?: string, on?: Pair): Placed | undefined {
   if (!board.byHand) return undefined;
-  const edges = from ? [...board.edges, { src: from, dst: added.id, by: added.by }] : board.edges;
+  const origin = from ?? on?.src;
+  const edges = origin ? [...board.edges, { src: origin, dst: added.id, by: added.by }] : board.edges;
   const scene = layoutBoard({ ...board, elements: [...board.elements, added], edges });
   const card = scene.cards.find((c) => c.id === added.id);
-  return card && { event: "ElementPlaced", board: board.id, id: added.id, at: whole(card) };
+  if (!card) return undefined;
+  const placed = (at: Point): Placed => ({
+    event: "ElementPlaced",
+    board: board.id,
+    id: added.id,
+    at: whole(at),
+  });
+  const [a, b] = on ? [on.src, on.dst].map((id) => scene.cards.find((c) => c.id === id)) : [];
+  if (!a || !b) return placed(card);
+  const others = scene.cards.filter((c) => c.id !== added.id && !c.frame);
+  const middle = {
+    x: (a.x + a.w / 2 + b.x + b.w / 2) / 2 - card.w / 2,
+    y: (a.y + a.h / 2 + b.y + b.h / 2) / 2 - card.h / 2,
+  };
+  const free = ASIDE.map((k) => ({ ...card, x: middle.x + k * (card.w + GAP_X), y: middle.y })).find(
+    (tried) => !others.some((other) => near(tried, other)),
+  );
+  return placed(free ?? card);
 }
 
 /**
@@ -85,8 +113,3 @@ function goingByHand(board: Board, given: ReadonlySet<string>, span?: number): B
 }
 
 const whole = (p: Point): Point => ({ x: Math.round(p.x), y: Math.round(p.y) });
-
-function requireDiagram(format: Format): void {
-  if (format.layout !== "graph")
-    throw new CommandError(`${format.name.en} boards place their cards themselves: place works on a diagram`);
-}

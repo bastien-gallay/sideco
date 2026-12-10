@@ -48,10 +48,6 @@ function betweenOf(l: Line): [string, string] | undefined {
   if (src === undefined) return undefined;
   const dst = l.at(2);
   if (dst === undefined) throw new UsageError('usage: add TYPE "Title" --between SRC DST');
-  if (l.flags.has("from"))
-    throw new UsageError(
-      "--between and --from both link the new card: give one, --between SRC DST (the link to cut) or --from ID (the card it follows)",
-    );
   return [src, dst];
 }
 
