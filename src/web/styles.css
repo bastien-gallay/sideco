@@ -362,7 +362,7 @@ input[type="text"] {
   flex: 0 1 auto;
 }
 
-/* Which session the status, the Session tab, the count and the turn tell about: a name, kept short, beside the field. */
+/* Which session the status, the Session tab, the count and the turn tell about: a name, kept short, just before the field. */
 .session-picker {
   display: flex;
   flex: none;
@@ -3199,7 +3199,7 @@ legend {
 
 /* The form takes the room the bar leaves it, its field growing into it, the button at the end (T659). */
 .pass {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   justify-content: flex-end;
@@ -3391,6 +3391,7 @@ legend {
   .pass textarea {
     flex: 1;
     width: auto;
+    min-width: 0;
   }
 
   /* The name of the session gives way first: the field keeps its room. */
@@ -3750,8 +3751,7 @@ button.zen-exit {
 }
 
 /* Out of sight, still in reach of the keyboard: Tab or S brings the whole bar back. After .turn, which it hides. */
-.zen .bottom:not(:focus-within) .turn,
-.zen .bottom:not(:focus-within) .session-picker {
+.zen .bottom:not(:focus-within) .turn {
   position: absolute;
   width: 1px;
   height: 1px;

@@ -389,6 +389,9 @@ const turnBar = h(
   "div",
   { class: "turn" },
   turnSays,
+  // To whom it goes, just before what is written to it (S522); out of the form, which a reader who may not hand
+  // over does not see, while the session they read about is still theirs to choose.
+  sessionPicker,
   h(
     "form",
     {
@@ -415,8 +418,6 @@ const turnBar = h(
         if (notice) say(notice);
       },
     },
-    // To whom it goes, beside what is written to it (S522).
-    sessionPicker,
     passMessage,
     passButton,
   ),

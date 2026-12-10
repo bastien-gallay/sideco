@@ -11,8 +11,10 @@ describe("a session's colour (T661)", () => {
     expect(sessionColours("eng-ui")).toEqual(sessionColours("eng-ui"));
   });
 
-  test("tells sessions apart by their names", () => {
-    const names = ["eng-ui", "eng-core", "sideco-hq", "sideco-strat", "release"];
-    expect(new Set(names.map((name) => sessionColours(name).fill)).size).toBeGreaterThan(1);
+  test("tells sessions apart by their names, each always the same colour", () => {
+    // Pinned: a hash of anything but the whole name would move them.
+    expect(LABEL_COLOURS.indexOf(sessionColours("eng-ui"))).toBe(0);
+    expect(LABEL_COLOURS.indexOf(sessionColours("eng-core"))).toBe(1);
+    expect(LABEL_COLOURS.indexOf(sessionColours("sideco-hq"))).toBe(4);
   });
 });

@@ -1904,7 +1904,13 @@ describe("the bottom bar's field (S522)", () => {
         // Wider than it was (240 px): the room the bar leaves it.
         expect((await field.boundingBox())?.width ?? 0).toBeGreaterThan(320);
       }
+      // On a phone, the bar fits the screen: the field gives way rather than push the button out.
+      await page.setViewportSize({ width: 375, height: 800 });
+      await until("the bar within the screen", async () =>
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      );
     } finally {
+      await page.setViewportSize({ width: 1440, height: 900 });
       await language.selectOption("en");
       await page.waitForFunction(() => document.documentElement.lang === "en");
     }
@@ -6978,7 +6984,7 @@ describe("two sessions on one project", () => {
     expect(await page.locator(".pass-to").count()).toBe(0);
     // Beside the field that writes to it, named as the board is: its name as text, the list over it (S522, T660).
     expect(
-      await page.locator(".pass .session-picker + textarea").count(),
+      await page.locator(".turn .session-picker + form.pass").count(),
       "the session's picker just before the field",
     ).toBe(1);
     expect(await page.locator(".session-picker .session-title").textContent()).toBe("sideco-ui");
@@ -6999,10 +7005,13 @@ describe("two sessions on one project", () => {
     expect(await picker().inputValue()).toBe(OTHER);
     expect(await tint()).toBe(chosenTint);
     await page.emulateMedia({ colorScheme: "dark" });
-    expect(await page.locator(".session-title").isVisible()).toBe(true);
-    expect(await page.locator(".session-title").textContent()).toBe("sideco-ui");
-    await shot("t661-session-dark");
-    await page.emulateMedia({ colorScheme: "light" });
+    try {
+      expect(await page.locator(".session-title").isVisible()).toBe(true);
+      expect(await page.locator(".session-title").textContent()).toBe("sideco-ui");
+      await shot("t661-session-dark");
+    } finally {
+      await page.emulateMedia({ colorScheme: "light" });
+    }
     await until("the chosen session's turns again", async () =>
       (await asked()).join().endsWith(" Une question"),
     );
