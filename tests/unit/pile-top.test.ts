@@ -169,3 +169,16 @@ test("two piles gathered, the later top of the one taken along wins it back with
   t.do({ kind: "undo", board: "retro" }, "human");
   expect(shownAs(t.board(), "Q6")).toBe("Q5");
 });
+
+test("a top an undo gives back stands in no one's way: another's own top is still theirs to undo (T674)", () => {
+  const t = table(
+    `${RETRO}\nadd point "Lenteurs" --lane went-badly\nadd point "Lenteurs, encore" --lane went-badly\ngather Q4 Q5`,
+  );
+  t.do({ kind: "top", board: "retro", id: "Q5" }, "agent");
+  t.do({ kind: "gather", board: "retro", ids: ["Q1", "Q4"] }, "human");
+  t.do({ kind: "undo", board: "retro" }, "human");
+  expect(shownAs(t.board(), "Q4")).toBe("Q5");
+  t.do({ kind: "undo", board: "retro" }, "agent");
+  expect(t.events.at(-1)?.event).not.toBe("UndoRefused");
+  expect(shownAs(t.board(), "Q5")).toBe("Q4");
+});

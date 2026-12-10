@@ -112,7 +112,7 @@ function topAgain(board: Board, el: Element, group: string | undefined): BoardEv
   const [top, next] = membersOf(board, group);
   if (group === undefined || el.topped === undefined || top?.id !== el.id) return [];
   const was = next?.topped === undefined ? el.id : next.id;
-  return [{ event: "ElementTopped", board: board.id, id: el.id, group, was }];
+  return [{ event: "ElementTopped", board: board.id, id: el.id, group, was, along: true }];
 }
 
 /**
@@ -277,7 +277,16 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
       return el && scatteredBack(board, el, e.group);
     // The card seen before goes back on top (T460).
     case "ElementTopped":
-      return [{ event: "ElementTopped", board: b, id: e.was, group: e.group, was: e.id }];
+      return [
+        {
+          event: "ElementTopped",
+          board: b,
+          id: e.was,
+          group: e.group,
+          was: e.id,
+          ...(e.along && { along: e.along }),
+        },
+      ];
     case "LinkNotesMoved":
       return [
         { event: "LinkNotesMoved", board: b, src: e.newSrc, dst: e.newDst, newSrc: e.src, newDst: e.dst },
@@ -374,6 +383,8 @@ function joinedName(board: Board, name: string, e: Happened): string {
  * author's undo is refused, and says why, rather than skipping it unseen.
  */
 export function supersede(board: Board, e: Happened): void {
+  // A top given back with its card is no one's choice: it takes no one's way back from them (T674).
+  if (e.event === "ElementTopped" && e.along) return;
   const written = writes(e);
   if (written.length === 0) return;
   const overwritten = (back: BoardEvent): boolean =>

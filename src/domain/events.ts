@@ -112,8 +112,11 @@ type BoardFact =
   | { event: "ElementGathered"; board: string; id: string; group: string }
   /** The card leaves `group`. */
   | { event: "ElementScattered"; board: string; id: string; group: string }
-  /** The card is put on top of the pile of `group` (T460); `was` the one seen there before. */
-  | { event: "ElementTopped"; board: string; id: string; group: string; was: string }
+  /**
+   * The card is put on top of the pile of `group` (T460); `was` the one seen there before. `along`: put back by an
+   * undo or a redo with its card's way back to the pile, a top no one chose then (T674).
+   */
+  | { event: "ElementTopped"; board: string; id: string; group: string; was: string; along?: true }
   /**
    * On a diagram, the card is put at this point of the scene; without one, it has no place of its own.
    * `drawn`: the place the links gave it, kept as the diagram went by hand; nobody moved it.
