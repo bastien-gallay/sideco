@@ -9,9 +9,11 @@
  * also as `[src, dst]` pairs, and `external` read as `system`. Unknown fields are
  * ignored on the way in. Version 4 says each card's `parent`, a task's story (T455); in an older
  * file, a link from a story to its task is read as the task's parent, as the journal reads it.
+ * A card in a pile says its `group`, the id of the card on top of it (T668): an older file has none.
  */
 import { type Command, CommandError, type Spot, slugify } from "../commands.ts";
 import { addsLanes, type Format, findFormat, findType, wearsDone } from "../formats.ts";
+import { membersOf } from "../groups.ts";
 import { idParts, isElementId } from "../ids.ts";
 import { heldBy, highestUsed } from "../minting.ts";
 import { checkOrigin } from "../origin.ts";
@@ -32,6 +34,8 @@ export interface ModelElement {
   at?: { x: number; y: number };
   /** The card it is a part of, a task's story (T455). */
   parent?: string;
+  /** The pile it is in, a retro's points that say the same (T668), named by the card seen on top of it. */
+  group?: string;
 }
 
 /** The version of the file `toModel` writes. */
@@ -98,6 +102,7 @@ export function toModel(board: Board, originLabel?: string): Model {
       ...(e.labels?.length ? { labels: [...e.labels] } : {}),
       ...(e.at ? { at: { ...e.at } } : {}),
       ...(parentOf(board, e) ? { parent: e.parent } : {}),
+      ...pileOf(board, e.group),
     })),
     edges: board.edges.map((edge) => ({
       src: edge.src,
@@ -224,6 +229,7 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
   }
   for (const [id, parent] of parentOf)
     commands.push({ kind: "attach", board, id: named(id), parent: named(parent) });
+  commands.push(...piles(board, elements, named));
   // Placed after the links, so that the cards with no place of their own take the one the links give them.
   if (spots.length > 0) commands.push({ kind: "place", board, cards: spots });
   if (spots.length > 0 && model.byHand !== true) commands.push({ kind: "placing", board, byHand: false });
@@ -269,6 +275,29 @@ function readVersion(input: unknown): number {
   return input;
 }
 
+/** A word of the file, or undefined: an empty string says nothing. */
+const given = (value: unknown): string | undefined =>
+  typeof value === "string" && value !== "" ? value : undefined;
+
+/** A card's pile in the file: the id of the card seen on top of it, when it holds more than one (T668). */
+function pileOf(board: Board, group: string | undefined): { group?: string } {
+  const [top, ...under] = membersOf(board, group);
+  return top && under.length > 0 ? { group: top.id } : {};
+}
+
+/** The piles of a file (T668): the cards of each gathered again, in the file's order, and its top put back on top. */
+function piles(board: string, elements: readonly ModelElement[], named: (id: string) => string): Command[] {
+  const groups = new Map<string, string[]>();
+  for (const e of elements)
+    if (e.group && e.id) groups.set(e.group, [...(groups.get(e.group) ?? []), named(e.id)]);
+  return [...groups]
+    .filter(([, ids]) => ids.length > 1)
+    .flatMap(([top, ids]): Command[] => [
+      { kind: "gather", board, ids },
+      { kind: "top", board, id: named(top) },
+    ]);
+}
+
 function readElement(input: unknown, index: number, v1: boolean): ModelElement {
   const e = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
   if (typeof e.type !== "string" || typeof e.label !== "string") {
@@ -284,6 +313,7 @@ function readElement(input: unknown, index: number, v1: boolean): ModelElement {
     done: e.done === true ? true : undefined,
     at: readPoint(e.at),
     parent: typeof e.parent === "string" && isElementId(e.parent) ? e.parent : undefined,
+    group: given(e.group),
     labels: Array.isArray(e.labels)
       ? e.labels.filter((label): label is string => typeof label === "string" && label.trim() !== "")
       : undefined,
