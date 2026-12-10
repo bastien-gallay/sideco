@@ -8,9 +8,14 @@ import { t } from "./locale.ts";
 /** How far outside its card the ring of a focused or selected card is drawn: off the sticky's colour, always. */
 export const RING = 5;
 
-/** The ring of a focused or selected card, drawn around it rather than on it: it reads on every sticky. */
-export const ringMarkup = (card: { w: number; h: number }): string =>
-  `<rect class="card-ring" x="${-RING}" y="${-RING}" width="${card.w + 2 * RING}" height="${card.h + 2 * RING}" rx="${RING + 2}"/>`;
+/**
+ * The ring of a focused or selected card, drawn around it rather than on it: it reads on every sticky. Beside it, the
+ * halo a card a session changed lights as it arrives, then puts out (T614): its opacity alone moves.
+ */
+export const ringMarkup = (card: { w: number; h: number }): string => {
+  const box = `x="${-RING}" y="${-RING}" width="${card.w + 2 * RING}" height="${card.h + 2 * RING}" rx="${RING + 2}"`;
+  return `<rect class="card-halo" ${box}/><rect class="card-ring" ${box}/>`;
+};
 
 /**
  * The mark of a card that carries a change Claude has not read: a dot on the

@@ -1936,6 +1936,17 @@ kbd {
     opacity 200ms;
 }
 
+/*
+ * A card a session changed (T614): it glides longer and settles softly, so the eye can follow it there, then a
+ * halo lights around it as it arrives and puts itself out. Transform and opacity alone: no frame lays the page out.
+ */
+.card.by-session {
+  --glide: 640ms;
+  transition:
+    transform var(--glide) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms;
+}
+
 /* A sequence's message is not carried: its row follows the order of the cards (T585, T598). */
 .card:has(.card-arrow) {
   cursor: pointer;
@@ -2221,8 +2232,34 @@ kbd {
   stroke-width: 2;
 }
 
-.card.is-fresh .card-shape {
+.card.is-fresh:not(.by-session) .card-shape {
   animation: fresh 2.4s ease-out;
+}
+
+.card-halo {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.card.by-session .card-halo {
+  animation: arrived 1.4s ease-out var(--glide, 0ms) both;
+}
+
+@keyframes arrived {
+  0% {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 0.6;
+  }
+
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes fresh {
@@ -3343,6 +3380,12 @@ legend {
   .card.is-fresh .card-shape {
     transition: none;
     animation: none;
+  }
+
+  /* A session's card goes at once; its halo, which does not move, alone says it arrived (T614). */
+  .card.by-session {
+    --glide: 0ms;
+    transition: none;
   }
 }
 

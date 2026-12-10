@@ -9564,3 +9564,73 @@ describe("a story chosen again takes its tasks (T636)", () => {
     }
   });
 });
+
+describe("a card a session moves glides softly and says it arrived (T614)", () => {
+  const BOARD = "doux-t614";
+  /** What runs on the card and its halo: each animation's properties, and the card's own transition. */
+  const motion = (id: string) =>
+    card(id).evaluate((g) => ({
+      glide: Number.parseFloat(getComputedStyle(g).transitionDuration) || 0,
+      halo: (g.querySelector(".card-halo")?.getAnimations() ?? []).map((a) =>
+        ((a as CSSAnimation).effect as KeyframeEffect)
+          .getKeyframes()
+          .flatMap((k) =>
+            Object.keys(k).filter((p) => !["offset", "easing", "composite", "computedOffset"].includes(p)),
+          ),
+      ),
+    }));
+
+  test("Claude's move takes longer and lights a halo that fades, in transform and opacity alone; the human's does not", async () => {
+    const [moved, mine] = await agent(
+      `board new "Doux" --format kanban --id ${BOARD}\nadd task "Glisse" --lane todo\nadd task "Mienne" --lane todo`,
+    );
+    try {
+      await page.locator(".board-picker select").selectOption(BOARD);
+      await card(mine ?? "").waitFor();
+      await page.waitForTimeout(3000);
+      await agent(`move ${moved} --lane doing`, BOARD);
+      await until("marked as a session's", async () =>
+        ((await card(moved ?? "").getAttribute("class")) ?? "").includes("by-session"),
+      );
+      const claude = await motion(moved ?? "");
+      expect(claude.glide).toBeGreaterThanOrEqual(0.5);
+      expect(claude.halo.length).toBe(1);
+      expect([...new Set(claude.halo.flat())]).toEqual(["opacity"]);
+      await card(mine ?? "").click();
+      await page.keyboard.press("Shift+ArrowRight");
+      await until("the human's card moved", async () =>
+        ((await card(mine ?? "").getAttribute("class")) ?? "").includes("is-fresh"),
+      );
+      const human = await motion(mine ?? "");
+      expect(human.glide).toBeLessThan(0.5);
+      expect(human.halo.length).toBe(0);
+    } finally {
+      await page.keyboard.press("Escape");
+      await agent(`board rm ${BOARD}`);
+      await leftBoard(BOARD);
+    }
+  });
+
+  test("with reduced motion, the card goes at once and the halo alone says it", async () => {
+    const [moved] = await agent(
+      `board new "Doux" --format kanban --id ${BOARD}\nadd task "Glisse" --lane todo`,
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    try {
+      await page.locator(".board-picker select").selectOption(BOARD);
+      await card(moved ?? "").waitFor();
+      await page.waitForTimeout(3000);
+      await agent(`move ${moved} --lane doing`, BOARD);
+      await until("marked as a session's", async () =>
+        ((await card(moved ?? "").getAttribute("class")) ?? "").includes("by-session"),
+      );
+      const claude = await motion(moved ?? "");
+      expect(claude.glide).toBe(0);
+      expect(claude.halo.length).toBe(1);
+    } finally {
+      await page.emulateMedia({ reducedMotion: null });
+      await agent(`board rm ${BOARD}`);
+      await leftBoard(BOARD);
+    }
+  });
+});

@@ -4,7 +4,7 @@
  * server uses, so both always agree on what a board is.
  */
 import type { Command } from "../domain/commands.ts";
-import type { Recorded } from "../domain/events.ts";
+import type { Actor, Recorded } from "../domain/events.ts";
 import { handledAll } from "../domain/handled-all.ts";
 import { asBoardId, asElementId } from "../domain/ids.ts";
 import { boardLink, cardLink, readLink } from "../domain/links.ts";
@@ -46,8 +46,8 @@ export interface State {
   saving: boolean;
   /** The build of the page the companion serves now; null until it has said. */
   served: string | null;
-  /** Elements that changed moments ago, to draw the eye. */
-  fresh: Set<string>;
+  /** Elements that changed moments ago, to draw the eye, and who changed them: a session's glide softer (T614). */
+  fresh: Map<string, Actor>;
   error: string | null;
   /** How many commands of the reader's went through: an offer to take one back holds until the next. */
   gestures: number;
@@ -70,7 +70,7 @@ export const state: State = {
   connected: true,
   saving: false,
   served: null,
-  fresh: new Set(),
+  fresh: new Map(),
   error: null,
   gestures: 0,
   notice: null,
@@ -200,7 +200,7 @@ function receive(events: readonly Recorded[]): void {
 /** News, as opposed to history: draw the eye to it, and never move the human off their board. */
 function announce(event: Recorded): void {
   if ("board" in event && "id" in event && event.event !== "ElementRemoved")
-    markFresh(`${event.board}/${event.event === "ElementRenumbered" ? event.to : event.id}`);
+    markFresh(`${event.board}/${event.event === "ElementRenumbered" ? event.to : event.id}`, event.actor);
   followRenumbered(event);
   tellHidden(event, state.live, openBoard);
   if (event.event === "BoardRemoved") {
@@ -235,8 +235,8 @@ function followRenumbered(r: Recorded): void {
   for (const listener of renumbered) listener(r);
 }
 
-export function markFresh(key: string): void {
-  state.fresh.add(key);
+export function markFresh(key: string, by: Actor = "human"): void {
+  state.fresh.set(key, by);
   setTimeout(() => {
     state.fresh.delete(key);
     changed();

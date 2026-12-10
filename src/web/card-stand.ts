@@ -19,7 +19,10 @@ export function standCard(
   if (!held) g.style.transform = `translate(${card.x}px, ${card.y}px)`;
   g.classList.toggle("is-selected", state.selected === card.id);
   g.classList.toggle("is-link-source", state.linking === card.id);
-  g.classList.toggle("is-fresh", state.fresh.has(`${on.id}/${card.id}`));
+  const by = state.fresh.get(`${on.id}/${card.id}`);
+  g.classList.toggle("is-fresh", by !== undefined);
+  // A session's change, a move above all: it glides softer, and a halo says it arrived (T614).
+  g.classList.toggle("by-session", by === "agent");
   g.classList.toggle("is-new", isNew);
   g.classList.toggle("is-focus", focus?.includes(card.id) ?? false);
   g.classList.toggle("is-dim", focus !== undefined && !focus.includes(card.id));

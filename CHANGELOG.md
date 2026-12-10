@@ -48,6 +48,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- A card a session moves glides longer and settles softly, then a halo
+  lights around it as it arrives and puts itself out; with reduced motion,
+  the card goes at once and the halo alone says it (T614).
 - A kanban or a retro whose columns hide cards out of sight counts them
   without forcing the page to be laid out again: no longer once a column,
   nor at each frame of a side panel opening (T629).
