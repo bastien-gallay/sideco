@@ -20,6 +20,7 @@ import { pairKey } from "../domain/model.ts";
 import { arrowDefs, bandMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
 import { besideBox, linkedAdd } from "./add-linked.ts";
+import { placeOn } from "./add-place.ts";
 import { mountArchive } from "./archive-ask.ts";
 import { axisEditorBox, axisFocus, dressAxes } from "./axis-words.ts";
 import type { BoardHooks, BoardView } from "./board-api.ts";
@@ -329,9 +330,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     const matrix = root.getScreenCTM();
     if (!room || !matrix || pointed.kind === "none") return;
     const corner = new DOMPoint(room.x, room.y).matrixTransform(matrix);
-    const place = { x: corner.x, y: corner.y };
-    if (pointed.kind === "cell") beginAdd(typeId, { col: pointed.col, ...place });
-    else if (pointed.kind === "slot") beginAdd(typeId, { lane: pointed.lane, ...place });
+    const at = placeOn(pointed, typeId);
+    if (at) beginAdd(typeId, { ...at, x: corner.x, y: corner.y });
   }
 
   /**
@@ -843,9 +843,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     const at = toScene(event);
     const target = locate(on, at.x, at.y, undefined, seen(on, span));
     const snap = { x: event.clientX - 76 * zoom, y: event.clientY - 44 * zoom };
-    const first = format()?.types[0];
-    if (target.kind === "cell") beginAdd(target.type, { col: target.col, ...snap });
-    else if (target.kind === "slot" && first) beginAdd(first.id, { lane: target.lane, ...snap });
+    const where = placeOn(target, format()?.types[0]?.id);
+    if (where) beginAdd(where.type, { ...where, ...snap });
   }
 
   root.addEventListener("dblclick", (event) => {
