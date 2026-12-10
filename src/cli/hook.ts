@@ -6,7 +6,7 @@
  * A hook must never get in the agent's way: with no workspace, no server, or any
  * failure at all, this exits 0 and says nothing.
  */
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { captureCommands, captureDiagrams } from "../domain/capture.ts";
 import { LIMITS } from "../domain/commands.ts";
@@ -102,22 +102,25 @@ async function react(
 
   switch (event) {
     case "SessionStart": {
+      // A start, a resume or a compaction: what the session was told may be gone, so it is told again (T572).
+      forget(env, session);
       await send([{ kind: "session-start", cwd: where }, ...named(input)]);
       exportSession(env, session);
       const line = reminder(server.url, server.links);
+      const welcomed = `${await welcome(server)}\n${line}`;
       // Greeted last: a companion too slow to answer leaves the greeting for the next session.
-      const told = said(greeting(event, rewake, env), event, `${await welcome(server)}\n${line}`);
-      remind(env, session, line);
+      const told = said(greeting(event, rewake, env), event, welcomed);
+      remind(env, session, line, 0);
       return told;
     }
     case "UserPromptSubmit": {
       await send([...named(input), { kind: "prompt", text: clip(str(input.prompt) ?? "", LIMITS.prompt) }]);
-      const news = await changes(server, session, false);
-      // Where the companion is, said again only when it moved or there is news to link (T572).
-      const line = reminder(server.url, server.links);
-      const lead = news !== "" || reminded(env, session) !== line ? line : "";
-      remind(env, session, line);
-      return context(event, news, lead);
+      const found = await news(server, session, false);
+      return context(
+        event,
+        joined(found),
+        promptLead(env, session, reminder(server.url, server.links), found.text),
+      );
     }
     case "PreToolUse":
       await send([
@@ -129,7 +132,7 @@ async function react(
       const todos = readTodos(input);
       if (todos) commands.push({ kind: "todos", todos });
       await send(commands);
-      return context(event, await changes(server, session, true));
+      return context(event, (await news(server, session, true)).text);
     }
     case "PostToolUseFailure":
       await send([{ kind: "tool-finish", call: callId(input), ok: false }]);
@@ -153,6 +156,7 @@ async function react(
     case "StopFailure":
       return endTurn(server, session, event, input, send);
     case "SessionEnd":
+      forget(env, session);
       await send([{ kind: "session-end" }]);
       return QUIET;
     default:
@@ -220,16 +224,22 @@ async function rewakeOnTurn(
   return { exitCode: 2, stderr: frameChanges(waited.text) };
 }
 
-async function changes(server: Server, session: string, onlyWhenPassed: boolean): Promise<string> {
+interface News {
+  text: string;
+  writing?: string;
+}
+
+function news(server: Server, session: string, onlyWhenPassed: boolean): Promise<News> {
   const when = onlyWhenPassed ? "&when=passed" : "";
-  const found = await get<{ text: string; writing?: string }>(
+  return get<News>(
     server,
     `/api/changes?session=${encodeURIComponent(session)}&ack=1${when}`,
     HOOK_TIMEOUT_MS,
   );
-  // A prompt tells where the human writes; a tool's answer does not repeat it at every step (T449).
-  return onlyWhenPassed ? found.text : [found.text, found.writing].filter(Boolean).join("\n");
 }
+
+/** A prompt tells where the human writes; a tool's answer does not repeat it at every step (T449). */
+const joined = (found: News): string => [found.text, found.writing].filter(Boolean).join("\n");
 
 /** The human's changes, framed, after a lead line when there is one; nothing at all when both are empty. */
 function context(event: string, text: string, lead = ""): HookResult {
@@ -253,39 +263,70 @@ function said(toUser: string | undefined, event?: string, toClaude = ""): HookRe
 }
 
 /**
- * One line on every prompt: where this project's companion is, and how a reply
- * links what it cites. It outlives a compacted conversation, where the welcome
- * of the session start is gone.
+ * One line: where this project's companion is, and how a reply links what it
+ * cites. Said at a session's start, a resume's and a compaction's, then at a
+ * prompt only as promptLead allows (T572).
  */
 export function reminder(url: string, links: Links): string {
   const card = linkOf(links, "BOARD", "E1");
   return `Sideco runs at ${url}. When a reply cites a board or one of its cards, link it: [E1](${url}/${card}), [BOARD](${url}/${linkOf(links, "BOARD")}).`;
 }
 
+/** A prompt in this many says the line again whatever was kept: a turn rewound, or a hook cut short, may lose it. */
+const REMIND_EVERY = 20;
+
 /**
- * Where a session was last told the companion is (T572): under Sideco's home, a line a session, read and written by
- * the hook alone. The line is 245 characters, said at each prompt it was some 4 000 times in three weeks.
+ * The line a prompt leads with (T572): where the companion is, when the session was not told it yet, when it
+ * changed, when the human's changes come to be linked, or every REMIND_EVERY prompts; else none. The line is 245
+ * characters, and at each prompt it was said some 4 000 times in three weeks (R7).
  */
+function promptLead(
+  env: Record<string, string | undefined>,
+  session: string,
+  line: string,
+  text: string,
+): string {
+  const kept = reminded(env, session);
+  const due = text !== "" || kept?.line !== line || kept.since + 1 >= REMIND_EVERY;
+  remind(env, session, line, due ? 0 : (kept?.since ?? 0) + 1);
+  return due ? line : "";
+}
+
+/** Where a session's line is kept, under Sideco's home: read and written by the hook alone. */
 function remindedAt(env: Record<string, string | undefined>, session: string): string {
   return join(homeDir({ ...process.env, ...env }), "reminded", session.replace(/[^\w-]/g, "_"));
 }
 
-function reminded(env: Record<string, string | undefined>, session: string): string | undefined {
+/** The line last said to the session, and the prompts since; none kept, it is told again. */
+function reminded(
+  env: Record<string, string | undefined>,
+  session: string,
+): { line: string; since: number } | undefined {
   try {
-    return readFileSync(remindedAt(env, session), "utf8");
+    const [since = "", ...line] = readFileSync(remindedAt(env, session), "utf8").split("\n");
+    return { line: line.join("\n"), since: Number(since) || 0 };
   } catch {
     return undefined;
   }
 }
 
-/** Says the session was told `line`. Anything amiss, and it will be told again: never a reason for a hook to fail. */
-function remind(env: Record<string, string | undefined>, session: string, line: string): void {
+/** Says the session was told `line`, `since` prompts ago. Anything amiss, and it is told again: never a failure. */
+function remind(env: Record<string, string | undefined>, session: string, line: string, since: number): void {
   try {
     const path = remindedAt(env, session);
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, line);
+    writeFileSync(path, `${since}\n${line}`);
   } catch {
     // Told again at the next prompt.
+  }
+}
+
+/** The session is told the line again: at its start, or gone at its end. */
+function forget(env: Record<string, string | undefined>, session: string): void {
+  try {
+    rmSync(remindedAt(env, session), { force: true });
+  } catch {
+    // Kept: told at the latest REMIND_EVERY prompts on.
   }
 }
 

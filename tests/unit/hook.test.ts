@@ -51,7 +51,11 @@ beforeEach(() => {
       handle(new Request(url, { ...init, headers: { host: "127.0.0.1:1", ...init?.headers } })),
   };
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+  // What a session was told, kept by a hook run with the home the whole run shares (T572).
+  rmSync(join(homeDir(), "reminded"), { recursive: true, force: true });
+});
 
 /** Fires a hook the way Claude Code does: one JSON object, the common fields filled in. */
 function fire(
@@ -315,6 +319,39 @@ describe("bringing the human's changes back to the agent", () => {
     expect(context(await fire("UserPromptSubmit", { prompt: "moi", session_id: "s2" }))).toBe(
       reminder(BASE, "hash"),
     );
+  });
+
+  test("a start, a resume, a compaction: told again, even when the start did not get through (T572)", async () => {
+    await fire("UserPromptSubmit", { prompt: "avant" });
+    const ok = server;
+    // The companion answers the start's post, then not its welcome: the hook stays quiet.
+    server = {
+      ...ok,
+      fetch: (url, init) =>
+        String(url).includes("/health") ? Promise.reject(new Error("lent")) : ok.fetch(url, init),
+    };
+    expect(await fire("SessionStart", { source: "compact" })).toEqual(QUIET);
+    server = ok;
+    expect(context(await fire("UserPromptSubmit", { prompt: "après" }))).toBe(reminder(BASE, "go"));
+  });
+
+  test("said again every twenty prompts, a turn rewound or a hook cut short may have lost it (T572)", async () => {
+    await fire("SessionStart", { source: "startup" });
+    const told: boolean[] = [];
+    for (let k = 1; k <= 40; k++)
+      told.push(context(await fire("UserPromptSubmit", { prompt: `p${k}` })) !== "");
+    expect(told.filter(Boolean)).toHaveLength(2);
+    expect(told[19]).toBe(true);
+  });
+
+  test("where the human writes is not news enough to say the line again; a session's end forgets it (T572)", async () => {
+    await fire("SessionStart", { source: "startup" });
+    hub.typing.set("tab", { board: "commande", what: "reply", on: "N1" });
+    const prompt = context(await fire("UserPromptSubmit", { prompt: "et là ?" }));
+    expect(prompt).not.toBe("");
+    expect(prompt.includes(reminder(BASE, "go"))).toBe(false);
+    await fire("SessionEnd");
+    expect(context(await fire("UserPromptSubmit", { prompt: "reprise" }))).toContain(reminder(BASE, "go"));
   });
 
   test("a prompt after the human wrote says where the companion is, and how to link what a reply cites", async () => {
