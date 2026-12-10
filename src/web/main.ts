@@ -147,7 +147,7 @@ document.head.prepend(h("style", {}, SVG_STYLE));
 const statusPill = h("div", { class: "status", role: "status", "aria-live": "polite" });
 /** Claude waits for the human: said beside what Claude does, whatever board is on screen. */
 const waitsPill = h("div", { class: "waits", role: "status", "aria-live": "polite" });
-const claudeSays = [sessionPicker, statusPill, waitsPill];
+const claudeSays = [statusPill, waitsPill];
 /** Says the zoom, and fits the whole board when pressed: on a large board, the way to see all of it. */
 const zoomLabel = h(
   "button",
@@ -415,6 +415,8 @@ const turnBar = h(
         if (notice) say(notice);
       },
     },
+    // To whom it goes, beside what is written to it (S522).
+    sessionPicker,
     passMessage,
     passButton,
   ),

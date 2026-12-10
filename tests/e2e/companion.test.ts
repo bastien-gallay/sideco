@@ -2055,8 +2055,9 @@ describe("other workshops", () => {
 
   test("kanban: Mark done takes a task to the last lane, D to the lane before; the lane says it, not a tick", async () => {
     await card(write).click();
-    // Out of the way under ⋯: the toolbar shows the actions taken most.
+    // Out of the way under ⋯: the toolbar shows the actions taken most, once painted after the click.
     const tools = page.locator(".card-tools");
+    await until("the toolbar painted", async () => (await tools.locator(":scope > button").count()) > 0);
     expect(await tools.locator(":scope > button").allTextContents()).toEqual([
       "Rename",
       "Detail",
@@ -6975,6 +6976,12 @@ describe("two sessions on one project", () => {
     // With a choice of sessions, the button itself says which one the turn goes to (S337).
     expect(await page.locator(".pass button.primary").textContent()).toBe("Send to Claude · sideco-ui");
     expect(await page.locator(".pass-to").count()).toBe(0);
+    // Beside the field that writes to it, named as the board is: its name as text, the list over it (S522, T660).
+    expect(
+      await page.locator(".pass .session-picker + textarea").count(),
+      "the session's picker just before the field",
+    ).toBe(1);
+    expect(await page.locator(".session-picker .session-title").textContent()).toBe("sideco-ui");
     await page.locator(".pass textarea").fill("Pour la session choisie");
     await page.locator(".pass textarea").press("Enter");
     await until("the turn handed over", async () =>

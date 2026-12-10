@@ -287,23 +287,27 @@ input[type="text"] {
   margin: 0 6px 0 0;
 }
 
-.board-picker:has(select) {
+.board-picker:has(select),
+.session-picker:has(select) {
   position: relative;
   padding: 3px 6px;
   border-radius: 6px;
 }
 
-.board-picker:has(select):hover {
+.board-picker:has(select):hover,
+.session-picker:has(select):hover {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
-.board-picker:has(select:focus-visible) {
+.board-picker:has(select:focus-visible),
+.session-picker:has(select:focus-visible) {
   outline: 2px solid var(--accent-text);
   outline-offset: 1px;
 }
 
 /* The title gives way first when the window narrows; the words on the buttons never wrap. */
-.board-title {
+.board-title,
+.session-title {
   overflow: hidden;
   max-width: 280px;
   text-overflow: ellipsis;
@@ -311,7 +315,8 @@ input[type="text"] {
   font-weight: 600;
 }
 
-.board-title::after {
+.board-title::after,
+.session-title::after {
   content: "";
   display: inline-block;
   width: 6px;
@@ -335,7 +340,8 @@ input[type="text"] {
   text-align: center;
 }
 
-.board-picker select {
+.board-picker select,
+.session-picker select {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -361,10 +367,11 @@ input[type="text"] {
   flex: 0 1 auto;
 }
 
-/* Which session the status, the Session tab and the count tell about: a name, kept short. */
+/* Which session the status, the Session tab, the count and the turn tell about: a name, kept short, beside the field. */
 .session-picker {
   display: flex;
   flex: none;
+  align-items: center;
   min-width: 0;
 }
 
@@ -372,7 +379,7 @@ input[type="text"] {
   display: none;
 }
 
-.session-picker select {
+.session-title {
   max-width: 160px;
 }
 
