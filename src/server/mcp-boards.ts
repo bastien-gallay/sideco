@@ -31,9 +31,17 @@ const titleOf = (args: Args, action: string): string => {
   return title;
 };
 
-/** A setting given, or "" with clear: true; never taken away by omission, as origin and hint. */
+/** A string argument as given, "" included: "" says the workshop's word, as on the shell. */
+const given = (args: Args, key: string): string | undefined =>
+  typeof args[key] === "string" ? (args[key] as string) : undefined;
+
+/** A setting given, "" or clear: true for none; never taken away by omission, as origin and hint. */
 function cleared(args: Args, key: string, what: string): string {
-  const value = args.clear === true ? "" : text(args, key);
+  const value = given(args, key);
+  if (args.clear === true) {
+    if (value) throw new Refused(`${key} and clear: one of them, not both`);
+    return "";
+  }
   if (value === undefined) throw new Refused(`${key} needs ${what}, or clear: true`);
   return value;
 }
@@ -68,13 +76,11 @@ export const BOARD_ACTIONS = {
     const lane = text(args, "lane");
     if (lane === undefined) throw new Refused("hint needs the lane it describes, by its id (see show)");
     // Never cleared by omission, as origin: an empty hint, or clear, takes it away.
-    const hint = args.clear === true ? "" : text(args, "hint");
-    if (hint === undefined) throw new Refused("hint needs the text that describes the lane, or clear: true");
     return run(context, {
       kind: "hint-lane",
       board: boardOf(context.hub.workspace, text(args, "board")).id,
       lane,
-      hint,
+      hint: cleared(args, "hint", "the text that describes the lane"),
     });
   },
   // A kanban's tasks folded under their story, or its cards in their order (T589): `sideco view` on the shell.
@@ -108,8 +114,9 @@ export const BOARD_ACTIONS = {
       board: boardOf(context.hub.workspace, text(args, "board")).id,
       axis,
       label: cleared(args, "name", "the axis's name"),
-      low: text(args, "low"),
-      high: text(args, "high"),
+      // An end given empty gives back the workshop's word for it, as on the shell.
+      low: given(args, "low"),
+      high: given(args, "high"),
     });
   },
   colour: (context: ToolContext, args: Args): string => {

@@ -81,6 +81,13 @@ describe("sideco_boards writes the boards as the command line does (T463)", () =
     await boards({ action: "folder", clear: true });
     expect(sprint().purpose).toBeUndefined();
     expect(sprint().folder).toBeUndefined();
+    // A value and clear at once: refused, never one silently dropped.
+    const both = await boards({ action: "purpose", purpose: "Que livrer ?", clear: true });
+    expect(both).toEqual({ text: "purpose and clear: one of them, not both", isError: true });
+    // "" as on the shell: a hint given empty goes.
+    await boards({ action: "hint", lane: "doing", hint: "En cours" });
+    expect((await boards({ action: "hint", lane: "doing", hint: "" })).isError).toBe(false);
+    expect(sprint().hints?.doing).toBeUndefined();
     // Never taken away by omission.
     expect((await boards({ action: "purpose" })).text).toContain(
       "purpose needs the question the board answers",
@@ -106,6 +113,11 @@ describe("sideco_boards writes the boards as the command line does (T463)", () =
     expect(
       (await call("sideco_boards", { action: "axis", board: "tri", axis: "z", name: "Non" })).text,
     ).toContain("x or y");
+    // As on the shell: an end given empty, the workshop's word; a name given empty, the workshop's name.
+    await call("sideco_boards", { action: "axis", board: "tri", axis: "x", name: "Coût", low: "" });
+    expect(findBoard(hub.workspace, "tri")?.axes?.x).toEqual({ label: "Coût", high: "Haut" });
+    await call("sideco_boards", { action: "axis", board: "tri", axis: "x", name: "" });
+    expect(findBoard(hub.workspace, "tri")?.axes?.x).toBeUndefined();
     expect((await call("sideco_boards", { action: "colour", key: "@", colour: "teal" })).isError).toBe(false);
     expect(hub.workspace.colours).toEqual({ assignee: "teal" });
     await call("sideco_boards", { action: "colour", key: "@", colour: "auto" });

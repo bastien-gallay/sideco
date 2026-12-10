@@ -11,6 +11,7 @@ import { checkShow, describeBoard, describeBoards, describeCard, type ReadMore }
 import { filesAt } from "../domain/files-at.ts";
 import { asElementId } from "../domain/ids.ts";
 import { describeFind } from "../domain/project-digest.ts";
+import { LABEL_COLOUR_NAMES } from "../domain/render/labels.ts";
 import type { Hub } from "./hub.ts";
 import { type Args, boardOf, chosen, text } from "./mcp-args.ts";
 import { BATCH } from "./mcp-batch.ts";
@@ -87,25 +88,31 @@ const BOARDS: Tool = {
       },
       notes: { type: "boolean", description: "show: the open notes and nothing else." },
       words: { type: "string", description: "find: the words every card found holds." },
-      purpose: { type: "string", description: "purpose: the question the board answers." },
+      purpose: {
+        type: "string",
+        description: "purpose: the question the board answers; empty, the workshop's comes back.",
+      },
       folder: {
         type: "string",
-        description: "folder: the folder the board goes in, as the page groups them.",
+        description: "folder: the folder the board goes in, as the page groups them; empty takes it out.",
       },
       axis: { type: "string", enum: ["x", "y"], description: "axis: the axis it names." },
       name: { type: "string", description: "axis: its name; empty gives back the workshop's." },
-      low: { type: "string", description: "axis: the name of its low end." },
-      high: { type: "string", description: "axis: the name of its high end." },
+      low: { type: "string", description: "axis: the name of its low end; empty gives back the workshop's." },
+      high: {
+        type: "string",
+        description: "axis: the name of its high end; empty gives back the workshop's.",
+      },
       key: { type: "string", description: "colour: the key of a label, type, epic or @ for every @name." },
       colour: {
         type: "string",
-        description:
-          "colour: blue, green, purple, orange, teal, pink, olive, grey, or auto to leave it to chance.",
+        enum: [...LABEL_COLOUR_NAMES, "auto"],
+        description: "colour: the colour of the key's labels, or auto to leave it to chance.",
       },
       clear: {
         type: "boolean",
         description:
-          "origin: the board lets its card go. hint, purpose, folder: the lane's description, the question or the folder goes.",
+          "origin: the board lets its card go. hint: the lane's description goes. purpose: the workshop's question comes back. folder: the board leaves its folder. axis: its name, the workshop's again.",
       },
     },
     required: ["action"],
