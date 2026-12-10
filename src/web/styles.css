@@ -1881,6 +1881,11 @@ kbd {
   pointer-events: none;
 }
 
+/* What the keyboard reaches in the headings, the pointer reaches too: a name kept in sight is still clicked (T678). */
+.layer-heads [tabindex] {
+  pointer-events: auto;
+}
+
 /* The name of a lane, or of a story map's version, takes a double-click: it is renamed in place (T678). */
 .layer-heads .lane-label,
 .layer-heads .slice-label {
