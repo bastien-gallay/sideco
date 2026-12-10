@@ -181,3 +181,29 @@ describe("the card a board details, through export and import (T574)", () => {
     expect(fromModel(model, "lone", hub().workspace)[0]).not.toHaveProperty("origin");
   });
 });
+
+describe("a board never holds the card it details (T575)", () => {
+  const two = (origin?: string) => ({ ...made("two", origin), format: "c4-context" });
+
+  test("a card moved to the board that details it is refused, and stays", () => {
+    const h = hub();
+    run(h, two("Y1"));
+    expect(() => run(h, { kind: "transfer", board: "ctx", ids: ["Y1"], to: "two" })).toThrow(
+      /Y1 cannot move to "two": that board details it/,
+    );
+    expect(ctx(h).elements.some((e) => e.id === "Y1")).toBe(true);
+    run(h, { kind: "transfer", board: "ctx", ids: ["Y2"], to: "two" });
+    expect(board(h, "two").elements.some((e) => e.id === "Y2")).toBe(true);
+  });
+
+  test("an undo that would bring it back there is refused", () => {
+    const h = hub();
+    run(h, two());
+    run(h, { kind: "transfer", board: "ctx", ids: ["Y1"], to: "two" });
+    run(h, { kind: "transfer", board: "two", ids: ["Y1"], to: "ctx" });
+    // The human says it, so that the agent's undo is still its move.
+    h.dispatch([parseCommand({ kind: "origin", board: "two", card: "Y1" })], { actor: "human" });
+    expect(() => run(h, { kind: "undo", board: "two" })).toThrow(/two" details Y1 now/);
+    expect(board(h, "two").elements.some((e) => e.id === "Y1")).toBe(false);
+  });
+});

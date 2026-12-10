@@ -62,6 +62,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- A card cannot move to the board that details it, nor come back on it by
+  an undo: a board never holds its own card. A copy, a new card, still
+  goes (T575).
 - `sideco export --format json` keeps the card a board details, with its
   name, and `sideco import` gives it back where a card of that id bears
   that name and opens no other board; otherwise the board comes in

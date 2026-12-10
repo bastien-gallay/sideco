@@ -92,7 +92,12 @@ function idHolds(el: Element, type: ElementType, format: Format, board: string):
 export function transfer(ws: Workspace, from: Board, cmd: Transfer): BoardEvent[] {
   const { to, cards: taken } = crossing(ws, from, cmd);
   const format = requireFormat(to.format);
-  for (const { el, type } of taken) idHolds(el, type, format, to.id);
+  for (const { el, type } of taken) {
+    // A board never holds the card it details (S13, T575): a copy, a new card, may go.
+    if (to.origin === el.id)
+      throw new CommandError(`${el.id} cannot move to "${to.id}": that board details it`);
+    idHolds(el, type, format, to.id);
+  }
   const moving = new Set(taken.map(({ el }) => el.id));
   const { fell, left } = parentsOnMove(from, to, moving);
   const restored = taken.map(
@@ -152,7 +157,7 @@ export function parentsOnMove(
 
 /**
  * An undo or a redo that would bring a card back on `board` while another board
- * holds it: refused, so that an id is never on two boards. The other board's undo goes first,
+ * holds it, or on the board that details it: refused, so that an id is never on two boards. The other board's undo goes first,
  * or in the same step (`leaving`, the board the same undo takes the card off, T442).
  */
 export function heldElsewhere(
@@ -165,6 +170,9 @@ export function heldElsewhere(
     if (e.event !== "ElementRestored" && e.event !== "ElementAdded") continue;
     const other = ws.boards.find((b) => b.id !== board && b.id !== leaving && findElement(b, e.id));
     if (other) throw new CommandError(`${e.id} is on "${other.id}" now: undo there first`);
+    // Nor on the board that details it now (T575).
+    if (findBoard(ws, board)?.origin === e.id)
+      throw new CommandError(`"${board}" details ${e.id} now: it cannot come back on it`);
   }
 }
 
