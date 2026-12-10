@@ -35,7 +35,7 @@ import { type Held, headingsDrop, holdInView, liftHeadings } from "./headings.ts
 import { focusNext, keepingFocus } from "./keep-focus.ts";
 import { LaneDrag } from "./lane-drag.ts";
 import { mountLaneFold, seen } from "./lane-fold.ts";
-import { LANE_NAME, laneNamed, laneNames, offersAt } from "./lane-names.ts";
+import { laneNamed, laneNames, offersAt } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
 import { linkHandle } from "./link-handle.ts";
 import { linkChosen, linkFrom, wireReleased } from "./link-hint.ts";
@@ -45,7 +45,8 @@ import { type NoteWriting, writeNoteOn, writeNoteOnLink } from "./note-writer.ts
 import { arrange } from "./reading-order.ts";
 import { changed, isLive, send, state } from "./store.ts";
 import { TabStop } from "./tab-stop.ts";
-import { type AddPlace, type Direction, keyAdd, neighbour, readingGroups } from "./view.ts";
+import { type AddPlace, addedAt, type Direction, keyAdd, neighbour, readingGroups } from "./view.ts";
+import { writeUnder } from "./write-under.ts";
 
 /** The offers drawn in the headings: they come down with them when the board scrolls. */
 const HEADING_OFFERS: ReadonlySet<string> = new Set(["lane", "remove-lane", "column", "remove-column"]);
@@ -612,16 +613,14 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     const box = place
       ? new DOMRect(place.x, place.y, 152 * zoom, 88 * zoom)
       : new DOMRect(frame.left + 16, frame.top + 16, 168, 88);
-    const from = place?.from ?? (f.layout === "graph" ? (state.selected ?? undefined) : undefined);
+    const chosen = f.layout === "graph" ? (state.selected ?? undefined) : undefined;
     // Given up, the words leave the keyboard on the card they were asked from (`back`).
     const kind = { name: t.cardLabel, lines: false, back: place?.back };
     const typed = type.id;
     openEditor(box, "", t.newCard(type.label[locale], type.hint[locale]), type, added, kind);
     function added(label: string): Promise<boolean> | undefined {
-      const { col, lane, before } = place ?? {};
-      const command: Command = { kind: "add", board: boardId, type: typed, label, col, lane, before, from };
       return saved(
-        send(command).then((minted) => {
+        send({ kind: "add", ...addedAt(boardId, typed, label, place, chosen) }).then((minted) => {
           const id = minted?.[0];
           if (id) {
             state.selected = id;
@@ -776,20 +775,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     paintTools();
   });
 
-  /** What a double click writes, by what it lands on: a name, a hint, a word of an axis, a link. False for none of them. */
-  function writeUnder(target: Element | null): boolean {
-    const heading = target?.closest<SVGTextElement>(LANE_NAME);
-    const hinted = target?.closest<SVGTextElement>("text.lane-hint, text.lane-hint-blank")?.dataset.lane;
-    const axis = target?.closest<SVGTextElement>("text.axis-label, text.axis-bound");
-    const conn = target?.closest<SVGGElement>("g.conn")?.dataset;
-    if (heading) lanes.rename(heading);
-    else if (hinted) lanes.hint(hinted);
-    else if (axis) nameAxis(axis);
-    else if (conn?.src && conn.dst) nameLink(conn.src, conn.dst);
-    else return false;
-    return true;
-  }
-
   /** A double click on an empty place adds a card there, its editor under the pointer. */
   function addAt(on: Board, event: MouseEvent): void {
     const at = toScene(event);
@@ -807,7 +792,8 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       rename(id);
       return;
     }
-    if (!writeUnder(target)) addAt(board, event);
+    if (!writeUnder(target, { heading: lanes.rename, hint: lanes.hint, axis: nameAxis, link: nameLink }))
+      addAt(board, event);
   });
 
   /** The keyboard is on a card: Tab comes back to that one. */

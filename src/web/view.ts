@@ -446,6 +446,18 @@ export interface AddPlace {
   from?: string;
 }
 
+/** What a new card's name adds, where it was asked for; on a graph, from the card chosen unless told otherwise. */
+export function addedAt(
+  board: string,
+  type: string,
+  label: string,
+  place: Partial<AddPlace> | undefined,
+  chosen: string | undefined,
+): Omit<Extract<Command, { kind: "add" }>, "kind"> {
+  const { col, lane, before, from = chosen } = place ?? {};
+  return { board, type, label, col, lane, before, from };
+}
+
 /** The move Shift and an arrow ask for on the heading of a kanban lane: one lane that way; undefined at an end. */
 export function laneKeyMove(board: Board, lane: string, direction: Direction): Command | undefined {
   const lanes = lanesOf(board);
