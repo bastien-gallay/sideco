@@ -206,10 +206,9 @@ const grownGiven = (f: Fields): { from?: string; system?: string } => ({
 /** A folder's name, as a board carries it: trimmed, "" for none. */
 const folderName = (f: Fields, key = "folder"): string => text(f, key, LIMITS.title, true).trim();
 
-/** The folder a board is made in, when one is given: blank is none (T687). */
+/** The folder a board is made in, when one is given: "" is none, its source's not taken (T687). */
 const folderGiven = (f: Fields): { folder?: string } => {
-  const folder = f.folder === undefined ? "" : folderName(f);
-  return folder ? { folder } : {};
+  return f.folder === undefined ? {} : { folder: folderName(f) };
 };
 
 /** The card a board details from now on, or none: "" lets it go (S13). */

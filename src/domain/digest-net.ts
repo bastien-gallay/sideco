@@ -18,7 +18,7 @@ import { apply, type Board, type Element, findBoard, findElement, type Workspace
 
 /** One thing to tell, as data: netted while the journal is read, worded once it is read. */
 export type Change =
-  | { kind: "board-created"; title: string; format: string }
+  | { kind: "board-created"; title: string; format: string; folder?: string }
   | { kind: "board-retitled"; title: string }
   | { kind: "board-purposed"; purpose: string }
   | { kind: "board-foldered"; folder: string }
@@ -200,7 +200,7 @@ export type On<K extends Recorded["event"]> = (c: Telling, e: Extract<Recorded, 
 const TELL: { [K in Recorded["event"]]?: On<K> } = {
   BoardCreated: (c, e) => {
     c.made.add(e.board);
-    c.put("board", "", { kind: "board-created", title: e.title, format: e.format });
+    c.put("board", "", { kind: "board-created", title: e.title, format: e.format, folder: e.folder });
   },
   BoardRetitled: (c, e) => c.put("title", "", { kind: "board-retitled", title: e.title }),
   BoardPurposed: (c, e) => c.put("purpose", "", { kind: "board-purposed", purpose: e.purpose }),

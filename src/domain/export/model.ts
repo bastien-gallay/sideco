@@ -140,7 +140,15 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
   const origin =
     typeof model.origin === "string" && !originLeftOut(model, board, ws) ? model.origin : undefined;
   const commands: Command[] = [
-    { kind: "create-board", board, title, format: formatId, ...(origin ? { origin } : {}) },
+    // Its folder as the model says it, none included: never the one of its card's board (T687).
+    {
+      kind: "create-board",
+      board,
+      title,
+      format: formatId,
+      ...(origin ? { origin } : {}),
+      folder: typeof model.folder === "string" ? model.folder : "",
+    },
   ];
   const names = (typeof model.lanes === "object" && model.lanes !== null ? model.lanes : {}) as Record<
     string,
@@ -164,8 +172,6 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
   }
   if (typeof model.purpose === "string" && model.purpose)
     commands.push({ kind: "purpose", board, purpose: model.purpose });
-  if (typeof model.folder === "string" && model.folder)
-    commands.push({ kind: "folder", board, folder: model.folder });
   const lanes = order ?? [...given];
   const hints = (typeof model.hints === "object" && model.hints !== null ? model.hints : {}) as Record<
     string,

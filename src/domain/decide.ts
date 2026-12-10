@@ -90,8 +90,9 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
     requireFormat(cmd.format);
     const holder = cmd.origin ? checkOrigin(ws, cmd.board, cmd.origin) : undefined;
     const origin = cmd.origin ? { origin: cmd.origin } : {};
-    // Filed as it is made (T687): none given, its source's, as an archive (and boardFrom for cards moved to it).
-    const folder = cmd.folder ?? (holder ?? (cmd.from ? findBoard(ws, cmd.from) : undefined))?.folder;
+    // Filed as it is made (T687): none given, the folder of the card's board, as an archive takes its source's
+    // (boardFrom gives the cards' own); "" given is none.
+    const folder = cmd.folder ?? holder?.folder;
     const filed = folder ? { folder } : {};
     return {
       events: [

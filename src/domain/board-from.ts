@@ -22,7 +22,7 @@ export function boardMade(
     title,
     format: format ?? "event-storming",
     ...(origin ? { origin } : {}),
-    ...(folder ? { folder } : {}),
+    ...(folder !== undefined ? { folder } : {}),
   };
 }
 

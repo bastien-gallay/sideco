@@ -81,7 +81,8 @@ const placed = (before: string | undefined): string => (before ? ` before ${befo
 /** How each kind of change is said, in one line. */
 const SAID: { [K in Change["kind"]]: Said<K> } = {
   passed: () => undefined, // said at the foot
-  "board-created": (c) => `+ board created: ${quote(c.title)} (${c.format})`,
+  "board-created": (c) =>
+    `+ board created: ${quote(c.title)} (${c.format})${c.folder ? ` in ${quote(c.folder)}` : ""}`,
   "board-retitled": (c) => `~ board retitled ${quote(c.title)}`,
   "board-purposed": (c) =>
     c.purpose ? `~ board asks ${quote(c.purpose)}` : "~ board back to its workshop's question",

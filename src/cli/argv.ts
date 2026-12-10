@@ -240,6 +240,8 @@ export function boardAction(tokens: readonly string[], board: string | undefined
 function grownFromLine(title: string, flags: ReadonlyMap<string, string>): WireCommand {
   const format = flags.get("format");
   if (flags.has("on")) throw new UsageError("--from gives the board its card, the system: not with --on");
+  if (flags.has("folder"))
+    throw new UsageError("--from files the board with its context: not with --folder (sideco folder after)");
   if (format !== undefined && format !== "c4-container")
     throw new UsageError(`--from makes a c4-container board, not a ${format} one`);
   const made = boardMade(title, { id: flags.get("id"), format: "c4-container" });

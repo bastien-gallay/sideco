@@ -7,6 +7,8 @@ import { describe, expect, test } from "bun:test";
 import { boardAction, parseBatch } from "../../src/cli/argv.ts";
 import { boardFrom } from "../../src/domain/board-from.ts";
 import { parseCommand } from "../../src/domain/commands.ts";
+import { describeChanges } from "../../src/domain/digest.ts";
+import { fromModel, toModel } from "../../src/domain/export/model.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
@@ -109,9 +111,36 @@ describe("a board made in a folder (T687)", () => {
     expect(findBoard(hub.workspace, "retro")?.folder).toBe("Équipe");
   });
 
-  test("a folder given empty or blank is none", () => {
+  test("a folder given empty is none: it takes not its source's", () => {
+    const t = table(`${FILED}\nboard new "Hors dossier" --format flow --id hors --on A1 --folder ""`);
+    expect(folderOf(t, "hors")).toBeUndefined();
     expect(
       parseCommand({ kind: "create-board", board: "b", title: "B", format: "kanban", folder: "  " }),
-    ).not.toHaveProperty("folder");
+    ).toMatchObject({ folder: "" });
+  });
+
+  test("a model made again keeps its own folder, none included: never its card's board's", () => {
+    const t = table(`${FILED}\nboard new "Détail" --format flow --id detail --on A1 --folder ""`);
+    const detail = findBoard(t.ws, "detail");
+    if (!detail) throw new Error("no detail");
+    const model = toModel(detail, "Commander");
+    t.do({ kind: "remove-board", board: "detail" });
+    for (const command of fromModel(model, "detail-2", t.ws))
+      t.do(command as unknown as Record<string, unknown>);
+    expect(findBoard(t.ws, "detail-2")?.origin).toBe("A1");
+    expect(folderOf(t, "detail-2")).toBeUndefined();
+  });
+
+  test("a board grown from a context is filed with it: --folder is refused there", () => {
+    expect(() => boardAction(["board", "new", "C", "--from", "ctx", "--folder", "X"], undefined)).toThrow(
+      "not with --folder",
+    );
+  });
+
+  test("the agent is told the folder a board is made in", () => {
+    const t = table(FILED, "human");
+    const mark = t.seq;
+    t.script('board new "Retro" --format retro --id retro --folder "Équipe"', "human");
+    expect(describeChanges(t.events, mark).text).toContain('+ board created: "Retro" (retro) in "Équipe"');
   });
 });
