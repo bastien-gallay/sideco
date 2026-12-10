@@ -111,6 +111,7 @@ function scatteredBack(board: Board, el: Element, group: string): BoardEvent[] {
   const back = groupAgain(board.id, el.id, el.group, group);
   const [top, next] = membersOf(board, group);
   if (el.topped === undefined || top?.id !== el.id) return [back];
+  // Alone, the last of a pile of two to leave, it still needs it: the other comes back under it, older or not.
   return [back, { event: "ElementTopped", board: board.id, id: el.id, group, was: next?.id ?? el.id }];
 }
 
