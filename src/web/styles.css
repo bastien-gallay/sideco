@@ -1881,8 +1881,9 @@ kbd {
   pointer-events: none;
 }
 
-/* The name of a lane takes a double-click: it is renamed in place. */
-.layer-heads .lane-label {
+/* The name of a lane, or of a story map's version, takes a double-click: it is renamed in place (T678). */
+.layer-heads .lane-label,
+.layer-heads .slice-label {
   pointer-events: auto;
   cursor: text;
 }

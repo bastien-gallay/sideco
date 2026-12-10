@@ -8379,6 +8379,33 @@ describe("a story added in a version of a story map (T677)", () => {
   });
 });
 
+describe("a version of a story map renamed by a double click (T678)", () => {
+  test("a double click on a version's name opens it to writing; Enter names it", async () => {
+    const BOARD = "versions-t678";
+    // The ids made, `board new` aside: the version, the activity, the story.
+    const [, , story] = await agent(
+      `board new "Versions" --format story-map --id ${BOARD}\nslice add "Lot 1"\nadd activity "Chercher" --col 1\nadd story "Par nom" --col 1 --lane lane-1`,
+    );
+    try {
+      await page.locator(".board-picker select").selectOption(BOARD);
+      await card(story).waitFor();
+      const name = page.locator(".heads-rows .slice-label", { hasText: "Lot 1" });
+      await name.dblclick();
+      const editor = page.locator("textarea.card-editor");
+      await editor.waitFor({ state: "visible" });
+      await editor.fill("Version 1");
+      await editor.press("Enter");
+      await until(
+        "the version renamed",
+        async () =>
+          ((await workspace()).boards.find((b) => b.id === BOARD)?.lanes["lane-1"] ?? "") === "Version 1",
+      );
+    } finally {
+      await agent(`board rm ${BOARD}`);
+    }
+  });
+});
+
 describe("a lane of a story map, folded and chosen (T400)", () => {
   test("its chevron folds it into a strip, H then Z too; H then A chooses its stories, C then A the activity's", async () => {
     const BOARD = "couloirs-t400";
