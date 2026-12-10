@@ -89,3 +89,36 @@ test("sideco show names the top and the cards under it; Claude is told the card 
   expect(describeCard(t.board(), "Q3")).toContain("(under Q2)");
   expect(describeChanges(t.events, before).text).toContain("~ Q2 put on top of Q1, Q3");
 });
+
+test("the top taken out of its pile comes back on top with an undo (T673)", () => {
+  const t = table(RETRO);
+  t.do({ kind: "top", board: "retro", id: "Q3" }, "human");
+  t.do({ kind: "ungather", board: "retro", id: "Q3" }, "human");
+  expect(shownAs(t.board(), "Q2")).toBe("Q1");
+  t.do({ kind: "undo", board: "retro" }, "human");
+  expect(shownAs(t.board(), "Q1")).toBe("Q3");
+  expect(kinOf(t.board(), "Q3").children).toEqual(["Q1", "Q2"]);
+  // Redone, it is out again, and the pile is as it was then.
+  t.do({ kind: "redo", board: "retro" }, "human");
+  expect(kinOf(t.board(), "Q3").gathered && kinOf(t.board(), "Q3").parent).toBeUndefined();
+  expect(shownAs(t.board(), "Q2")).toBe("Q1");
+});
+
+test("of a pile of two, both out: an undo gathers them, the top on top again (T673)", () => {
+  const t = table(
+    `${RETRO}\nadd point "Lenteurs" --lane went-badly\nadd point "Lenteurs, encore" --lane went-badly\ngather Q4 Q5`,
+  );
+  t.do({ kind: "top", board: "retro", id: "Q5" }, "human");
+  t.do({ kind: "ungather", board: "retro", id: "Q4" }, "human");
+  expect(kinOf(t.board(), "Q5").gathered && kinOf(t.board(), "Q5").children).toEqual([]);
+  t.do({ kind: "undo", board: "retro" }, "human");
+  expect(shownAs(t.board(), "Q4")).toBe("Q5");
+});
+
+test("a card under the top taken out and back: the top stays the top (T673)", () => {
+  const t = table(RETRO);
+  t.do({ kind: "top", board: "retro", id: "Q3" }, "human");
+  t.do({ kind: "ungather", board: "retro", id: "Q1" }, "human");
+  t.do({ kind: "undo", board: "retro" }, "human");
+  expect(shownAs(t.board(), "Q1")).toBe("Q3");
+});

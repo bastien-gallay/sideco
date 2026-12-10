@@ -9,7 +9,7 @@
 import { type BoardEvent, type Envelope, MADE_UP_SESSION, type Recorded } from "./events.ts";
 import { lanesOf } from "./formats.ts";
 import { nameOf } from "./gesture-name.ts";
-import { scatteredByUnlink } from "./groups.ts";
+import { membersOf, scatteredByUnlink } from "./groups.ts";
 import { kindOf } from "./model.ts";
 import { detachedByUnlink } from "./parent.ts";
 import { relaid } from "./relink.ts";
@@ -102,6 +102,17 @@ const withdrawn = (b: string, note: { id: string; thread?: string }): BoardEvent
   id: note.id,
   ...(note.thread ? { thread: note.thread } : {}),
 });
+
+/**
+ * A card taken out of its pile goes back in; the one on top goes back on top (T673), over the card seen in its place
+ * meanwhile, so that a redo puts that one back.
+ */
+function scatteredBack(board: Board, el: Element, group: string): BoardEvent[] {
+  const back = groupAgain(board.id, el.id, el.group, group);
+  const [top, next] = membersOf(board, group);
+  if (el.topped === undefined || top?.id !== el.id) return [back];
+  return [back, { event: "ElementTopped", board: board.id, id: el.id, group, was: next?.id ?? el.id }];
+}
 
 /**
  * The events that take `e` back, read from the board as it stands before `e`.
@@ -244,8 +255,9 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
     case "ElementDetached":
       return el && [parentAgain(b, el.id, el.parent, e.parent)];
     case "ElementGathered":
-    case "ElementScattered":
       return el && [groupAgain(b, el.id, el.group, e.group)];
+    case "ElementScattered":
+      return el && scatteredBack(board, el, e.group);
     // The card seen before goes back on top (T460).
     case "ElementTopped":
       return [{ event: "ElementTopped", board: b, id: e.was, group: e.group, was: e.id }];

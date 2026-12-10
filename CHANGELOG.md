@@ -109,6 +109,8 @@ All notable changes to Sideco are listed here. The format follows
 - A retro's piles, in their order and with their top, come back from a board's
   json file: `sideco export --format json`, then `sideco import`, used to
   give them back loose (T668).
+- An undo of a card taken out of its pile puts it back on top when it was
+  the top, rather than under the oldest point (T673).
 - A story map's version moved to the end stays above To sort, as one added
   there does (T664).
 - From the plugin, a hook loads 31 modules instead of the whole command
