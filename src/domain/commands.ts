@@ -191,21 +191,6 @@ function pairOf(f: Fields, key: string): Pair {
   return { src: idOrName(ends, "src"), dst: idOrName(ends, "dst") };
 }
 
-/**
- * A board made with its title: its id made from the title, an event storming, unless they are given (T463);
- * `origin`, the card it details (S13).
- */
-export function boardMade(title: string, id?: string, format?: string, origin?: string): Command {
-  const board = id ?? slugify(title);
-  return {
-    kind: "create-board",
-    board,
-    title,
-    format: format ?? "event-storming",
-    ...(origin ? { origin } : {}),
-  };
-}
-
 /** The card a board is made to detail, when one is given (S13). */
 const originGiven = (f: Fields): { origin?: string } =>
   f.origin === undefined ? {} : { origin: idOrName(f, "origin") };

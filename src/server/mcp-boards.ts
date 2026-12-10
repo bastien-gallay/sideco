@@ -6,7 +6,8 @@
  */
 
 import { addressIn } from "../domain/address.ts";
-import { boardMade, type Command } from "../domain/commands.ts";
+import { boardMade } from "../domain/board-from.ts";
+import type { Command } from "../domain/commands.ts";
 import { asElementId } from "../domain/ids.ts";
 import { said } from "../domain/take-back.ts";
 import { viewOf } from "../domain/viewing.ts";

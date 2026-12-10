@@ -3,8 +3,24 @@
  * one made from cards chosen (T366): of the same workshop, it takes them under their ids, as `move --to-board`
  * does. Sent as one gesture, one undo takes back both the cards' move and the board (undo.ts).
  */
-import { type Command, slugify } from "./commands.ts";
+import type { Command } from "./commands.ts";
+import { slugify } from "./ids.ts";
 import { type Board, findBoard, type Workspace } from "./workspace.ts";
+
+/**
+ * A board made with its title: its id made from the title, an event storming, unless they are given (T463);
+ * `origin`, the card it details (S13).
+ */
+export function boardMade(title: string, id?: string, format?: string, origin?: string): Command {
+  const board = id ?? slugify(title);
+  return {
+    kind: "create-board",
+    board,
+    title,
+    format: format ?? "event-storming",
+    ...(origin ? { origin } : {}),
+  };
+}
 
 /** A board id not in use yet, nor a removed board's, which an undo may bring back: the slug, or with a number. */
 export function freeBoardId(ws: Workspace, slug: string): string {

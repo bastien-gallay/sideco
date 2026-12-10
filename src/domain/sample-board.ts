@@ -3,7 +3,8 @@
  * knows, ordering a coffee, whose notes say what to try. In English for now, as the rest of the welcome; its words
  * are listed on T529 for a translation later. The demo's seed (demo/seed.sideco) tells the same story at more length.
  */
-import { boardMade, type Command } from "./commands.ts";
+import { boardMade } from "./board-from.ts";
+import type { Command } from "./commands.ts";
 
 export const SAMPLE_TITLE = "Ordering a coffee";
 

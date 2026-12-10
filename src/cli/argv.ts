@@ -3,7 +3,7 @@
  * and batch files (`sideco apply`, one command per line), so what the agent learns
  * once works in both.
  */
-import { boardMade } from "../domain/commands.ts";
+import { boardMade } from "../domain/board-from.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
 import { viewOf } from "../domain/viewing.ts";
 import { parseArgs, tokenize, UsageError } from "./args.ts";
