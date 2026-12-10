@@ -151,8 +151,8 @@ describe("the card a board details, through export and import (T574)", () => {
   test("the json model keeps it, and import gives it back where the card is free", () => {
     const h = hub();
     run(h, made("detail", "Y1"));
-    const model = JSON.parse(JSON.stringify(toModel(board(h, "detail"))));
-    expect(model.origin).toBe("Y1");
+    const model = JSON.parse(JSON.stringify(toModel(board(h, "detail"), "Sideco")));
+    expect(model).toMatchObject({ origin: "Y1", originLabel: "Sideco" });
     run(h, { kind: "remove-board", board: "detail" });
     h.dispatch(fromModel(model, "again", h.workspace), { actor: "agent" });
     expect(board(h, "again").origin).toBe("Y1");
@@ -161,7 +161,7 @@ describe("the card a board details, through export and import (T574)", () => {
   test("a card absent or opening another board already: the board comes in without it, and import says why", () => {
     const h = hub();
     run(h, made("detail", "Y1"));
-    const model = JSON.parse(JSON.stringify(toModel(board(h, "detail"))));
+    const model = JSON.parse(JSON.stringify(toModel(board(h, "detail"), "Sideco")));
     h.dispatch(fromModel(model, "twice", h.workspace), { actor: "agent" });
     expect(board(h, "twice").origin).toBeUndefined();
     expect(originLeftOut(model, "twice", h.workspace)).toContain('Y1 opens "detail" already');
@@ -169,5 +169,15 @@ describe("the card a board details, through export and import (T574)", () => {
       "no card Y9 on any board",
     );
     expect(originLeftOut(model, "lone", hub().workspace)).toBeUndefined();
+  });
+
+  test("ids repeat from project to project: a card of that id but another name, or a model without it, is not it", () => {
+    const model = { ...toModel(board(hub(), "ctx")), origin: "Y1", originLabel: "Paiements" };
+    expect(originLeftOut(model, "lone", hub().workspace)).toBe('Y1 is "Sideco" here, not "Paiements"');
+    expect(originLeftOut({ ...model, originLabel: undefined }, "lone", hub().workspace)).toBe(
+      "the model does not say the name of Y1",
+    );
+    expect(originLeftOut(model, "lone", undefined)).toBe("read without its project");
+    expect(fromModel(model, "lone", hub().workspace)[0]).not.toHaveProperty("origin");
   });
 });

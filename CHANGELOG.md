@@ -55,10 +55,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
-- `sideco export --format json` keeps the card a board details, and
-  `sideco import` gives it back where that card is there and opens no
-  other board; otherwise the board comes in without it, and import says
-  why (T574).
+- `sideco export --format json` keeps the card a board details, with its
+  name, and `sideco import` gives it back where a card of that id bears
+  that name and opens no other board; otherwise the board comes in
+  without it, and import says why. A project template leaves it out for
+  now (T574, T653).
 - `sideco undo` and `redo`, from the command line or the MCP, take back
   the session's own gestures: no longer another session's on the same
   project (T610).

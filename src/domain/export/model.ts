@@ -17,7 +17,7 @@ import { heldBy, highestUsed } from "../minting.ts";
 import { checkOrigin } from "../origin.ts";
 import { holds, parentOf } from "../parent.ts";
 import { DEFAULT_LANE, laneOfSlice } from "../story-lanes.ts";
-import type { Board, Workspace } from "../workspace.ts";
+import { type Board, findElement, type Workspace } from "../workspace.ts";
 
 export interface ModelElement {
   id?: string;
@@ -48,8 +48,12 @@ export interface Model {
   /** The question the board asks, where it asks its own. */
   purpose?: string;
   folder?: string;
-  /** The card the board details (S13), kept by import where the card is there and opens no other board (T574). */
+  /**
+   * The card the board details (S13), and its name: import gives it back where a card of that id bears that name
+   * and opens no other board (T574). Ids repeat from project to project: the name says it is the same card.
+   */
   origin?: string;
+  originLabel?: string;
   /** What the board says its lanes stand for, by lane id, where it says it its own way. */
   hints?: Record<string, string>;
   /** The axes of a plan the board names its own way. */
@@ -67,7 +71,7 @@ export interface Model {
 /** Version 1 files may say `external` for `system`. */
 const V1_TYPE_ALIASES: Record<string, string> = { external: "system" };
 
-export function toModel(board: Board): Model {
+export function toModel(board: Board, originLabel?: string): Model {
   const layout = findFormat(board.format)?.layout;
   return {
     version: MODEL_VERSION,
@@ -77,7 +81,7 @@ export function toModel(board: Board): Model {
     ...(board.laneOrder ? { laneOrder: [...board.laneOrder] } : {}),
     ...(board.purpose ? { purpose: board.purpose } : {}),
     ...(board.folder ? { folder: board.folder } : {}),
-    ...(board.origin ? { origin: board.origin } : {}),
+    ...(board.origin ? { origin: board.origin, ...(originLabel ? { originLabel } : {}) } : {}),
     ...(board.hints && Object.keys(board.hints).length > 0 ? { hints: { ...board.hints } } : {}),
     ...(board.axes && Object.keys(board.axes).length > 0 ? { axes: structuredClone(board.axes) } : {}),
     ...(board.byHand ? { byHand: true as const } : {}),
@@ -127,9 +131,9 @@ export function fromModel(input: unknown, board: string, ws?: Workspace): Comman
   const format = findFormat(formatId);
   const layout = format?.layout;
   const title = typeof model.title === "string" && model.title.trim() ? model.title : board;
-  // The card it details comes along where it can (T574): a model read without the project keeps it as given.
+  // The card it details comes along where it can (T574).
   const origin =
-    typeof model.origin === "string" && !(ws && originLeftOut(model, board, ws)) ? model.origin : undefined;
+    typeof model.origin === "string" && !originLeftOut(model, board, ws) ? model.origin : undefined;
   const commands: Command[] = [
     { kind: "create-board", board, title, format: formatId, ...(origin ? { origin } : {}) },
   ];
@@ -360,10 +364,17 @@ function parentsOf(
   return parents;
 }
 
-/** Why the card a model's board details is left out of `board`, imported into `ws` (T574); undefined when kept. */
-export function originLeftOut(model: unknown, board: string, ws: Workspace): string | undefined {
-  const origin = (model as { origin?: unknown } | null)?.origin;
+/**
+ * Why the card a model's board details is left out of `board`, imported into `ws` (T574); undefined when it comes
+ * along: a card of that id, of that name, there and opening no other board. Read without the project, it is left out.
+ */
+export function originLeftOut(model: unknown, board: string, ws: Workspace | undefined): string | undefined {
+  const { origin, originLabel } = (model ?? {}) as { origin?: unknown; originLabel?: unknown };
   if (typeof origin !== "string") return undefined;
+  if (!ws) return "read without its project";
+  const card = ws.boards.map((b) => findElement(b, origin)).find((el) => el !== undefined);
+  if (card && typeof originLabel !== "string") return `the model does not say the name of ${origin}`;
+  if (card && card.label !== originLabel) return `${origin} is "${card.label}" here, not "${originLabel}"`;
   try {
     checkOrigin(ws, board, origin);
     return undefined;
@@ -372,3 +383,10 @@ export function originLeftOut(model: unknown, board: string, ws: Workspace): str
     throw error;
   }
 }
+
+/** A model without the card its board details: a template's boards lay none, until T653 follows their ids. */
+export const withoutOrigin = (model: unknown): unknown => {
+  if (typeof model !== "object" || model === null || Array.isArray(model)) return model;
+  const { origin: _origin, originLabel: _label, ...rest } = model as Record<string, unknown>;
+  return rest;
+};

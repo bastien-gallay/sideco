@@ -14,7 +14,7 @@ import { freeBoardId } from "./board-from.ts";
 import { type Command, CommandError } from "./commands.ts";
 import { decide } from "./decide.ts";
 import type { Actor, Recorded } from "./events.ts";
-import { fromModel, modelSlug } from "./export/model.ts";
+import { fromModel, modelSlug, withoutOrigin } from "./export/model.ts";
 import { versionMark } from "./journal-version.ts";
 import { apply, type Workspace } from "./workspace.ts";
 
@@ -47,7 +47,8 @@ function planBoard(
 ): { board: string; commands: Command[] } {
   try {
     const board = freeBoardId(planned, modelSlug(file.model, file.name));
-    const commands = fromModel(file.model, board, planned);
+    // The card a board details is left out of a template, until its ids are followed (T653).
+    const commands = fromModel(withoutOrigin(file.model), board, planned);
     for (const command of commands) play(planned, command, actor);
     return { board, commands };
   } catch (error) {

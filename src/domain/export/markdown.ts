@@ -20,6 +20,8 @@ export interface ExportMeta {
   colours?: Readonly<Record<string, string>>;
   /** Where an html page finds an image cited, `files/<name>` (T395): none when it is not kept. The path by default. */
   imageSrc?: (path: string) => string | undefined;
+  /** The name of the card the board details, read in its project: a json model says it with the id (T574). */
+  originLabel?: string;
 }
 
 export function toMarkdown(board: Board, meta: ExportMeta): string {

@@ -33,7 +33,7 @@ export function exportBoard(board: Board, format: ExportFormat, meta: ExportMeta
     case "mermaid":
       return `${toMermaid(board, meta.locale)}\n`;
     case "json":
-      return `${JSON.stringify(toModel(board), null, 2)}\n`;
+      return `${JSON.stringify(toModel(board, meta.originLabel), null, 2)}\n`;
     case "excalidraw":
       return toExcalidraw(
         layoutBoard(board, meta.locale, { colours: meta.colours }),

@@ -10,6 +10,7 @@ import { EXPORT_FORMATS, EXTENSION, exportBoard } from "../domain/export/index.t
 import { toModel } from "../domain/export/model.ts";
 import { IMAGE_TYPES, type ImageKind, imagesOf } from "../domain/files-at.ts";
 import { type Locale, WORDS } from "../domain/i18n.ts";
+import { originOf } from "../domain/origin.ts";
 import type { Workspace } from "../domain/workspace.ts";
 import { dataDir } from "../server/start.ts";
 import { type Args, UsageError } from "./args.ts";
@@ -34,6 +35,7 @@ export async function exportOne(root: string, ws: Workspace, args: Args, locale:
     colours: ws.colours,
     // One file: the images are in the page (T395).
     imageSrc: (path) => (images.includes(path) ? dataUri(kept, path) : undefined),
+    originLabel: originOf(ws, board)?.label,
   });
   const out = args.flags.get("out");
   // Beside the note, where it cites them (T395).
@@ -57,7 +59,7 @@ export function exportAll(ws: Workspace, args: Args): number {
   const empty = args.flags.has("empty");
   mkdirSync(out, { recursive: true });
   ws.boards.forEach((board, i) => {
-    const model = toModel(board);
+    const model = toModel(board, originOf(ws, board)?.label);
     writeFileSync(
       join(out, `${i + 1}-${board.id}.${EXTENSION.json}`),
       `${JSON.stringify(empty ? { ...model, elements: [], edges: [] } : model, null, 2)}\n`,
