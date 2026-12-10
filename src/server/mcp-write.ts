@@ -94,7 +94,11 @@ export const CARDS: Writing = {
           description: "undo, redo: say what it would take back, and write nothing.",
         },
         title: { type: "string", description: "add, rename: the card's title, six words or fewer." },
-        detail: { type: "string", description: "add, detail: the card's detail: rules, examples, sources." },
+        detail: {
+          type: "string",
+          description:
+            "add, detail: the card's detail: rules, examples, sources. detail replaces it whole: read the card first with sideco_boards show and the card, a board giving each detail by its first line.",
+        },
         col: {
           type: "integer",
           minimum: 1,

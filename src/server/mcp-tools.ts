@@ -7,7 +7,7 @@
  */
 
 import { CommandError } from "../domain/commands.ts";
-import { describeBoard, describeBoards, describeCard } from "../domain/describe.ts";
+import { checkShow, describeBoard, describeBoards, describeCard, type ReadMore } from "../domain/describe.ts";
 import { filesAt } from "../domain/files-at.ts";
 import { asElementId } from "../domain/ids.ts";
 import { describeFind } from "../domain/project-digest.ts";
@@ -182,6 +182,13 @@ export async function runTool(
   }
 }
 
+/** How an MCP client reads the rest of a reading: by the tool's arguments, not the command line's flags (T577). */
+const MCP_MORE: ReadMore = {
+  card: "show with the card",
+  details: "show with details: true",
+  resolved: "resolved: true",
+};
+
 function show({ hub, session }: ToolContext, args: Args): string {
   const ws = hub.workspace;
   const given = text(args, "card");
@@ -189,15 +196,24 @@ function show({ hub, session }: ToolContext, args: Args): string {
   if (given !== undefined && !card)
     throw new Refused(`no card "${given}": a card id is its letters and number, as show gives it (E1, C2)`);
   const board = boardOf(ws, text(args, "board"), [card]);
+  checkShow(Boolean(card), {
+    details: args.details === true,
+    brief: args.brief === true,
+    resolved: args.resolved === true,
+  });
   const shown = card
-    ? describeCard(board, card, ws, args.resolved === true)
-    : describeBoard(board, {
-        lane: text(args, "lane"),
-        col: typeof args.col === "number" ? args.col : undefined,
-        brief: args.brief === true,
-        details: args.details === true,
-        notes: args.notes === true,
-      });
+    ? describeCard(board, card, ws, args.resolved === true, MCP_MORE)
+    : describeBoard(
+        board,
+        {
+          lane: text(args, "lane"),
+          col: typeof args.col === "number" ? args.col : undefined,
+          brief: args.brief === true,
+          details: args.details === true,
+          notes: args.notes === true,
+        },
+        MCP_MORE,
+      );
   // Reading a board is following it, as `sideco show` does.
   hub.dispatch([{ kind: "follow", boards: [board.id] }], { actor: "agent", session });
   // An image a detail cites, by the path the agent reads it at (T345).

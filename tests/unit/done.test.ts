@@ -112,17 +112,33 @@ describe("a detail kept on several lines", () => {
     const t = table(KANBAN);
     t.do({ kind: "annotate", board: "sprint", id: "T1", detail: "une ligne\nune autre" });
     const shown = describeBoard(t.board());
-    expect(shown).toContain("— une ligne");
+    expect(shown).toContain("— une ligne …");
     expect(shown).not.toContain("une autre");
-    expect(shown).toContain("(details: their first line; the rest with sideco show ID, or --details)");
+    expect(shown.split("\n")[0]).toMatch(/· part: first lines$/);
+    expect(shown).toContain(
+      "(a detail ending in … goes on: read it with sideco show ID, or all with --details)",
+    );
     // --brief, as before: not even the first line.
     expect(describeBoard(t.board(), { brief: true })).not.toContain("une ligne");
+  });
+
+  test("a detail opening on a blank line is said by its first words, never hidden (T577)", () => {
+    const t = table(KANBAN);
+    t.do({ kind: "annotate", board: "sprint", id: "T1", detail: "\nRègle : payer avant\r\nExemple" });
+    expect(describeBoard(t.board())).toContain("— Règle : payer avant …");
+  });
+
+  test("a detail ending in a newline is not cut (T577)", () => {
+    const t = table(KANBAN);
+    t.do({ kind: "annotate", board: "sprint", id: "T1", detail: "Résumé\n" });
+    expect(describeBoard(t.board())).not.toContain("…");
+    expect(describeBoard(t.board())).not.toContain("first lines");
   });
 
   test("a board whose details hold on one line says nothing of them (T577)", () => {
     const t = table(KANBAN);
     t.do({ kind: "annotate", board: "sprint", id: "T1", detail: "une ligne" });
     expect(describeBoard(t.board())).toContain("— une ligne");
-    expect(describeBoard(t.board())).not.toContain("(details:");
+    expect(describeBoard(t.board())).not.toContain("goes on");
   });
 });

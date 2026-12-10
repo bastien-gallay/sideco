@@ -202,6 +202,15 @@ describe("sideco_boards (T349)", () => {
     expect(card.text).toBe(describeCard(board(), "E1", hub.workspace, true));
   });
 
+  test("show tells an MCP client how to read the rest by the tool's arguments, and refuses what does not apply (T577)", async () => {
+    await call("sideco_cards", { action: "detail", card: "E1", detail: "Résumé\nSuite" });
+    const shown = (await call("sideco_boards", { action: "show", board: "commande" })).text;
+    expect(shown).toContain("read it with show with the card, or all with show with details: true");
+    expect(shown).not.toContain("--details");
+    const refused = await call("sideco_boards", { action: "show", board: "commande", resolved: true });
+    expect(refused).toEqual({ text: expect.stringContaining("resolved is for one card"), isError: true });
+  });
+
   test("show gives one card, found on the board that holds it", async () => {
     expect((await call("sideco_boards", { action: "show", card: "E1" })).text).toBe(
       describeCard(board(), "E1"),

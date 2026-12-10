@@ -1,6 +1,6 @@
 /**
  * The cards as MCP resources (T563): an agent's @ lists them, and the one chosen is joined to
- * the prompt as `sideco show ID` gives it, its detail, links and threads, with no tool call.
+ * the prompt as `sideco show ID --resolved` gives it, its detail, links and threads, with no tool call.
  * Reading one follows nothing: the user chose it, not the agent.
  */
 
@@ -55,7 +55,7 @@ function resourceOf(board: Board, card: Element): Resource {
   };
 }
 
-/** The card an address names, as `sideco show ID` says it; an image its detail cites, by its path. */
+/** The card an address names, as `sideco show ID --resolved` says it, read whole; an image its detail cites, by its path. */
 export function readResource(
   ws: Workspace,
   dataDir: string | undefined,
@@ -67,6 +67,6 @@ export function readResource(
   if (!address || !board || id === undefined || !board.elements.some((e) => e.id === id))
     throw new NoCard(`no card at ${String(uri)}: resources/list gives each card's address`);
   return {
-    contents: [{ uri: address, mimeType: MIME, text: filesAt(describeCard(board, id, ws), dataDir) }],
+    contents: [{ uri: address, mimeType: MIME, text: filesAt(describeCard(board, id, ws, true), dataDir) }],
   };
 }

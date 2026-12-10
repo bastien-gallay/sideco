@@ -56,11 +56,28 @@ function heading(board: Board, part: string[]): string {
 /** How much of a card's detail a reading says: none, its first line, or all of it (T577). */
 type Said = "none" | "first" | "all";
 
-/** Whether a card's detail runs past its first line, which a board read without --details leaves out. */
-const cut = (e: Element): boolean => e.detail?.includes("\n") === true;
+/** How a reading tells the agent to read the rest, as the command line or the MCP tool asks for it. */
+export interface ReadMore {
+  /** One card whole. */
+  card: string;
+  /** Every card's detail whole. */
+  details: string;
+  /** A card's resolved threads whole. */
+  resolved: string;
+}
+
+export const CLI_MORE: ReadMore = { card: "sideco show ID", details: "--details", resolved: "--resolved" };
+
+/** A detail's lines with text, the first of which a board read says (T577). */
+const linesOf = (e: Element): string[] =>
+  (e.detail ?? "").split(/\r?\n/).filter((line) => line.trim() !== "");
+
+/** Whether a board read without details whole leaves some of a card's detail out. */
+const cut = (e: Element): boolean => linesOf(e).length > 1;
 
 function cardLine(board: Board, e: Element, said: Said = "all"): string {
-  const text = said === "first" ? e.detail?.split("\n")[0] : e.detail;
+  // A detail cut ends in an ellipsis on its card, where the agent reads it (T577).
+  const text = said === "first" ? `${linesOf(e)[0] ?? ""}${cut(e) ? " …" : ""}` : e.detail;
   const detail = text && said !== "none" ? ` — ${under(text)}` : "";
   const labels = e.labels?.length ? ` [${e.labels.join(", ")}]` : "";
   const former = e.formerIds?.length ? ` (formerly ${e.formerIds.join(", ")})` : "";
@@ -107,18 +124,21 @@ function threadLines(thread: Thread, sayClosed = false, on = thread.notes[0]?.ta
   ];
 }
 
-export function describeBoard(board: Board, part: Part = {}): string {
+export function describeBoard(board: Board, part: Part = {}, more: ReadMore = CLI_MORE): string {
   const format = findFormat(board.format);
   checkPart(board, format, part);
+  const depth: Said = part.brief ? "none" : part.details ? "all" : "first";
+  const elements = partOf(board, part);
+  const trimmed = depth === "first" && !part.notes && elements.some(cut);
 
   const said = [
     part.lane !== undefined && `lane ${part.lane}`,
     part.col !== undefined && `col ${part.col}`,
     part.brief && "brief",
+    trimmed && "first lines",
     part.notes && "notes",
   ].filter((word): word is string => typeof word === "string");
   const lines = [heading(board, said)];
-  const depth: Said = part.brief ? "none" : part.details ? "all" : "first";
   if (board.purpose) lines.push(`question: ${quote(board.purpose)}`);
   if (board.folder) lines.push(`folder: ${quote(board.folder)}`);
   // The card it details (S13): by its id, given once in the project, which `sideco show ID` finds.
@@ -127,12 +147,11 @@ export function describeBoard(board: Board, part: Part = {}): string {
   const goal = part.lane !== undefined && laneKind(board) && storyLaneHint(board, part.lane, "en");
   if (goal) lines.push(`for: ${goal}`);
   const narrowed = part.lane !== undefined || part.col !== undefined;
-  const elements = partOf(board, part);
   const shown = new Set(elements.map((e) => e.id));
   const show = (e: Element): string => cardLine(board, e, depth);
   // Details past their first line are left out, and it is said how to read them (T577).
-  if (depth === "first" && !part.notes && elements.some(cut))
-    lines.push("(details: their first line; the rest with sideco show ID, or --details)");
+  if (trimmed)
+    lines.push(`(a detail ending in … goes on: read it with ${more.card}, or all with ${more.details})`);
 
   if (part.notes) {
     // The notes alone: the cards are left out.
@@ -179,6 +198,19 @@ export function describeBoard(board: Board, part: Part = {}): string {
   if (board.focus && !part.notes)
     lines.push(`focus: ${board.focus.ids.join(", ")}${board.focus.reason ? ` — ${board.focus.reason}` : ""}`);
   return lines.join("\n");
+}
+
+/** Refuses what a reading would leave unsaid: a card's threads asked of a board, a board's details of a card (T577). */
+export function checkShow(
+  card: boolean,
+  asked: { details?: boolean; brief?: boolean; resolved?: boolean },
+): void {
+  if (asked.details && asked.brief)
+    throw new CommandError("details and brief ask for opposite things: one of them");
+  if (card && (asked.details || asked.brief))
+    throw new CommandError("a card is read with its detail whole: details and brief are for a board");
+  if (!card && asked.resolved)
+    throw new CommandError("resolved is for one card's threads; a board says its open notes only");
 }
 
 /** Refuses a part the board does not have: a lane of a board in columns or of a story map, a column of a timeline. */
@@ -270,7 +302,13 @@ function cellLines(
  * One card: its line, where it is, the board it opens with the workspace (S13), its links, and its threads; a closed
  * one by its id alone, unless `resolved` asks for it whole (T577).
  */
-export function describeCard(board: Board, id: string, ws?: Workspace, resolved = false): string {
+export function describeCard(
+  board: Board,
+  id: string,
+  ws?: Workspace,
+  resolved = false,
+  more: ReadMore = CLI_MORE,
+): string {
   const e = findElement(board, id);
   if (!e) throw new CommandError(`no card ${id} on "${board.id}"`);
   const format = findFormat(board.format);
@@ -293,7 +331,7 @@ export function describeCard(board: Board, id: string, ws?: Workspace, resolved 
   const told = resolved ? about : about.filter((thread) => !thread.resolved);
   if (told.length > 0) lines.push("notes", ...told.flatMap((thread) => threadLines(thread, true)));
   const closed = about.filter((thread) => thread.resolved && !resolved).map((thread) => thread.notes[0]?.id);
-  if (closed.length > 0) lines.push(`resolved: ${closed.join(", ")} (--resolved to read them)`);
+  if (closed.length > 0) lines.push(`resolved: ${closed.join(", ")} (${more.resolved} to read them)`);
   return lines.join("\n");
 }
 

@@ -4,6 +4,7 @@
  * part it is, so that a part is never taken for the whole.
  */
 import { describe, expect, test } from "bun:test";
+import { checkShow } from "../../src/domain/describe.ts";
 import { describeBoard, describeCard } from "../../src/domain/digest.ts";
 import { KANBAN, LANED_MAP, ORDERING, table } from "../support.ts";
 
@@ -116,6 +117,13 @@ describe("one card", () => {
       '  T2 -> B1 "bloqué par"',
       "resolved: N1 (--resolved to read them)",
     ]);
+  });
+
+  test("what a reading leaves unsaid is refused, not ignored (T577)", () => {
+    expect(() => checkShow(false, { resolved: true })).toThrow("resolved is for one card");
+    expect(() => checkShow(true, { details: true })).toThrow("details and brief are for a board");
+    expect(() => checkShow(false, { details: true, brief: true })).toThrow("opposite things");
+    expect(() => checkShow(true, { resolved: true })).not.toThrow();
   });
 
   test("its closed threads whole when asked, with --resolved", () => {

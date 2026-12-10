@@ -73,13 +73,21 @@ describe("the cards as MCP resources, for an agent's @ (T563)", () => {
     ]);
   });
 
-  test("resources/read gives the card as `sideco show ID` does: detail, links, threads", async () => {
+  test("resources/read gives the card as `sideco show ID --resolved` does: detail, links, threads, closed ones whole", async () => {
+    hub.dispatch(parseBatch('note "Réglée ?" --on E1\nresolve N1', "commande").map(parseCommand), {
+      actor: "human" as Actor,
+    });
     const { result } = await ask("resources/read", { uri: "sideco://E1/commande" });
     const board = findBoard(hub.workspace, "commande");
     if (!board) throw new Error("no board");
     expect(result?.contents).toEqual([
-      { uri: "sideco://E1/commande", mimeType: "text/plain", text: describeCard(board, "E1") },
+      {
+        uri: "sideco://E1/commande",
+        mimeType: "text/plain",
+        text: describeCard(board, "E1", hub.workspace, true),
+      },
     ]);
+    expect(JSON.stringify(result?.contents)).toContain("Réglée ? (resolved)");
   });
 
   test("an address that names no card is said so, as the protocol asks", async () => {

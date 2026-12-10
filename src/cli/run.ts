@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { type Command, CommandError } from "../domain/commands.ts";
-import { describeApplied } from "../domain/describe.ts";
+import { checkShow, describeApplied } from "../domain/describe.ts";
 import { describeBoard, describeBoards, describeCard } from "../domain/digest.ts";
 import { filesAt } from "../domain/files-at.ts";
 import { byLayout, FORMATS } from "../domain/formats.ts";
@@ -386,6 +386,11 @@ function shown(ws: Workspace, board: Board, card: string | undefined, args: Args
   if (col !== undefined && !/^\d+$/.test(col))
     throw new UsageError(`--col takes a whole number, got "${col}"`);
   try {
+    checkShow(card !== undefined, {
+      details: args.flags.has("details"),
+      brief: args.flags.has("brief"),
+      resolved: args.flags.has("resolved"),
+    });
     if (card) return describeCard(board, card, ws, args.flags.has("resolved"));
     return describeBoard(board, {
       lane: args.flags.get("lane"),
