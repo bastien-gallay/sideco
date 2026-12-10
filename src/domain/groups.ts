@@ -39,6 +39,17 @@ export function membersOf(board: Pick<Board, "elements">, group: string | undefi
   return board.elements.filter((el) => el.group === group).sort(seenFirst);
 }
 
+/** The piles of a board (T669): each group of cards that gather, more than one, its top first. */
+export function pilesOf(board: Pick<Board, "elements" | "format">): Element[][] {
+  const groups = new Map<string, Element[]>();
+  for (const el of board.elements)
+    if (el.group !== undefined && gatherable(board, el, el))
+      groups.set(el.group, [...(groups.get(el.group) ?? []), el]);
+  return [...groups.values()]
+    .filter((members) => members.length > 1)
+    .map((members) => members.sort(seenFirst));
+}
+
 /** The cards with the rest of their groups, once each and the one seen first: those a gather of them joins. */
 export function withTheirGroups(board: Pick<Board, "elements">, cards: readonly Element[]): Element[] {
   const all = cards.flatMap((el) => (el.group === undefined ? [el] : membersOf(board, el.group)));

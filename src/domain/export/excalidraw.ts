@@ -6,7 +6,7 @@
  */
 import { fnv1a32 } from "../hash.ts";
 import { LABEL_CHAR_W, nameLines, nameWidth } from "../layout/connector-labels.ts";
-import type { Band, Card, Connector, Scene } from "../layout/scene.ts";
+import { type Band, type Card, type Connector, type Scene, SHEET_STEP, sheetCount } from "../layout/scene.ts";
 
 type Point = [number, number];
 type Element = Record<string, unknown> & { id: string };
@@ -87,6 +87,20 @@ function text(
   };
 }
 
+/** Behind the top of a pile (T669), a sheet for each card under it, a few at most, as the svg and the page lay them. */
+function sheets(card: Card): Element[] {
+  const count = sheetCount(card.pile);
+  return Array.from({ length: count }, (_, i) => {
+    const at = (count - i) * SHEET_STEP;
+    return {
+      ...base(`${card.id}-sheet-${i + 1}`, "rectangle", card.x + at, card.y + at, card.w, card.h),
+      backgroundColor: card.fill,
+      strokeColor: "#00000040",
+      roundness: card.shape === "sharp" ? null : { type: 3 },
+    };
+  });
+}
+
 function cardElements(card: Card, arrows: readonly string[], frameId: string | null): Element[] {
   const words = `${card.id}-text`;
   const shape: Element = {
@@ -101,10 +115,12 @@ function cardElements(card: Card, arrows: readonly string[], frameId: string | n
   const height = Math.round(card.lines.length * CARD_FONT * LINE_HEIGHT);
   const top = card.frame ? 8 : (card.h - height) / 2;
   const inside = { x: card.x + 8, y: card.y + top, width: card.w - 16, size: CARD_FONT };
-  return [shape, text(words, card.id, card.lines, card.label, inside, card.ink)].map((e) => ({
-    ...e,
-    frameId,
-  }));
+  return [...sheets(card), shape, text(words, card.id, card.lines, card.label, inside, card.ink)].map(
+    (e) => ({
+      ...e,
+      frameId,
+    }),
+  );
 }
 
 /**

@@ -13,6 +13,7 @@ import type { Board, Element } from "../workspace.ts";
 import type { ExportMeta } from "./markdown.ts";
 import { labelSaid } from "./mermaid.ts";
 import { byColumn, diagramFrame, diagramTitle } from "./notation.ts";
+import { pilesSaid } from "./piles-said.ts";
 
 export const PAGE_STYLE = `
 :root { color-scheme: light dark; --sideco-bg: #FFFFFF; --sideco-ink: #1F2328; --sideco-muted: #59636E; --sideco-faint: #8C959F; --sideco-rule: #E3E6EA; --sideco-lane: #F3F4F6; --sideco-conn: #6E7781; }
@@ -87,7 +88,7 @@ ${
     ? `<p>${w.noElement}</p>`
     : `<table><thead><tr><th>Id</th><th>Type</th><th>${w.title}</th>${where ? `<th>${where}</th>` : ""}${inLane ? `<th>${w.lane}</th>` : ""}<th>${w.detail}</th><th>${w.by}</th></tr></thead><tbody>\n${rows}\n</tbody></table>`
 }
-${lanesHtml(board, locale)}${links ? `<h2>${w.links}</h2>\n<table><thead><tr><th>${w.from}</th><th>${w.to}</th><th>${w.label}</th></tr></thead><tbody>\n${links}\n</tbody></table>` : ""}
+${lanesHtml(board, locale)}${pilesHtml(board, locale)}${links ? `<h2>${w.links}</h2>\n<table><thead><tr><th>${w.from}</th><th>${w.to}</th><th>${w.label}</th></tr></thead><tbody>\n${links}\n</tbody></table>` : ""}
 ${notes ? `<h2>${w.openQuestions}</h2>\n<ul>\n${notes}\n</ul>` : ""}
 <footer>${w.source(`<code>${esc(board.id)}</code>`, board.changedSeq, esc(meta.exportedAt.slice(0, 10)))}</footer>
 </main>
@@ -124,6 +125,13 @@ function cardRows(
 }
 
 /** A section per lane of a story map, top to bottom, its stories in the order of the columns (T364, T404). */
+/** A retro's piles (T669), each in one item, its top first. */
+function pilesHtml(board: Board, locale: Locale): string {
+  const piles = pilesSaid(board, locale);
+  if (piles.length === 0) return "";
+  return `<h2>${WORDS[locale].piles}</h2>\n<ul>\n${piles.map((pile) => `<li>${esc(pile)}</li>`).join("\n")}\n</ul>\n`;
+}
+
 function lanesHtml(board: Board, locale: Locale): string {
   const groups = storiesByLane(board);
   if (groups.length === 0) return "";

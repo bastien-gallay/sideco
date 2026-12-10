@@ -3,7 +3,9 @@
  * Mermaid cannot say everything a board says; each export names what it drops in
  * a leading `%% lossy:` comment instead of dropping it silently.
  */
+
 import { type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
+import { pilesOf } from "../groups.ts";
 import { DEFAULT_LOCALE, type Locale } from "../i18n.ts";
 import { messagesInOrder, participantsOf } from "../layout/sequence.ts";
 import { framesOf, parentOf } from "../parent.ts";
@@ -182,6 +184,9 @@ function node(e: Element, format: Format): string {
 function kanban(board: Board, format: Format, locale: Locale): string {
   const lines: string[] = [];
   if (board.edges.length > 0) lines.push("%% lossy: links between cards are not kept");
+  // A retro's piles (T669): Mermaid has none, its cards are drawn loose.
+  for (const [top, ...under] of pilesOf(board))
+    lines.push(`%% lossy: ${top?.id} is a pile, on top of ${under.map((e) => e.id).join(", ")}: drawn loose`);
   lines.push("kanban");
   for (const lane of lanesOf(board)) {
     lines.push(`  ${lane}[${plain(laneName(format, board, lane, locale))}]`);

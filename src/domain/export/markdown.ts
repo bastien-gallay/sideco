@@ -10,6 +10,7 @@ import { threads } from "../threads.ts";
 import type { Board, Element, Thread } from "../workspace.ts";
 import { labelSaid, toMermaid } from "./mermaid.ts";
 import { byColumn, diagramTitle } from "./notation.ts";
+import { pilesSaid } from "./piles-said.ts";
 
 export interface ExportMeta {
   /** ISO date-time of the export. */
@@ -70,6 +71,8 @@ export function toMarkdown(board: Board, meta: ExportMeta): string {
       );
     }
     out.push("", ...lanesSection(board, locale));
+    const piles = pilesSaid(board, locale);
+    if (piles.length > 0) out.push(`## ${w.piles}`, "", ...piles.map((pile) => `- ${pile}`), "");
   }
 
   if (board.edges.length > 0) {

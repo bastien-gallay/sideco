@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A retro's piles are said in its exports: Markdown and HTML name each one,
+  its top first; Mermaid says each pile it draws loose in a `%% lossy:` line;
+  an Excalidraw drawing lays the sheets of a pile under its top, as the svg
+  and the page do (T669).
 - The MCP tool `sideco_cards` inserts and removes an empty column of a
   timeline (`insert-col`, `rm-col`), lays a diagram out by hand (`placing`)
   and sets a card there (`place`), as the command line does; the two share

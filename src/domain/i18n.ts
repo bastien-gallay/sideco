@@ -62,6 +62,9 @@ export interface Words {
   to: string;
   openQuestions: string;
   resolvedNotes: string;
+  /** A retro's piles (T669): their heading, and between a pile's top and the cards under it. */
+  piles: string;
+  onTopOf: string;
   /** Over the kinds of a notation, each named beside its letter. */
   key: string;
   /** `(on E1)`, after a note's id. */
@@ -111,6 +114,8 @@ export const WORDS: Record<Locale, Words> = {
     from: "From",
     to: "To",
     openQuestions: "Open questions",
+    piles: "Piles",
+    onTopOf: "on top of",
     resolvedNotes: "Resolved notes",
     key: "Key",
     on: (target) => `on ${target}`,
@@ -157,6 +162,8 @@ export const WORDS: Record<Locale, Words> = {
     from: "De",
     to: "Vers",
     openQuestions: "Questions ouvertes",
+    piles: "Piles",
+    onTopOf: "au-dessus de",
     resolvedNotes: "Notes résolues",
     key: "Légende",
     on: (target) => `sur ${target}`,
