@@ -43,7 +43,11 @@ interface Held {
 export class LaneDrag {
   private held: Held | undefined;
 
-  constructor(private readonly hooks: LaneDragHooks) {}
+  constructor(private readonly hooks: LaneDragHooks) {
+    // A touch the browser takes for a scroll never comes up: what it held is let go.
+    for (const type of ["pointercancel", "lostpointercapture"])
+      hooks.root.addEventListener(type, () => this.drop());
+  }
 
   /** The kanban's lane in the hand and how far it was carried, once it moves: the headings carry it too. */
   carried(): Held | undefined {
@@ -79,6 +83,11 @@ export class LaneDrag {
     const { held, hooks } = this;
     const board = hooks.board();
     if (!held || !board) return;
+    // No button pressed any more: let go out of the board, or taken by the browser's own scroll.
+    if (event.buttons === 0) {
+      this.drop();
+      return;
+    }
     const at = hooks.toScene(event);
     const now = held.version ? at.y : at.x;
     if (!held.moving && Math.abs(now - held.start) > DRAG_THRESHOLD) {
@@ -117,6 +126,12 @@ export class LaneDrag {
     hint.classList.add("is-lane-drop");
     for (const [key, value] of Object.entries(box)) hint.setAttribute(key, String(value));
     hint.setAttribute("visibility", "visible");
+  }
+
+  /** Lets go of what is held, moving nothing: the pointer was cancelled or lost. */
+  drop(): void {
+    if (this.held?.moving) this.line();
+    this.held = undefined;
   }
 
   /** Lets the lane go, if one is held: false where none is, so the pointer's release goes on to a card. */

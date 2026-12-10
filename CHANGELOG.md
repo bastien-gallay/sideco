@@ -15,7 +15,8 @@ All notable changes to Sideco are listed here. The format follows
   columns are inserted, removed and moved (T672).
 - A story map's version is dragged by its name, up or down, and lands before
   the version the line shows, in one Undo; To sort stays last, as `lane move`
-  keeps it (S501, T679).
+  keeps it. Where To sort was put elsewhere, a version moved or added to the
+  end goes to the end (S501, T679).
 - On a story map, a double click in a version's empty cell writes the story
   in that version, rather than in To sort; the "+" of a cell under the pointer
   adds there too, at the foot of the version. On every board in columns, a

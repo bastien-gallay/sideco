@@ -125,7 +125,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   let paintedBoard: string | undefined;
   /** The link the human clicked, and where, so its toolbar opens under the pointer. */
   let pickedLink: links.PickedLink | undefined;
-  /** A lane of a kanban taken by its heading (lane-drag.ts). */
+  /** A lane of a kanban taken by its heading, or a version of a story map by its name (lane-drag.ts). */
   const laneCarry = new LaneDrag({
     root,
     hint,
@@ -133,7 +133,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     board: () => board,
     toScene,
     span: () => span,
-    live: isLive,
+    live: () => isLive() && !editor.writing(),
     hold: holdHeadings,
     quiet: () => {
       pointed = { kind: "none" };
@@ -727,7 +727,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (move) void send(move);
   }
 
-  // One carry at a time: the heading of a step, else that of a lane, else a card.
+  // One carry at a time: the heading of a step, else that of a lane or the name of a version, else a card.
   root.addEventListener("pointerup", (event) => {
     const step = stepDrag;
     stepDrag = undefined;

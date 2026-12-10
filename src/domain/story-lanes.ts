@@ -52,10 +52,11 @@ export function asLaneRecord<R extends { event: string }>(e: R): R {
 /** The kind of card a board puts in lanes across its columns: a story map's story. */
 export const laneKind = (board: { format: string }): string | undefined => findFormat(board.format)?.sliced;
 
-/** Where a lane goes when it is added before none: above the story map's own lane, else last. */
+/** Where a lane goes when it is added before none: above the story map's own lane where it is last, else last. */
 export function laneAnchor(board: Board, before: string | undefined): string | undefined {
   if (before !== undefined || !laneKind(board)) return before;
-  return lanesOf(board).includes(DEFAULT_LANE) ? DEFAULT_LANE : undefined;
+  // Only where To sort is last: put elsewhere by hand, the end is the end (T679).
+  return lanesOf(board).at(-1) === DEFAULT_LANE ? DEFAULT_LANE : undefined;
 }
 
 /** The lanes drawn as bands, top to bottom: none on a board of a single lane. */

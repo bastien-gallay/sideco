@@ -129,6 +129,14 @@ describe("a story map's lanes", () => {
     expect(lanesOf(kanban.board()).at(-1)).toBe("lane-1");
   });
 
+  test("To sort put first: a lane moved or added to the end goes to the end, not above To sort (T679)", () => {
+    const t = table(MAP).script('lane add "Lot 1"\nlane add "Lot 2"\nlane move to-sort --before lane-1');
+    t.do({ kind: "move-lane", board: "carte", lane: "lane-1" });
+    expect(lanesOf(t.board())).toEqual(["to-sort", "lane-2", "lane-1"]);
+    t.script('lane add "Lot 3"');
+    expect(lanesOf(t.board()).at(-1)).toBe("lane-3");
+  });
+
   test("`slice add`, `slice rename` and `slice rm` still work, as lane commands, for one version", () => {
     const t = table(MAP).script(
       'slice add "Lot 1"\nslice rename lane-1 "Janvier"\nslice add "Vite"\nslice rm lane-2',

@@ -8458,6 +8458,18 @@ describe("a version of a story map dragged by its name (S501, T679)", () => {
       // Under To sort: To sort stays last.
       await drag("Lot 1", (b) => b.y + 80, "To sort");
       await until("Lot 1 above To sort", async () => (await order()) === "Lot 2,Lot 1,to-sort");
+      // Pressed, then let go off the board: back over it, nothing is held, and a click moves no version.
+      const pressed = await name("Lot 2").boundingBox();
+      if (!pressed) throw new Error("no version name");
+      const [cx, cy] = [pressed.x + pressed.width / 2, pressed.y + pressed.height / 2];
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      await page.mouse.move(2, cy, { steps: 4 });
+      await page.mouse.up();
+      await page.mouse.move(cx + 200, cy + 90, { steps: 6 });
+      await page.mouse.click(cx + 200, cy + 90);
+      await Bun.sleep(300);
+      expect(await order()).toBe("Lot 2,Lot 1,to-sort");
     } finally {
       await agent(`board rm ${BOARD}`);
     }
