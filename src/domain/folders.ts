@@ -73,18 +73,22 @@ export function renameFolder(ws: Workspace, cmd: RenameFolder): BoardEvent[] {
 /** A folder's name folded as the palette finds words, its spaces too: two that differ by no more meet. */
 const folded = (name: string): string => fold(name).replace(/\s+/g, " ").trim();
 
-/** The folders there, by their folded names: what a new name is looked up in. */
-const byFolded = (boards: readonly Filed[]): Map<string, string> =>
-  new Map(foldersOf(boards).map((folder) => [folded(folder), folder]));
+/** The folders there: their names, and by their folded names the first of each, what a new name is looked up in. */
+function lookUp(boards: readonly Filed[]): { names: Set<string>; folded: Map<string, string> } {
+  const names = foldersOf(boards);
+  const byFolded = new Map<string, string>();
+  for (const name of names) if (!byFolded.has(folded(name))) byFolded.set(folded(name), name);
+  return { names: new Set(names), folded: byFolded };
+}
 
 /** The folder there already that a new name nearly is (T688, D81): taken all the same, but said; none, undefined. */
 export function nearFolder(
   boards: readonly Filed[],
   name: string,
-  there = byFolded(boards),
+  there = lookUp(boards),
 ): string | undefined {
-  if (!name || [...there.values()].includes(name)) return undefined;
-  return there.get(folded(name));
+  if (!name || there.names.has(name)) return undefined;
+  return there.folded.get(folded(name));
 }
 
 /** The folder a command files a board in, or renames one to: what a near name is looked for in. */
@@ -95,9 +99,10 @@ function folderNamed(command: Command): string | undefined {
 
 /** What a batch is warned of, read before it: each folder it names that nearly is one there, naming that one. */
 export function nearFolders(ws: Workspace, commands: readonly Command[]): string[] {
-  const named = commands.map(folderNamed).filter((name) => name !== undefined);
+  // Each name once: a batch that files three boards in it is warned once.
+  const named = [...new Set(commands.map(folderNamed).filter((name) => name !== undefined))];
   if (named.length === 0) return [];
-  const there = byFolded(ws.boards);
+  const there = lookUp(ws.boards);
   return named.flatMap((name) => {
     const near = nearFolder(ws.boards, name, there);
     return near === undefined ? [] : [`folder "${name}" is new; "${near}" is there already: the same one?`];

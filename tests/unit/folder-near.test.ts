@@ -26,6 +26,16 @@ describe("a folder nearly one there already (T688)", () => {
       expect(nearFolder(boards, name)).toBe("Équipe");
   });
 
+  test("a name there already is nothing to say, even beside one it nearly is", () => {
+    const both = [
+      { id: "a", folder: "Équipe" },
+      { id: "b", folder: "equipe" },
+    ];
+    expect(nearFolder(both, "equipe")).toBeUndefined();
+    expect(nearFolder(both, "Équipe")).toBeUndefined();
+    expect(["Équipe", "equipe"]).toContain(nearFolder(both, "EQUIPE") ?? "");
+  });
+
   test("the very name, a name quite other, or none, is nothing to say", () => {
     for (const name of ["Équipe", "Produit", ""]) expect(nearFolder(boards, name)).toBeUndefined();
   });
@@ -71,6 +81,21 @@ describe("a folder nearly one there already (T688)", () => {
       },
     );
     expect(renamed.warnings).toContain(WARNED);
+  });
+
+  test("a batch that names it three times is warned once", () => {
+    const hub = hubOf();
+    hub.dispatch(
+      parseBatch('board new "A" --format kanban --id a\nboard new "B" --format kanban --id b', undefined).map(
+        parseCommand,
+      ),
+      { actor: "human" },
+    );
+    const done = hub.dispatch(
+      ["seul", "a", "b"].map((board) => parseCommand({ kind: "folder", board, folder: "equipe" })),
+      { actor: "agent" },
+    );
+    expect(done.warnings).toEqual([WARNED]);
   });
 
   test("the very name says nothing", () => {
