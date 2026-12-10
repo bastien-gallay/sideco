@@ -42,9 +42,9 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco board rm ID                  remove a board; its history stays in the journal
   sideco retitle "Title"              give the board a new title; its id stays
   sideco boards
-  sideco show [BOARD]                 a board as text; a part of it with --lane L, --col N, --brief (no details),
-                                    --notes (the open notes only). The first line names the part.
-  sideco show ID                      one card: where it is, its links, its threads
+  sideco show [BOARD]                 a board as text, each detail by its first line: whole with --details, none with
+                                    --brief; a part with --lane L, --col N, --notes (the open notes only). The first line names the part.
+  sideco show ID [--resolved]         one card: its detail, where it is, its links, its open threads; closed ones whole with --resolved
   sideco add TYPE "Title" [--col N | --lane L] [--before ID] [--id E1] [--from ID [--edge "label"]] [--detail "…"]
   sideco rename ID "Title"            sideco detail ID "Text"
   sideco move ID... --col N | --lane L [--before ID]   (--before alone: before that card, in its cell; on a sequence, a message's row or a participant's column)

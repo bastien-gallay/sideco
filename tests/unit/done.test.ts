@@ -3,7 +3,8 @@
  * told to the agent, and taken back like any other gesture.
  */
 import { describe, expect, test } from "bun:test";
-import { describeBoard, describeChanges } from "../../src/domain/digest.ts";
+import { describeBoard, describeCard } from "../../src/domain/describe.ts";
+import { describeChanges } from "../../src/domain/digest.ts";
 import { fromModel, toModel } from "../../src/domain/export/model.ts";
 import { layoutBoard } from "../../src/domain/layout/index.ts";
 import { cardMarkup } from "../../src/domain/render/svg.ts";
@@ -100,9 +101,28 @@ describe("marking a card done", () => {
 });
 
 describe("a detail kept on several lines", () => {
-  test("the agent reads it under its card", () => {
+  test("the agent reads it under its card, with --details or of the card alone", () => {
     const t = table(KANBAN);
     t.do({ kind: "annotate", board: "sprint", id: "T1", detail: "une ligne\nune autre" });
-    expect(describeBoard(t.board())).toContain("— une ligne\n      une autre");
+    expect(describeBoard(t.board(), { details: true })).toContain("— une ligne\n      une autre");
+    expect(describeCard(t.board(), "T1")).toContain("— une ligne\n      une autre");
+  });
+
+  test("a board read whole says the first line of each, and how to read the rest (T577)", () => {
+    const t = table(KANBAN);
+    t.do({ kind: "annotate", board: "sprint", id: "T1", detail: "une ligne\nune autre" });
+    const shown = describeBoard(t.board());
+    expect(shown).toContain("— une ligne");
+    expect(shown).not.toContain("une autre");
+    expect(shown).toContain("(details: their first line; the rest with sideco show ID, or --details)");
+    // --brief, as before: not even the first line.
+    expect(describeBoard(t.board(), { brief: true })).not.toContain("une ligne");
+  });
+
+  test("a board whose details hold on one line says nothing of them (T577)", () => {
+    const t = table(KANBAN);
+    t.do({ kind: "annotate", board: "sprint", id: "T1", detail: "une ligne" });
+    expect(describeBoard(t.board())).toContain("— une ligne");
+    expect(describeBoard(t.board())).not.toContain("(details:");
   });
 });

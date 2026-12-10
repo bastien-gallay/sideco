@@ -519,6 +519,23 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect((await sideco(["show", "source", "--brief"])).out).toContain(three);
   });
 
+  test("show gives a board's details by their first line, --details whole, a card's closed threads by id (T577)", async () => {
+    const { run: sideco } = await project();
+    await sideco(["board", "new", "Sobre", "--format", "kanban", "--id", "sobre"]);
+    const card = (
+      await sideco(["add", "task", "Un", "--lane", "todo", "--detail", "Résumé\nSuite"])
+    ).out.trim();
+    const shown = (await sideco(["show", "sobre"])).out;
+    expect(shown).toContain(`${card} task "Un" — Résumé`);
+    expect(shown).not.toContain("Suite");
+    expect((await sideco(["show", "sobre", "--details"])).out).toContain("Suite");
+    expect((await sideco(["show", "sobre", "--brief"])).out).not.toContain("Résumé");
+    const note = (await sideco(["note", "Fermée ?", "--on", card])).out.match(/N\d+/)?.[0] ?? "";
+    await sideco(["resolve", note]);
+    expect((await sideco(["show", card])).out).toContain(`resolved: ${note} (--resolved to read them)`);
+    expect((await sideco(["show", card, "--resolved"])).out).toContain("Fermée ? (resolved)");
+  });
+
   test("move takes several ids to a column or a step, in one gesture one undo takes back (T638)", async () => {
     const { run: sideco } = await project();
     await sideco(["board", "new", "Tri", "--format", "kanban", "--id", "tri"]);

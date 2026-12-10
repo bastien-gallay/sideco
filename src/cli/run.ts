@@ -386,11 +386,12 @@ function shown(ws: Workspace, board: Board, card: string | undefined, args: Args
   if (col !== undefined && !/^\d+$/.test(col))
     throw new UsageError(`--col takes a whole number, got "${col}"`);
   try {
-    if (card) return describeCard(board, card, ws);
+    if (card) return describeCard(board, card, ws, args.flags.has("resolved"));
     return describeBoard(board, {
       lane: args.flags.get("lane"),
       col: col === undefined ? undefined : Number(col),
       brief: args.flags.has("brief"),
+      details: args.flags.has("details"),
       notes: args.flags.has("notes"),
     });
   } catch (error) {

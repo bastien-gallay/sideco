@@ -58,6 +58,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- `sideco show BOARD` gives each card's detail by its first line, and says
+  how to read the rest: `sideco show ID`, or `--details` for every card;
+  `--brief` still leaves details out. `sideco show ID` gives a resolved
+  thread by its id, whole with `--resolved` (T577).
 - Claude is told where the companion is when its session starts, resumes
   or compacts, then only when that line changes, when the human wrote on a
   board, or every twenty prompts, rather than at every prompt (T572).

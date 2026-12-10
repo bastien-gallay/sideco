@@ -5,8 +5,8 @@ Every `sideco` command and its flags, for the [skill](SKILL.md). An MCP tool's
 `sideco_boards` `list`.
 
 ```text
-sideco boards      sideco show [BOARD] [--lane L | --col N] [--brief] [--notes]   (a part: its first line says so)
-sideco show ID                      (one card: where it is, its links, its threads)
+sideco boards      sideco show [BOARD] [--lane L | --col N] [--details | --brief] [--notes]   (details: their first line, whole with --details, none with --brief; a part: its first line says so)
+sideco show ID [--resolved]         (one card: its details, where it is, its links, its open threads; closed ones by id, whole with --resolved)
 sideco board new "Title" [--format F] [--id ID]   sideco board rm ID (removes the board; its history stays)   sideco retitle "Title" (its id stays)
 sideco add TYPE "Title" [--col N | --lane L] [--before ID] [--from ID [--edge "label"]] [--detail "…"]
 sideco rename ID "Title"            sideco detail ID "Text"

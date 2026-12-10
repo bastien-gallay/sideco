@@ -106,9 +106,21 @@ describe("a lane of a story map (T433)", () => {
 });
 
 describe("one card", () => {
-  test("its line, where it is, its links and its threads, closed ones included", () => {
+  test("its line, where it is, its links and its open threads; a closed one by its id (T577)", () => {
     const t = kanban().script('reply N1 "Stop d\'abord"\nresolve N1');
-    const shown = describeCard(t.board(), "T2");
+    expect(describeCard(t.board(), "T2").split("\n")).toEqual([
+      expect.stringMatching(/^# sprint — Sprint 12 \(kanban, seq \d+\) · part: card T2$/),
+      '  T2 task "Brancher les hooks" — Stop, PreToolUse',
+      "  in lane doing (Doing)",
+      "links",
+      '  T2 -> B1 "bloqué par"',
+      "resolved: N1 (--resolved to read them)",
+    ]);
+  });
+
+  test("its closed threads whole when asked, with --resolved", () => {
+    const t = kanban().script('reply N1 "Stop d\'abord"\nresolve N1');
+    const shown = describeCard(t.board(), "T2", undefined, true);
     expect(shown.split("\n")).toEqual([
       expect.stringMatching(/^# sprint — Sprint 12 \(kanban, seq \d+\) · part: card T2$/),
       '  T2 task "Brancher les hooks" — Stop, PreToolUse',

@@ -55,6 +55,8 @@ const SHORT: Record<string, string> = { "-o": "--out", "-b": "--board", "-f": "-
 /** The flags that say yes by being there. */
 const SWITCHES: ReadonlySet<string> = new Set([
   "--brief",
+  "--details",
+  "--resolved",
   "--notes",
   "--dry-run",
   "--all",

@@ -195,6 +195,13 @@ describe("sideco_boards (T349)", () => {
     expect(shown.text).toBe(describeBoard(board(), { col: 2, brief: true }));
   });
 
+  test("show gives details whole, and a card's closed threads, when asked (T577)", async () => {
+    const whole = await call("sideco_boards", { action: "show", board: "commande", details: true });
+    expect(whole.text).toBe(describeBoard(board(), { details: true }));
+    const card = await call("sideco_boards", { action: "show", card: "E1", resolved: true });
+    expect(card.text).toBe(describeCard(board(), "E1", hub.workspace, true));
+  });
+
   test("show gives one card, found on the board that holds it", async () => {
     expect((await call("sideco_boards", { action: "show", card: "E1" })).text).toBe(
       describeCard(board(), "E1"),

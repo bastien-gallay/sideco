@@ -38,8 +38,10 @@ export interface Part {
   lane?: string;
   /** One column of a timeline, likewise. */
   col?: number;
-  /** The cards without their details. */
+  /** The cards without their details, not even their first line. */
   brief?: boolean;
+  /** The cards with their details whole; without, the first line of each (T577). */
+  details?: boolean;
   /** The open notes and nothing else. */
   notes?: boolean;
 }
@@ -51,8 +53,15 @@ function heading(board: Board, part: string[]): string {
   return part.length === 0 ? whole : `${whole} · part: ${part.join(", ")}`;
 }
 
-function cardLine(board: Board, e: Element, brief = false): string {
-  const detail = e.detail && !brief ? ` — ${under(e.detail)}` : "";
+/** How much of a card's detail a reading says: none, its first line, or all of it (T577). */
+type Said = "none" | "first" | "all";
+
+/** Whether a card's detail runs past its first line, which a board read without --details leaves out. */
+const cut = (e: Element): boolean => e.detail?.includes("\n") === true;
+
+function cardLine(board: Board, e: Element, said: Said = "all"): string {
+  const text = said === "first" ? e.detail?.split("\n")[0] : e.detail;
+  const detail = text && said !== "none" ? ` — ${under(text)}` : "";
   const labels = e.labels?.length ? ` [${e.labels.join(", ")}]` : "";
   const former = e.formerIds?.length ? ` (formerly ${e.formerIds.join(", ")})` : "";
   // On a Snap diagram, where the card stands: what Claude needs to place one beside it.
@@ -109,6 +118,7 @@ export function describeBoard(board: Board, part: Part = {}): string {
     part.notes && "notes",
   ].filter((word): word is string => typeof word === "string");
   const lines = [heading(board, said)];
+  const depth: Said = part.brief ? "none" : part.details ? "all" : "first";
   if (board.purpose) lines.push(`question: ${quote(board.purpose)}`);
   if (board.folder) lines.push(`folder: ${quote(board.folder)}`);
   // The card it details (S13): by its id, given once in the project, which `sideco show ID` finds.
@@ -119,7 +129,10 @@ export function describeBoard(board: Board, part: Part = {}): string {
   const narrowed = part.lane !== undefined || part.col !== undefined;
   const elements = partOf(board, part);
   const shown = new Set(elements.map((e) => e.id));
-  const show = (e: Element): string => cardLine(board, e, part.brief);
+  const show = (e: Element): string => cardLine(board, e, depth);
+  // Details past their first line are left out, and it is said how to read them (T577).
+  if (depth === "first" && !part.notes && elements.some(cut))
+    lines.push("(details: their first line; the rest with sideco show ID, or --details)");
 
   if (part.notes) {
     // The notes alone: the cards are left out.
@@ -253,8 +266,11 @@ function cellLines(
   );
 }
 
-/** One card: its line, where it is, the board it opens with the workspace (S13), its links, and its threads, closed ones included. */
-export function describeCard(board: Board, id: string, ws?: Workspace): string {
+/**
+ * One card: its line, where it is, the board it opens with the workspace (S13), its links, and its threads; a closed
+ * one by its id alone, unless `resolved` asks for it whole (T577).
+ */
+export function describeCard(board: Board, id: string, ws?: Workspace, resolved = false): string {
   const e = findElement(board, id);
   if (!e) throw new CommandError(`no card ${id} on "${board.id}"`);
   const format = findFormat(board.format);
@@ -274,7 +290,10 @@ export function describeCard(board: Board, id: string, ws?: Workspace): string {
   const edges = board.edges.filter((edge) => edge.src === id || edge.dst === id);
   if (edges.length > 0) lines.push("links", ...edges.map(linkLine));
   const about = threads(board).filter((thread) => thread.notes[0]?.target === id);
-  if (about.length > 0) lines.push("notes", ...about.flatMap((thread) => threadLines(thread, true)));
+  const told = resolved ? about : about.filter((thread) => !thread.resolved);
+  if (told.length > 0) lines.push("notes", ...told.flatMap((thread) => threadLines(thread, true)));
+  const closed = about.filter((thread) => thread.resolved && !resolved).map((thread) => thread.notes[0]?.id);
+  if (closed.length > 0) lines.push(`resolved: ${closed.join(", ")} (--resolved to read them)`);
   return lines.join("\n");
 }
 

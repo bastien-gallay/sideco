@@ -17,7 +17,10 @@ import { type PageAt, runTool, TOOLS } from "./mcp-tools.ts";
 import { noteCall } from "./usage-http.ts";
 
 /** How an MCP client reads a board in full, said at the foot of the human's changes. */
-const READ_HINT = "`sideco_boards` with action show";
+const READ_HINT = {
+  board: "`sideco_boards` with action show",
+  card: "`sideco_boards` with action show and the card",
+};
 
 /** The newest version this server speaks, and the older ones it answers in kind. */
 export const PROTOCOL = "2025-11-25";

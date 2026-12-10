@@ -24,8 +24,9 @@ the tools, when one fails, or for a command none has (see commands.md), run `sid
    it creates the workspace if the project has none, starts the companion and
    shows the page in the user's browser. The user has nothing to type. With
    the page already open it only prints the address, so it is safe to repeat.
-2. **Read first.** `sideco boards`, then `sideco show BOARD`. Never write to a
-   board you have not read in this turn: the user may have changed it.
+2. **Read first.** `sideco boards`, `sideco show BOARD`, and `sideco show ID`
+   before rewriting a detail: a board gives its first line only. Never write
+   to a board you have not read in this turn: the user may have changed it.
 3. **Write in small batches** with `sideco apply`, five to nine cards at a
    time, so the user watches the model grow and can stop you early.
 4. **Point** at what you want discussed: `sideco focus E3 R1 --why "…"`.
@@ -60,8 +61,7 @@ sideco wait
 
 - **Ids come from Sideco.** Each `add` prints the id it minted (`E1`, `C2`);
   `sideco apply` prints them in order. Do not guess an id: read it from the
-  output or from `sideco show`. A removed id is never used again, unless the
-  user brings the card back.
+  output or `sideco show`. A removed id is never used again, unless restored.
 - **In a batch, name what you add.** A line cannot know the id an earlier
   line will get: write `add event "Payée" --alias payee`, then `@payee` where
   an id goes on the lines after it (`link @payee R1`, `detail @payee "…"`,
@@ -86,7 +86,7 @@ sideco wait
   opening a new note, or only by editing a card: the user could not tell
   what your answer is to. If the answer changed the board, say what changed
   in the reply. In `sideco changes`, `reply N7 to N1 on F3: …` is the user's
-  answer to note N1; `sideco show` lists each thread with its replies.
+  answer to note N1; `sideco show ID` lists each open thread with its replies.
 - **Close a thread when it is settled**: `sideco resolve N1` closes the whole
   thread, `--all` every open one (on their ask). Close yours once answered
   and acted on, before the turn is passed too; leave theirs, unless told to.
