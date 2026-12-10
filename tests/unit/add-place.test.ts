@@ -16,4 +16,9 @@ test("a cell of no version, or the end of a lane: as before", () => {
   expect(placeOn({ kind: "slot", lane: "doing" }, "task")).toEqual({ type: "task", lane: "doing" });
   expect(placeOn({ kind: "slot", lane: "doing" }, undefined)).toBeUndefined();
   expect(placeOn({ kind: "none" }, "task")).toBeUndefined();
+  // To sort is no version: the story goes there as the command line writes it.
+  expect(placeOn({ kind: "cell", col: 2, type: "story", lane: "to-sort" }, undefined)).toEqual({
+    type: "story",
+    col: 2,
+  });
 });

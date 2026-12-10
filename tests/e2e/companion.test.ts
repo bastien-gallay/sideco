@@ -8196,7 +8196,8 @@ describe("the keys sheet at 1440 by 900 (T318)", () => {
 describe("a story added in a version of a story map (T677)", () => {
   test("a double click in a version's empty cell writes the story there, not in To sort", async () => {
     const BOARD = "versions-t677";
-    const [, , , step] = await agent(
+    // The ids made, `board new` aside: two versions, the activity, then Taper in column 1 and Trier in column 2.
+    const [, , , , step, named] = await agent(
       `board new "Versions" --format story-map --id ${BOARD}\nslice add "Lot 1"\nslice add "Lot 2"\nadd activity "Chercher" --col 1\nadd step "Taper" --col 1\nadd step "Trier" --col 2\nadd story "Par nom" --col 1 --lane lane-1\nadd story "Par date" --col 1 --lane lane-2`,
     );
     try {
@@ -8212,11 +8213,19 @@ describe("a story added in a version of a story map (T677)", () => {
         await page.mouse.dblclick(column.x + column.width / 2, (top.y + foot.y) / 2);
         const editor = page.locator("textarea.card-editor");
         await editor.waitFor({ state: "visible" });
-        const [ink, ground] = await editor.evaluate((el) => [
-          getComputedStyle(el).color,
-          getComputedStyle(el).backgroundColor,
-        ]);
-        expect(ink).not.toBe(ground);
+        // Its words against its ground: a contrast of 4.5 at least.
+        const contrast = await editor.evaluate((el) => {
+          const lum = (css: string) => {
+            const [r, g, b] = (css.match(/[\d.]+/g) ?? []).map(Number).map((c) => {
+              const v = c / 255;
+              return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
+          };
+          const [a, b] = [lum(getComputedStyle(el).color), lum(getComputedStyle(el).backgroundColor)];
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        });
+        expect(contrast).toBeGreaterThanOrEqual(4.5);
         await typeInEditor("Par prix");
       } finally {
         await page.emulateMedia({ colorScheme: "light" });
@@ -8226,6 +8235,8 @@ describe("a story added in a version of a story map (T677)", () => {
       await until("the story written", async () => (await made()) !== undefined);
       expect((await made())?.lane).toBe("lane-1");
       expect((await made())?.col).toBe((await elementOf(BOARD, step))?.col);
+      // A card of its own: the story already there is as it was.
+      expect((await elementOf(BOARD, named))?.label).toBe("Par nom");
     } finally {
       await agent(`board rm ${BOARD}`);
     }
