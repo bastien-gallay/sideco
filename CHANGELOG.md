@@ -15,6 +15,12 @@ All notable changes to Sideco are listed here. The format follows
   folder (`folder`), the name and ends of an axis of a sort (`axis`), and the
   colour of a label's key (`colour`), as the command line does; `clear`
   takes a question or a folder away (T663).
+- The bottom bar says to whom a turn goes, beside what is written to it:
+  with several sessions, the session's picker stands just before the
+  field, drawn as the board's, its name in the session's own colour, drawn
+  from its name among the labels' colours; the field takes the room the
+  bar leaves it and stays one line tall while empty (S505, S522, T659,
+  T660, T661).
 - The Notes tab is read by the keyboard: on a thread's line, ↓ and ↑ go
   from thread to thread, R answers, Shift+R resolves and goes on to the
   next one, and Escape gives the keyboard to the thread's card; in an

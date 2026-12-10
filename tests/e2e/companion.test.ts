@@ -6982,6 +6982,10 @@ describe("two sessions on one project", () => {
       "the session's picker just before the field",
     ).toBe(1);
     expect(await page.locator(".session-picker .session-title").textContent()).toBe("sideco-ui");
+    // In the session's colour, drawn from its name: the same after a reload, its name said in both themes (T661).
+    const tint = () => page.locator(".session-title").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const chosenTint = await tint();
+    expect(chosenTint).not.toBe("rgba(0, 0, 0, 0)");
     await page.locator(".pass textarea").fill("Pour la session choisie");
     await page.locator(".pass textarea").press("Enter");
     await until("the turn handed over", async () =>
@@ -6993,6 +6997,12 @@ describe("two sessions on one project", () => {
     await page.reload();
     await picker().waitFor();
     expect(await picker().inputValue()).toBe(OTHER);
+    expect(await tint()).toBe(chosenTint);
+    await page.emulateMedia({ colorScheme: "dark" });
+    expect(await page.locator(".session-title").isVisible()).toBe(true);
+    expect(await page.locator(".session-title").textContent()).toBe("sideco-ui");
+    await shot("t661-session-dark");
+    await page.emulateMedia({ colorScheme: "light" });
     await until("the chosen session's turns again", async () =>
       (await asked()).join().endsWith(" Une question"),
     );

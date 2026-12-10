@@ -4,6 +4,7 @@
  * It is drawn as the board's is (T526): its name as text, a caret after it, the
  * native list over it unseen; beside the field that writes to it (S522, T660).
  */
+import { sessionColours } from "../domain/render/labels.ts";
 import { hasSpoken, isOpen, type Session, sessionLabel } from "../domain/sessions.ts";
 import { h, region } from "./dom.ts";
 import { t } from "./locale.ts";
@@ -55,14 +56,20 @@ export function sessionChoices(sessions: readonly Session[], shown: Session | un
   return { sessions: open.map((s) => ({ id: s.id, label: sessionLabel(s) })), current: shown?.id };
 }
 
+/** The name of the session shown, in its colour (T661): a chip, as a label is. */
+function sessionTitle(label: string): HTMLElement {
+  const { fill, ink } = sessionColours(label);
+  return h(
+    "span",
+    { class: "session-title", "aria-hidden": "true", style: `background:${fill};color:${ink}` },
+    label,
+  );
+}
+
 // One session alone needs no choosing: the picker shows from two on.
 export const paintSessionPicker = region(sessionPicker, (m: SessionPickerModel) => [
   m.sessions.length > 1 &&
-    h(
-      "span",
-      { class: "session-title", "aria-hidden": "true" },
-      m.sessions.find((s) => s.id === m.current)?.label ?? m.sessions[0]?.label,
-    ),
+    sessionTitle((m.sessions.find((s) => s.id === m.current) ?? m.sessions[0])?.label ?? ""),
   m.sessions.length > 1 &&
     h(
       "select",

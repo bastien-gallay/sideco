@@ -79,6 +79,13 @@ export function labelColours(label: string, chosen?: Chosen): LabelColours {
   return LABEL_COLOURS[fnv1a32(key) % LABEL_COLOURS.length] ?? { fill: "#E6E8EB", ink: "#3A424B" };
 }
 
+/**
+ * A Claude Code session's colours (S522, T661, D76): from its name alone, so they stay the same at each reload and
+ * on each page, among the labels' colours. The name is always said beside them: a colour never speaks alone.
+ */
+export const sessionColours = (name: string): LabelColours =>
+  LABEL_COLOURS[fnv1a32(name) % LABEL_COLOURS.length] ?? { fill: "#E6E8EB", ink: "#3A424B" };
+
 /** The words a chip shows: an assignee the short way, `@name`; the rest as written. */
 export function chipText(label: string): string {
   return label.toLowerCase().startsWith("assignee:") ? `@${label.slice("assignee:".length)}` : label;

@@ -379,8 +379,16 @@ input[type="text"] {
   display: none;
 }
 
+/* The session's name in its colour, a chip as a label is (T661): a light tint and its ink, alike in both themes. */
 .session-title {
   max-width: 160px;
+  padding: 1px 8px;
+  border: 1px solid rgb(0 0 0 / 0.15);
+  border-radius: 9px;
+}
+
+.session-title::after {
+  border-color: currentColor;
 }
 
 .status-text {
