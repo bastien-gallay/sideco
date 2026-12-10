@@ -67,11 +67,12 @@ const BOARDS: Tool = {
       name: {
         type: "string",
         description:
-          "lane: the name of a lane added or renamed. axis: its name; empty gives back the workshop's.",
+          "lane: the name of a lane added or renamed, never empty. axis: its name; empty gives back the workshop's.",
       },
       before: {
         type: "string",
-        description: "lane: the lane it goes before, added or moved; empty, moved to the end.",
+        description:
+          "lane: the lane it goes before, added or moved; to add at the end, leave it out; to move to the end, empty. The end of a story map is above To sort.",
       },
       remove: { type: "boolean", description: "lane: the lane goes; an empty one only." },
       hint: {

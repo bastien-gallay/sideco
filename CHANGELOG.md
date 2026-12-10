@@ -93,6 +93,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- A story map's version moved to the end stays above To sort, as one added
+  there does (T664).
 - From the plugin, a hook loads 31 modules instead of the whole command
   line's 212: Claude Code waits for one before and after each tool call,
   and each took about 40 % less, measured on a test companion (T571).

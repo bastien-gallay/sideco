@@ -48,22 +48,29 @@ function cleared(args: Args, key: string, what: string): string {
 
 /**
  * What a call of `lane` asks, by what it gives: a name alone adds a lane (before one, if given); a lane and a
- * name renames it; a lane and before moves it ("" to the end); a lane and remove takes it away. Anything else is
- * refused: one gesture a call, never one guessed.
+ * name renames it; a lane and before moves it, "" to the end; a lane and remove takes it away. Two at once,
+ * none, or an empty name or lane, is refused: one gesture a call, never one guessed.
  */
 function laneCommand(context: ToolContext, args: Args): Command {
   const board = boardOf(context.hub.workspace, text(args, "board")).id;
-  const lane = text(args, "lane");
-  const name = text(args, "name");
-  const before = given(args, "before");
+  const [lane, name, before] = ["lane", "name", "before"].map((key) => {
+    const value = args[key];
+    if (value !== undefined && typeof value !== "string") throw new Refused(`lane: ${key} is a string`);
+    // "" names no lane, and no lane takes an empty name, as on the shell; before "" alone says the end.
+    if (value === "" && key !== "before")
+      throw new Refused(`lane: ${key} is never empty; leave it out instead`);
+    return value;
+  });
   const remove = args.remove === true;
   if (lane === undefined) {
-    if (name === undefined || remove)
-      throw new Refused("lane needs a name to add one, or the lane it acts on");
+    if (remove) throw new Refused("remove needs the lane it removes");
+    if (name === undefined) throw new Refused("lane needs a name to add one, or the lane it acts on");
+    if (before === "") throw new Refused("lane: leave before out to add a lane at the end");
     return { kind: "add-lane", board, label: name, ...(before ? { before } : {}) };
   }
   const asked = [name !== undefined, before !== undefined, remove].filter(Boolean).length;
-  if (asked !== 1) throw new Refused("lane takes one of name (rename), before (move) or remove: true");
+  if (asked !== 1)
+    throw new Refused('lane takes one of name (rename), before (move; "", to the end) or remove: true');
   if (remove) return { kind: "remove-lane", board, lane };
   if (name !== undefined) return { kind: "name-lane", board, lane, label: name };
   return { kind: "move-lane", board, lane, ...(before ? { before } : {}) };

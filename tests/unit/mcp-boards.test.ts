@@ -144,8 +144,38 @@ describe("sideco_boards writes the boards as the command line does (T463)", () =
     // One gesture a call: a rename and a move at once are refused, not guessed.
     expect((await lane({ lane: "todo", name: "X", before: "done" })).text).toContain("one of name");
     expect((await lane({})).text).toContain("lane needs a name");
+    // Never guessed: an empty lane, an empty name, a remove with no lane.
+    expect((await lane({ lane: "", name: "X" })).text).toContain("lane is never empty");
+    expect((await lane({ lane: "todo", name: "" })).text).toContain("name is never empty");
+    expect((await lane({ remove: true })).text).toContain("remove needs the lane it removes");
+    expect((await lane({ name: "X", before: "" })).text).toContain("leave before out");
+    expect((await lane({ lane: "todo" })).text).toContain("one of name");
     // A lane that holds cards stays, as on the shell.
     expect((await lane({ lane: "todo", remove: true })).text).toContain("still has 1 card");
+  });
+
+  test("a story map's versions are lanes: one added or moved to the end stays above To sort (T664)", async () => {
+    await call("sideco_boards", { action: "new", title: "Carte", format: "story-map", id: "carte" });
+    const lane = (args: Record<string, unknown>) =>
+      call("sideco_boards", { action: "lane", board: "carte", ...args });
+    expect((await lane({ name: "Lot 1" })).isError).toBe(false);
+    expect((await lane({ name: "Lot 2" })).isError).toBe(false);
+    const shown = async () => (await call("sideco_boards", { action: "show", board: "carte" })).text;
+    expect(await shown()).toContain('lanes: lane-1 "Lot 1", lane-2 "Lot 2", to-sort "To sort"');
+    expect((await lane({ lane: "lane-1", before: "" })).isError).toBe(false);
+    expect(await shown()).toContain('lanes: lane-2 "Lot 2", lane-1 "Lot 1", to-sort "To sort"');
+  });
+
+  test("a retro renames its columns; a workshop without its own lanes refuses them (T664)", async () => {
+    await call("sideco_boards", { action: "new", title: "Rétro", format: "retro", id: "retro" });
+    expect(
+      (await call("sideco_boards", { action: "lane", board: "retro", lane: "keep", name: "On garde tout" }))
+        .isError,
+    ).toBe(false);
+    expect(findBoard(hub.workspace, "retro")?.lanes?.keep).toBe("On garde tout");
+    await call("sideco_boards", { action: "new", title: "Flux", format: "event-storming", id: "flux" });
+    const refused = await call("sideco_boards", { action: "lane", board: "flux", name: "Couloir" });
+    expect(refused.isError).toBe(true);
   });
 
   test("retitle gives a board another title, its id kept", async () => {

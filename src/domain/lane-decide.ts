@@ -6,7 +6,7 @@ import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
 import { type Format, hasLanes, LANE_PREFIX, lanesOf, laneWord } from "./formats.ts";
 import { requireLane, requireOwnLanes } from "./guards.ts";
-import { laneAnchor, laneKind, storiesInLane } from "./story-lanes.ts";
+import { DEFAULT_LANE, laneAnchor, laneKind, storiesInLane } from "./story-lanes.ts";
 import type { Board } from "./workspace.ts";
 
 type LaneKind = "name-lane" | "hint-lane" | "name-axis" | "add-lane" | "remove-lane" | "move-lane";
@@ -61,10 +61,12 @@ const LANES: { [K in LaneKind]: On<K> } = {
       requireLane(board, format, cmd.before);
       if (cmd.before === lane) throw new CommandError(`column ${lane} cannot be placed before itself`);
     }
+    // To the end of a story map is above To sort, as a lane added there (T664); To sort itself goes last.
+    const before = lane === DEFAULT_LANE ? cmd.before : laneAnchor(board, cmd.before);
     const order = lanesOf(board);
     const next = order[order.indexOf(lane) + 1];
-    if (next === cmd.before) return unchanged();
-    return { events: [{ event: "LaneMoved", board: board.id, lane, before: cmd.before }] };
+    if (next === before) return unchanged();
+    return { events: [{ event: "LaneMoved", board: board.id, lane, before }] };
   },
 };
 
