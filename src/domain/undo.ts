@@ -104,7 +104,7 @@ const withdrawn = (b: string, note: { id: string; thread?: string }): BoardEvent
 });
 
 /**
- * The top of `group` put back on top, with its card back in the group (T673): none where `el` is not that top.
+ * The top of `group` put back on top, with its card back in the group (T673, T674): none where `el` is not that top.
  * A redo takes back the mark of the card seen in its place only where that card had one: one on top for being the
  * oldest is left unmarked, as the gesture left it.
  */
@@ -122,6 +122,15 @@ function topAgain(board: Board, el: Element, group: string): BoardEvent[] {
 function scatteredBack(board: Board, el: Element, group: string): BoardEvent[] {
   const back = groupAgain(board.id, el.id, el.group, group);
   return membersOf(board, group).length < 2 ? [back] : [back, ...topAgain(board, el, group)];
+}
+
+/**
+ * A card gathered into another pile goes back to its own, its top on top (T674). Its pile goes along whole, one card
+ * after another: the undo takes them back in the other order, so the last of them put on top is on top again.
+ */
+function gatheredBack(board: Board, el: Element, group: string): BoardEvent[] {
+  const back = groupAgain(board.id, el.id, el.group, group);
+  return el.group === undefined ? [back] : [back, ...topAgain(board, el, el.group)];
 }
 
 /**
@@ -257,15 +266,13 @@ export function invert(board: Board, e: Happened): BoardEvent[] | undefined {
       if (part) return [{ event: "ElementAttached", board: b, id: part.id, parent: e.src }];
       // Or that gathered two points: the one it takes out goes back in (T456).
       const point = scatteredByUnlink(board, e);
-      return point?.group
-        ? [{ event: "ElementGathered", board: b, id: point.id, group: point.group }]
-        : undefined;
+      return point?.group ? scatteredBack(board, point, point.group) : undefined;
     }
     case "ElementAttached":
     case "ElementDetached":
       return el && [parentAgain(b, el.id, el.parent, e.parent)];
     case "ElementGathered":
-      return el && [groupAgain(b, el.id, el.group, e.group)];
+      return el && gatheredBack(board, el, e.group);
     case "ElementScattered":
       return el && scatteredBack(board, el, e.group);
     // The card seen before goes back on top (T460).

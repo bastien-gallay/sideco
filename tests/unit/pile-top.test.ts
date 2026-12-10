@@ -143,3 +143,29 @@ test("another's top put meanwhile: the undo still gives the card back to its pil
   expect(t.board().elements.find((e) => e.id === "Q3")?.group).toBeDefined();
   expect(shownAs(t.board(), "Q3")).toBe("Q2");
 });
+
+test("a pile gathered into another, its top taken along: an undo gives it back its top (T674)", () => {
+  const t = table(
+    `${RETRO}\nadd point "Lenteurs" --lane went-badly\nadd point "Lenteurs, encore" --lane went-badly\ngather Q4 Q5`,
+  );
+  t.do({ kind: "top", board: "retro", id: "Q5" }, "human");
+  t.do({ kind: "gather", board: "retro", ids: ["Q1", "Q4"] }, "human");
+  expect(shownAs(t.board(), "Q5")).toBe("Q1");
+  t.do({ kind: "undo", board: "retro" }, "human");
+  expect(shownAs(t.board(), "Q4")).toBe("Q5");
+  expect(shownAs(t.board(), "Q2")).toBe("Q1");
+  // Redone, the two piles are one again, the oldest on top.
+  t.do({ kind: "redo", board: "retro" }, "human");
+  expect(shownAs(t.board(), "Q5")).toBe("Q1");
+});
+
+test("two piles gathered, the later top of the one taken along wins it back with an undo (T674)", () => {
+  const t = table(
+    `${RETRO}\nadd point "Lenteurs" --lane went-badly\nadd point "Lenteurs, encore" --lane went-badly\nadd point "Lenteurs, toujours" --lane went-badly\ngather Q4 Q5 Q6`,
+  );
+  t.do({ kind: "top", board: "retro", id: "Q6" }, "human");
+  t.do({ kind: "top", board: "retro", id: "Q5" }, "human");
+  t.do({ kind: "gather", board: "retro", ids: ["Q1", "Q4"] }, "human");
+  t.do({ kind: "undo", board: "retro" }, "human");
+  expect(shownAs(t.board(), "Q6")).toBe("Q5");
+});

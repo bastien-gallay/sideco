@@ -9,6 +9,7 @@ import { parseBatch } from "../../src/cli/argv.ts";
 import { type Command, parseCommand } from "../../src/domain/commands.ts";
 import type { Recorded } from "../../src/domain/events.ts";
 import { kinMark, kinOf } from "../../src/domain/kin.ts";
+import { invert } from "../../src/domain/undo.ts";
 import { replay } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
@@ -93,6 +94,38 @@ describe("a group of points, with no direction", () => {
     expect(board.edges).toEqual([]);
     expect([kinMark(kinOf(board, "Q1")), kinMark(kinOf(board, "Q3"))]).toEqual(["+2", "↳ Q1"]);
   });
+});
+
+test("an older journal's link taken off the top of its pile: its undo gives the top back (T674)", () => {
+  const { hub } = setup();
+  const seq = hub.workspace.seq;
+  const at = { ts: T0, actor: "human" as const };
+  const old: Recorded[] = [
+    { ...at, seq: seq + 1, event: "EdgeAdded", board: "retro", src: "Q1", dst: "Q2" },
+    { ...at, seq: seq + 2, event: "EdgeAdded", board: "retro", src: "Q1", dst: "Q3" },
+    {
+      ...at,
+      seq: seq + 3,
+      event: "ElementTopped",
+      board: "retro",
+      id: "Q2",
+      group: `g${seq + 1}`,
+      was: "Q1",
+    },
+  ];
+  const ws = replay([...hub.events.filter((e) => e.event !== "JournalVersioned"), ...old]);
+  const board = ws.boards.find((b) => b.id === "retro");
+  if (!board) throw new Error("no board");
+  expect(kinOf(board, "Q1").parent).toBe("Q2");
+  const back = invert(board, {
+    ...at,
+    seq: seq + 4,
+    event: "EdgeRemoved",
+    board: "retro",
+    src: "Q1",
+    dst: "Q2",
+  });
+  expect(back?.map((e) => e.event)).toEqual(["ElementGathered", "ElementTopped"]);
 });
 
 describe("Claude is told the groups the user makes (T456)", () => {

@@ -110,6 +110,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- An undo of two piles gathered into one gives the pile taken along its top
+  back, as does the undo of an older journal's link taken off a pile (T674).
 - A retro's piles, in their order and with their top, come back from a board's
   json file: `sideco export --format json`, then `sideco import`, used to
   give them back loose (T668).
