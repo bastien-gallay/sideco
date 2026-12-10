@@ -7329,6 +7329,64 @@ describe("a story and the tasks that split it (S323)", () => {
     await agent("board rm pile-t460");
   });
 
+  test("a card of a pile, chosen, is taken out of it from its Detail tab; of two, both go; Undo gathers them again (T666)", async () => {
+    const [first, second, third] = await agent(
+      [
+        'board new "Sortir" --format retro --id pile-t666',
+        'add point "Trop de réunions" --lane went-badly --alias a',
+        'add point "Réunions trop longues" --lane went-badly --alias b',
+        'add point "Réunions : la synthèse" --lane went-badly --alias c',
+        "gather @a @b @c",
+      ].join("\n"),
+    );
+    const groupOf = async (id: string) => (await elementOf("pile-t666", id))?.group;
+    const out = page.locator(".card-panel").getByRole("button", { name: "Take out of its pile" });
+    try {
+      await page.locator(".board-picker select").selectOption("pile-t666");
+      await card(first).click();
+      await card(third).click();
+      await page.getByRole("tab", { name: "Detail" }).click();
+      // In the dark theme too, it says what it does in words.
+      await page.emulateMedia({ colorScheme: "dark" });
+      try {
+        expect(await out.textContent()).toBe("Take out of its pile");
+      } finally {
+        await page.emulateMedia({ colorScheme: "light" });
+      }
+      await out.click();
+      await until(
+        "the synthesis out, the two others still one pile",
+        async () => (await groupOf(third)) === undefined,
+      );
+      expect(await groupOf(first)).toBe(await groupOf(second));
+      expect(await groupOf(first)).toBeDefined();
+      expect(await pending()).toContain(`~ ${third} out of its group`);
+      // Out of a pile, no more to take it out of.
+      await out.waitFor({ state: "detached" });
+      // Of two, the last one left is no pile: both go, at once.
+      await card(first).click();
+      await card(second).click();
+      await out.click();
+      await until(
+        "no pile left",
+        async () => (await groupOf(first)) === undefined && (await groupOf(second)) === undefined,
+      );
+      // One gesture, one undo.
+      await page.locator(".undo button").first().click();
+      await until("the two together again", async () => (await groupOf(first)) !== undefined);
+      expect(await groupOf(first)).toBe(await groupOf(second));
+      // A button with no key: the keys sheet does not list it.
+      await page.locator("body").press("?");
+      const sheet = page.locator("dialog.keys");
+      await sheet.waitFor({ state: "visible" });
+      expect(await sheet.textContent()).not.toContain("pile");
+      await page.keyboard.press("Escape");
+      await sheet.waitFor({ state: "hidden" });
+    } finally {
+      await agent("board rm pile-t666");
+    }
+  });
+
   test("folded, a story's tasks come under it, a little in; Z gives the plain view back (T457)", async () => {
     const [story, first, second] = await agent(
       'board new "Replié" --format kanban --id replie-t457\nadd story "Payer en ligne" --alias s\nadd task "Brancher la banque" --from @s\nadd task "Écran de paiement" --from @s',

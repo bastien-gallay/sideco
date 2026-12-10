@@ -12,6 +12,9 @@ All notable changes to Sideco are listed here. The format follows
   timeline (`insert-col`, `rm-col`), lays a diagram out by hand (`placing`)
   and sets a card there (`place`), as the command line does; the two share
   one table of verbs (T665).
+- A card of a pile is taken out of it from its panel, by a button beside
+  the one that puts it on top; of two cards, both leave, as the command
+  line's `ungather` does, and one Undo gathers them again (S523, T666).
 - The MCP tool `sideco_boards` adds, renames, moves and removes a lane of a
   kanban or a retro, a story map's version, with its action `lane`, as
   `sideco lane` does (T664).

@@ -847,7 +847,7 @@ interface CardPanelModel extends LabelsModel {
   inFocus: boolean;
   /** Its links, each way, for the keyboard (S310). */
   links: LinkRow[];
-  /** In a pile, not on top: it can be put there (T460). */
+  /** In a pile: it can be taken out of it (T666), and put on top when it is not (T460). */
   pile: Pile;
   /** The board it opens, one at most (S13). */
   opens: { id: string; title: string } | undefined;
