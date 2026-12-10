@@ -151,9 +151,9 @@ export const VERBS = {
   "move-col": (args, board) => ({
     kind: "move-column",
     board,
-    from: integer(args, "col"),
+    from: column(args, "col"),
     count: integer(args, "count"),
-    to: integer(args, "to_col"),
+    to: column(args, "to_col"),
   }),
   // An empty column of a timeline, inserted or removed (T665: one table for the shell and the tools).
   "insert-col": (args, board) => ({ kind: "insert-column", board, at: integer(args, "col") }),
@@ -166,6 +166,13 @@ export const VERBS = {
   }),
   placing: (args, board) => ({ kind: "placing", board, byHand: placingOf(args) }),
 } satisfies Record<string, Build>;
+
+/** A column a verb cannot go without, refused in the tool's word for it: the wire's `from` or `to` is no tool's. */
+function column(args: Named, key: string): number {
+  const at = integer(args, key);
+  if (at === undefined) throw new CommandError(`\`${key}\` must be a whole number from 1`, key);
+  return at;
+}
 
 /** `hand` or `auto`, the words of `sideco placing`: a board laid out by hand, or by its workshop. */
 function placingOf(args: Named): boolean {

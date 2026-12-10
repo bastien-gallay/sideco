@@ -115,8 +115,18 @@ export const CARDS: Writing = {
           minimum: 1,
           description: "move-col: the column the first one moved takes.",
         },
-        x: { type: "integer", description: "place: where the card stands across, on a Snap diagram." },
-        y: { type: "integer", description: "place: where the card stands down, on a Snap diagram." },
+        x: {
+          type: "integer",
+          minimum: 0,
+          maximum: 100000,
+          description: "place: where the card stands across, on a Snap diagram.",
+        },
+        y: {
+          type: "integer",
+          minimum: 0,
+          maximum: 100000,
+          description: "place: where the card stands down, on a Snap diagram.",
+        },
         placing: {
           type: "string",
           enum: ["hand", "auto"],
@@ -152,7 +162,14 @@ export const CARDS: Writing = {
     },
   },
   heldBy: ["card", "cards", "from", "before"],
-  words: { label: "title", id: "card", edgeLabel: "edge", at: "col", byHand: "placing" },
+  words: {
+    label: "title",
+    id: "card",
+    edgeLabel: "edge",
+    at: "col",
+    byHand: "placing",
+    "cards[0].id": "card",
+  },
   builds: verbs(
     "add",
     "rename",

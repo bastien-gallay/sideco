@@ -245,6 +245,41 @@ describe("a timeline's columns and a diagram laid out by hand, through sideco_ca
       (await call("sideco_cards", { action: "placing", board: "flux", placing: "sometimes" })).text,
     ).toBe("`placing` must be hand or auto");
   });
+
+  test("a refusal names the tool's argument: card for place, col and to_col for move-col", async () => {
+    await call("sideco_boards", { action: "new", title: "Flux", format: "flow", id: "flux" });
+    expect((await call("sideco_cards", { action: "place", board: "flux", x: 1, y: 2 })).text).toStartWith(
+      "`card`",
+    );
+    expect(
+      (await call("sideco_cards", { action: "move-col", board: "commande", to_col: 1 })).text,
+    ).toStartWith("`col`");
+    expect((await call("sideco_cards", { action: "move-col", board: "commande", col: 2 })).text).toStartWith(
+      "`to_col`",
+    );
+  });
+
+  test("sideco_batch runs them too: a card added, the diagram laid out by hand, the card placed by its @name", async () => {
+    await call("sideco_boards", { action: "new", title: "Flux", format: "flow", id: "flux" });
+    const applied = await call("sideco_batch", {
+      action: "apply",
+      board: "flux",
+      actions: [
+        { tool: "cards", action: "add", type: "action", title: "Faire", alias: "faire" },
+        { tool: "cards", action: "placing", placing: "hand" },
+        { tool: "cards", action: "place", card: "@faire", x: 40, y: 80 },
+      ],
+    });
+    expect(applied.isError).toBe(false);
+    expect(findElement(findBoard(hub.workspace, "flux") ?? board(), "F1")?.at).toEqual({ x: 40, y: 80 });
+    const columns = await call("sideco_batch", {
+      action: "apply",
+      board: "commande",
+      actions: [{ tool: "cards", action: "insert-col", col: 1 }],
+    });
+    expect(columns.isError).toBe(false);
+    expect(card("E1")?.col).toBe(2);
+  });
 });
 
 describe("sideco_batch: typed actions, all or nothing (T350)", () => {
