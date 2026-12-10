@@ -8383,13 +8383,20 @@ describe("a version of a story map renamed by a double click (T678)", () => {
   test("a double click on a version's name opens it to writing; Enter names it", async () => {
     const BOARD = "versions-t678";
     // The ids made, `board new` aside: the version, the activity, the story.
-    const [, , story] = await agent(
+    const [version, , story] = await agent(
       `board new "Versions" --format story-map --id ${BOARD}\nslice add "Lot 1"\nadd activity "Chercher" --col 1\nadd story "Par nom" --col 1 --lane lane-1`,
     );
     try {
       await page.locator(".board-picker select").selectOption(BOARD);
       await card(story).waitFor();
       const name = page.locator(".heads-rows .slice-label", { hasText: "Lot 1" });
+      // Held by the pointer, the name is :active: the board does not scroll it from under a double click.
+      const box = await name.boundingBox();
+      if (!box) throw new Error("no version name");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      expect(await name.evaluate((el) => el.matches(":active"))).toBe(true);
+      await page.mouse.up();
       await name.dblclick();
       const editor = page.locator("textarea.card-editor");
       await editor.waitFor({ state: "visible" });
@@ -8398,8 +8405,15 @@ describe("a version of a story map renamed by a double click (T678)", () => {
       await until(
         "the version renamed",
         async () =>
-          ((await workspace()).boards.find((b) => b.id === BOARD)?.lanes["lane-1"] ?? "") === "Version 1",
+          ((await workspace()).boards.find((b) => b.id === BOARD)?.lanes[version ?? ""] ?? "") ===
+          "Version 1",
       );
+      // Folded, a click on its name opens it, as on the rest of its strip.
+      const fold = page.locator(`.lane-fold[data-fold="${version}"]`);
+      await fold.click();
+      await card(story).waitFor({ state: "detached" });
+      await page.locator(".heads-rows .slice-label", { hasText: "Version 1" }).click();
+      await card(story).waitFor();
     } finally {
       await agent(`board rm ${BOARD}`);
     }

@@ -245,6 +245,8 @@ function laneActions(hooks: LaneNameHooks): LaneActions {
  */
 function clearOfHeading(event: FocusEvent): void {
   const label = (event.target as Element | null)?.closest?.("text.slice-label");
+  // Clicked, it stays where the pointer found it: moved, a double click's second click would miss it (T678).
+  if (label?.matches(":active")) return;
   const scroll = label?.closest<HTMLElement>(".canvas-scroll");
   if (!label || !scroll) return;
   const under =

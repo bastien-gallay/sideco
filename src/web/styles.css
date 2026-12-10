@@ -2085,7 +2085,8 @@ kbd {
   cursor: pointer;
 }
 
-.layer-heads .lane-label.is-upright {
+.layer-heads .lane-label.is-upright,
+.layer-heads .slice-label[data-fold] {
   cursor: pointer;
 }
 
@@ -3475,6 +3476,8 @@ legend {
 }
 
 .is-past .layer-heads .lane-hint,
+.is-past .layer-heads .lane-label,
+.is-past .layer-heads .slice-label,
 .is-past .band-axis .axis-label,
 .is-past .band-axis .axis-bound {
   cursor: default;

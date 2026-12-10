@@ -118,8 +118,9 @@ All notable changes to Sideco are listed here. The format follows
 ### Fixed
 
 - A double click on a story map version's name renames it again: since its
-  name stays in sight as the board scrolls (T633), the click went through it to
-  the board (S502, T678).
+  name stays in sight in the headings as the board scrolls, the click went
+  through it to the board; a click on a folded version's name opens it
+  (S502, T678).
 - An undo of two piles gathered into one gives the pile taken along its top
   back, as does the undo of an older journal's link taken off a pile (T674).
 - A retro's piles, in their order and with their top, come back from a board's
