@@ -219,7 +219,7 @@ export function slugify(title: string): BoardId {
 
 /** The card a board is made to detail, when one is given (S13). */
 const originGiven = (f: Fields): { origin?: string } =>
-  f.origin === undefined ? {} : { origin: elementId(f, "origin") };
+  f.origin === undefined ? {} : { origin: idOrName(f, "origin") };
 
 /** The context a board is grown from in a batch, and the system it details, when given (T607). */
 const grownGiven = (f: Fields): { from?: string; system?: string } => ({
@@ -228,7 +228,7 @@ const grownGiven = (f: Fields): { from?: string; system?: string } => ({
 });
 
 /** The card a board details from now on, or none: "" lets it go (S13). */
-const cardOrNone = (f: Fields): string => (f.card === "" ? "" : elementId(f, "card"));
+const cardOrNone = (f: Fields): string => (f.card === "" ? "" : idOrName(f, "card"));
 
 export function parseCommand(input: unknown): Command {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {

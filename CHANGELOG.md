@@ -49,6 +49,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- In a batch, `board new --on @name` and `origin @name` take the card an
+  earlier line named, as `link` and `note` do (T608).
 - `sideco apply` takes `board new "Title" --from CONTEXT [--system ID]`, as
   the command alone: the container diagram of a context, even one the same
   batch made, its copy one gesture (T607).

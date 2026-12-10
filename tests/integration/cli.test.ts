@@ -627,6 +627,29 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect((await sideco(["formats"])).out).toContain('a message: link SENDER RECEIVER "name"');
   });
 
+  test("a batch makes a card and the board that details it by board new --on @alias (T608)", async () => {
+    const { run: sideco } = await project();
+    const batch = await sideco(["apply"], {
+      stdin: [
+        'board new "Contexte" --format c4-context --id ctx',
+        'add system "Sideco" --alias sideco',
+        'board new "Détail" --format kanban --id detail --on @sideco',
+        'board new "Encore" --format kanban --id encore',
+        "origin @sideco --board encore",
+      ].join("\n"),
+    });
+    expect(batch.err).toContain('opens "detail" already');
+    const made = await sideco(["apply"], {
+      stdin: [
+        'board new "Contexte" --format c4-context --id ctx',
+        'add system "Sideco" --alias sideco',
+        'board new "Détail" --format kanban --id detail --on @sideco',
+      ].join("\n"),
+    });
+    expect(made.err).toBe("");
+    expect((await sideco(["show", "detail"])).out).toMatch(/details: Y\d+\n/);
+  });
+
   test("a batch makes a context and its container diagram by board new --from; one undo takes the copy back (T607)", async () => {
     const { run: sideco } = await project();
     const batch = await sideco(["apply"], {

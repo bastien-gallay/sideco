@@ -13,8 +13,11 @@ import type { Pair } from "./model.ts";
 /** The names given so far in a batch, each with what it stands for: an id, on the board that gave it. */
 export type Aliases = ReadonlyMap<string, { board: string; id: string }>;
 
-/** What an id or a `@name` given on `board` stands for: the id itself, or the one the name was given. */
-function idOf(aliases: Aliases, board: string | undefined): (given: string) => string {
+/**
+ * What an id or a `@name` given on `board` stands for: the id itself, or the one the name was given. `board` null:
+ * a card of any board, as the card a board details (T608).
+ */
+function idOf(aliases: Aliases, board: string | null | undefined): (given: string) => string {
   return (given) => {
     const name = referredName(given);
     if (name === undefined) return given;
@@ -24,7 +27,7 @@ function idOf(aliases: Aliases, board: string | undefined): (given: string) => s
       throw new CommandError(`nothing is named @${name} earlier in this batch (names so far: ${known})`);
     }
     // Ids repeat from board to board: the same E1 elsewhere is another card.
-    if (found.board !== board) {
+    if (board !== null && found.board !== board) {
       throw new CommandError(`@${name} names ${found.id} on "${found.board}", not a card of "${board}"`);
     }
     return found.id;
@@ -45,7 +48,9 @@ export function resolveAliases(command: Command, aliases: Aliases): Command {
   if (taken !== undefined) {
     throw new CommandError(`@${giving} already names ${taken.id} in this batch; choose another name`);
   }
-  return withIds(command, idOf(aliases, "board" in command ? command.board : undefined));
+  // The card a board details is on another board: it is named on any (T608).
+  const across = command.kind === "create-board" || command.kind === "origin";
+  return withIds(command, idOf(aliases, across ? null : "board" in command ? command.board : undefined));
 }
 
 /** The commands that name one card, and only it, by `id`. */
@@ -94,6 +99,11 @@ function withIds(command: Command, id: (given: string) => string): Command {
       return { ...command, target: optional(command.target), link: resolvedLink(command.link, id) };
     case "reply":
       return { ...command, to: id(command.to) };
+    // The card a board details, named in the batch that made it (T608).
+    case "create-board":
+      return { ...command, origin: optional(command.origin) };
+    case "origin":
+      return command.card === "" ? command : { ...command, card: id(command.card) };
     default:
       return command;
   }
