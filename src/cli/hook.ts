@@ -13,7 +13,7 @@ import { LIMITS } from "../domain/commands.ts";
 import { frameChanges } from "../domain/framed.ts";
 import { type Links, linkOf } from "../domain/links.ts";
 import { selfDir } from "../self.ts";
-import { homeDir } from "../server/start.ts";
+import { homeDir } from "../server/where.ts";
 import type { WireCommand } from "./argv.ts";
 import { ensureServer, findRoot, findServer, get, listen, post, type Server, sendAsHook } from "./client.ts";
 import { logHook } from "./hook-log.ts";

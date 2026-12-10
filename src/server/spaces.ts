@@ -26,11 +26,9 @@ import { seedJournal } from "./reset.ts";
 import { isDemo, type Refusal, type Share, shareOf, throughShare, unknownSpace } from "./share.ts";
 import { Usage } from "./usage.ts";
 
-/**
- * What the companion and a command line must agree on to talk. A command line
- * refuses a companion that speaks another: raise it when the HTTP contract changes.
- */
-export const PROTOCOL = 1;
+import { PROTOCOL } from "./where.ts";
+
+export { PROTOCOL };
 
 export interface Space {
   id: string;

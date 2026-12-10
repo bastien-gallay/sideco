@@ -8,7 +8,6 @@ import type { Links } from "../domain/links.ts";
 import type { Workspace } from "../domain/workspace.ts";
 import { selfCommand } from "../self.ts";
 import {
-  checkJournal,
   companionNote,
   dataDir,
   idOf,
@@ -18,9 +17,9 @@ import {
   real,
   register,
   serverNote,
-} from "../server/start.ts";
+} from "../server/where.ts";
 
-export { Refused } from "../server/start.ts";
+export { Refused } from "../server/where.ts";
 
 export class ClientError extends Error {
   override name = "ClientError";
@@ -211,6 +210,8 @@ export async function ensureServer(
     // lost a race to another one starting (T494): that one is waited for, and asked for this project.
     if (!checked && child.exitCode !== null) {
       checked = true;
+      // Rare, and the server's to say: loaded only then, not by every command that finds its companion (T571).
+      const { checkJournal } = await import("../server/start.ts");
       checkJournal(root);
     }
   }

@@ -43,7 +43,7 @@ describe("the checker", () => {
 
   test("the command line reaching the server past its entry point breaks the rule", () => {
     expect(breaches("src/cli/x.ts", 'import { openJournal } from "../server/journal.ts";')).toEqual([
-      "src/cli/x.ts imports ../server/journal.ts: the command line may reach the server only through src/server/start.ts",
+      "src/cli/x.ts imports ../server/journal.ts: the command line may reach the server only through src/server/start.ts or src/server/where.ts",
     ]);
   });
 

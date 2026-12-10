@@ -70,6 +70,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- A hook loads 31 modules instead of the whole command line's 212:
+  Claude Code waits for one before and after each tool call, and on a
+  busy machine each now takes about 40 % less (T571).
 - The companion no longer replays the whole journal at each of Claude's
   tool calls to work out what to tell it: each session's reading is
   kept and goes on from one hook to the next, a few events a call

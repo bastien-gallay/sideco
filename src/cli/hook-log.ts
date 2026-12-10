@@ -6,7 +6,7 @@
  */
 import { appendFileSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { homeDir } from "../server/start.ts";
+import { homeDir } from "../server/where.ts";
 
 export const MAX_BYTES = 256 * 1024;
 

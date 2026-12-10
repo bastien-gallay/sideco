@@ -4,22 +4,22 @@
  * (`.sideco/server.json`) so the CLI and the hooks can find it. The command line
  * reaches the server through this module only.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locale } from "../domain/i18n.ts";
 import { replay, type Workspace } from "../domain/workspace.ts";
 import { selfCode } from "../self.ts";
 import { codeAge } from "./code-age.ts";
-import { homeData, homeDir, isHome } from "./home.ts";
+import { homeDir } from "./home.ts";
 import { type Handler, listenWith } from "./http.ts";
 import type { Hub } from "./hub.ts";
 import { IDLE_CHECK_MS, IdleWatch, STALE_SESSION_MS } from "./idle.ts";
 import { journalBytes, openJournal } from "./journal.ts";
 import { releaseLock, takeLock } from "./lock.ts";
 import { buildPage } from "./page.ts";
-import { Refused } from "./refused.ts";
 import { demoAt } from "./share.ts";
-import { companion, PROTOCOL, type Space, Spaces } from "./spaces.ts";
+import { companion, type Space, Spaces } from "./spaces.ts";
+import { companionNote, dataDir, PROTOCOL, readNote } from "./where.ts";
 
 export {
   homeDir,
@@ -39,7 +39,15 @@ export { alive, Elsewhere } from "./lock.ts";
 export { answerTo, PROJECT_METHODS, SESSION_HEADER } from "./mcp.ts";
 export { readsOnly } from "./mcp-tools.ts";
 export { Refused } from "./refused.ts";
-export { PROTOCOL } from "./spaces.ts";
+export {
+  type CompanionNote,
+  companionNote,
+  dataDir,
+  kept,
+  PROTOCOL,
+  readNote,
+  serverNote,
+} from "./where.ts";
 
 export const DEFAULT_PORT = 4747;
 const PORT_TRIES = 20;
@@ -53,36 +61,6 @@ export interface Running {
   hub: Hub;
   spaces: Spaces;
   stop(): void;
-}
-
-/**
- * Where a workspace keeps its boards: its own `.sideco/`, or the `.vico/` of a
- * workspace made before the rename, until it is moved; else its folder under
- * the home of Sideco once it is registered there. A root neither holds names
- * the `.sideco/` it would have. The folder that holds the home of Sideco (the
- * user's own, by default) is refused until it is registered: that `.sideco/`
- * is the home, the boards of no project (T573).
- */
-export function dataDir(root: string, home = homeDir()): string {
-  const dir = boardsDir(root, home);
-  if (dir === undefined)
-    throw new Refused(`${root} holds the home of Sideco: run sideco init there to give it boards`);
-  return dir;
-}
-
-/** Whether `root` keeps boards: in its own `.sideco/`, or at home under its id. */
-export function kept(root: string, home = homeDir()): boolean {
-  const dir = boardsDir(root, home);
-  return dir !== undefined && existsSync(dir);
-}
-
-function boardsDir(root: string, home: string): string | undefined {
-  const current = join(root, ".sideco");
-  const theHome = isHome(current, home);
-  if (existsSync(current) && !theHome) return current;
-  const legacy = join(root, ".vico");
-  if (existsSync(legacy)) return legacy;
-  return homeData(root, home) ?? (theHome ? undefined : current);
 }
 
 /** Reads the journal of `root` only to see that it can be read: throws a `Refused` naming the line if not (T358). */
@@ -110,10 +88,6 @@ export function readJournal(root: string, clock: () => number = () => performanc
   const events = openJournal(dir).load();
   const workspace = replay(events);
   return { workspace, events: events.length, bytes: journalBytes(dir), ms: clock() - began };
-}
-
-export function serverNote(root: string): string {
-  return join(dataDir(root), "server.json");
 }
 
 export interface StartOptions {
@@ -220,27 +194,6 @@ function noteCompanion(base: string, port: number): string {
 function companionLock(): string {
   mkdirSync(homeDir(), { recursive: true });
   return join(homeDir(), "companion.lock");
-}
-
-/** Where the companion says where it listens: at home, shared by every project. */
-export function companionNote(): string {
-  mkdirSync(homeDir(), { recursive: true });
-  return join(homeDir(), "server.json");
-}
-
-export interface CompanionNote {
-  url: string;
-  port: number;
-  pid: number;
-  protocol: number;
-}
-
-export function readNote(path: string): Partial<CompanionNote> | undefined {
-  try {
-    return JSON.parse(readFileSync(path, "utf8")) as Partial<CompanionNote>;
-  } catch {
-    return undefined;
-  }
 }
 
 /** The preferred port, or the next free one. Port 0 asks the system for any free port. */

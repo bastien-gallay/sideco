@@ -11,8 +11,8 @@ interface Reach {
   layers: readonly Layer[];
   /** Whether it may import the platform: `node:`, `bun:` or a package. */
   platform: boolean;
-  /** The one module through which it may enter another layer, where it may not go further in. */
-  through?: Partial<Record<Layer, string>>;
+  /** The modules through which it may enter another layer, where it may not go further in. */
+  through?: Partial<Record<Layer, readonly string[]>>;
 }
 
 const REACH: Record<Layer, Reach> = {
@@ -20,8 +20,12 @@ const REACH: Record<Layer, Reach> = {
   web: { layers: ["domain", "web"], platform: false },
   server: { layers: ["domain", "server"], platform: true },
   // The command line starts the server: it is where the parts are put together,
-  // through the server's entry point only.
-  cli: { layers: ["domain", "server", "cli"], platform: true, through: { server: "src/server/start.ts" } },
+  // through the server's entry point only; and where.ts, where a companion is, for a hook that must stay light (T571).
+  cli: {
+    layers: ["domain", "server", "cli"],
+    platform: true,
+    through: { server: ["src/server/start.ts", "src/server/where.ts"] },
+  },
 };
 
 const NAMES: Record<Layer | "platform", string> = {
@@ -60,9 +64,11 @@ const resolved = (path: string, specifier: string): string => normalize(`${dirna
 
 /** Why an import into a layer it may reach still breaks the rule: it goes past that layer's entry point. */
 function pastEntry(layer: Layer, path: string, specifier: string, lands: Layer): string[] {
-  const entry = REACH[layer].through?.[lands];
-  if (entry === undefined || resolved(path, specifier) === entry) return [];
-  return [`${path} imports ${specifier}: ${NAMES[layer]} may reach ${NAMES[lands]} only through ${entry}`];
+  const entries = REACH[layer].through?.[lands];
+  if (entries === undefined || entries.includes(resolved(path, specifier))) return [];
+  return [
+    `${path} imports ${specifier}: ${NAMES[layer]} may reach ${NAMES[lands]} only through ${entries.join(" or ")}`,
+  ];
 }
 
 /** The imports of the module at `path`, relative to the root, that break the rule: one sentence each. */

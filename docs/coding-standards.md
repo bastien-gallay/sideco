@@ -146,6 +146,11 @@ flowchart LR
 - **A new dependency points inward or it does not go in.** The rule is data
   in [tests/layers.ts](../tests/layers.ts), and a unit test holds every module
   of `src/` to it.
+- **The command line enters the server by two doors.** `src/server/start.ts`,
+  which starts it, and `src/server/where.ts`, which only finds where a
+  project's boards and companion are. A hook goes through the second alone:
+  Claude Code waits for it at each tool call, so it loads no more than it
+  needs (T571).
 
 ## Domain-driven design
 
