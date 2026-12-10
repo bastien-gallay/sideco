@@ -6,11 +6,10 @@
  */
 
 import { freeBoardId } from "../domain/board-from.ts";
-import { slugify } from "../domain/commands.ts";
 import { byFolder } from "../domain/folders.ts";
 import { type ElementType, FORMATS, type Format, findFormat } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
-import { isBoardId } from "../domain/ids.ts";
+import { isBoardId, slugify } from "../domain/ids.ts";
 import { boardLink, HOME_LINK } from "../domain/links.ts";
 import { SAMPLE_TITLE, sampleBoard } from "../domain/sample-board.ts";
 import { type Board, findBoard, type Workspace } from "../domain/workspace.ts";

@@ -28,14 +28,14 @@ import {
   spot,
   text,
 } from "./command-fields.ts";
-import { type BoardId, isBoardId } from "./ids.ts";
+import { slugify } from "./ids.ts";
 import type { Pair } from "./model.ts";
 
 import { LABEL_COLOUR_NAMES, type LabelColourName } from "./render/labels.ts";
 import { parseSessionCommand, type SessionCommand } from "./session-commands.ts";
 import { laneOfSlice } from "./story-lanes.ts";
 
-export { CommandError, LIMITS, referredName };
+export { CommandError, LIMITS, referredName, slugify };
 
 export type Command =
   /**
@@ -180,7 +180,6 @@ export interface Spot {
 
 export type CommandKind = Command["kind"];
 
-/** A board id from a title: lowercase ASCII words joined by dashes. */
 /** Two cards named as a link's ends: `{ src, dst }`. */
 function pairOf(f: Fields, key: string): Pair {
   const value = f[key];
@@ -203,20 +202,6 @@ export function boardMade(title: string, id?: string, format?: string, origin?: 
     format: format ?? "event-storming",
     ...(origin ? { origin } : {}),
   };
-}
-
-export function slugify(title: string): BoardId {
-  const slug = title
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40)
-    .replace(/-+$/, "");
-  const id = slug || "board";
-  if (!isBoardId(id)) throw new Error(`slugify made ${id}, not a board id`);
-  return id;
 }
 
 /** The card a board is made to detail, when one is given (S13). */

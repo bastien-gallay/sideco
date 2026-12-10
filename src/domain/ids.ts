@@ -54,3 +54,18 @@ export function byIdParts(x: string, y: string): number {
   const [a, b] = [idParts(x), idParts(y)];
   return a.prefix.localeCompare(b.prefix) || a.number - b.number;
 }
+
+/** A board id from a title: lowercase ASCII words joined by dashes. */
+export function slugify(title: string): BoardId {
+  const slug = title
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/, "");
+  const id = slug || "board";
+  if (!isBoardId(id)) throw new Error(`slugify made ${id}, not a board id`);
+  return id;
+}
