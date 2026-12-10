@@ -4,7 +4,7 @@
  * under templates/; tests/unit/templates.test.ts makes each on a new project, so one that no longer loads fails
  * there, not on a newcomer's page. Coffee is filled (T605, S473): the boards of the demo's seed, written by
  * `sideco apply demo/seed.sideco` on an empty project and then `sideco export --all`; a model keeps the cards,
- * their links, their stories and the card a board details, not the notes nor the piles of a retro. That card is
+ * their links, their stories, a retro's piles and the card a board details, not the notes. That card is
  * laid once all the boards are made, followed to the id the template gave it (template-origins.ts, T653).
  */
 import { freeBoardId } from "./board-from.ts";
@@ -69,7 +69,7 @@ export const TEMPLATES: readonly Template[] = [
   template(
     "coffee",
     "Coffee shop",
-    "An app to order a coffee ahead, filled in from the event storming to what comes next: a project to learn from.",
+    "An app to order a coffee ahead, filled in from the event storming to its class diagram: a project to learn from.",
     {
       "1-coffee-events": coffeeEvents,
       "2-coffee-context": coffeeContext,

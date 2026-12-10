@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findFormat } from "../../src/domain/formats.ts";
+import { membersOf } from "../../src/domain/groups.ts";
 import { templateCommands } from "../../src/domain/template.ts";
 import { findTemplate, shippedCommands, TEMPLATES } from "../../src/domain/templates.ts";
 import { table } from "../support.ts";
@@ -29,7 +30,7 @@ test("the boards of each template, in order", () => {
   expect(boardsOf("design")).toEqual(["context", "domain", "paths"]);
 });
 
-test("the coffee template makes the demo's nine boards with their cards, links and origins, not their notes (T605, T653)", () => {
+test("the coffee template makes the demo's nine boards with their cards, details, piles, links and origins, not their notes (T605, T653, T672)", () => {
   const seed = table(readFileSync(join(import.meta.dir, "..", "..", "demo", "seed.sideco"), "utf8"));
   const t = table();
   const { boards, commands } = templateCommands(t.ws, findTemplate("coffee")?.files ?? []);
@@ -38,9 +39,16 @@ test("the coffee template makes the demo's nine boards with their cards, links a
   seed.ws.boards.forEach((from, i) => {
     const made = t.board(boards[i] ?? "");
     expect(made.format).toBe(from.format);
-    expect(made.elements.map((e) => [e.id, e.type, e.label, e.done === true])).toEqual(
-      from.elements.map((e) => [e.id, e.type, e.label, e.done === true]),
-    );
+    // Their details too, a class's properties, and the piles of the retro (T672).
+    const kept = (e: (typeof from.elements)[number], b: typeof from) => [
+      e.id,
+      e.type,
+      e.label,
+      e.done === true,
+      e.detail,
+      membersOf(b, e.group).map((m) => m.id),
+    ];
+    expect(made.elements.map((e) => kept(e, made))).toEqual(from.elements.map((e) => kept(e, from)));
     expect(made.edges.length).toBe(from.edges.length);
     expect(made.origin).toBe(from.origin);
     expect(made.notes).toEqual([]);
