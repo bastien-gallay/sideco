@@ -31,7 +31,6 @@ import { mint } from "../../src/domain/minting.ts";
 import type { Workspace } from "../../src/domain/workspace.ts";
 import { GO_WAIT_MS } from "../../src/server/go.ts";
 import { dataDir, type Running, start, workspaces } from "../../src/server/start.ts";
-import { historyStops } from "../../src/web/view.ts";
 
 // Playwright gives up first (4 s) and says which locator it was waiting for.
 setDefaultTimeout(20_000);
@@ -146,6 +145,29 @@ async function typeInEditor(text: string): Promise<void> {
   await editor.waitFor({ state: "visible" });
   await editor.fill(text);
   await editor.press("Enter");
+}
+
+/**
+ * A diagram's Snap switch, then Shift and an arrow on a card (T671): the board placed by hand, as the journal
+ * says, and the card one nudge further that way, where the journal keeps it.
+ */
+async function snapThenNudge(board: string, id: string, key: "ArrowRight" | "ArrowDown"): Promise<void> {
+  const snap = page.locator(".palette button.snap");
+  await snap.click();
+  await until(
+    `${board} is Snap`,
+    async () => (await workspace()).boards.find((b) => b.id === board)?.byHand === true,
+  );
+  await until("the switch says so", async () => (await snap.getAttribute("aria-pressed")) === "true");
+  await until(`${id} has its place`, async () => (await elementOf(board, id))?.at !== undefined);
+  const before = (await elementOf(board, id))?.at ?? { x: 0, y: 0 };
+  const axis = key === "ArrowRight" ? "x" : "y";
+  await card(id).focus();
+  await page.keyboard.press(`Shift+${key}`);
+  await until(`${id} moved, as the journal keeps it`, async () => {
+    const at = (await elementOf(board, id))?.at;
+    return at !== undefined && at[axis] > before[axis];
+  });
 }
 
 /** Back on the board the tests after this one read, where the suite has it; run alone, there is none. */
@@ -1261,7 +1283,7 @@ describe("the agent writes, the page follows", () => {
   });
 
   test("a C4 context: a person, a system and an external one drawn each its way, a detail read on the card, Snap (T671)", async () => {
-    const [person, system, outside] = await agent(
+    const [person, system, outside = ""] = await agent(
       [
         'board new "Contexte" --format c4-context --id ctx-t671',
         'add person "Client" --alias p',
@@ -1269,95 +1291,93 @@ describe("the agent writes, the page follows", () => {
         'add external "Banque" --from @y --edge "débite"',
       ].join("\n"),
     );
-    await page.locator(".board-picker select").selectOption("ctx-t671");
-    await card(outside).waitFor();
-    // Each kind its shape: a person's head on its body, a system's box, an external one shaded.
-    const shape = (id: string) =>
-      card(id)
-        .locator(".card-shape")
-        .first()
-        .evaluate((el) => ({ tag: el.tagName, shaded: el.classList.contains("is-shaded") }));
-    expect(await shape(person)).toEqual({ tag: "path", shaded: false });
-    expect(await shape(system)).toEqual({ tag: "rect", shaded: false });
-    expect(await shape(outside)).toEqual({ tag: "rect", shaded: true });
-    // The detail is its description, written on the card under its name.
-    expect(await card(system).locator(".card-blurb").textContent()).toContain("Vend le café en ligne");
-    expect(await page.locator(`g.conn[data-src="${person}"][data-dst="${system}"]`).textContent()).toContain(
-      "commande",
-    );
-    // Snap: the diagram stands where it is, then the keyboard moves a card a little.
-    const snap = page.locator(".palette button.snap");
-    await snap.click();
-    await until(
-      "the context is Snap",
-      async () => (await workspace()).boards.find((b) => b.id === "ctx-t671")?.byHand === true,
-    );
-    const before = await settled(outside);
-    await card(outside).focus();
-    await page.keyboard.press("Shift+ArrowRight");
-    await until("the external system moved right", async () => (await settled(outside)).x > before.x + 8);
-    await backToCommande();
-    await agent("board rm ctx-t671");
+    try {
+      await page.locator(".board-picker select").selectOption("ctx-t671");
+      await card(outside).waitFor();
+      // Each kind its shape: a person's head on its body, a system's box, an external one shaded.
+      const shape = (id: string) =>
+        card(id)
+          .locator(".card-shape")
+          .first()
+          .evaluate((el) => ({ tag: el.tagName, shaded: el.classList.contains("is-shaded") }));
+      expect(await shape(person)).toEqual({ tag: "path", shaded: false });
+      expect(await shape(system)).toEqual({ tag: "rect", shaded: false });
+      expect(await shape(outside)).toEqual({ tag: "rect", shaded: true });
+      // The detail is its description, written on the card under its name.
+      expect(await card(system).locator(".card-blurb").textContent()).toContain("Vend le café en ligne");
+      await until("the link is drawn, named", async () =>
+        (
+          (await page.locator(`g.conn[data-src="${person}"][data-dst="${system}"]`).textContent()) ?? ""
+        ).includes("commande"),
+      );
+      await snapThenNudge("ctx-t671", outside, "ArrowRight");
+    } finally {
+      await backToCommande();
+      await agent("board rm ctx-t671");
+    }
   });
 
   test("a class diagram: a class made from the palette, its properties a list, a link with its multiplicity, Snap (T671)", async () => {
     const [order] = await agent(
       'board new "Modèle" --format class-diagram --id classes-t671\nadd class "Commande" --detail "id: string\\ntotal: number"',
     );
-    await page.locator(".board-picker select").selectOption("classes-t671");
-    await card(order).waitFor();
-    await paletteType("Class").click();
-    await typeInEditor("Ligne");
-    const classes = async () =>
-      (await workspace()).boards.find((b) => b.id === "classes-t671")?.elements ?? [];
-    await until("the class is made", async () => (await classes()).some((e) => e.label === "Ligne"));
-    const line = (await classes()).find((e) => e.label === "Ligne")?.id ?? "";
-    await card(line).waitFor();
-    // Its properties one a line, under a rule.
-    const listed = card(order).locator(".card-blurb.is-list tspan");
-    expect(await listed.allTextContents()).toEqual(["id: string", "total: number"]);
-    expect(await card(order).locator(".card-rule").count()).toBe(1);
-    await agent(`link ${order} ${line} "1..*" --board classes-t671`);
-    await until("the link is drawn, its multiplicity on it", async () =>
-      ((await page.locator(`g.conn[data-src="${order}"][data-dst="${line}"]`).textContent()) ?? "").includes(
-        "1..*",
-      ),
-    );
-    const snap = page.locator(".palette button.snap");
-    await snap.click();
-    await until("the diagram is Snap", async () => (await snap.getAttribute("aria-pressed")) === "true");
-    const before = await settled(line);
-    await card(line).focus();
-    await page.keyboard.press("Shift+ArrowDown");
-    await until("the class moved down", async () => (await settled(line)).y > before.y + 8);
-    await backToCommande();
-    await agent("board rm classes-t671");
+    try {
+      await page.locator(".board-picker select").selectOption("classes-t671");
+      await card(order).waitFor();
+      await paletteType("Class").click();
+      await typeInEditor("Ligne");
+      const classes = async () =>
+        (await workspace()).boards.find((b) => b.id === "classes-t671")?.elements ?? [];
+      await until("the class is made", async () => (await classes()).some((e) => e.label === "Ligne"));
+      const line = (await classes()).find((e) => e.label === "Ligne")?.id ?? "";
+      await card(line).waitFor();
+      // Its properties one a line, under a rule.
+      const listed = card(order).locator(".card-blurb.is-list tspan");
+      expect(await listed.allTextContents()).toEqual(["id: string", "total: number"]);
+      expect(await card(order).locator(".card-rule").count()).toBe(1);
+      await agent(`link ${order} ${line} "1..*" --board classes-t671`);
+      await until("the link is drawn, its multiplicity on it", async () =>
+        (
+          (await page.locator(`g.conn[data-src="${order}"][data-dst="${line}"]`).textContent()) ?? ""
+        ).includes("1..*"),
+      );
+      await snapThenNudge("classes-t671", line, "ArrowDown");
+    } finally {
+      await backToCommande();
+      await agent("board rm classes-t671");
+    }
   });
 
   test("impact / effort: Shift and an arrow take a card to the next cell, right then down, the keyboard on it (T671)", async () => {
-    const [item] = await agent(
+    const [item = ""] = await agent(
       'board new "Tri" --format impact-effort --id tri-t671\nadd item "Cache" --lane quick',
     );
-    await page.locator(".board-picker select").selectOption("tri-t671");
-    await card(item).waitFor();
-    const lane = async () => (await elementOf("tri-t671", item))?.lane;
-    await card(item).focus();
-    await page.keyboard.press("Shift+ArrowRight");
-    await until("a big bet, the cell on the right", async () => (await lane()) === "bet");
-    await until("it keeps the keyboard", () =>
-      page.evaluate((id) => document.activeElement?.getAttribute("data-id") === id, item),
-    );
-    await page.waitForTimeout(300);
-    await page.keyboard.press("Shift+ArrowDown");
-    await until("to avoid, the cell under it", async () => (await lane()) === "avoid");
-    await page.waitForTimeout(300);
-    await page.keyboard.press("Shift+ArrowLeft");
-    await until("a fill-in, the cell on its left", async () => (await lane()) === "fill");
-    await page.waitForTimeout(300);
-    await page.keyboard.press("Shift+ArrowUp");
-    await until("back to the quick wins", async () => (await lane()) === "quick");
-    await backToCommande();
-    await agent("board rm tri-t671");
+    try {
+      await page.locator(".board-picker select").selectOption("tri-t671");
+      await card(item).waitFor();
+      const lane = async () => (await elementOf("tri-t671", item))?.lane;
+      const held = () =>
+        until("the card has the keyboard", () =>
+          page.evaluate((id) => document.activeElement?.getAttribute("data-id") === id, item),
+        );
+      await card(item).focus();
+      // Each key once the card stands still in its new cell, the keyboard on it: the page reads the board it has painted.
+      for (const [key, cell] of [
+        ["ArrowRight", "bet"],
+        ["ArrowDown", "avoid"],
+        ["ArrowLeft", "fill"],
+        ["ArrowUp", "quick"],
+      ] as const) {
+        await held();
+        await page.keyboard.press(`Shift+${key}`);
+        await until(`Shift+${key} takes it to ${cell}`, async () => (await lane()) === cell);
+        await settled(item);
+      }
+      await held();
+    } finally {
+      await backToCommande();
+      await agent("board rm tri-t671");
+    }
   });
 });
 
@@ -2077,12 +2097,14 @@ describe("history", () => {
     await page.locator(".board-picker select").selectOption("devis");
     await card(signed).waitFor();
     // Every event of the journal is a stop, but its version, which changed no board (T464), and a card a
-    // diagram going Snap kept where it was drawn: counted as the page counts them, from the journal.
+    // diagram going Snap kept where it was drawn: counted here from the journal, apart from the page's code.
     const { seq } = await workspace();
     const { events } = (await (await fetch(`${running.url}/api/history?upTo=${seq}`)).json()) as {
       events: Recorded[];
     };
-    const all = historyStops(events).length - 1;
+    const all = events.filter(
+      (e) => e.event !== "JournalVersioned" && !(e.event === "ElementPlaced" && e.drawn),
+    ).length;
 
     // This board, by default: one step back is its previous event, not the other board's.
     expect(await scope.inputValue()).toBe("board");
