@@ -22,8 +22,8 @@ export function linkToCut(board: Board, format: Format, cmd: Add): Edge | undefi
     throw new CommandError(
       "--between and --from both link the new card: give one, --between SRC DST (the link to cut) or --from ID (the card it follows)",
     );
-  requireDiagram(format, "have no links to cut: --between works on a diagram");
-  return requireLink(board, cmd.between.src, cmd.between.dst);
+  requireDiagram(format, "take no card on a link: --between works on a flow, a C4 or a class diagram");
+  return requireLink(board, cmd.between.src, cmd.between.dst, true);
 }
 
 /** The link cut and laid again through the new card `id`: its name on the first half, `edgeLabel` on the second. */
@@ -32,7 +32,8 @@ export function cutThrough(board: Board, link: Edge, id: string, edgeLabel?: str
   const kind = kindOf(link);
   return [
     { event: "EdgeRemoved", board: board.id, src, dst },
-    { event: "EdgeAdded", board: board.id, src, dst: id, label: link.label, ...kind },
+    // The half that keeps the name stays the link of whoever drew it.
+    { event: "EdgeAdded", board: board.id, src, dst: id, label: link.label, by: link.by, ...kind },
     { event: "EdgeAdded", board: board.id, src: id, dst, label: edgeLabel, ...kind },
     ...notesFollow(board, { src, dst }, { src, dst: id }),
   ];

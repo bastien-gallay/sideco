@@ -29,9 +29,14 @@ export function requireElement(board: Board, id: string): Element {
   return el;
 }
 
-/** The link from `src` to `dst`, as it runs; refused where none does. */
-export function requireLink(board: Board, src: string, dst: string): Edge {
-  const link = board.edges.find((e) => e.src === src && e.dst === dst);
+/**
+ * The link from `src` to `dst`, as it runs; `eitherWay`, also one with no direction laid the other way round,
+ * under the pair it keeps. Refused where none is.
+ */
+export function requireLink(board: Board, src: string, dst: string, eitherWay = false): Edge {
+  const link =
+    board.edges.find((e) => e.src === src && e.dst === dst) ??
+    (eitherWay ? board.edges.find((e) => e.undirected && e.src === dst && e.dst === src) : undefined);
   if (!link) throw new CommandError(`no link ${src} → ${dst} on "${board.id}"`);
   return link;
 }

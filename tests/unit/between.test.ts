@@ -84,6 +84,51 @@ describe("a card put on a link (T683)", () => {
     expect(links(t)).toEqual(["CL1->CL3 1..*", "CL3->CL2 1"]);
   });
 
+  test("@names in --between, through a batch", () => {
+    const t = table(
+      `${FLOW}\nadd step "Préparer" --alias prep --from F1\nlink @prep F2\nadd step "Emballer" --between @prep F2`,
+    );
+    expect(links(t)).toContain("F4->F5");
+    expect(links(t)).toContain("F5->F2");
+  });
+
+  test("--between reads its two ends wherever it stands on the line", () => {
+    const t = table(`${FLOW}\nadd step --between D1 F2 "Réserver"`);
+    expect(t.board().elements.find((e) => e.id === "F4")?.label).toBe("Réserver");
+    expect(links(t)).toContain("F4->F2");
+  });
+
+  test("a plain relation is found either way round", () => {
+    const t = table(
+      'board new "Ctx" --format c4-context --id ctx\nadd person "Client"\nadd system "Boutique"\nlink Y1 P1 --undirected',
+    );
+    t.script('add system "Caisse" --between P1 Y1', "agent", "ctx");
+    expect(links(t)).toEqual(["Y1--Y2", "Y2--P1"].sort());
+  });
+
+  test("the half that keeps the name stays the link of whoever drew it", () => {
+    const t = table(FLOW, "human");
+    t.do(
+      { kind: "add", board: "livraison", type: "step", label: "Réserver", between: { src: "D1", dst: "F2" } },
+      "agent",
+    );
+    const by = (src: string, dst: string) => t.board().edges.find((e) => e.src === src && e.dst === dst)?.by;
+    expect([by("D1", "F4"), by("F4", "F2")]).toEqual(["human", "agent"]);
+  });
+
+  test("one undo puts the notes back on the link", () => {
+    const t = table(`${FLOW}\nnote "Et si le stock baisse ?" --on D1>F2`);
+    t.do({
+      kind: "add",
+      board: "livraison",
+      type: "step",
+      label: "Réserver",
+      between: { src: "D1", dst: "F2" },
+    });
+    t.do({ kind: "undo", board: "livraison" });
+    expect(t.board().notes.find((n) => n.text.startsWith("Et si"))?.link).toEqual({ src: "D1", dst: "F2" });
+  });
+
   describe("refused, saying why", () => {
     test("no such link", () => {
       expect(() => table(`${FLOW}\nadd step "X" --between F1 F2`)).toThrow("no link F1 → F2");
@@ -109,7 +154,7 @@ describe("a card put on a link (T683)", () => {
         table(
           'board new "K" --format kanban --id k\nadd task "A" --lane todo\nadd task "B" --lane todo\nadd task "C" --lane todo --between T1 T2',
         ),
-      ).toThrow("no links to cut");
+      ).toThrow("--between works on a flow, a C4 or a class diagram");
     });
   });
 
@@ -178,6 +223,12 @@ describe("the MCP puts a card on a link (T683)", () => {
     expect(edges).toContain("D1->F4");
     expect(edges).toContain("F4->F2");
     expect(edges).not.toContain("D1->F2");
+  });
+
+  test("between not a pair is refused, naming what it takes", async () => {
+    const said = await call(hubOf(), { action: "add", type: "step", title: "X", between: ["D1"] });
+    expect(said.isError).toBe(true);
+    expect(said.text).toContain("[start, end]");
   });
 
   test("between with from is refused, and says why", async () => {

@@ -77,7 +77,12 @@ function withIds(command: Command, id: (given: string) => string): Command {
     return { ...command, id: id(command.id) } as Command;
   switch (command.kind) {
     case "add":
-      return { ...command, from: optional(command.from), before: optional(command.before) };
+      return {
+        ...command,
+        from: optional(command.from),
+        before: optional(command.before),
+        between: resolvedLink(command.between, id),
+      };
     case "attach":
       return { ...command, id: id(command.id), parent: id(command.parent) };
     case "move":

@@ -42,12 +42,11 @@ const add: Naming = (l) => ({
   alias: flag(l, "alias"),
 });
 
-/** `--between SRC DST`: the link's start as the flag's word, its end the word after it (T683). */
+/** `--between SRC DST`: the link's two ends, read together wherever the flag stands (T683). */
 function betweenOf(l: Line): [string, string] | undefined {
-  const src = flag(l, "between");
-  if (src === undefined) return undefined;
-  const dst = l.at(2);
-  if (dst === undefined) throw new UsageError('usage: add TYPE "Title" --between SRC DST');
+  const pair = flag(l, "between");
+  if (pair === undefined) return undefined;
+  const [src = "", dst = ""] = pair.split(" ");
   return [src, dst];
 }
 

@@ -69,7 +69,19 @@ const SWITCHES: ReadonlySet<string> = new Set([
   "--empty",
 ]);
 
-/** Every flag takes a value, `--col 3` or `--col=3`, but the switches: `--brief`. */
+/** The flags that take two words, kept as one value with a space between: `--between A B` (T683). */
+const PAIRS: ReadonlySet<string> = new Set(["--between"]);
+
+/** The `words` words after the flag at `i`, as its value: one, or a pair with a space between. */
+function flagValue(tokens: readonly string[], i: number, token: string, words: number): string {
+  const value = tokens.slice(i + 1, i + 1 + words);
+  // A pair's second word is no flag: `--between A --edge x` lacks its end.
+  if (value.length < words || (words > 1 && value.slice(1).some((word) => word.startsWith("--"))))
+    throw new UsageError(words === 1 ? `${token} needs a value` : `${token} needs ${words} values`);
+  return value.join(" ");
+}
+
+/** Every flag takes a value, `--col 3` or `--col=3`, but the switches: `--brief`, and the pairs. */
 export function parseArgs(tokens: readonly string[]): Args {
   const positional: string[] = [];
   const flags = new Map<string, string>();
@@ -90,10 +102,9 @@ export function parseArgs(tokens: readonly string[]): Args {
       flags.set(token.slice(2, eq), token.slice(eq + 1));
       continue;
     }
-    const value = tokens[i + 1];
-    if (value === undefined) throw new UsageError(`${token} needs a value`);
-    flags.set(token.slice(2), value);
-    i++;
+    const words = PAIRS.has(token) ? 2 : 1;
+    flags.set(token.slice(2), flagValue(tokens, i, token, words));
+    i += words;
   }
   return { positional, flags };
 }

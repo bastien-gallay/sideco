@@ -33,10 +33,13 @@ const yesOrNo = (args: Named, key: string): boolean | undefined =>
   typeof args[key] === "boolean" ? args[key] : undefined;
 const strings = (args: Named, key: string): unknown => (Array.isArray(args[key]) ? args[key] : undefined);
 const card = (args: Named) => text(args, "card");
-/** A link said as its two ends, `[start, end]`, as the command takes it; anything else is left to refuse. */
+/** A link said as its two ends, `[start, end]`, as the command takes it; refused said otherwise. */
 const link = (args: Named, key: string): unknown => {
   const ends = args[key];
-  return Array.isArray(ends) && ends.length === 2 ? { src: ends[0], dst: ends[1] } : ends;
+  if (ends === undefined) return undefined;
+  if (!Array.isArray(ends) || ends.length !== 2)
+    throw new CommandError(`\`${key}\` takes the link's two ends, [start, end]`);
+  return { src: ends[0], dst: ends[1] };
 };
 
 /** The cards sent to another board: the list, else the one card. */
