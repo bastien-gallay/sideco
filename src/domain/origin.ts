@@ -26,8 +26,8 @@ export function originOf(ws: Workspace, board: Pick<Board, "origin">): Origin | 
 export const detailedIn = (ws: Workspace, card: string): Board | undefined =>
   ws.boards.find((b) => b.origin === card);
 
-/** A card may be a board's origin: on a board, not that one, and opening no other. */
-export function checkOrigin(ws: Workspace, board: string, card: string): void {
+/** A card may be a board's origin: on a board, not that one, and opening no other. Answers the board it is on. */
+export function checkOrigin(ws: Workspace, board: string, card: string): Board {
   const holder = ws.boards.find((b) => findElement(b, card));
   if (!holder) throw new CommandError(`no card ${card} on any board`);
   if (holder.id === board)
@@ -35,6 +35,7 @@ export function checkOrigin(ws: Workspace, board: string, card: string): void {
   const other = detailedIn(ws, card);
   if (other && other.id !== board)
     throw new CommandError(`${card} opens "${other.id}" already: one card, one board (clear it there first)`);
+  return holder;
 }
 
 /**

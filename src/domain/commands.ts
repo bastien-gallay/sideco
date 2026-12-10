@@ -203,9 +203,12 @@ const grownGiven = (f: Fields): { from?: string; system?: string } => ({
   ...(f.system === undefined ? {} : { system: idOrName(f, "system") }),
 });
 
+/** A folder's name, as a board carries it: trimmed, "" for none. */
+const folderName = (f: Fields, key = "folder"): string => text(f, key, LIMITS.title, true).trim();
+
 /** The folder a board is made in, when one is given: blank is none (T687). */
 const folderGiven = (f: Fields): { folder?: string } => {
-  const folder = f.folder === undefined ? "" : text(f, "folder", LIMITS.title, true).trim();
+  const folder = f.folder === undefined ? "" : folderName(f);
   return folder ? { folder } : {};
 };
 
@@ -234,7 +237,7 @@ export function parseCommand(input: unknown): Command {
     case "purpose":
       return { kind, board: boardId(f), purpose: text(f, "purpose", LIMITS.title, true) };
     case "folder":
-      return { kind, board: boardId(f), folder: text(f, "folder", LIMITS.title, true).trim() };
+      return { kind, board: boardId(f), folder: folderName(f) };
     case "retitle":
       return { kind, board: boardId(f), title: text(f, "title", LIMITS.title) };
     case "name-lane":
@@ -447,7 +450,7 @@ export function parseCommand(input: unknown): Command {
       return {
         kind,
         folder: text(f, "folder", LIMITS.title).trim(),
-        to: text(f, "to", LIMITS.title, true).trim(),
+        to: folderName(f, "to"),
       };
     case "colour-label":
       return {

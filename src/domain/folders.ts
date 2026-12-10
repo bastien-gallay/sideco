@@ -4,7 +4,7 @@
  */
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
-import { findBoard, findElement, type Workspace } from "./workspace.ts";
+import type { Workspace } from "./workspace.ts";
 
 type RenameFolder = Extract<Command, { kind: "rename-folder" }>;
 
@@ -66,21 +66,4 @@ export function renameFolder(ws: Workspace, cmd: RenameFolder): BoardEvent[] {
   const filed = filedIn(ws, cmd.folder);
   if (cmd.to === cmd.folder) return [];
   return filed.map((board) => ({ event: "BoardFoldered", board: board.id, folder: cmd.to }));
-}
-
-/**
- * The folder a new board goes in (T687, D81): the one given, else its source's, the board that holds the card it
- * details or the context it is grown from, as an archive takes its source's.
- */
-export function madeIn(
-  ws: Workspace,
-  made: { folder?: string; origin?: string; from?: string },
-): string | undefined {
-  if (made.folder) return made.folder;
-  const source = made.origin
-    ? ws.boards.find((board) => findElement(board, made.origin ?? ""))
-    : made.from
-      ? findBoard(ws, made.from)
-      : undefined;
-  return source?.folder;
 }

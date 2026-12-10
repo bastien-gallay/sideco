@@ -10,7 +10,7 @@ import { pinEmptied, place, placeAdded, placing } from "./by-hand.ts";
 import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Actor, BoardEvent, SidecoEvent } from "./events.ts";
-import { filedWith, madeIn, renameFolder } from "./folders.ts";
+import { filedWith, renameFolder } from "./folders.ts";
 import { type ElementType, type Format, findType, lanesOf, NOTE_PREFIX, noKind } from "./formats.ts";
 import { gathering, topping } from "./groups-decide.ts";
 import { noBoard, requireElement, requireFormat, requireNote } from "./guards.ts";
@@ -88,10 +88,10 @@ function decideOnBoard(ws: Workspace, cmd: BoardCommand, ctx: Context): BoardDec
       throw new CommandError(`board "${cmd.board}" already exists; write to it, or choose another id`);
     }
     requireFormat(cmd.format);
-    if (cmd.origin) checkOrigin(ws, cmd.board, cmd.origin);
+    const holder = cmd.origin ? checkOrigin(ws, cmd.board, cmd.origin) : undefined;
     const origin = cmd.origin ? { origin: cmd.origin } : {};
-    // Filed as it is made (T687): in the event that makes it, so that what takes a new board back takes its folder.
-    const folder = madeIn(ws, cmd);
+    // Filed as it is made (T687): none given, its source's, as an archive (and boardFrom for cards moved to it).
+    const folder = cmd.folder ?? (holder ?? (cmd.from ? findBoard(ws, cmd.from) : undefined))?.folder;
     const filed = folder ? { folder } : {};
     return {
       events: [

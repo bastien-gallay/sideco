@@ -13,10 +13,7 @@ import { type Board, findBoard, type Workspace } from "./workspace.ts";
  */
 export function boardMade(
   title: string,
-  id?: string,
-  format?: string,
-  origin?: string,
-  folder?: string,
+  { id, format, origin, folder }: { id?: string; format?: string; origin?: string; folder?: string } = {},
 ): Command {
   const board = id ?? slugify(title);
   return {

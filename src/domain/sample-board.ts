@@ -25,7 +25,7 @@ export function sampleBoard(board: string): Command[] {
     dst: `@${dst}`,
   });
   return [
-    boardMade(SAMPLE_TITLE, board, "event-storming"),
+    boardMade(SAMPLE_TITLE, { id: board, format: "event-storming" }),
     add("actor", "Customer", 1, "customer"),
     add("command", "Order a coffee", 1, "order"),
     add("event", "Coffee ordered", 1, "ordered"),

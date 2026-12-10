@@ -93,13 +93,8 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         }
         if (flags.has("system"))
           throw new UsageError("--system says the system a board --from details: give --from");
-        const command = boardMade(
-          title,
-          flags.get("id"),
-          flags.get("format"),
-          flags.get("on"),
-          flags.get("folder"),
-        );
+        const [id, format, origin, folder] = ["id", "format", "on", "folder"].map((name) => flags.get(name));
+        const command = boardMade(title, { id, format, origin, folder });
         return { command, board: "board" in command ? command.board : undefined };
       }
       case "colour": {
@@ -247,7 +242,7 @@ function grownFromLine(title: string, flags: ReadonlyMap<string, string>): WireC
   if (flags.has("on")) throw new UsageError("--from gives the board its card, the system: not with --on");
   if (format !== undefined && format !== "c4-container")
     throw new UsageError(`--from makes a c4-container board, not a ${format} one`);
-  const made = boardMade(title, flags.get("id"), "c4-container");
+  const made = boardMade(title, { id: flags.get("id"), format: "c4-container" });
   return {
     ...made,
     from: flags.get("from"),
