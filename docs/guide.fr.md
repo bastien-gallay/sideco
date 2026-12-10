@@ -203,7 +203,7 @@ Un atelier est une donnée (un fichier par atelier dans `src/domain/formats/`, l
 | `kanban` | Où en est le travail, qu'est-ce qui le bloque ? | colonnes | `story` `S`, `task` `T`, `blocker` `B` |
 | `story-map` | Quel parcours, que livre-t-on d'abord ? | frise | `activity` `A`, `step` `J`, `story` `S` |
 | `retro` | Que garde-t-on, qu'arrête-t-on, qu'essaie-t-on ? | colonnes | `point` `Q`, `action` `T` |
-| `impact-effort` | Que fait-on d'abord, pour ce que ça rapporte et ce que ça coûte ? | colonnes, en plan 2 × 2 | `item` `I` |
+| `impact-effort` | Que fait-on d'abord, pour ce que ça rapporte et ce que ça coûte ? | colonnes, en plan 2 × 2 ; `export --format mermaid` écrit un `quadrantChart`, chaque carte dans sa case | `item` `I` |
 | `c4-context` | Qui utilise le système, et de quoi dépend-il ? (C4, niveau 1) | graphe | `person` `P`, `system` `Y`, `external` `X` |
 | `c4-container` | De quoi le système est-il fait, et qui parle à quoi ? (C4, niveau 2) | graphe | `person` `P`, `container` `CT`, `database` `DB`, `system` `Y`, `external` `X` |
 | `class-diagram` | Quels objets, avec quelles propriétés, et comment se tiennent-ils ? | graphe | `class` `CL` |

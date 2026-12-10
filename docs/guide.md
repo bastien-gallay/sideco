@@ -109,7 +109,7 @@ The name in the first column is the one the `sideco` command takes, as in `sidec
 | `kanban` | Where is the work, and what blocks it? | Column |
 | `story-map` | Which journey, and what do we ship first? | Step |
 | `retro` | What do we keep, stop and try? | Column |
-| `impact-effort` | What do we do first, for what it brings and what it costs? | Quadrant |
+| `impact-effort` | What do we do first, for what it brings and what it costs? | Quadrant; `export --format mermaid` writes a `quadrantChart`, each card in its cell |
 | `c4-context` | Who uses the system, and what does it depend on? | Link from another card |
 | `c4-container` | What is the system made of, and who talks to what? | Link from another card |
 | `class-diagram` | Which objects, with which properties, and how do they hold together? | Link from another card |

@@ -12,6 +12,7 @@ import { framesOf, parentOf } from "../parent.ts";
 import { techSaid } from "../render/labels.ts";
 import { storiesByLane, storyLaneName } from "../story-lanes.ts";
 import type { Board, Element } from "../workspace.ts";
+import { quadrantChart } from "./quadrant.ts";
 
 export function toMermaid(board: Board, locale: Locale = DEFAULT_LOCALE): string {
   const format = findFormat(board.format);
@@ -184,6 +185,11 @@ function node(e: Element, format: Format): string {
 function kanban(board: Board, format: Format, locale: Locale): string {
   const lines: string[] = [];
   if (board.edges.length > 0) lines.push("%% lossy: links between cards are not kept");
+  // An impact / effort board (T670): a quadrantChart, its four lanes, which its workshop sets, its cells.
+  if (format.grid)
+    return [...lines, ...quadrantChart(board, format, locale, (e) => `${e.id} ${labelSaid(board, e)}`)].join(
+      "\n",
+    );
   // A retro's piles (T669): Mermaid has none, its cards are drawn loose.
   for (const [top, ...under] of pilesOf(board))
     lines.push(`%% lossy: ${top?.id} is a pile, on top of ${under.map((e) => e.id).join(", ")}: drawn loose`);

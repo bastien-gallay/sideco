@@ -82,6 +82,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- An impact / effort board exports to Mermaid as a `quadrantChart`, each
+  card a point in its cell, the cells and the axes named as the board names
+  them, where it was a kanban (T670).
 - `sideco show BOARD` gives each card's detail by its first line, a cut one
   ending in `…`, and says how to read the rest: `sideco show ID`, or
   `--details` for every card;
