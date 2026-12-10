@@ -10,6 +10,7 @@ import { NODE_H } from "../../src/domain/layout/graph.ts";
 import { layoutBoard } from "../../src/domain/layout/index.ts";
 import { KIND_H, PERSON_HEAD } from "../../src/domain/layout/scene.ts";
 import { cardMarkup, SVG_STYLE } from "../../src/domain/render/svg.ts";
+import { contrast } from "../contrast.ts";
 import { table } from "../support.ts";
 
 const SHOP = `
@@ -129,17 +130,6 @@ describe("a C4 card is drawn as c4model draws it now (Q1)", () => {
   });
 
   // WCAG 2.2 AA: 4.5:1 for words of 11 to 13 px, which share the outline's colour.
-  const luminance = (hex: string): number => {
-    const [r, g, b] = [1, 3, 5].map((i) => {
-      const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
-      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
-  };
-  const contrast = (a: string, b: string): number => {
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
-  };
   const kinds = findFormat("c4-context")?.types ?? [];
 
   test.each(kinds.map((k) => [k.id, k.fill, k.dark ?? "#000000"]))(
