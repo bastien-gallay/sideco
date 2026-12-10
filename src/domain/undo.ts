@@ -108,9 +108,9 @@ const withdrawn = (b: string, note: { id: string; thread?: string }): BoardEvent
  * A redo takes back the mark of the card seen in its place only where that card had one: one on top for being the
  * oldest is left unmarked, as the gesture left it.
  */
-function topAgain(board: Board, el: Element, group: string): BoardEvent[] {
+function topAgain(board: Board, el: Element, group: string | undefined): BoardEvent[] {
   const [top, next] = membersOf(board, group);
-  if (el.topped === undefined || top?.id !== el.id) return [];
+  if (group === undefined || el.topped === undefined || top?.id !== el.id) return [];
   const was = next?.topped === undefined ? el.id : next.id;
   return [{ event: "ElementTopped", board: board.id, id: el.id, group, was }];
 }
@@ -130,7 +130,7 @@ function scatteredBack(board: Board, el: Element, group: string): BoardEvent[] {
  */
 function gatheredBack(board: Board, el: Element, group: string): BoardEvent[] {
   const back = groupAgain(board.id, el.id, el.group, group);
-  return el.group === undefined ? [back] : [back, ...topAgain(board, el, el.group)];
+  return [back, ...topAgain(board, el, el.group)];
 }
 
 /**
@@ -382,7 +382,7 @@ export function supersede(board: Board, e: Happened): void {
   const overwrites = (gesture: Gesture): boolean => {
     const over = gesture.inverse.filter(overwritten);
     if (over.length === 0) return false;
-    // A folder filed along the way, by an archive (T520), or a pile's top put back along with its card (T673), is
+    // A folder filed along the way, by an archive (T520), or a pile's top put back along with its card (T673, T674), is
     // not what its gesture did: written again by someone else, the way back forgets it and still does the rest.
     const along =
       over.length < gesture.inverse.length &&
