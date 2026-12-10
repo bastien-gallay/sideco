@@ -15,6 +15,7 @@ import { cellAxis, findFormat, findType, laneName, lanesOf } from "../domain/for
 import { DEFAULT_LOCALE, type Locale } from "../domain/i18n.ts";
 import { laneStack } from "../domain/layout/folded.ts";
 import { type Band, headingOf, type Seen, stepOf, type Target, vacancy } from "../domain/layout/index.ts";
+import type { Pair } from "../domain/model.ts";
 import type { Session, SessionTurn } from "../domain/sessions.ts";
 import { type Board, findBoard, findElement, type Workspace } from "../domain/workspace.ts";
 import { MESSAGES } from "./messages.ts";
@@ -444,6 +445,8 @@ export interface AddPlace {
   lane?: string;
   before?: string;
   from?: string;
+  /** The link it goes on, cut through it (T684): nothing else then says where. */
+  between?: Pair;
 }
 
 /** What a new card's name adds, where it was asked for; on a graph, from the card chosen unless told otherwise. */
@@ -454,6 +457,7 @@ export function addedAt(
   place: Partial<AddPlace> | undefined,
   chosen: string | undefined,
 ): Omit<Extract<Command, { kind: "add" }>, "kind"> {
+  if (place?.between) return { board, type, label, between: place.between };
   const { col, lane, before, from = chosen } = place ?? {};
   return { board, type, label, col, lane, before, from };
 }

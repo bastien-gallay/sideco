@@ -2378,6 +2378,38 @@ kbd {
   stroke-width: 2.5;
 }
 
+/* The "+" that puts a step on a link of a flow (T684): small and round, in the middle of the link, wearing the
+   colours of the page as the "+" of a column does; never on the past, which is read-only. */
+.link-insert {
+  cursor: pointer;
+}
+
+.link-insert circle {
+  fill: var(--surface);
+  stroke: var(--accent-text);
+  stroke-width: 1.5;
+}
+
+.link-insert text {
+  fill: var(--accent-text);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
+}
+
+.link-insert:hover circle {
+  fill: var(--accent-text);
+}
+
+.link-insert:hover text {
+  fill: var(--surface);
+}
+
+.is-past .link-insert {
+  display: none;
+}
+
 /*
  * The spotlight (S325, after faceto): what the reader looks at stays sharp,
  * its links stand out with a dot where they start, and the rest recedes,

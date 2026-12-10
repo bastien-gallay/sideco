@@ -8,6 +8,7 @@ import type { Scene } from "../domain/layout/index.ts";
 import { connectorMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h, svg } from "./dom.ts";
+import { insertButton } from "./link-insert.ts";
 import { kindButton, undirectedBetween } from "./link-kind.ts";
 import { linkNoteButtons } from "./link-note-bar.ts";
 import { reverseButton } from "./link-reverse.ts";
@@ -55,12 +56,12 @@ export function linkAt(
 export const stillLinked = (board: Board, link: PickedLink): boolean =>
   board.edges.some((e) => e.src === link.src && e.dst === link.dst);
 
-/** The toolbar of a picked link, beside where it was clicked: what it joins, Name, Reverse, Remove. */
+/** The toolbar of a picked link, beside where it was clicked: what it joins, Name, Insert a step, Reverse, Remove. */
 export function showLinkTools(
   tools: HTMLElement,
   board: string,
   link: PickedLink,
-  act: { name: () => void; dropped: () => void; note: () => void; notes: () => void },
+  act: { name: () => void; dropped: () => void; note: () => void; notes: () => void; insert?: () => void },
 ): void {
   const remove = (): void => {
     act.dropped();
@@ -75,6 +76,7 @@ export function showLinkTools(
       kind.undirected ? undirectedBetween(kind) : t.linkBetween(link.src, link.dst),
     ),
     h("button", { type: "button", onclick: act.name }, t.nameLink),
+    ...(act.insert ? [insertButton(act.insert)] : []),
     reverseButton(link, {}, act.dropped),
     kindButton(kind, {}, act.dropped),
     ...linkNoteButtons(link, { write: act.note, show: act.notes }),

@@ -20,6 +20,9 @@ All notable changes to Sideco are listed here. The format follows
 - `sideco add TYPE "Title" --between A B` puts a card on a diagram's link:
   the link is cut through it, its name kept from A, in one Undo; the MCP's
   add takes `between: [A, B]` (T683).
+- On a flow, a "+" in the middle of the link under the pointer, and Insert a
+  step in the bar of a link picked, put a step on the link: its name written,
+  the link is cut through it, in one Undo; never on the past (T684).
 - A story map scrolled down keeps each activity in its frozen headings once,
   over the steps it spans, with its bounds, how many of its stories are done,
   and the chevron that folds it; each step's own card is said under it, in a

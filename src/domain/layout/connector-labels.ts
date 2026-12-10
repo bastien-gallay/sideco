@@ -167,3 +167,33 @@ export function along(d: string): Point[] {
   }
   return points;
 }
+
+/** The radius of the "+" that puts a step on a link (T684), as the page draws it. */
+export const INSERT_RADIUS = 8;
+/** How far the "+" keeps from a link's name. */
+const INSERT_CLEAR = 4;
+/** Where along a link the "+" may stand, the middle first, then further from it on either side. */
+const INSERT_SPOTS = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85];
+
+/** A box in the board's frame: a link's name. */
+interface NameBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Where the "+" of a link stands: its middle, or the nearest point to it clear of the link's name. */
+export function insertSpot(d: string, name?: NameBox): { x: number; y: number } | undefined {
+  const points = along(d);
+  if (points.length === 0) return undefined;
+  const at = (share: number) => points[Math.min(points.length - 1, Math.round(share * (points.length - 1)))];
+  const clear = ([x, y]: readonly [number, number]): boolean =>
+    !name ||
+    x < name.x - INSERT_RADIUS - INSERT_CLEAR ||
+    x > name.x + name.width + INSERT_RADIUS + INSERT_CLEAR ||
+    y < name.y - INSERT_RADIUS - INSERT_CLEAR ||
+    y > name.y + name.height + INSERT_RADIUS + INSERT_CLEAR;
+  const [x, y] = INSERT_SPOTS.map(at).find((p) => p !== undefined && clear(p)) ?? at(0.5) ?? [0, 0];
+  return { x, y };
+}

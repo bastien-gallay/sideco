@@ -6222,6 +6222,127 @@ describe("a flow's branches named from the page", () => {
   });
 });
 
+describe("a step put on a link of a flow (S526, T684)", () => {
+  const conn = (src: string, dst: string) => page.locator(`g.conn[data-src="${src}"][data-dst="${dst}"]`);
+  /** A link drawn: straight up and down it has no width, which a locator would call hidden. */
+  const drawn = (src: string, dst: string) => conn(src, dst).waitFor({ state: "attached" });
+  const plus = () => page.locator("g.link-insert");
+  /** A point on the link, `share` of its length from its source, in the page. */
+  const onLink = (src: string, dst: string, share: number) =>
+    conn(src, dst)
+      .locator("path:not(.conn-hit)")
+      .evaluate((path: SVGPathElement, part: number) => {
+        const at = path.getPointAtLength(path.getTotalLength() * part);
+        const point = new DOMPoint(at.x, at.y).matrixTransform(path.getScreenCTM() ?? undefined);
+        return { x: point.x, y: point.y };
+      }, share);
+  const named = (label: string) => page.locator("g.card", { hasText: label });
+  /** The id the companion gave the card of that name, once it has given it. */
+  const idOf = async (label: string): Promise<string> => {
+    let id = "";
+    await until(`${label} has its id`, async () => {
+      id = (await named(label).getAttribute("data-id")) ?? "";
+      return /^[A-Z]+\d+$/.test(id);
+    });
+    return id;
+  };
+
+  test('its "+" in the middle of the link, or Insert a step in its bar, cuts the link through a new step; one Undo takes it back', async () => {
+    const [stock, ship] = await agent(
+      'board new "Insérer" --format flow --id inserer\nadd decision "En stock ?" --alias d\nadd step "Expédier" --from @d --edge oui',
+    );
+    await page.locator(".board-picker select").selectOption("inserer");
+    await drawn(stock, ship);
+
+    // The pointer on the link shows a small "+" beside its name, never over it.
+    const start = await onLink(stock, ship, 0.2);
+    await page.mouse.move(start.x, start.y);
+    await plus().waitFor();
+    const box = await plus().boundingBox();
+    const name = await conn(stock, ship).locator("text.conn-label").boundingBox();
+    expect(box && box.width <= 20 && box.height <= 20).toBe(true);
+    if (!box || !name) throw new Error("the + or the link's name is not drawn");
+    const apart =
+      box.x + box.width <= name.x ||
+      name.x + name.width <= box.x ||
+      box.y + box.height <= name.y ||
+      name.y + name.height <= box.y;
+    expect(apart).toBe(true);
+    await shot("84-link-insert");
+    await page.emulateMedia({ colorScheme: "dark" });
+    try {
+      await shot("84-link-insert-dark");
+    } finally {
+      await page.emulateMedia({ colorScheme: "light" });
+    }
+
+    // Given up, the editor sends nothing: the link is still whole.
+    await plus().click();
+    await page.locator("textarea.card-editor").waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator("textarea.card-editor").waitFor({ state: "hidden" });
+    expect(await conn(stock, ship).count()).toBe(1);
+
+    // Its name written, the step stands on the link: the source keeps the link's name, the step goes on.
+    await page.mouse.move(start.x, start.y);
+    await plus().click();
+    await typeInEditor("Vérifier");
+    await named("Vérifier").waitFor();
+    const check = await idOf("Vérifier");
+    await drawn(check, ship);
+    expect(await conn(stock, ship).count()).toBe(0);
+    expect(await conn(stock, check).locator("text.conn-label").textContent()).toBe("oui");
+    // One Undo takes it all back.
+    await page.locator(".undo button").first().click();
+    await drawn(stock, ship);
+    expect(await named("Vérifier").count()).toBe(0);
+
+    // A click elsewhere on the link still picks it; Insert a step, in its bar, does the same.
+    await page.mouse.move(2, 2);
+    const near = await onLink(stock, ship, 0.85);
+    await page.mouse.click(near.x, near.y);
+    const insert = page.locator(".card-tools button", { hasText: "Insert a step" });
+    await insert.click();
+    await typeInEditor("Contrôler");
+    await named("Contrôler").waitFor();
+    const control = await idOf("Contrôler");
+    await drawn(control, ship);
+    expect(await conn(stock, control).locator("text.conn-label").textContent()).toBe("oui");
+
+    // The past is read-only: no "+" on its links.
+    await openHistory();
+    await page.locator(".history-list .moment").nth(1).click();
+    await page.locator(".banner").waitFor({ state: "visible" });
+    await drawn(stock, control);
+    const past = await onLink(stock, control, 0.2);
+    await page.mouse.move(past.x, past.y);
+    await page.waitForTimeout(300);
+    expect(await plus().count()).toBe(0);
+    await page.locator(".banner button").click();
+    await page.locator(".banner").waitFor({ state: "hidden" });
+
+    await agent("board rm inserer");
+    await leftBoard("inserer");
+  });
+
+  test('on a flow only for now: a C4 link shows no "+", nor Insert a step (T693)', async () => {
+    const [person, system] = await agent(
+      'board new "Contexte" --format c4-context --id contexte\nadd person "Client" --alias p\nadd system "Boutique" --from @p --edge "achète"',
+    );
+    await page.locator(".board-picker select").selectOption("contexte");
+    await drawn(person, system);
+    const at = await onLink(person, system, 0.8);
+    await page.mouse.move(at.x, at.y);
+    await page.waitForTimeout(300);
+    expect(await plus().count()).toBe(0);
+    await page.mouse.click(at.x, at.y);
+    await page.locator(".card-tools").waitFor();
+    expect(await page.locator(".card-tools button", { hasText: "Insert a step" }).count()).toBe(0);
+    await agent("board rm contexte");
+    await leftBoard("contexte");
+  });
+});
+
 describe("a long flow in a wide window", () => {
   test("folds into columns side by side, and fits the window without scrolling", async () => {
     const steps = Array.from(
