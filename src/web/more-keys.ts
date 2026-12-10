@@ -80,6 +80,7 @@ const MORE: Record<Locale, More[]> = {
     {
       after: "< and >, or [ and ]",
       row: ["B then Z", "Zen: the board alone; again, the rest comes back"],
+      kanban: ["B then Z, F", "Zen, the board alone; F folds the tasks"],
     },
     {
       after: "< and >, or [ and ]",
@@ -157,6 +158,7 @@ const MORE: Record<Locale, More[]> = {
     {
       after: "< et >, ou [ et ]",
       row: ["B puis Z", "Zen : le tableau seul ; de nouveau, le reste revient"],
+      kanban: ["B puis Z, F", "Zen, le tableau seul ; F replie les tâches"],
     },
     {
       after: "< et >, ou [ et ]",

@@ -102,6 +102,21 @@ describe("sideco_boards writes the boards as the command line does (T463)", () =
     expect(sprint().hints?.doing).toBeUndefined();
   });
 
+  test("view folds a kanban's tasks under their story, or lays its cards out plain, as `sideco view` (T589)", async () => {
+    expect((await call("sideco_boards", { action: "view", board: "sprint", view: "folded" })).isError).toBe(
+      false,
+    );
+    expect(sprint().view).toBe("folded");
+    expect((await call("sideco_boards", { action: "view", board: "sprint", view: "plain" })).isError).toBe(
+      false,
+    );
+    expect(sprint().view).toBeUndefined();
+    expect(await call("sideco_boards", { action: "view", board: "sprint" })).toEqual({
+      text: "view needs folded or plain",
+      isError: true,
+    });
+  });
+
   test("url says the address of a board, of a card, or of the page", async () => {
     expect((await call("sideco_boards", { action: "url", board: "sprint" })).text).toBe(
       `${ORIGIN}/go/sprint`,

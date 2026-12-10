@@ -11,9 +11,11 @@ import { h, region } from "./dom.ts";
 import { copiedMermaid, downloadBoard } from "./export-out.ts";
 import { t } from "./locale.ts";
 import { currentBoard } from "./store.ts";
+import { FOLD_WORDS, foldable, toggleView } from "./view-fold.ts";
 
 export interface BoardMenuModel {
-  board: { id: string; title: string } | undefined;
+  /** The board shown; its view, for the item that turns it (T589). */
+  board: { id: string; title: string; view?: "folded" } | undefined;
   live: boolean;
 }
 
@@ -64,6 +66,17 @@ async function exportBoardAs(format: ExportFormat, acts: BoardMenuActs): Promise
   if (left) acts.say(left);
 }
 
+/** A kanban whose stories split into tasks: its tasks folded under them, or its cards in their order (T589). */
+function foldItem(m: BoardMenuModel): HTMLButtonElement | undefined {
+  if (!foldable(currentBoard())) return undefined;
+  const words = m.board?.view === "folded" ? FOLD_WORDS.plain : FOLD_WORDS.fold;
+  return h(
+    "button",
+    { type: "button", class: "fold-view", disabled: !m.live, onclick: picked(toggleView) },
+    words,
+  );
+}
+
 function menuOf(acts: BoardMenuActs): (m: BoardMenuModel) => void {
   const exportAs = (format: ExportFormat) => exportBoardAs(format, acts);
   const copyMermaid = async (): Promise<void> => {
@@ -86,6 +99,7 @@ function menuOf(acts: BoardMenuActs): (m: BoardMenuModel) => void {
           },
           boardSheetWords.item,
         ),
+      foldItem(m),
       h("p", { class: "menu-heading" }, t.export),
       ...EXPORT_FORMATS.map((format) =>
         h(

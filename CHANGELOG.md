@@ -18,6 +18,9 @@ All notable changes to Sideco are listed here. The format follows
   unless `--id` (T607).
 - In a batch, `board new --on @name`, `--system @name` and `origin @name`
   take the card an earlier line named, as `link` and `note` do (T608).
+- A kanban's view turns from the board's menu ⋯ and from B then F, as the
+  palette's Folded switch does, and from the MCP tool `sideco_boards`, whose
+  `view` action takes `folded` or `plain` as `sideco view` does (T589).
 - A story map's version has a description, its goal and its measure:
   `sideco lane hint`, or `hint` of the MCP tool `sideco_boards`, writes it;
   `sideco show` says it once under the lanes, and the Markdown and HTML

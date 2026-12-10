@@ -69,6 +69,16 @@ export const BOARD_ACTIONS = {
       hint,
     });
   },
+  // A kanban's tasks folded under their story, or its cards in their order (T589): `sideco view` on the shell.
+  view: (context: ToolContext, args: Args): string => {
+    const view = text(args, "view");
+    if (view !== "folded" && view !== "plain") throw new Refused("view needs folded or plain");
+    return run(context, {
+      kind: "view",
+      board: boardOf(context.hub.workspace, text(args, "board")).id,
+      ...(view === "folded" ? { view } : {}),
+    });
+  },
   retitle: (context: ToolContext, args: Args): string =>
     run(context, {
       kind: "retitle",

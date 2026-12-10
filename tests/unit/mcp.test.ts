@@ -163,6 +163,7 @@ describe("the MCP dialogue (T349)", () => {
       "rm",
       "origin",
       "hint",
+      "view",
       "retitle",
       "url",
       "open",

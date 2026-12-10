@@ -42,7 +42,7 @@ const NO_CHANGE = "no change from the human since you last asked";
 const BOARDS: Tool = {
   name: "sideco_boards",
   description:
-    "The Sideco boards the user and you edit together. list: every board, one line each. show: one board, or a part of it (lane, col, brief, notes), or one card with its links and threads; reading a board follows it, so you are told the user's changes there. find: the cards that hold every word, on all boards or one. new: a board, with a title, a format, an id, and the card it details if any; rm removes one, its history kept; retitle: its id stays. hint: describes a lane, a story map's version (its goal, its measure) or a kanban's column, as show then says. origin: the card the board details, one card one board; no card lets it go. url: the address of a board or a card, to cite it as a link; none, the page's. open: shows the page to the user, once, before your first write; a page already open is left alone.",
+    "The Sideco boards the user and you edit together. list: every board, one line each. show: one board, or a part of it (lane, col, brief, notes), or one card with its links and threads; reading a board follows it, so you are told the user's changes there. find: the cards that hold every word, on all boards or one. new: a board, with a title, a format, an id, and the card it details if any; rm removes one, its history kept; retitle: its id stays. hint: describes a lane, a story map's version (its goal, its measure) or a kanban's column, as show then says. view: a kanban folded, each story with its tasks under it, or plain. origin: the card the board details, one card one board; no card lets it go. url: the address of a board or a card, to cite it as a link; none, the page's. open: shows the page to the user, once, before your first write; a page already open is left alone.",
   inputSchema: {
     type: "object",
     properties: {
@@ -66,6 +66,11 @@ const BOARDS: Tool = {
         type: "string",
         description:
           "hint: what a lane is for, a story map's version as a kanban's column; empty takes it away.",
+      },
+      view: {
+        type: "string",
+        enum: ["folded", "plain"],
+        description: "view: folded, each story with its tasks under it; plain, the cards in their order.",
       },
       col: { type: "integer", minimum: 1, description: "show: one column of a timeline." },
       brief: { type: "boolean", description: "show: the cards without their details." },

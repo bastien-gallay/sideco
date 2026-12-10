@@ -20,6 +20,7 @@ import { posts, settled, state } from "./store.ts";
 import { LETTERED, letterOfTab, type Tab, tabOfLetter } from "./tab-keys.ts";
 import { tabName } from "./tabs.ts";
 import { counted } from "./usage.ts";
+import { FOLD_WORDS, toggleView } from "./view-fold.ts";
 
 export interface PageKeys {
   /** `/` or Ctrl+K: the search. False where there is no board to search: the key is then the browser's. */
@@ -206,6 +207,7 @@ function mountLeads(on: PageKeys): void {
     d: removeShownBoard,
     b: () => (paletteFits() ? openBoardPalette() : toPicker("board")),
     n: () => openNewBoard(),
+    f: toggleView,
   };
   lead("b", {
     leads: anywhere,
@@ -215,6 +217,7 @@ function mountLeads(on: PageKeys): void {
       ["D", w.remove],
       ["B", w.boards],
       ["N", w.fresh],
+      ["F", FOLD_WORDS.key],
     ],
   });
   lead("p", {
