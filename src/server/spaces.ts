@@ -25,10 +25,7 @@ import { Refused } from "./refused.ts";
 import { seedJournal } from "./reset.ts";
 import { isDemo, type Refusal, type Share, shareOf, throughShare, unknownSpace } from "./share.ts";
 import { Usage } from "./usage.ts";
-
 import { PROTOCOL } from "./where.ts";
-
-export { PROTOCOL };
 
 export interface Space {
   id: string;

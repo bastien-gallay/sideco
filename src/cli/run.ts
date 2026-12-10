@@ -37,7 +37,7 @@ import {
 import { data } from "./data.ts";
 import { exportOne, publish } from "./export.ts";
 import { HELP } from "./help.ts";
-import { hookFromStdin } from "./hook.ts";
+import { hookCommand } from "./hook.ts";
 import { importModel } from "./import-model.ts";
 import { mcpFromStdin } from "./mcp.ts";
 import { outcome } from "./outcome.ts";
@@ -138,7 +138,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
     console.log(VERSION);
     return 0;
   }
-  if (verb === "hook") return hookFromStdin(rest.includes("--rewake"));
+  if (verb === "hook") return hookCommand(rest);
   if (verb === "mcp") return mcpFromStdin();
   if (verb === "statusline") return statusline(rest.includes("--install"));
   if (verb === "setup") return setup(rest, process.cwd());

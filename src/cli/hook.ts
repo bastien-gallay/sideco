@@ -396,6 +396,10 @@ function shellQuote(value: string): string {
 }
 
 /** Whatever arrives on stdin, a hook exits 0 unless it means to wake the agent. */
+/** `sideco hook [--rewake]`: its words read in one place, whichever entry runs it (T571). */
+export const hookCommand = (rest: readonly string[]): Promise<number> =>
+  hookFromStdin(rest.includes("--rewake"));
+
 export async function hookFromStdin(rewake: boolean): Promise<number> {
   sendAsHook();
   let input: unknown;

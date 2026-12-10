@@ -8,7 +8,7 @@ if (import.meta.main) {
   const argv = process.argv.slice(2);
   const code =
     argv[0] === "hook"
-      ? await (await import("./hook.ts")).hookFromStdin(argv.includes("--rewake"))
+      ? await (await import("./hook.ts")).hookCommand(argv.slice(1))
       : await (await import("./run.ts")).main(argv);
   process.exit(code);
 }

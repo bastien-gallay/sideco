@@ -2,7 +2,7 @@
  * The server's entry point. Starts the companion for one workspace: opens the
  * journal, builds the page, finds a free port and leaves a note
  * (`.sideco/server.json`) so the CLI and the hooks can find it. The command line
- * reaches the server through this module only.
+ * reaches the server through this module, to start it, or through where.ts, only to find one (T571).
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
