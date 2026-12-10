@@ -4,7 +4,7 @@
  * server uses, so both always agree on what a board is.
  */
 import type { Command } from "../domain/commands.ts";
-import type { Actor, Recorded } from "../domain/events.ts";
+import type { Recorded } from "../domain/events.ts";
 import { handledAll } from "../domain/handled-all.ts";
 import { asBoardId, asElementId } from "../domain/ids.ts";
 import { boardLink, cardLink, readLink } from "../domain/links.ts";
@@ -46,8 +46,8 @@ export interface State {
   saving: boolean;
   /** The build of the page the companion serves now; null until it has said. */
   served: string | null;
-  /** Elements that changed moments ago, to draw the eye, and who changed them: a session's glide softer (T614). */
-  fresh: Map<string, Actor>;
+  /** Elements that changed moments ago, to draw the eye: when a session moved one, else 0 (T614). */
+  fresh: Map<string, number>;
   error: string | null;
   /** How many commands of the reader's went through: an offer to take one back holds until the next. */
   gestures: number;
@@ -197,10 +197,17 @@ function receive(events: readonly Recorded[]): void {
   changed();
 }
 
+/** A card a session took elsewhere: to a lane or a column, or to a point of a diagram. */
+const movedBySession = (event: Recorded): boolean =>
+  event.actor === "agent" && (event.event === "ElementMoved" || event.event === "ElementPlaced");
+
 /** News, as opposed to history: draw the eye to it, and never move the human off their board. */
 function announce(event: Recorded): void {
   if ("board" in event && "id" in event && event.event !== "ElementRemoved")
-    markFresh(`${event.board}/${event.event === "ElementRenumbered" ? event.to : event.id}`, event.actor);
+    markFresh(
+      `${event.board}/${event.event === "ElementRenumbered" ? event.to : event.id}`,
+      movedBySession(event),
+    );
   followRenumbered(event);
   tellHidden(event, state.live, openBoard);
   if (event.event === "BoardRemoved") {
@@ -235,12 +242,21 @@ function followRenumbered(r: Recorded): void {
   for (const listener of renumbered) listener(r);
 }
 
-export function markFresh(key: string, by: Actor = "human"): void {
-  state.fresh.set(key, by);
-  setTimeout(() => {
-    state.fresh.delete(key);
-    changed();
-  }, FRESH_MS);
+/** Each fresh element's own clock: marked again, it stays fresh its whole time from then. */
+const freshFor = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** Marks the element fresh; `movedBySession`, it glides softly there and a halo says it arrived (T614). */
+export function markFresh(key: string, movedBySession = false): void {
+  state.fresh.set(key, movedBySession ? Date.now() : 0);
+  clearTimeout(freshFor.get(key));
+  freshFor.set(
+    key,
+    setTimeout(() => {
+      state.fresh.delete(key);
+      freshFor.delete(key);
+      changed();
+    }, FRESH_MS),
+  );
 }
 
 /** Coalesces bursts of events into one paint. */

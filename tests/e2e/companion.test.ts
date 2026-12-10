@@ -9587,7 +9587,6 @@ describe("a card a session moves glides softly and says it arrived (T614)", () =
     try {
       await page.locator(".board-picker select").selectOption(BOARD);
       await card(mine ?? "").waitFor();
-      await page.waitForTimeout(3000);
       await agent(`move ${moved} --lane doing`, BOARD);
       await until("marked as a session's", async () =>
         ((await card(moved ?? "").getAttribute("class")) ?? "").includes("by-session"),
@@ -9596,6 +9595,18 @@ describe("a card a session moves glides softly and says it arrived (T614)", () =
       expect(claude.glide).toBeGreaterThanOrEqual(0.5);
       expect(claude.halo.length).toBe(1);
       expect([...new Set(claude.halo.flat())]).toEqual(["opacity"]);
+      // Moved again while its halo still shows: the halo lights anew, from its start.
+      const haloAt = (id: string) =>
+        card(id).evaluate((g) =>
+          Number(g.querySelector(".card-halo")?.getAnimations()[0]?.currentTime ?? 9999),
+        );
+      await until("the halo well on its way", async () => (await haloAt(moved ?? "")) > 900);
+      await agent(`move ${moved} --lane todo`, BOARD);
+      await until("the halo lit anew", async () => (await haloAt(moved ?? "")) < 700);
+      // Renamed, not moved: the card pulses as before, no long glide, no halo.
+      await agent(`rename ${mine} "Renommée"`, BOARD);
+      await until("renamed", async () => ((await card(mine ?? "").textContent()) ?? "").includes("Renommée"));
+      expect(await card(mine ?? "").getAttribute("class")).not.toContain("by-session");
       await card(mine ?? "").click();
       await page.keyboard.press("Shift+ArrowRight");
       await until("the human's card moved", async () =>
@@ -9619,7 +9630,6 @@ describe("a card a session moves glides softly and says it arrived (T614)", () =
     try {
       await page.locator(".board-picker select").selectOption(BOARD);
       await card(moved ?? "").waitFor();
-      await page.waitForTimeout(3000);
       await agent(`move ${moved} --lane doing`, BOARD);
       await until("marked as a session's", async () =>
         ((await card(moved ?? "").getAttribute("class")) ?? "").includes("by-session"),
