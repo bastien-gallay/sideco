@@ -10,7 +10,7 @@ import { h, region } from "./dom.ts";
 import { t } from "./locale.ts";
 import { state } from "./store.ts";
 
-export const sessionPicker = h("div", { class: "session-picker" });
+export const sessionPicker = h("div", { class: "session-picker picker" });
 
 /** The session the reader chose, kept in this browser across reloads. */
 const CHOSEN_SESSION = "sideco.session";
@@ -61,16 +61,17 @@ function sessionTitle(label: string): HTMLElement {
   const { fill, ink } = sessionColours(label);
   return h(
     "span",
-    { class: "session-title", "aria-hidden": "true", style: `background:${fill};color:${ink}` },
+    { class: "session-title picker-title", "aria-hidden": "true", style: `background:${fill};color:${ink}` },
     label,
   );
 }
 
 // One session alone needs no choosing: the picker shows from two on.
-export const paintSessionPicker = region(sessionPicker, (m: SessionPickerModel) => [
-  m.sessions.length > 1 &&
-    sessionTitle((m.sessions.find((s) => s.id === m.current) ?? m.sessions[0])?.label ?? ""),
-  m.sessions.length > 1 &&
+export const paintSessionPicker = region(sessionPicker, (m: SessionPickerModel) => {
+  const shown = m.sessions.find((s) => s.id === m.current) ?? m.sessions[0];
+  if (m.sessions.length < 2 || !shown) return [];
+  return [
+    sessionTitle(shown.label),
     h(
       "select",
       {
@@ -81,4 +82,5 @@ export const paintSessionPicker = region(sessionPicker, (m: SessionPickerModel) 
       },
       ...m.sessions.map((s) => h("option", { value: s.id, selected: s.id === m.current }, s.label)),
     ),
-]);
+  ];
+});

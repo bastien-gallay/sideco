@@ -76,15 +76,18 @@ export function labelColours(label: string, chosen?: Chosen): LabelColours {
     chosen && Object.hasOwn(chosen, key) ? LABEL_COLOUR_NAMES.indexOf(chosen[key] as LabelColourName) : -1;
   const picked = LABEL_COLOURS[named];
   if (picked) return picked;
-  return LABEL_COLOURS[fnv1a32(key) % LABEL_COLOURS.length] ?? { fill: "#E6E8EB", ink: "#3A424B" };
+  return hashedColours(key);
 }
+
+/** The colours always given to the same words, from a small FNV-1a hash of them. */
+const hashedColours = (words: string): LabelColours =>
+  LABEL_COLOURS[fnv1a32(words) % LABEL_COLOURS.length] ?? { fill: "#E6E8EB", ink: "#3A424B" };
 
 /**
  * A Claude Code session's colours (S522, T661, D76): from its name alone, so they stay the same at each reload and
  * on each page, among the labels' colours. The name is always said beside them: a colour never speaks alone.
  */
-export const sessionColours = (name: string): LabelColours =>
-  LABEL_COLOURS[fnv1a32(name) % LABEL_COLOURS.length] ?? { fill: "#E6E8EB", ink: "#3A424B" };
+export const sessionColours = (name: string): LabelColours => hashedColours(name);
 
 /** The words a chip shows: an assignee the short way, `@name`; the rest as written. */
 export function chipText(label: string): string {

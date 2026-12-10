@@ -102,7 +102,7 @@ export interface BoardPickerModel {
 }
 
 /** The board picker, top left. */
-export const boardPicker = h("div", { class: "board-picker" });
+export const boardPicker = h("div", { class: "board-picker picker" });
 
 /** Every board at a glance, and the workshops to start one: the first screen while there is none. */
 export const home = h("div", { class: "home", hidden: true });
@@ -124,7 +124,7 @@ const paintPicker = region(boardPicker, (m: BoardPickerModel) => {
   return [
     shown !== undefined && swatches(shown.format),
     m.boards.length > 0 &&
-      h("span", { class: "board-title", "aria-hidden": "true" }, shown?.title ?? words.all),
+      h("span", { class: "board-title picker-title", "aria-hidden": "true" }, shown?.title ?? words.all),
     shown !== undefined &&
       shown.notes > 0 &&
       h("span", { class: "notes-chip", title: openNotes(shown.notes, locale) }, String(shown.notes)),

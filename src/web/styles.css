@@ -287,27 +287,23 @@ input[type="text"] {
   margin: 0 6px 0 0;
 }
 
-.board-picker:has(select),
-.session-picker:has(select) {
+.picker:has(select) {
   position: relative;
   padding: 3px 6px;
   border-radius: 6px;
 }
 
-.board-picker:has(select):hover,
-.session-picker:has(select):hover {
+.picker:has(select):hover {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
-.board-picker:has(select:focus-visible),
-.session-picker:has(select:focus-visible) {
+.picker:has(select:focus-visible) {
   outline: 2px solid var(--accent-text);
   outline-offset: 1px;
 }
 
 /* The title gives way first when the window narrows; the words on the buttons never wrap. */
-.board-title,
-.session-title {
+.picker-title {
   overflow: hidden;
   max-width: 280px;
   text-overflow: ellipsis;
@@ -315,15 +311,15 @@ input[type="text"] {
   font-weight: 600;
 }
 
-.board-title::after,
-.session-title::after {
+.picker-title::after {
   content: "";
   display: inline-block;
   width: 6px;
   height: 6px;
   margin: 0 2px 3px 8px;
-  border-right: 1.5px solid var(--muted);
-  border-bottom: 1.5px solid var(--muted);
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  border-color: var(--muted);
   transform: rotate(45deg);
 }
 
@@ -340,8 +336,7 @@ input[type="text"] {
   text-align: center;
 }
 
-.board-picker select,
-.session-picker select {
+.picker select {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -380,7 +375,7 @@ input[type="text"] {
 }
 
 /* The session's name in its colour, a chip as a label is (T661): a light tint and its ink, alike in both themes. */
-.session-title {
+.session-title.picker-title {
   max-width: 160px;
   padding: 1px 8px;
   border: 1px solid rgb(0 0 0 / 0.15);
