@@ -43,7 +43,7 @@ const NO_CHANGE = "no change from the human since you last asked";
 const BOARDS: Tool = {
   name: "sideco_boards",
   description:
-    "The Sideco boards the user and you edit together. list: every board, one line each. show: one board, each card with the first line of its details (details: all of them), or a part of it (lane, col, notes), or one card with its details, links and open threads (resolved: the closed ones too); reading a board follows it, so you are told the user's changes there. find: the cards that hold every word, on all boards or one. new: a board, with a title, a format, an id, and the card it details if any; rm removes one, its history kept; retitle: its id stays. lane: adds a lane (name, before), renames one (lane, name), moves one (lane, before) or removes an empty one (lane, remove), a story map's version as a kanban's column. hint: describes a lane, a story map's version (its goal, its measure) or a kanban's column, as show then says. view: a kanban folded, each story with its tasks under it, or plain. origin: the card the board details, one card one board; no card lets it go. purpose: the question the board answers; folder: the folder it goes in; axis: the name of an axis of a sort, x or y, and its ends; colour: the colour of every label of a key, on every board. url: the address of a board or a card, to cite it as a link; none, the page's. open: shows the page to the user, once, before your first write; a page already open is left alone.",
+    "The Sideco boards the user and you edit together. list: every board, one line each. show: one board, each card with the first line of its details (details: all of them), or a part of it (lane, col, notes), or one card with its details, links and open threads (resolved: the closed ones too); reading a board follows it, so you are told the user's changes there. find: the cards that hold every word, on all boards or one. new: a board, with a title, a format, an id, and the card it details if any; rm removes one, its history kept; retitle: its id stays. lane: adds a lane (name, before), renames one (lane, name), moves one (lane, before) or removes an empty one (lane, remove), a story map's version as a kanban's column. hint: describes a lane, a story map's version (its goal, its measure) or a kanban's column, as show then says. view: a kanban folded, each story with its tasks under it, or plain. origin: the card the board details, one card one board; no card lets it go. purpose: the question the board answers; folder: the folder it goes in, or with rename a folder renamed, every board of it; axis: the name of an axis of a sort, x or y, and its ends; colour: the colour of every label of a key, on every board. url: the address of a board or a card, to cite it as a link; none, the page's. open: shows the page to the user, once, before your first write; a page already open is left alone.",
   inputSchema: {
     type: "object",
     properties: {
@@ -106,7 +106,13 @@ const BOARDS: Tool = {
       },
       folder: {
         type: "string",
-        description: "folder: the folder the board goes in, as the page groups them; empty takes it out.",
+        description:
+          "folder: the folder the board goes in, as the page groups them; empty takes it out. With rename: the folder to rename.",
+      },
+      rename: {
+        type: "string",
+        description:
+          "folder: the new name of the folder named, every board of it at once (one gesture a board); empty, its boards are in none.",
       },
       axis: { type: "string", enum: ["x", "y"], description: "axis: the axis it names." },
       low: { type: "string", description: "axis: the name of its low end; empty gives back the workshop's." },

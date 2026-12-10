@@ -112,6 +112,15 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         return { command: { kind: "origin", board: target(), card } };
       }
       case "folder":
+        // `--rename`: the folder named takes another name, every board of it (T686).
+        if (flags.has("rename"))
+          return {
+            command: {
+              kind: "rename-folder",
+              folder: need(0, "the folder to rename"),
+              to: flags.get("rename") ?? "",
+            },
+          };
         return {
           command: { kind: "folder", board: target(), folder: said(0, "a folder", "to take it out") },
         };

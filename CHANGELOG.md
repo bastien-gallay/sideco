@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco folder "Old" --rename "New"` renames a folder, every board of it at
+  once, and `--rename ""` empties it; the answer names the boards that moved,
+  and the MCP's folder action takes `rename` (T686).
 - `sideco add TYPE "Title" --between A B` puts a card on a diagram's link:
   the link is cut through it, its name kept from A, in one Undo; the MCP's
   add takes `between: [A, B]` (T683).

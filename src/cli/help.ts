@@ -83,6 +83,7 @@ Model (BOARD defaults to the only board, or --board ID, or $SIDECO_BOARD)
   sideco session name "Name"          name this session, so the page can tell it from another
   sideco purpose "Question?"          ask this board its own question; "" gives the workshop's back
   sideco folder "Name"                file this board in a folder of the project, one level deep; "" takes it out
+  sideco folder "Old" --rename "New"  rename a folder, every board of it, one gesture a board; --rename "" empties it
   sideco origin ID | --clear          this board details card ID, of another board: one card, one board (S13)
   sideco lane hint LANE "What for"     say what a column stands for on this board, or a story map's version
                                        (its goal, its measure: show and the exports say it); "" gives the workshop's back

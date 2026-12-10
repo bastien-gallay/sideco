@@ -95,6 +95,15 @@ const SURFACES: Record<BoardKind, Row> = {
     mcp: { tool: "sideco_boards", args: { action: "folder", board: "k", folder: "orga" } },
     page: "src/web/board-changes.ts",
   },
+  "rename-folder": {
+    cli: 'folder orga --rename "équipe"',
+    mcp: {
+      tool: "sideco_boards",
+      args: { action: "folder", folder: "orga", rename: "équipe" },
+      setup: "folder orga",
+    },
+    page: { absent: "a folder renamed from the home page: T689, eng-ui's (D81)" },
+  },
   retitle: {
     cli: 'retitle "Autre"',
     mcp: { tool: "sideco_boards", args: { action: "retitle", board: "k", title: "Autre" } },

@@ -169,6 +169,8 @@ export type Command =
   | { kind: "redo"; board: string }
   /** Every label of this key wears this colour, on every board; without one, the colour chance gave it. */
   | { kind: "colour-label"; key: string; colour?: LabelColourName }
+  /** Every board of a folder takes another name, or none (T686): one gesture a board. */
+  | { kind: "rename-folder"; folder: string; to: string }
   | SessionCommand;
 
 /** A card and the point of the scene it goes to. */
@@ -447,6 +449,12 @@ export function parseCommand(input: unknown): Command {
       };
     case "redo":
       return { kind, board: boardId(f) };
+    case "rename-folder":
+      return {
+        kind,
+        folder: text(f, "folder", LIMITS.title).trim(),
+        to: text(f, "to", LIMITS.title, true).trim(),
+      };
     case "colour-label":
       return {
         kind,

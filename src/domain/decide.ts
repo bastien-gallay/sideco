@@ -10,7 +10,7 @@ import { pinEmptied, place, placeAdded, placing } from "./by-hand.ts";
 import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Actor, BoardEvent, SidecoEvent } from "./events.ts";
-import { filedWith } from "./folders.ts";
+import { filedWith, renameFolder } from "./folders.ts";
 import { type ElementType, type Format, findType, lanesOf, NOTE_PREFIX, noKind } from "./formats.ts";
 import { gathering, topping } from "./groups-decide.ts";
 import { noBoard, requireElement, requireFormat, requireNote } from "./guards.ts";
@@ -66,6 +66,7 @@ type BoardCommand = Extract<Command, { board: string }>;
 
 export function decide(ws: Workspace, cmd: Command, ctx: Context): Decision {
   if (cmd.kind === "colour-label") return { events: colourLabel(ws, cmd) };
+  if (cmd.kind === "rename-folder") return { events: renameFolder(ws, cmd) };
   if (!("board" in cmd)) return { events: decideOnSession(ws, cmd, ctx) };
   const decision = decideOnBoard(ws, cmd, ctx);
   // One gesture, one undo.

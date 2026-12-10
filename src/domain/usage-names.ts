@@ -28,6 +28,7 @@ export const COMMAND_KINDS = [
   "mark",
   "move",
   "move-column",
+  "rename-folder",
   "move-lane",
   "name-axis",
   "name-lane",
