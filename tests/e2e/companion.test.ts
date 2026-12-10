@@ -7246,34 +7246,38 @@ describe("a story and the tasks that split it (S323)", () => {
     await agent(
       'board new "Menu" --format kanban --id replie-t589\nadd story "Payer en ligne" --alias s\nadd task "Brancher la banque" --from @s',
     );
-    await page.locator(".board-picker select").selectOption("replie-t589");
-    const fold = page.locator(".palette button.fold-switch");
-    await until("plain", async () => (await fold.getAttribute("aria-pressed")) === "false");
     const item = (words: string) => page.locator(".board-menu .menu-items button", { hasText: words });
-    await page.locator(".board-menu summary").click();
-    await item("Fold each story's tasks under it").click();
-    await until("folded by the menu", async () => (await fold.getAttribute("aria-pressed")) === "true");
-    await page.locator(".board-menu summary").click();
-    await item("Lay the cards out in their order").click();
-    await until("plain by the menu", async () => (await fold.getAttribute("aria-pressed")) === "false");
-    await page.locator(".stage").click({ position: { x: 600, y: 600 } });
-    await page.keyboard.press("b");
-    await page.keyboard.press("f");
-    await until("folded by B then F", async () => (await fold.getAttribute("aria-pressed")) === "true");
-    await page.keyboard.press("b");
-    await page.keyboard.press("f");
-    await until("plain by B then F", async () => (await fold.getAttribute("aria-pressed")) === "false");
-    // The keys sheet says it, on the row of B then Z, on one line: the sheet holds without a scroll (T318).
-    await page.locator("body").press("?");
-    const row = page.locator("dialog.keys dd", { hasText: "F folds the tasks" });
-    await row.waitFor();
-    const one = await page
-      .locator("dialog.keys dd")
-      .first()
-      .evaluate((d) => d.getBoundingClientRect().height);
-    expect(await row.evaluate((d) => d.getBoundingClientRect().height)).toBe(one);
-    await page.keyboard.press("Escape");
-    await agent('board rm replie-t589\nboard new "Pas de tâches" --id plat-t589\nadd event "Payée" --col 1');
+    try {
+      await page.locator(".board-picker select").selectOption("replie-t589");
+      const fold = page.locator(".palette button.fold-switch");
+      await until("plain", async () => (await fold.getAttribute("aria-pressed")) === "false");
+      await page.locator(".board-menu summary").click();
+      await item("Fold each story's tasks under it").click();
+      await until("folded by the menu", async () => (await fold.getAttribute("aria-pressed")) === "true");
+      await page.locator(".board-menu summary").click();
+      await item("Lay the cards out in their order").click();
+      await until("plain by the menu", async () => (await fold.getAttribute("aria-pressed")) === "false");
+      await page.locator(".stage").click({ position: { x: 600, y: 600 } });
+      await page.keyboard.press("b");
+      await page.keyboard.press("f");
+      await until("folded by B then F", async () => (await fold.getAttribute("aria-pressed")) === "true");
+      await page.keyboard.press("b");
+      await page.keyboard.press("f");
+      await until("plain by B then F", async () => (await fold.getAttribute("aria-pressed")) === "false");
+      // The keys sheet says it, on the row of B then Z, on one line: the sheet holds without a scroll (T318).
+      await page.locator("body").press("?");
+      const row = page.locator("dialog.keys dd", { hasText: "F folds the tasks" });
+      await row.waitFor();
+      const one = await page
+        .locator("dialog.keys dd")
+        .first()
+        .evaluate((d) => d.getBoundingClientRect().height);
+      expect(await row.evaluate((d) => d.getBoundingClientRect().height)).toBe(one);
+      await page.keyboard.press("Escape");
+    } finally {
+      await agent("board rm replie-t589");
+    }
+    await agent('board new "Pas de tâches" --id plat-t589\nadd event "Payée" --col 1');
     try {
       await page.locator(".board-picker select").selectOption("plat-t589");
       await page.locator(".board-menu summary").click();

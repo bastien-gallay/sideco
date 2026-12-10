@@ -13,6 +13,8 @@ interface More {
   /** What the row says on a kanban, in its word, and on a diagram, where the key does not do quite the same. */
   kanban?: [string, string];
   graph?: [string, string];
+  /** What the row says on a board whose stories fold their tasks (T589). */
+  folds?: [string, string];
   columns?: true;
   cells?: true;
   /** A key of a story map's activities and lanes (T400). */
@@ -80,7 +82,7 @@ const MORE: Record<Locale, More[]> = {
     {
       after: "< and >, or [ and ]",
       row: ["B then Z", "Zen: the board alone; again, the rest comes back"],
-      kanban: ["B then Z, F", "Zen, the board alone; F folds the tasks"],
+      folds: ["B then Z, F", "Zen, and back again; F folds the tasks"],
     },
     {
       after: "< and >, or [ and ]",
@@ -158,7 +160,7 @@ const MORE: Record<Locale, More[]> = {
     {
       after: "< et >, ou [ et ]",
       row: ["B puis Z", "Zen : le tableau seul ; de nouveau, le reste revient"],
-      kanban: ["B puis Z, F", "Zen, le tableau seul ; F replie les tâches"],
+      folds: ["B puis Z, F", "Zen, et retour ; F replie les tâches"],
     },
     {
       after: "< et >, ou [ et ]",
@@ -182,12 +184,14 @@ export function withMoreKeys(
   columns = false,
   cells = true,
   storyMap = false,
+  folds = false,
 ): [string, string][] {
   const told = MORE[locale].filter(
     (more) => (columns || !more.columns) && (cells || !more.cells) && (storyMap || !more.storyMap),
   );
   const follows = (more: More, key: string) =>
     more.starts ? key.startsWith(more.after) : more.after === key;
-  const says = (more: More) => (columns && more.kanban) || (!cells && more.graph) || more.row;
+  const says = (more: More) =>
+    (folds && more.folds) || (columns && more.kanban) || (!cells && more.graph) || more.row;
   return rows.flatMap((row) => [row, ...told.filter((more) => follows(more, row[0])).map(says)]);
 }

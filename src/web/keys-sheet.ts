@@ -4,6 +4,7 @@
  */
 
 import { byLayout, findFormat } from "../domain/formats.ts";
+import { foldsTasks } from "../domain/viewing.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
 import { ownKeys, pieces } from "./key-notation.ts";
@@ -117,6 +118,7 @@ export function openKeys(board: Board | undefined, axes: { x: string; y: string 
           how === "kanban",
           how !== "graph",
           findFormat(board?.format ?? "")?.sliced !== undefined,
+          foldsTasks(findFormat(board?.format ?? "")),
         ),
         locale,
         how,

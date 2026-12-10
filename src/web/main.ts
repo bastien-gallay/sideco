@@ -1198,7 +1198,10 @@ function render(): void {
   paintSessionPicker(sessionChoices(ws.sessions, session));
   paintStatus(shownStatus(status, state, locale));
   repaintAtSilence([session, liveSession], now, render);
-  paintBoardMenu({ board: board && { id: board.id, title: board.title, view: board.view }, live });
+  paintBoardMenu({
+    board: board && { id: board.id, title: board.title, view: board.view, folds: foldable(board) },
+    live,
+  });
   // With no session known to have handed over, the one of the board Claude waits on, not of the board shown.
   const shownOn = (board: string) => shownSession(state.live, board, state.sessionId ?? undefined)?.id;
   const waits = live ? claudeWaits(ws, state.listening, (wait) => wait.by ?? shownOn(wait.board)) : undefined;

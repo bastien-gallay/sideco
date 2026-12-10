@@ -36,6 +36,14 @@ describe("the sheet of keys", () => {
     );
   });
 
+  test("tells B then F only on a board whose stories fold their tasks, not on a retro's columns (T589)", () => {
+    const keys = (folds: boolean) =>
+      withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en", true, true, false, folds).map(([k]) => k);
+    expect(keys(true)).toContain("B then Z, F");
+    expect(keys(false)).not.toContain("B then Z, F");
+    expect(keys(false)).toContain("B then Z");
+  });
+
   test("tells I, which reads the detail, after E which writes it (T276)", () => {
     const en = withMoreKeys(MESSAGES.en.shortcutList("kanban", true), "en").map(([keys]) => keys);
     expect(en[en.indexOf("E") + 1]).toBe("I");

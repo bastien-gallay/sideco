@@ -11,11 +11,11 @@ import { h, region } from "./dom.ts";
 import { copiedMermaid, downloadBoard } from "./export-out.ts";
 import { t } from "./locale.ts";
 import { currentBoard } from "./store.ts";
-import { FOLD_WORDS, foldable, toggleView } from "./view-fold.ts";
+import { FOLD_WORDS, toggleView } from "./view-fold.ts";
 
 export interface BoardMenuModel {
-  /** The board shown; its view, for the item that turns it (T589). */
-  board: { id: string; title: string; view?: "folded" } | undefined;
+  /** The board shown; whether it folds and its view, for the item that turns it (T589). */
+  board: { id: string; title: string; view?: "folded"; folds: boolean } | undefined;
   live: boolean;
 }
 
@@ -68,8 +68,8 @@ async function exportBoardAs(format: ExportFormat, acts: BoardMenuActs): Promise
 
 /** A kanban whose stories split into tasks: its tasks folded under them, or its cards in their order (T589). */
 function foldItem(m: BoardMenuModel): HTMLButtonElement | undefined {
-  if (!foldable(currentBoard())) return undefined;
-  const words = m.board?.view === "folded" ? FOLD_WORDS.plain : FOLD_WORDS.fold;
+  if (!m.board?.folds) return undefined;
+  const words = m.board.view === "folded" ? FOLD_WORDS.plain : FOLD_WORDS.fold;
   return h(
     "button",
     { type: "button", class: "fold-view", disabled: !m.live, onclick: picked(toggleView) },
