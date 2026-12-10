@@ -3,7 +3,7 @@
  * taken out of it, for any of its points, the one on top too. Shared and in the journal: Claude reads the same pile.
  * No key: the panel's buttons are reached by Tab. Its words live here, as messages.ts is at its ceiling.
  */
-import { kinOf } from "../domain/kin.ts";
+import { inPile, kinOf } from "../domain/kin.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
 import { locale } from "./locale.ts";
@@ -22,8 +22,7 @@ export interface Pile {
 
 export function pileOf(board: Board, id: string): Pile {
   const kin = kinOf(board, id);
-  const inPile = kin.gathered && (kin.parent !== undefined || kin.children.length > 0);
-  return { top: inPile && kin.parent !== undefined, out: inPile };
+  return { top: kin.gathered && kin.parent !== undefined, out: inPile(kin) };
 }
 
 /** The buttons of the card's pile, on the board on screen: each one command, one undo. */

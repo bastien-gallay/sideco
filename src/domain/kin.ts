@@ -31,6 +31,10 @@ const joins = (board: Board, src: Element | undefined, dst: Element | undefined)
 /** Whether the cards of this kind are gathered, where another kind is split. */
 const gathers = (board: Board, el: Element | undefined): boolean => gatherable(board, el, el);
 
+/** Whether a card is in a pile, as the page shows one (T456): gathered, with a top over it or cards under it. */
+export const inPile = (kin: Kin): boolean =>
+  kin.gathered && (kin.parent !== undefined || kin.children.length > 0);
+
 export function kinOf(board: Board, id: string): Kin {
   const el = findElement(board, id);
   if (gathers(board, el)) return gatheredOf(board, id, el);

@@ -3,7 +3,7 @@ import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
 import { gatherable, membersOf, withTheirGroups } from "./groups.ts";
 import { requireElement } from "./guards.ts";
-import { kinOf } from "./kin.ts";
+import { inPile, kinOf } from "./kin.ts";
 import type { Board } from "./model.ts";
 
 type Gathering = Extract<Command, { kind: "gather" | "ungather" }>;
@@ -40,8 +40,7 @@ export function topping(board: Board, id: string): BoardEvent[] {
   const { group } = requireElement(board, id);
   // The pile as the page shows it: its top, and the cards under it (kin.ts).
   const kin = kinOf(board, id);
-  if (group === undefined || !kin.gathered || (kin.parent === undefined && kin.children.length === 0))
-    throw new CommandError(`${id} is in no pile`);
+  if (group === undefined || !inPile(kin)) throw new CommandError(`${id} is in no pile`);
   return kin.parent === undefined
     ? []
     : [{ event: "ElementTopped", board: board.id, id, group, was: kin.parent }];
