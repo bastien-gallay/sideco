@@ -12,7 +12,7 @@ describe("the page puts a step on a link of a flow (T684)", () => {
     const middle = insertSpot("M 0 0 L 200 0");
     expect(middle?.y).toBe(0);
     expect(Math.abs((middle?.x ?? 0) - 100)).toBeLessThanOrEqual(8);
-    const spot = insertSpot("M 0 0 L 200 0", { x: 80, y: -8, width: 40, height: 16 });
+    const spot = insertSpot("M 0 0 L 200 0", { x: 80, y: -8, w: 40, h: 16 });
     expect(spot?.y).toBe(0);
     expect(spot && (spot.x < 80 - 12 || spot.x > 120 + 12)).toBe(true);
     expect(insertSpot("")).toBeUndefined();

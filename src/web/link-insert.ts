@@ -12,6 +12,7 @@ import { INSERT_RADIUS, insertSpot } from "../domain/layout/connector-labels.ts"
 import type { Pair } from "../domain/model.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h, svg } from "./dom.ts";
+import { connOf } from "./drawn-link.ts";
 import { locale } from "./locale.ts";
 import { currentBoard, isLive } from "./store.ts";
 
@@ -29,17 +30,14 @@ export interface InsertHooks {
   insert: (type: string, between: Pair, at: { x: number; y: number }) => void;
 }
 
-/** The link's own group, as drawn in the layer. */
-const connOf = (layer: SVGGElement, link: Pair): SVGGElement | undefined =>
-  [...layer.querySelectorAll<SVGGElement>("g.conn")].find(
-    (g) => g.dataset.src === link.src && g.dataset.dst === link.dst,
-  );
-
 /** The spot of a link drawn in the layer, in its frame. */
 function spotOf(conn: SVGGElement): { x: number; y: number } | undefined {
   const path = conn.querySelector("path:not(.conn-hit)");
   const name = conn.querySelector<SVGTextElement>("text.conn-label");
-  return path ? insertSpot(path.getAttribute("d") ?? "", name?.getBBox()) : undefined;
+  const box = name?.getBBox();
+  return path
+    ? insertSpot(path.getAttribute("d") ?? "", box && { x: box.x, y: box.y, w: box.width, h: box.height })
+    : undefined;
 }
 
 /** The type of a step put on a link of the board on screen, when one may be: its workshop's first. */
@@ -81,16 +79,22 @@ export function mountLinkInsert(
     hide();
     const spot = spotOf(conn);
     if (!spot) return;
-    shown = plus({ src, dst }, spot);
-    shown.addEventListener("pointerdown", (e) => e.stopPropagation());
-    shown.addEventListener("click", (e) => {
-      e.stopPropagation();
-      hide();
-      if (!hooks.busy()) put({ src, dst }, conn);
-    });
-    layer.append(shown);
+    shown = layer.appendChild(plus({ src, dst }, spot));
   });
   layer.addEventListener("pointerleave", hide);
+  // The "+" is its own gesture: neither a pull of the board nor a pick of its link.
+  const onPlus = (event: Event): SVGGElement | null => (event.target as Element).closest("g.link-insert");
+  layer.addEventListener("pointerdown", (event) => {
+    if (onPlus(event)) event.stopPropagation();
+  });
+  layer.addEventListener("click", (event) => {
+    const { src, dst } = onPlus(event)?.dataset ?? {};
+    if (!src || !dst) return;
+    event.stopPropagation();
+    hide();
+    const conn = connOf(layer, { src, dst });
+    if (conn && !hooks.busy()) put({ src, dst }, conn);
+  });
   return (link) => {
     const conn = connOf(layer, link);
     return conn && typeHere() ? () => put(link, conn) : undefined;

@@ -6,6 +6,7 @@
  * from the terminal, `sideco relink` does the same.
  */
 import type { Locale } from "../domain/i18n.ts";
+import { connOf } from "./drawn-link.ts";
 import { type Link, mayGo, relinked } from "./link-end-rules.ts";
 import { locale } from "./locale.ts";
 import { type Grip, mountPull, type Point } from "./wire-pull.ts";
@@ -37,9 +38,7 @@ const WORDS: Record<Locale, { start: string; arrow: string; now: (l: Link) => st
 
 /** Where the line of a link starts and ends on screen, in the board's frame. */
 function endsOf(root: SVGSVGElement, link: Link): { start: Point; tip: Point } | undefined {
-  const path = [...root.querySelectorAll<SVGGElement>("g.conn")]
-    .find((g) => g.dataset.src === link.src && g.dataset.dst === link.dst)
-    ?.querySelector<SVGPathElement>("path:not(.conn-hit)");
+  const path = connOf(root, link)?.querySelector<SVGPathElement>("path:not(.conn-hit)");
   if (!path) return undefined;
   const start = path.getPointAtLength(0);
   const tip = path.getPointAtLength(path.getTotalLength());

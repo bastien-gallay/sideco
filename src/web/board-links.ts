@@ -8,6 +8,7 @@ import type { Scene } from "../domain/layout/index.ts";
 import { connectorMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h, svg } from "./dom.ts";
+import { connOf } from "./drawn-link.ts";
 import { insertButton } from "./link-insert.ts";
 import { kindButton, undirectedBetween } from "./link-kind.ts";
 import { linkNoteButtons } from "./link-note-bar.ts";
@@ -106,10 +107,7 @@ export function nameSpot(
   link: { src: string; dst: string },
   picked: PickedLink | undefined,
 ): DOMRect {
-  const conn = [...layer.querySelectorAll<SVGGElement>("g.conn")].find(
-    (g) => g.dataset.src === link.src && g.dataset.dst === link.dst,
-  );
-  const named = conn?.querySelector("text.conn-label")?.getBoundingClientRect();
+  const named = connOf(layer, link)?.querySelector("text.conn-label")?.getBoundingClientRect();
   const at = named ?? new DOMRect(frame.left + (picked?.x ?? 0), frame.top + (picked?.y ?? 0), 0, 0);
   return new DOMRect(at.left - 6, at.top - 8, 180, 36);
 }
