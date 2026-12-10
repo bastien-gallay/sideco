@@ -18,6 +18,7 @@ import { h } from "./dom.ts";
 import "./column-keys.ts";
 import "./link-follow.ts";
 import "./note-keys.ts";
+import "./thread-keys.ts";
 import { locale, t } from "./locale.ts";
 import { changed, send, state } from "./store.ts";
 

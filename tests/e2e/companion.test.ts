@@ -1023,6 +1023,52 @@ describe("the agent writes, the page follows", () => {
     await agent("board rm repondre");
   });
 
+  test("on a thread's line, ↓ and ↑ go from thread to thread, R answers, Shift+R resolves, Escape gives the card (S521)", async () => {
+    const [a, b] = await agent(
+      'board new "Fils" --format kanban --id fils-s521\nadd task "Un" --lane todo\nadd task "Deux" --lane todo',
+    );
+    const [first] = await agent(`note "Qui ?" --on ${a}`, "fils-s521");
+    const [second] = await agent(`note "Quand ?" --on ${b}`, "fils-s521");
+    const named = (n: string) => page.evaluate((x) => document.activeElement?.getAttribute("name") === x, n);
+    const lineOf = (id: string) => page.locator(`li#thread-${id} button.thread-line`);
+    const at = (id: string) =>
+      page.evaluate((x) => document.activeElement?.closest("li.thread")?.id === `thread-${x}`, id);
+    try {
+      await page.locator(".board-picker select").selectOption("fils-s521");
+      await card(a).waitFor();
+      await page.locator("#tab-notes").click();
+      await lineOf(first ?? "").focus();
+      await page.keyboard.press("ArrowDown");
+      await until("on the next thread", () => at(second ?? ""));
+      await page.keyboard.press("ArrowUp");
+      await until("back on the first", () => at(first ?? ""));
+      // R: the thread opens, the keyboard in its answer.
+      await page.keyboard.press("r");
+      await until("in the answer", () => named(`reply-${first}`));
+      // Escape from a line: its card chosen, with the keyboard.
+      await lineOf(second ?? "").focus();
+      await page.keyboard.press("Escape");
+      await until("the card has the keyboard", async () =>
+        page.evaluate((x) => document.activeElement?.closest("g.card")?.getAttribute("data-id") === x, b),
+      );
+      await until(
+        "the card chosen",
+        async () => (await page.locator(`g.card.is-selected[data-id="${b}"]`).count()) === 1,
+      );
+      // Shift+R: resolved, the keyboard on to the next line.
+      await lineOf(first ?? "").focus();
+      await page.keyboard.press("Shift+R");
+      await until("resolved", async () => (await page.locator(`li[data-resolved="${first}"]`).count()) === 1);
+      await until("on the next line", () => at(second ?? ""));
+    } finally {
+      await agent("pass", "fils-s521");
+      await page.locator("#tab-session").click();
+      await page.locator(".board-picker select").selectOption("commande");
+      await card("R1").waitFor();
+      await agent("board rm fils-s521");
+    }
+  });
+
   test("the cards chosen go to another board under their ids, whole (T331)", async () => {
     await agent('board new "Rangées" --format kanban --id rangees-t331');
     const [a, b, c] = await agent(
