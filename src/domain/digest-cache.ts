@@ -81,9 +81,10 @@ export class Replays {
     );
     const [at, from] = earlier.sort(([a], [b]) => b - a)[0] ?? [];
     if (at === undefined || !from) return foldUpTo(events, next);
-    this.byAfter.delete(at);
-    foldOn(from.known, events, next);
-    return from.known;
+    // A copy: the reader it was kept for may not have read on, as another session sharing these boards.
+    const known = branch(from.known);
+    foldOn(known, events, next);
+    return known;
   }
 }
 
@@ -118,7 +119,9 @@ interface Part {
 /**
  * What each reader of a journal would be told, kept (T654): the companion tells a session about the boards it
  * concerns only, at each hook. Each set of boards read keeps its part of the journal, grown by the events that
- * arrive, and the replays of that part; another set is another part, read from the start once.
+ * arrive, and the replays of that part, one a reading point; another set is another part, read from the start once.
+ * Each part holds the journal's references and two workspaces a reading point: `kept` parts and points at most,
+ * the least used let go.
  */
 export class Readings {
   private source: readonly Recorded[] | undefined;
@@ -146,7 +149,7 @@ export class Readings {
     const kept = this.parts.get(key);
     this.parts.delete(key);
     const still = kept && events[kept.seen - 1]?.seq === kept.last;
-    const part = still ? kept : { read: [], seen: 0, last: undefined, replays: new Replays(2) };
+    const part = still ? kept : { read: [], seen: 0, last: undefined, replays: new Replays(this.kept) };
     this.parts.set(key, part);
     for (const old of this.parts.keys()) if (this.parts.size > this.kept) this.parts.delete(old);
     return part;

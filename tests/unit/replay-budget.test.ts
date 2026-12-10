@@ -131,4 +131,23 @@ describe("a hook on a companion already up (budget 3)", () => {
     // Then a few steps a call, over what it added: not the hundreds of events before, at each call.
     expect(spent().stepped).toBeLessThanOrEqual(20 * 3);
   });
+
+  test("three sessions on the same boards each go on from their own reading (T654)", () => {
+    const { hub } = companion();
+    const sessions = ["a", "b", "c"];
+    const tool = (session: string, call: string) => {
+      const at = { actor: "agent", session } as const;
+      hub.dispatch([{ kind: "tool-start", call, tool: "Bash", summary: "ls" }] as never, at);
+      hub.dispatch([{ kind: "tool-finish", call, ok: true }] as never, at);
+      hub.changesFor(session, true);
+    };
+    for (const session of sessions) {
+      hub.dispatch([{ kind: "session-start", cwd: "/repo" }] as never, { actor: "agent", session });
+      hub.changesFor(session, false);
+    }
+    for (const round of [1, 2]) for (const session of sessions) tool(session, `w${round}`);
+    const spent = countFrom();
+    for (let k = 1; k <= 10; k++) for (const session of sessions) tool(session, `c${k}`);
+    expect(spent().stepped).toBeLessThanOrEqual(30 * 10);
+  });
 });

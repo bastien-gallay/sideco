@@ -121,7 +121,7 @@ export class Hub {
   /** Where the human is writing in the page: told to the agent, never journaled (T449). */
   readonly typing = new Typing();
   /** What each session is told, kept from one hook to the next (T654). */
-  private readonly readings = new Readings(6);
+  private readonly readings = new Readings(4);
   readonly events: Recorded[];
   workspace: Workspace;
   private readonly listeners = new Set<Listener>();

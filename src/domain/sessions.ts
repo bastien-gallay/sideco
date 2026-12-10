@@ -257,7 +257,8 @@ export function sessionReader(
 ): { key: string; reads: (board: string) => boolean } {
   const reads = (board: string): boolean => concerns(ws, session, board);
   const boards = [...ws.boards, ...ws.removed].map((b) => b.id).filter(reads);
-  return { key: boards.join(" "), reads };
+  // The boards read, whatever their order: a board removed or restored does not change which are read.
+  return { key: boards.sort().join(" "), reads };
 }
 
 /**

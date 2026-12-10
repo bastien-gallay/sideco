@@ -38,6 +38,9 @@ test("each session is told, at each step, what a replay of the whole journal tel
   );
   run(hub, "follow un", "agent", "a");
   run(hub, "follow deux", "agent", "b");
+  // c and d follow nothing: they read the same boards, the same part of the journal, from their own points.
+  for (const reader of ["c", "d"])
+    hub.dispatch([parseCommand({ kind: "session-start", cwd: "/r" })], { actor: "agent", session: reader });
   const steps: [string, "human" | "agent", string?][] = [
     ['add story "Lire" --lane todo --board un', "human"],
     ['add story "Écrire" --lane todo --board deux', "human"],
@@ -51,13 +54,18 @@ test("each session is told, at each step, what a replay of the whole journal tel
     ['rename S1 "Encore" --board un', "human"],
     ['board new "Trois" --format kanban --id trois', "human"],
     ["board rm trois", "human"],
+    ["undo --board trois", "human"],
+    ['add story "Bouge" --lane todo --board un --alias bouge\nmove @bouge --lane doing --board un', "human"],
+    ["undo --board un", "human"],
+    ["redo --board un", "human"],
   ];
   for (const [text, actor, session] of steps) {
     run(hub, text, actor, session);
-    for (const reader of ["a", "b"]) {
+    for (const reader of ["a", "b", "c", "d"]) {
       expect(hub.changesFor(reader, false)).toEqual(whole(hub, reader));
-      // Told, it reads on: the next step is told from there.
-      if (text.startsWith("rename")) hub.changesFor(reader, true);
+      // Told, it reads on: the next step is told from there. c and d read the same boards, c on at each step.
+      if (reader === "c" || text.startsWith("rename") || text.startsWith("undo"))
+        hub.changesFor(reader, true);
     }
   }
 });
