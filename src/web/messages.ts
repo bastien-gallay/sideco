@@ -541,7 +541,7 @@ const en: Messages = {
       ? ["Alt + → ↓", "Add the next card, linked from this one"]
       : ["Alt + ← → ↑ ↓", "Add a card of its kind on that side"],
     ["Enter or F2", "Rename the card"],
-    ["Space", "Choose the card"],
+    ["Space", "Choose it; again, its tasks too"],
     ["D", doneLast ? "Move the card to the last column, or out of it" : "Done, or not done"],
     ["L", "Link: then Space on the other card"],
     ["E", "Write its detail, in its sheet or the right panel"],
@@ -853,7 +853,7 @@ const fr: Messages = {
       ? ["Alt + → ↓", "Ajouter la suivante, reliée depuis la carte"]
       : ["Alt + ← → ↑ ↓", "Ajouter une carte du même type de ce côté"],
     ["Entrée ou F2", "Renommer la carte"],
-    ["Espace", "Choisir la carte"],
+    ["Espace", "La choisir ; encore, ses tâches aussi"],
     ["D", doneLast ? "Envoyer la carte dans la dernière colonne, ou l'en sortir" : "Faite, ou non faite"],
     ["L", "Relier : puis Espace sur l'autre carte"],
     ["E", "Écrire son détail, dans sa feuille ou à droite"],
