@@ -33,6 +33,7 @@ import { mountEditor } from "./card-editor.ts";
 import { followMark } from "./card-marks.ts";
 import { type CardNode, drawCard, dropNodes, keptOnBoard, newCardNode, sayCard } from "./card-node.ts";
 import { readDetail } from "./card-read.ts";
+import { standCard } from "./card-stand.ts";
 import * as cardTools from "./card-tools.ts";
 import { toEnd } from "./cell-ends.ts";
 import { h, svg } from "./dom.ts";
@@ -194,20 +195,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     frozen = liftHeadings(heads, bands, scene, on);
   }
 
-  /** How a card stands: where it is, and whether it is chosen, linking, fresh, pointed at. */
-  function standCard(on: Board, g: SVGGElement, card: Scene["cards"][number], isNew: boolean): void {
-    const focus = on.focus?.ids;
-    g.setAttribute("aria-pressed", String(state.selected === card.id));
-    // A card in the human's hand stays there, whatever arrives meanwhile.
-    if (!carry.holds(card.id)) g.style.transform = `translate(${card.x}px, ${card.y}px)`;
-    g.classList.toggle("is-selected", state.selected === card.id);
-    g.classList.toggle("is-link-source", state.linking === card.id);
-    g.classList.toggle("is-fresh", state.fresh.has(`${on.id}/${card.id}`));
-    g.classList.toggle("is-new", isNew);
-    g.classList.toggle("is-focus", focus?.includes(card.id) ?? false);
-    g.classList.toggle("is-dim", focus !== undefined && !focus.includes(card.id));
-  }
-
   /** Draws each card of the scene, a new one in a node of its own; gives the cards that are there. */
   function paintCards(on: Board, switched: boolean): Set<string> {
     const alive = new Set<string>();
@@ -223,7 +210,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       }
       drawCard(node, card, marks);
       sayCard(node.g, on, scene.bands, card, marks);
-      standCard(on, node.g, card, marks.isNew);
+      standCard(on, node.g, card, marks.isNew, carry.holds(card.id));
     }
     return alive;
   }
