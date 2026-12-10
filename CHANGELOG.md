@@ -65,6 +65,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- The companion no longer replays the whole journal at each of Claude's
+  tool calls to work out what to tell it: each session's reading is
+  kept and goes on from one hook to the next, a few events a call
+  (T654).
 - A card cannot move to the board that details it, nor come back on it by
   an undo: a board never holds its own card. A copy, a new card, still
   goes (T575).

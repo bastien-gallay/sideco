@@ -6,13 +6,14 @@
 import { type Aliases, bindAlias, resolveAliases } from "../domain/aliases.ts";
 import { type Command, CommandError } from "../domain/commands.ts";
 import { type Context, decide } from "../domain/decide.ts";
-import { type Changes, describeChanges } from "../domain/digest.ts";
+import type { Changes } from "../domain/digest.ts";
+import { Readings } from "../domain/digest-cache.ts";
 import type { Recorded, SidecoEvent } from "../domain/events.ts";
 import { citedIn, filesAt } from "../domain/files-at.ts";
 import { versionMark } from "../domain/journal-version.ts";
 import { grownFrom } from "../domain/level-two.ts";
 import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/opening.ts";
-import { concerns, forThePage, forTheTrace } from "../domain/sessions.ts";
+import { concerns, forThePage, forTheTrace, sessionReader } from "../domain/sessions.ts";
 import { apply, findSession, replay, type Turn, type Workspace } from "../domain/workspace.ts";
 import type { LinkCheck } from "./dead-links.ts";
 import { Guide } from "./go.ts";
@@ -119,6 +120,8 @@ export class Hub {
   readonly guide = new Guide();
   /** Where the human is writing in the page: told to the agent, never journaled (T449). */
   readonly typing = new Typing();
+  /** What each session is told, kept from one hook to the next (T654). */
+  private readonly readings = new Readings(6);
   readonly events: Recorded[];
   workspace: Workspace;
   private readonly listeners = new Set<Listener>();
@@ -297,9 +300,7 @@ export class Hub {
    */
   changesFor(session: string, ack: boolean): Changes & { writing?: string } {
     const after = findSession(this.workspace, session)?.deliveredUpTo ?? 0;
-    const human = describeChanges(this.events, after, "human", (board) =>
-      concerns(this.workspace, session, board),
-    );
+    const human = this.readings.changes(this.events, after, sessionReader(this.workspace, session));
     const turn = human.passed ? undefined : this.pendingTurn(session, after);
     const told = turn ? withTurn(human, turn) : human;
     // An image a detail cites, by the path the agent reads it at (T345).

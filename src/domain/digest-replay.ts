@@ -34,11 +34,18 @@ export function firstAfter(events: readonly Recorded[], after: number): number {
 /** The events before `next` folded: what the reader knows, none of it told. */
 export function foldUpTo(events: readonly Recorded[], next: number): Fold {
   const fold: Fold = { ws: emptyWorkspace(), p: freshPending(), done: 0, last: undefined };
-  for (let i = 0; i < next; i++) {
+  foldOn(fold, events, next);
+  return fold;
+}
+
+/** A fold carried on to `next`, as the reader comes to know more (T654): the events between folded, none told. */
+export function foldOn(fold: Fold, events: readonly Recorded[], next: number): void {
+  for (let i = fold.done; i < next; i++) {
     const e = events[i];
     if (e) step(fold.p, fold.ws, e, { quiet: false, mine: false, known: true }, events, i);
   }
-  return { ...fold, done: next, last: events[next - 1]?.seq };
+  fold.done = Math.max(fold.done, next);
+  fold.last = events[fold.done - 1]?.seq;
 }
 
 /** A fold to go on from, the one handed staying as it is. */

@@ -5,8 +5,17 @@
  */
 
 import { cancelledOut } from "./cancelled.ts";
-import { type Changes, describeChanges, describeNet } from "./digest.ts";
-import { advance, branch, type Fold, firstAfter, foldUpTo, netOf } from "./digest-replay.ts";
+import { type Changes, describeNet } from "./digest.ts";
+import {
+  advance,
+  branch,
+  type Fold,
+  firstAfter,
+  foldOn,
+  foldUpTo,
+  netChanges,
+  netOf,
+} from "./digest-replay.ts";
 import type { Recorded } from "./events.ts";
 
 /** One session's replay: the journal as it has read it, the fold gone on from it, and the digest last told. */
@@ -15,7 +24,7 @@ interface Replay {
   now: Fold;
   /** The seqs told as cancelled out when `now` was advanced. */
   silent: Set<number>;
-  told?: { length: number; last: number | undefined; changes: Changes };
+  told?: { length: number; last: number | undefined; upTo: number | undefined; changes: Changes };
 }
 
 /** The replays of one journal, one per point a session has read up to, the least used let go. */
@@ -25,16 +34,19 @@ export class Replays {
 
   constructor(private readonly kept: number) {}
 
-  changes(events: readonly Recorded[], after: number): Changes {
+  /** `whole`: the journal `events` were read from, when they are a reader's part of it; its end is what is told up to. */
+  changes(events: readonly Recorded[], after: number, whole: readonly Recorded[] = events): Changes {
     // A journal fetched again, or its past prepended, is another journal; an empty one is being fetched.
-    if (events.length === 0) return describeChanges(events, after);
+    if (events.length === 0) return describeNet(netChanges(events, after, "human"), whole);
     if (events !== this.events) {
       this.events = events;
       this.byAfter.clear();
     }
     const replay = this.replayAt(events, after);
     const last = events.at(-1)?.seq;
-    if (replay.told?.length === events.length && replay.told.last === last) return replay.told.changes;
+    const upTo = whole.at(-1)?.seq;
+    const { told } = replay;
+    if (told?.length === events.length && told.last === last && told.upTo === upTo) return told.changes;
     // The undos that cancel out are among the reader's own gestures, after what they know; one begun before is not.
     let from = replay.known.done;
     while (joined(events[from])) from++;
@@ -42,8 +54,8 @@ export class Replays {
     if (!stands(replay, silent) || joined(events[replay.now.done])) replay.now = branch(replay.known);
     replay.silent = silent;
     advance(replay.now, events, "human", silent);
-    const changes = describeNet(netOf(replay.now), events);
-    replay.told = { length: events.length, last, changes };
+    const changes = describeNet(netOf(replay.now), whole);
+    replay.told = { length: events.length, last, upTo, changes };
     return changes;
   }
 
@@ -51,11 +63,27 @@ export class Replays {
     const kept = this.byAfter.get(after);
     this.byAfter.delete(after);
     const still = kept && events[kept.now.done - 1]?.seq === kept.now.last;
-    const known = still ? kept.known : foldUpTo(events, firstAfter(events, after));
-    const replay = still ? kept : { known, now: branch(known), silent: new Set<number>() };
-    this.byAfter.set(after, replay);
+    const replay = still ? kept : { known: this.knownAt(events, after), silent: new Set<number>() };
+    if (!still) Object.assign(replay, { now: branch(replay.known) });
+    this.byAfter.set(after, replay as Replay);
     for (const old of this.byAfter.keys()) if (this.byAfter.size > this.kept) this.byAfter.delete(old);
-    return replay;
+    return replay as Replay;
+  }
+
+  /**
+   * The journal folded up to what the reader knows: a reader read on from a point kept goes on from its fold, as
+   * a session does at each hook that tells it something (T654); else folded from the start.
+   */
+  private knownAt(events: readonly Recorded[], after: number): Fold {
+    const next = firstAfter(events, after);
+    const earlier = [...this.byAfter].filter(
+      ([at, r]) => at < after && r.known.done <= next && events[r.known.done - 1]?.seq === r.known.last,
+    );
+    const [at, from] = earlier.sort(([a], [b]) => b - a)[0] ?? [];
+    if (at === undefined || !from) return foldUpTo(events, next);
+    this.byAfter.delete(at);
+    foldOn(from.known, events, next);
+    return from.known;
   }
 }
 
@@ -72,3 +100,55 @@ function stands(replay: Replay, silent: Set<number>): boolean {
  * its first, so the gesture is told again from the journal as the reader knows it.
  */
 const joined = (e: Recorded | undefined): boolean => e !== undefined && "joined" in e && e.joined === true;
+
+/** Which boards a reader is told about, and a key that is the same while they are the same (T654). */
+export interface Reader {
+  key: string;
+  reads: (board: string) => boolean;
+}
+
+/** A reader's part of the journal, the events of the boards it reads, grown as the journal grows. */
+interface Part {
+  read: Recorded[];
+  seen: number;
+  last: number | undefined;
+  replays: Replays;
+}
+
+/**
+ * What each reader of a journal would be told, kept (T654): the companion tells a session about the boards it
+ * concerns only, at each hook. Each set of boards read keeps its part of the journal, grown by the events that
+ * arrive, and the replays of that part; another set is another part, read from the start once.
+ */
+export class Readings {
+  private source: readonly Recorded[] | undefined;
+  private readonly parts = new Map<string, Part>();
+
+  constructor(private readonly kept: number) {}
+
+  changes(events: readonly Recorded[], after: number, reader: Reader): Changes {
+    if (events !== this.source) {
+      this.source = events;
+      this.parts.clear();
+    }
+    const part = this.partOf(events, reader.key);
+    for (let i = part.seen; i < events.length; i++) {
+      const e = events[i];
+      if (e && (!("board" in e) || reader.reads(e.board))) part.read.push(e);
+    }
+    part.seen = events.length;
+    part.last = events.at(-1)?.seq;
+    return part.replays.changes(part.read, after, events);
+  }
+
+  /** The part kept for this set of boards, if the journal still holds what it read; else one from the start. */
+  private partOf(events: readonly Recorded[], key: string): Part {
+    const kept = this.parts.get(key);
+    this.parts.delete(key);
+    const still = kept && events[kept.seen - 1]?.seq === kept.last;
+    const part = still ? kept : { read: [], seen: 0, last: undefined, replays: new Replays(2) };
+    this.parts.set(key, part);
+    for (const old of this.parts.keys()) if (this.parts.size > this.kept) this.parts.delete(old);
+    return part;
+  }
+}

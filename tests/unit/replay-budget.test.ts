@@ -4,8 +4,8 @@
  *
  * 1. A paint with no new event replays nothing.
  * 2. A resize or a scroll, which paint again with no new event, does not work the digest out again (T588).
- * 3. A hook, on a companion already up, reads no journal (T570); what Claude is told after it is still worked out
- *    from the whole journal, a limit known (D74) that T654 lifts.
+ * 3. A hook, on a companion already up, reads no journal (T570), and what Claude is told after it replays only
+ *    what the hook added (T654).
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -110,15 +110,25 @@ describe("a hook on a companion already up (budget 3)", () => {
     expect(spent().applied).toBeLessThanOrEqual(TURN.flat().length * 3);
   });
 
-  // ❌ A limit known (D74): UserPromptSubmit and PostToolUse then ask what Claude is told, and Hub.changesFor
-  // replays the whole journal for it, at each tool call. T654 lifts it: then this budget is whole.
-  test.todo("what Claude is told after a hook replays only what the hook added (T654)", () => {
+  // UserPromptSubmit and PostToolUse then ask what Claude is told: at each tool call, so not the journal again (T654).
+  test("what Claude is told after a hook replays only what the hook added (T654)", () => {
     const { hub } = companion();
-    hub.dispatch([{ kind: "session-start", cwd: "/repo" }] as never, { actor: "agent", session: "s1" });
-    hub.changesFor("s1", true);
+    const at = { actor: "agent", session: "s1" } as const;
+    hub.dispatch([{ kind: "session-start", cwd: "/repo" }] as never, at);
+    /** A tool call, as hook.ts makes it: started, finished, then what Claude is told, its reading moved on. */
+    const tool = (call: string) => {
+      hub.dispatch([{ kind: "tool-start", call, tool: "Bash", summary: "ls" }] as never, at);
+      hub.dispatch([{ kind: "tool-finish", call, ok: true }] as never, at);
+      hub.changesFor("s1", true);
+    };
+    // A session's first hooks fold the journal: from the start, then on to what its first reading told it.
+    hub.dispatch([{ kind: "prompt", text: "un tour" }] as never, at);
+    hub.changesFor("s1", false);
+    tool("a");
+    tool("b");
     const spent = countFrom();
-    hub.dispatch([{ kind: "tool-finish", call: "c1", ok: true }] as never, { actor: "agent", session: "s1" });
-    hub.changesFor("s1", true);
-    expect(spent().stepped).toBeLessThanOrEqual(5);
+    for (let k = 1; k <= 20; k++) tool(`c${k}`);
+    // Then a few steps a call, over what it added: not the hundreds of events before, at each call.
+    expect(spent().stepped).toBeLessThanOrEqual(20 * 3);
   });
 });

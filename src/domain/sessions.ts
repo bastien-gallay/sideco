@@ -250,6 +250,16 @@ export function concerns(ws: Workspace, session: string, board: string): boolean
   );
 }
 
+/** The boards `session` is told about, as a reader the digest can keep (T654): keyed by those it reads now. */
+export function sessionReader(
+  ws: Workspace,
+  session: string,
+): { key: string; reads: (board: string) => boolean } {
+  const reads = (board: string): boolean => concerns(ws, session, board);
+  const boards = [...ws.boards, ...ws.removed].map((b) => b.id).filter(reads);
+  return { key: boards.join(" "), reads };
+}
+
 /**
  * The session that reads what happens on `board`: the latest that it concerns.
  * Its delivery cursor says what on the board is not read yet; another session's
