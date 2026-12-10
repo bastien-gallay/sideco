@@ -38,8 +38,19 @@ import { laneOfSlice } from "./story-lanes.ts";
 export { CommandError, LIMITS, referredName };
 
 export type Command =
-  /** `origin`: the card the board details, by its id (S13). */
-  | { kind: "create-board"; board: string; title: string; format: string; origin?: string }
+  /**
+   * `origin`: the card the board details, by its id (S13). `from`, a context: in a batch, the container diagram
+   * of it, all of it copied, `system` the system detailed (T607).
+   */
+  | {
+      kind: "create-board";
+      board: string;
+      title: string;
+      format: string;
+      origin?: string;
+      from?: string;
+      system?: string;
+    }
   /** The card the board details from now on (S13); an empty one lets its card go. */
   | { kind: "origin"; board: string; card: string }
   | { kind: "retitle"; board: string; title: string }
@@ -210,6 +221,12 @@ export function slugify(title: string): BoardId {
 const originGiven = (f: Fields): { origin?: string } =>
   f.origin === undefined ? {} : { origin: elementId(f, "origin") };
 
+/** The context a board is grown from in a batch, and the system it details, when given (T607). */
+const grownGiven = (f: Fields): { from?: string; system?: string } => ({
+  ...(f.from === undefined ? {} : { from: boardId({ board: f.from }) }),
+  ...(f.system === undefined ? {} : { system: elementId(f, "system") }),
+});
+
 /** The card a board details from now on, or none: "" lets it go (S13). */
 const cardOrNone = (f: Fields): string => (f.card === "" ? "" : elementId(f, "card"));
 
@@ -227,6 +244,7 @@ export function parseCommand(input: unknown): Command {
         title: text(f, "title", LIMITS.title),
         format: text(f, "format", 40),
         ...originGiven(f),
+        ...grownGiven(f),
       };
     case "origin":
       return { kind, board: boardId(f), card: cardOrNone(f) };

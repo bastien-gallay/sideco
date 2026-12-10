@@ -10,6 +10,7 @@ import { type Changes, describeChanges } from "../domain/digest.ts";
 import type { Recorded, SidecoEvent } from "../domain/events.ts";
 import { citedIn, filesAt } from "../domain/files-at.ts";
 import { versionMark } from "../domain/journal-version.ts";
+import { grownFrom } from "../domain/level-two.ts";
 import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/opening.ts";
 import { concerns, forThePage, forTheTrace } from "../domain/sessions.ts";
 import { apply, findSession, replay, type Turn, type Workspace } from "../domain/workspace.ts";
@@ -79,6 +80,36 @@ function asGesture(ctx: Context, before: Recorded | undefined, events: SidecoEve
   return [{ ...first, joined: true } as SidecoEvent, ...rest];
 }
 
+/** A board grown from a context (T607): made, then filled. */
+const grows = (command: Command | undefined): boolean =>
+  command?.kind === "create-board" && command.from !== undefined;
+
+interface Grown {
+  given: Command;
+  command: Command;
+  index: number;
+  /** The context it is decided in: the copy of a board grown from a context joins the board, one gesture. */
+  at: Context;
+}
+
+/**
+ * Each command of a batch as it is decided: a board grown from a context is the board, then the copy, read on the
+ * draft as the batch reaches it, so a context made earlier in the batch is there (T607).
+ */
+function eachGrown(
+  commands: readonly Command[],
+  draft: Workspace,
+  ctx: Context,
+  step: (grown: Grown) => void,
+): void {
+  commands.forEach((given, index) => {
+    const parts = atCommand(index, () => grownFrom(draft, given)) ?? [given];
+    parts.forEach((command, part) => {
+      step({ given, command, index, at: part === 0 ? ctx : { ...ctx, together: true } });
+    });
+  });
+}
+
 export class Hub {
   /** This run of the companion. A page that meets another run starts over from the journal. */
   readonly run: string = crypto.randomUUID();
@@ -119,8 +150,8 @@ export class Hub {
    */
   dispatch(commands: readonly Command[], ctx: Context, within?: Within): Dispatched {
     if (this.closed) throw new BatchError("this space was reopened meanwhile: send it again", 0);
-    // Weighed whole, a batch of one is drafted too.
-    const single = commands.length === 1 && !within;
+    // Weighed whole, a batch of one is drafted too; so is a board grown from a context, made then filled (T607).
+    const single = commands.length === 1 && !within && !grows(commands[0]);
     const draft = single ? this.workspace : structuredClone(this.workspace);
     const staged: Recorded[] = [];
     const minted: (string | undefined)[] = [];
@@ -137,11 +168,11 @@ export class Hub {
     }
 
     let refusal: BatchError | undefined;
-    commands.forEach((command, index) => {
+    eachGrown(commands, draft, ctx, ({ given, command, index, at }) => {
       if (refusal) return;
       // An image an agent read at its path under the data folder is kept as the page cites it (T422).
       const decision = atCommand(index, () =>
-        decide(draft, citedIn(resolveAliases(command, aliases), this.dataDir), ctx),
+        decide(draft, citedIn(resolveAliases(command, aliases), this.dataDir), at),
       );
       // A thread the human is replying in stays open under their words; a card they write on, the agent is warned.
       const warning = atCommand(index, () => this.typing.guard(ctx.actor, command, decision.events));
@@ -151,10 +182,11 @@ export class Hub {
         refusal = new BatchError(decision.refused, index);
         if (!single) return;
       }
-      aliases = bindAlias(aliases, command, decision.minted);
-      minted.push(decision.minted);
-      for (const event of asGesture(ctx, staged.at(-1), decision.events)) {
-        const recorded = this.stamp(event, ctx, ts, this.workspace.seq + staged.length + 1);
+      aliases = bindAlias(aliases, given, decision.minted);
+      // One id a command: a board grown from a context says the board's.
+      minted[index] ??= decision.minted;
+      for (const event of asGesture(at, staged.at(-1), decision.events)) {
+        const recorded = this.stamp(event, at, ts, this.workspace.seq + staged.length + 1);
         staged.push(recorded);
         if (!single) apply(draft, recorded);
       }

@@ -627,6 +627,33 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
     expect((await sideco(["formats"])).out).toContain('a message: link SENDER RECEIVER "name"');
   });
 
+  test("a batch makes a context and its container diagram by board new --from; one undo takes the copy back (T607)", async () => {
+    const { run: sideco } = await project();
+    const batch = await sideco(["apply"], {
+      stdin: [
+        'board new "Contexte" --format c4-context --id ctx',
+        'add person "Dev" --alias dev',
+        'add system "Sideco" --alias sideco',
+        'link @dev @sideco "utilise"',
+        'board new "Conteneurs" --from ctx',
+        'add container "API" --alias api',
+      ].join("\n"),
+    });
+    expect(batch.err).toBe("");
+    const shown = (await sideco(["show", "conteneurs"])).out;
+    expect(shown).toContain("(c4-container");
+    expect(shown).toMatch(/person "Dev"/);
+    expect(shown).toMatch(/system "Sideco"/);
+    expect(shown).toMatch(/details: Y\d+\n/);
+    // The lines after it write on the board it made.
+    expect(shown).toMatch(/container "API"/);
+    // The container added, then the whole copy, each by one undo; the board stays, as `board new` alone.
+    expect((await sideco(["undo", "--board", "conteneurs"])).out).toContain("add container");
+    expect((await sideco(["undo", "--board", "conteneurs"])).err).toBe("");
+    expect((await sideco(["boards"])).out).toMatch(/conteneurs {2}c4-container {2}0 cards/);
+    expect((await sideco(["show", "ctx", "--brief"])).out).toMatch(/system "Sideco"/);
+  });
+
   test("board new --from makes the container diagram of a context: every card copied, the board detailing the system (S8, S13)", async () => {
     const { run: sideco } = await project();
     const context = await sideco(["apply"], {
@@ -680,8 +707,9 @@ describe("Claude Code hooks, through stdin as Claude Code calls them", () => {
       "trois",
     ]);
     expect(chosen.out).toContain(`made trois (c4-container) from ctx, ${banque} the system detailed`);
+    // In a batch too, a context of several systems says which there are (T607).
     const batch = await sideco(["apply"], { stdin: 'board new "Quatre" --from ctx' });
-    expect(batch.err).toContain("runs alone");
+    expect(batch.err).toContain("several systems");
   });
 
   test("a board says the card it details, set by board new --on or origin, cleared by origin --clear (S13)", async () => {

@@ -49,6 +49,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- `sideco apply` takes `board new "Title" --from CONTEXT [--system ID]`, as
+  the command alone: the container diagram of a context, even one the same
+  batch made, its copy one gesture (T607).
 - `sideco undo` and `redo`, from the command line or the MCP, take back
   the session's own gestures: no longer another session's on the same
   project (T610).

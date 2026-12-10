@@ -6,7 +6,8 @@
  */
 import { freeBoardId } from "./board-from.ts";
 import { type Command, CommandError, slugify } from "./commands.ts";
-import type { Board, Workspace } from "./workspace.ts";
+import { noBoard } from "./guards.ts";
+import { type Board, findBoard, type Workspace } from "./workspace.ts";
 
 /** The board made, the commands that make it in one gesture, and the system of level 1 it details. */
 export interface LevelTwo {
@@ -58,4 +59,15 @@ export function levelTwo(
       },
     ],
   };
+}
+
+/**
+ * `board new --from CONTEXT` in a batch (T607): the board and the copy of the context, read on the workspace as the
+ * batch reaches it, so a context made earlier in the batch is there. Undefined for any other command.
+ */
+export function grownFrom(ws: Workspace, command: Command): Command[] | undefined {
+  if (command.kind !== "create-board" || command.from === undefined) return undefined;
+  const context = findBoard(ws, command.from);
+  if (!context) throw noBoard(ws, command.from);
+  return levelTwo(ws, context, command.title, command.system, command.board).commands;
 }

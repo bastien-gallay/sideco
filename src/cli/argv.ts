@@ -83,8 +83,12 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         }
         if (at(0) !== "new")
           throw new UsageError('usage: board new "Title" [--format F] [--id ID] [--on ID] | board rm ID');
-        if (flags.has("from")) throw new UsageError("`board new --from` runs alone: not in a batch (S8)");
-        const command = boardMade(need(1, "a title"), flags.get("id"), flags.get("format"), flags.get("on"));
+        const title = need(1, "a title");
+        if (flags.has("from")) {
+          const grown = grownFromLine(title, flags);
+          return { command: grown, board: String(grown.board) };
+        }
+        const command = boardMade(title, flags.get("id"), flags.get("format"), flags.get("on"));
         return { command, board: "board" in command ? command.board : undefined };
       }
       case "colour": {
@@ -236,6 +240,20 @@ export function boardAction(tokens: readonly string[], board: string | undefined
     throw new UsageError(verb === "move" ? `${said}: to choose the column, --lane ${extra}` : said);
   }
   return action;
+}
+
+/** `board new "Title" --from CONTEXT [--system ID]` in a batch (T607): the container diagram, grown where the batch is. */
+function grownFromLine(title: string, flags: ReadonlyMap<string, string>): WireCommand {
+  const format = flags.get("format");
+  if (flags.has("on")) throw new UsageError("--from gives the board its card, the system: not with --on");
+  if (format !== undefined && format !== "c4-container")
+    throw new UsageError(`--from makes a c4-container board, not a ${format} one`);
+  const made = boardMade(title, flags.get("id"), "c4-container");
+  return {
+    ...made,
+    from: flags.get("from"),
+    ...(flags.has("system") ? { system: flags.get("system") } : {}),
+  };
 }
 
 export const BOARD_VERBS: ReadonlySet<string> = new Set([
