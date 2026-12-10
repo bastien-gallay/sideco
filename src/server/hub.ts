@@ -162,7 +162,7 @@ export class Hub {
     const draft = single ? this.workspace : structuredClone(this.workspace);
     const staged: Recorded[] = [];
     const minted: (string | undefined)[] = [];
-    // A folder nearly one there already is said (T688), read before the batch files anything.
+    // A folder nearly one there already is said (T688): read here, before a batch of one is applied to the workspace.
     const warnings: string[] = nearFolders(this.workspace, commands);
     const ts = this.now().toISOString();
     let aliases: Aliases = new Map();

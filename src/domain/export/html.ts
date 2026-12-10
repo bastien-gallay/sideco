@@ -34,7 +34,6 @@ th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--sid
 th { color: var(--sideco-muted); font-weight: 600; }
 td.id { font-weight: 700; white-space: nowrap; }
 table.index { table-layout: fixed; }
-table.index th:nth-child(1) { width: 45%; } table.index th:nth-child(2) { width: 25%; } table.index th:nth-child(3) { width: 10%; }
 .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(0,0,0,.2); margin-right: 6px; vertical-align: -1px; }
 ul { padding-left: 20px; }
 a { color: #1A6FAE; }
@@ -168,7 +167,7 @@ export function toIndexHtml(title: string, boards: IndexEntry[], meta: ExportMet
     const name = findFormat(b.format)?.name[locale] ?? b.format;
     return `<tr><td><a href="${esc(b.id)}.html">${esc(b.title)}</a></td><td>${esc(name)}</td><td>${b.elements}</td><td><a href="${esc(b.id)}.md">Markdown</a> · <a href="${esc(b.id)}.svg">SVG</a> · <a href="${esc(b.id)}.model.json">JSON</a></td></tr>`;
   };
-  const head = `<thead><tr><th>${w.board}</th><th>${w.workshop}</th><th>${w.elements}</th><th>${w.otherFormats}</th></tr></thead>`;
+  const head = `<colgroup><col style="width:45%"><col style="width:25%"><col style="width:10%"><col></colgroup><thead><tr><th>${w.board}</th><th>${w.workshop}</th><th>${w.elements}</th><th>${w.otherFormats}</th></tr></thead>`;
   // The boards of no folder, then each folder under its name, as the home page shows them (T688).
   const tables = byFolder(boards)
     .map(

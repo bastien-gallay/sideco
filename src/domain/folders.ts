@@ -2,8 +2,10 @@
  * The folders of a project's boards (T520): a name a board carries, one level deep. A folder is no thing of its own:
  * it is there while a board carries it, and goes with the last one taken out.
  */
+
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
+import { fold } from "./find.ts";
 import type { Workspace } from "./workspace.ts";
 
 type RenameFolder = Extract<Command, { kind: "rename-folder" }>;
@@ -68,20 +70,21 @@ export function renameFolder(ws: Workspace, cmd: RenameFolder): BoardEvent[] {
   return filed.map((board) => ({ event: "BoardFoldered", board: board.id, folder: cmd.to }));
 }
 
-/** A folder's name folded, so that two that differ by their case, their spaces or their accents meet. */
-const folded = (name: string): string =>
-  name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+/** A folder's name folded as the palette finds words, its spaces too: two that differ by no more meet. */
+const folded = (name: string): string => fold(name).replace(/\s+/g, " ").trim();
+
+/** The folders there, by their folded names: what a new name is looked up in. */
+const byFolded = (boards: readonly Filed[]): Map<string, string> =>
+  new Map(foldersOf(boards).map((folder) => [folded(folder), folder]));
 
 /** The folder there already that a new name nearly is (T688, D81): taken all the same, but said; none, undefined. */
-export function nearFolder(boards: readonly Filed[], name: string): string | undefined {
-  const there = foldersOf(boards);
-  if (!name || there.includes(name)) return undefined;
-  return there.find((folder) => folded(folder) === folded(name));
+export function nearFolder(
+  boards: readonly Filed[],
+  name: string,
+  there = byFolded(boards),
+): string | undefined {
+  if (!name || [...there.values()].includes(name)) return undefined;
+  return there.get(folded(name));
 }
 
 /** The folder a command files a board in, or renames one to: what a near name is looked for in. */
@@ -92,9 +95,11 @@ function folderNamed(command: Command): string | undefined {
 
 /** What a batch is warned of, read before it: each folder it names that nearly is one there, naming that one. */
 export function nearFolders(ws: Workspace, commands: readonly Command[]): string[] {
-  return commands.flatMap((command) => {
-    const name = folderNamed(command);
-    const near = name === undefined ? undefined : nearFolder(ws.boards, name);
+  const named = commands.map(folderNamed).filter((name) => name !== undefined);
+  if (named.length === 0) return [];
+  const there = byFolded(ws.boards);
+  return named.flatMap((name) => {
+    const near = nearFolder(ws.boards, name, there);
     return near === undefined ? [] : [`folder "${name}" is new; "${near}" is there already: the same one?`];
   });
 }
