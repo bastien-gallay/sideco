@@ -100,7 +100,7 @@ test("the top taken out of its pile comes back on top with an undo (T673)", () =
   expect(kinOf(t.board(), "Q3").children).toEqual(["Q1", "Q2"]);
   // Redone, it is out again, and the pile is as it was then.
   t.do({ kind: "redo", board: "retro" }, "human");
-  expect(kinOf(t.board(), "Q3").gathered && kinOf(t.board(), "Q3").parent).toBeUndefined();
+  expect(t.board().elements.find((e) => e.id === "Q3")?.group).toBeUndefined();
   expect(shownAs(t.board(), "Q2")).toBe("Q1");
 });
 
@@ -121,4 +121,25 @@ test("a card under the top taken out and back: the top stays the top (T673)", ()
   t.do({ kind: "ungather", board: "retro", id: "Q1" }, "human");
   t.do({ kind: "undo", board: "retro" }, "human");
   expect(shownAs(t.board(), "Q1")).toBe("Q3");
+});
+
+test("an undo and a redo of the top's taking out leave the card on top for its age unmarked (T673)", () => {
+  const t = table(RETRO);
+  t.do({ kind: "top", board: "retro", id: "Q1" }, "human");
+  t.do({ kind: "ungather", board: "retro", id: "Q1" }, "human");
+  t.do({ kind: "undo", board: "retro" }, "human");
+  t.do({ kind: "redo", board: "retro" }, "human");
+  expect(t.board().elements.find((e) => e.id === "Q2")?.topped).toBeUndefined();
+  t.do({ kind: "gather", board: "retro", ids: ["Q1", "Q2"] });
+  expect(shownAs(t.board(), "Q2")).toBe("Q1");
+});
+
+test("another's top put meanwhile: the undo still gives the card back to its pile, under that top (T673)", () => {
+  const t = table(RETRO);
+  t.do({ kind: "top", board: "retro", id: "Q3" }, "human");
+  t.do({ kind: "ungather", board: "retro", id: "Q3" }, "human");
+  t.do({ kind: "top", board: "retro", id: "Q2" }, "agent");
+  t.do({ kind: "undo", board: "retro" }, "human");
+  expect(t.board().elements.find((e) => e.id === "Q3")?.group).toBeDefined();
+  expect(shownAs(t.board(), "Q3")).toBe("Q2");
 });

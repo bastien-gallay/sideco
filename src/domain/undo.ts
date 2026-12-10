@@ -104,15 +104,17 @@ const withdrawn = (b: string, note: { id: string; thread?: string }): BoardEvent
 });
 
 /**
- * A card taken out of its pile goes back in; the one on top goes back on top (T673), over the card seen in its place
- * meanwhile, so that a redo puts that one back.
+ * A card taken out of its pile goes back in; the one on top goes back on top (T673). A pile leaves top first, so
+ * the cards under it are back before it. A redo takes back the mark of the card seen in its place only where that
+ * card had one: one on top for being the oldest is left unmarked, as the taking out left it. Alone in its group,
+ * it is no pile: no top to give back.
  */
 function scatteredBack(board: Board, el: Element, group: string): BoardEvent[] {
   const back = groupAgain(board.id, el.id, el.group, group);
   const [top, next] = membersOf(board, group);
-  if (el.topped === undefined || top?.id !== el.id) return [back];
-  // Alone, the last of a pile of two to leave, it still needs it: the other comes back under it, older or not.
-  return [back, { event: "ElementTopped", board: board.id, id: el.id, group, was: next?.id ?? el.id }];
+  if (el.topped === undefined || top?.id !== el.id || !next) return [back];
+  const was = next.topped === undefined ? el.id : next.id;
+  return [back, { event: "ElementTopped", board: board.id, id: el.id, group, was }];
 }
 
 /**
@@ -366,10 +368,11 @@ export function supersede(board: Board, e: Happened): void {
   const overwrites = (gesture: Gesture): boolean => {
     const over = gesture.inverse.filter(overwritten);
     if (over.length === 0) return false;
-    // A folder filed along the way, by an archive (T520), is not what its gesture did: filed again by someone
-    // else, the way back forgets it and still takes the cards back.
+    // A folder filed along the way, by an archive (T520), or a pile's top put back along with its card (T673), is
+    // not what its gesture did: written again by someone else, the way back forgets it and still does the rest.
     const along =
-      over.length < gesture.inverse.length && !over.some((back) => back.event !== "BoardFoldered");
+      over.length < gesture.inverse.length &&
+      !over.some((back) => back.event !== "BoardFoldered" && back.event !== "ElementTopped");
     if (along) gesture.inverse = gesture.inverse.filter((back) => !over.includes(back));
     return !along;
   };
