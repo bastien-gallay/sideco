@@ -127,7 +127,7 @@ import {
   type Waiting,
   waitsNotice,
 } from "./view.ts";
-import { foldable, viewFolded } from "./view-fold.ts";
+import { foldable, toggleView } from "./view-fold.ts";
 import { watchWriting } from "./writing.ts";
 import { mountZen } from "./zen.ts";
 
@@ -732,7 +732,7 @@ const paintPalette = region(palette, (m: PaletteModel) =>
     add: (type) => view.beginAdd(type),
     keys: () => openKeys(currentBoard(), axesNamed(currentBoard())),
     snap: (on) => view.snap(on),
-    fold: viewFolded,
+    fold: toggleView,
   }),
 );
 
@@ -1198,8 +1198,10 @@ function render(): void {
   paintSessionPicker(sessionChoices(ws.sessions, session));
   paintStatus(shownStatus(status, state, locale));
   repaintAtSilence([session, liveSession], now, render);
+  const folded = foldable(board) ? board.view === "folded" : undefined;
   paintBoardMenu({
-    board: board && { id: board.id, title: board.title, view: board.view, folds: foldable(board) },
+    board: board && { id: board.id, title: board.title },
+    folded,
     live,
   });
   // With no session known to have handed over, the one of the board Claude waits on, not of the board shown.
@@ -1219,7 +1221,7 @@ function render(): void {
     live,
     from: board && findFormat(board.format)?.layout === "graph" ? state.selected : null,
     snap: board && findFormat(board.format)?.layout === "graph" ? board.byHand === true : undefined,
-    folded: foldable(board) ? board.view === "folded" : undefined,
+    folded,
   });
   notesPanel.paint({
     board: board?.id,

@@ -31,7 +31,7 @@ export interface PaletteActs {
   keys(): void;
   snap(on: boolean): void;
   /** A kanban's tasks under their story, or in their order (T457). */
-  fold(on: boolean): void;
+  fold(): void;
 }
 
 export function paletteContent(m: PaletteModel, acts: PaletteActs): Child[] {
@@ -116,7 +116,6 @@ function snapSwitch(on: boolean, live: boolean, acts: PaletteActs): Child {
 
 /** The switch of a kanban between folded, each story's tasks under it, and its plain order (T457). */
 function foldSwitch(on: boolean, live: boolean, acts: PaletteActs): Child {
-  const words = FOLD_WORDS;
   return h(
     "button",
     {
@@ -125,9 +124,9 @@ function foldSwitch(on: boolean, live: boolean, acts: PaletteActs): Child {
       class: "snap fold-switch",
       "aria-pressed": String(on),
       disabled: !live,
-      title: words.tip,
-      onclick: () => acts.fold(!on),
+      title: FOLD_WORDS.tip,
+      onclick: () => acts.fold(),
     },
-    words.name,
+    FOLD_WORDS.name,
   );
 }

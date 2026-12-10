@@ -30,16 +30,17 @@ export const FOLD_WORDS = {
 export const foldable = (board: Board | undefined): board is Board =>
   board !== undefined && foldsTasks(findFormat(board.format));
 
-/** The board shown folded, or plain; false where it cannot fold, or the past is shown. */
-export function viewFolded(on: boolean): boolean {
-  const board = currentBoard();
-  if (!foldable(board) || !isLive()) return false;
-  void send({ kind: "view", board: board.id, ...(on ? { view: "folded" as const } : {}) });
-  return true;
-}
+/** Whether the board shown can turn its view now: one that folds, and not the past. */
+export const canFold = (): boolean => foldable(currentBoard()) && isLive();
 
-/** The other view of the board shown: folded if plain, plain if folded; false where it cannot fold. */
+/** The other view of the board shown: folded if plain, plain if folded; false where it cannot turn. */
 export function toggleView(): boolean {
   const board = currentBoard();
-  return foldable(board) && viewFolded(board.view !== "folded");
+  if (!foldable(board) || !isLive()) return false;
+  void send({
+    kind: "view",
+    board: board.id,
+    ...(board.view === "folded" ? {} : { view: "folded" as const }),
+  });
+  return true;
 }

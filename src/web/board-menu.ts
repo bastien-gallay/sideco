@@ -14,8 +14,9 @@ import { currentBoard } from "./store.ts";
 import { FOLD_WORDS, toggleView } from "./view-fold.ts";
 
 export interface BoardMenuModel {
-  /** The board shown; whether it folds and its view, for the item that turns it (T589). */
-  board: { id: string; title: string; view?: "folded"; folds: boolean } | undefined;
+  board: { id: string; title: string } | undefined;
+  /** On a kanban with stories, whether it is folded, for the item that turns it (T589); undefined elsewhere. */
+  folded?: boolean;
   live: boolean;
 }
 
@@ -68,8 +69,8 @@ async function exportBoardAs(format: ExportFormat, acts: BoardMenuActs): Promise
 
 /** A kanban whose stories split into tasks: its tasks folded under them, or its cards in their order (T589). */
 function foldItem(m: BoardMenuModel): HTMLButtonElement | undefined {
-  if (!m.board?.folds) return undefined;
-  const words = m.board.view === "folded" ? FOLD_WORDS.plain : FOLD_WORDS.fold;
+  if (m.folded === undefined) return undefined;
+  const words = m.folded ? FOLD_WORDS.plain : FOLD_WORDS.fold;
   return h(
     "button",
     { type: "button", class: "fold-view", disabled: !m.live, onclick: picked(toggleView) },

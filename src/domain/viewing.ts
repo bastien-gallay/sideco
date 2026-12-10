@@ -13,6 +13,12 @@ export function foldsTasks(format: Format | undefined): boolean {
   return format.types.some((type) => type.leadsTo?.splits === true);
 }
 
+/** The view a word asks for, as `sideco view` and the MCP tool write it: folded, plain, or none of the two. */
+export function viewOf(word: string | undefined): { view?: "folded" } | undefined {
+  if (word === "folded") return { view: "folded" };
+  return word === "plain" ? {} : undefined;
+}
+
 export function viewing(board: Board, format: Format, cmd: Extract<Command, { kind: "view" }>): BoardEvent[] {
   if (!foldsTasks(format))
     throw new CommandError(`"${board.id}" has no story split into tasks: there is nothing to fold`);

@@ -4,7 +4,6 @@
  */
 
 import { byLayout, findFormat } from "../domain/formats.ts";
-import { foldsTasks } from "../domain/viewing.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
 import { ownKeys, pieces } from "./key-notation.ts";
@@ -13,6 +12,7 @@ import { locale, t } from "./locale.ts";
 import type { CardMark, SheetKind } from "./messages.ts";
 import { withMoreKeys } from "./more-keys.ts";
 import { closeOnClickBeside } from "./sheet-close.ts";
+import { foldable } from "./view-fold.ts";
 
 /** The keys of the page, in one place: asked for with `?`, or from the palette. */
 export const keysSheet = h("dialog", { class: "sheet keys" });
@@ -94,6 +94,7 @@ function keysHead(): HTMLElement {
 /** The sheet, for the board shown and the names its plan gives its axes. */
 export function openKeys(board: Board | undefined, axes: { x: string; y: string } | undefined): void {
   const how = sheetKind(board);
+  const format = findFormat(board?.format ?? "");
   /** Keys wear the look of keys; a gesture of the mouse is said in words. */
   const list = (rows: [string, string][], keys: boolean) =>
     h(
@@ -113,12 +114,12 @@ export function openKeys(board: Board | undefined, axes: { x: string; y: string 
       { class: "key-sections" },
       ...keySections(
         withMoreKeys(
-          t.shortcutList(how, Boolean(findFormat(board?.format ?? "")?.doneLast), axes),
+          t.shortcutList(how, Boolean(format?.doneLast), axes),
           locale,
           how === "kanban",
           how !== "graph",
-          findFormat(board?.format ?? "")?.sliced !== undefined,
-          foldsTasks(findFormat(board?.format ?? "")),
+          format?.sliced !== undefined,
+          foldable(board),
         ),
         locale,
         how,

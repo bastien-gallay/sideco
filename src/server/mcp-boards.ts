@@ -8,6 +8,7 @@ import { addressIn } from "../domain/address.ts";
 import { boardMade } from "../domain/commands.ts";
 import { asElementId } from "../domain/ids.ts";
 import { said } from "../domain/take-back.ts";
+import { viewOf } from "../domain/viewing.ts";
 import { type Args, boardOf, chosen, run, text } from "./mcp-args.ts";
 import type { ToolContext } from "./mcp-tools.ts";
 import { Refused } from "./refused.ts";
@@ -71,12 +72,12 @@ export const BOARD_ACTIONS = {
   },
   // A kanban's tasks folded under their story, or its cards in their order (T589): `sideco view` on the shell.
   view: (context: ToolContext, args: Args): string => {
-    const view = text(args, "view");
-    if (view !== "folded" && view !== "plain") throw new Refused("view needs folded or plain");
+    const view = viewOf(text(args, "view"));
+    if (!view) throw new Refused("view needs folded or plain");
     return run(context, {
       kind: "view",
       board: boardOf(context.hub.workspace, text(args, "board")).id,
-      ...(view === "folded" ? { view } : {}),
+      ...view,
     });
   },
   retitle: (context: ToolContext, args: Args): string =>

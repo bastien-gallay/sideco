@@ -5,6 +5,7 @@
  */
 import { boardMade } from "../domain/commands.ts";
 import { laneOfSlice } from "../domain/story-lanes.ts";
+import { viewOf } from "../domain/viewing.ts";
 import { parseArgs, tokenize, UsageError } from "./args.ts";
 import { CARD_VERBS, type Line, movesOf, type WireCommand } from "./card-verbs.ts";
 
@@ -203,11 +204,11 @@ export function boardAction(tokens: readonly string[], board: string | undefined
       case "placing":
         if (at(0) !== "hand" && at(0) !== "auto") throw new UsageError("usage: placing hand|auto");
         return { command: { kind: "placing", board: target(), byHand: at(0) === "hand" } };
-      case "view":
-        if (at(0) !== "folded" && at(0) !== "plain") throw new UsageError("usage: view folded|plain");
-        return {
-          command: { kind: "view", board: target(), ...(at(0) === "folded" ? { view: "folded" } : {}) },
-        };
+      case "view": {
+        const view = viewOf(at(0));
+        if (!view) throw new UsageError("usage: view folded|plain");
+        return { command: { kind: "view", board: target(), ...view } };
+      }
       case "renumber":
         return { command: { kind: "renumber", board: target(), id: need(0, "an id"), to: at(1) } };
       case "insert-col": {
