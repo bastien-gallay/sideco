@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { BOARD_VERBS } from "../../src/cli/argv.ts";
 import type { Server } from "../../src/cli/client.ts";
 import { HOOK_EVENTS, REWAKE_WAIT_MS, runHook } from "../../src/cli/hook.ts";
-import { CLI_VERBS } from "../../src/cli/main.ts";
+import { CLI_VERBS } from "../../src/cli/run.ts";
 import { LOCALES } from "../../src/domain/i18n.ts";
 import { handler } from "../../src/server/http.ts";
 import { Hub } from "../../src/server/hub.ts";

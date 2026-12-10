@@ -25,7 +25,7 @@ export const FUNCTION_LIMITS: Counts = {
   "src/cli/args.ts": { complexity: 1 },
   "src/cli/argv.ts": { lines: 2, complexity: 1 },
   "src/cli/hook.ts": { lines: 1, complexity: 0 },
-  "src/cli/main.ts": { complexity: 1, lines: 1 },
+  "src/cli/run.ts": { complexity: 1, lines: 1 },
   "src/domain/capture.ts": { complexity: 1 },
   "src/domain/commands.ts": { lines: 1 },
   "src/domain/decide.ts": { complexity: 1, lines: 1 },
