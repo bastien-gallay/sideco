@@ -383,10 +383,3 @@ export function originLeftOut(model: unknown, board: string, ws: Workspace | und
     throw error;
   }
 }
-
-/** A model without the card its board details: a template's boards lay none, until T653 follows their ids. */
-export const withoutOrigin = (model: unknown): unknown => {
-  if (typeof model !== "object" || model === null || Array.isArray(model)) return model;
-  const { origin: _origin, originLabel: _label, ...rest } = model as Record<string, unknown>;
-  return rest;
-};

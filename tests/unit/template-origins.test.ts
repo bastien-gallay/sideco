@@ -57,6 +57,7 @@ describe("a template keeps the card each board details (T653)", () => {
     for (const origin of [
       { origin: "Y9", originLabel: "Sideco" },
       { origin: "Y2", originLabel: "Paiements" },
+      { origin: "Y2", originLabel: undefined },
     ]) {
       const t = table();
       const files = [{ ...FILES[0], model: { ...CONTAINERS, ...origin } }, FILES[1]] as TemplateFile[];
@@ -72,5 +73,13 @@ describe("a template keeps the card each board details (T653)", () => {
       table('board new "A" --format c4-context --id a\nadd system "X"\nadd system "Y"').ws,
     ])
       expect(shippedCommands(ws, tpl)).toEqual(templateCommands(ws, FILES));
+  });
+
+  test("two boards that detail one card: the first keeps it, the template is still made", () => {
+    const t = table();
+    const files = [...FILES, { name: "3-again.model.json", model: { ...CONTAINERS, title: "Encore" } }];
+    for (const command of templateCommands(t.ws, files).commands) t.do(command);
+    expect(t.board("conteneurs").origin).toBe("Y2");
+    expect(t.board("encore").origin).toBeUndefined();
   });
 });

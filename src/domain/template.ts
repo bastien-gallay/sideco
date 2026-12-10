@@ -14,9 +14,9 @@ import { freeBoardId } from "./board-from.ts";
 import { type Command, CommandError } from "./commands.ts";
 import { decide } from "./decide.ts";
 import type { Actor, Recorded } from "./events.ts";
-import { fromModel, modelSlug, withoutOrigin } from "./export/model.ts";
+import { modelSlug } from "./export/model.ts";
 import { versionMark } from "./journal-version.ts";
-import { templateOrigins } from "./template-origins.ts";
+import { boardCommands, type PlannedBoard, withOrigins } from "./template-origins.ts";
 import { apply, type Workspace } from "./workspace.ts";
 
 /** One file of a template: its name, to say which one is wrong, and what it holds. */
@@ -37,24 +37,18 @@ export function templateCommands(
   // A new project's journal says no version yet: the companion marks it before the first board, and so does the plan.
   const mark = versionMark(planned, [{ kind: "create-board", board: "", title: "", format: "" }]);
   if (mark) apply(planned, { seq: planned.seq + 1, ts: "", actor: "system", ...mark } as Recorded);
-  const made = files.map((file) => planBoard(planned, file, actor));
   // The card each board details, once all are made (T653).
-  const origins = templateOrigins(files, made);
+  const { boards, commands, origins } = withOrigins(files.map((file) => planBoard(planned, file, actor)));
   for (const command of origins) play(planned, command, actor);
-  return { boards: made.map((m) => m.board), commands: [...made.flatMap((m) => m.commands), ...origins] };
+  return { boards, commands };
 }
 
-function planBoard(
-  planned: Workspace,
-  file: TemplateFile,
-  actor: Actor,
-): { board: string; commands: Command[] } {
+function planBoard(planned: Workspace, file: TemplateFile, actor: Actor): PlannedBoard {
   try {
     const board = freeBoardId(planned, modelSlug(file.model, file.name));
-    // The card a board details is laid once all the boards are made (T653).
-    const commands = fromModel(withoutOrigin(file.model), board, planned);
+    const commands = boardCommands(file.model, board, planned);
     for (const command of commands) play(planned, command, actor);
-    return { board, commands };
+    return { model: file.model, board, commands };
   } catch (error) {
     if (error instanceof CommandError) throw new CommandError(`${file.name}: ${error.message}`);
     throw error;

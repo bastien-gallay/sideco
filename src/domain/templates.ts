@@ -10,10 +10,10 @@
 import { freeBoardId } from "./board-from.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Recorded } from "./events.ts";
-import { fromModel, modelSlug, withoutOrigin } from "./export/model.ts";
+import { modelSlug } from "./export/model.ts";
 import { remember } from "./minting.ts";
 import type { TemplateFile } from "./template.ts";
-import { templateOrigins } from "./template-origins.ts";
+import { boardCommands, withOrigins } from "./template-origins.ts";
 import coffeeEvents from "./templates/coffee/1-coffee-events.model.json";
 import coffeeContext from "./templates/coffee/2-coffee-context.model.json";
 import coffeeContainers from "./templates/coffee/3-coffee-containers.model.json";
@@ -97,13 +97,13 @@ export function shippedCommands(
   const plan: Workspace = { ...ws, boards: [...ws.boards] };
   const made = template.files.map((file) => {
     const board = freeBoardId(plan, modelSlug(file.model, file.name));
-    const commands = named(file, () => fromModel(withoutOrigin(file.model), board, plan));
+    const commands = named(file, () => boardCommands(file.model, board, plan));
     hold(plan, board, commands);
-    return { board, commands };
+    return { model: file.model, board, commands };
   });
   // The card each board details, once all are made, as init lays it (T653).
-  const origins = templateOrigins(template.files, made);
-  return { boards: made.map((m) => m.board), commands: [...made.flatMap((m) => m.commands), ...origins] };
+  const { boards, commands } = withOrigins(made);
+  return { boards, commands };
 }
 
 /** A file's refusal names the file, as `sideco init --template` does. */
