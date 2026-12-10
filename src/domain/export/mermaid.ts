@@ -5,8 +5,8 @@
  */
 
 import { type Format, findFormat, laneName, lanesOf, wearsDone } from "../formats.ts";
-import { pilesOf } from "../groups.ts";
 import { DEFAULT_LOCALE, type Locale } from "../i18n.ts";
+import { pilesOf } from "../layout/piles.ts";
 import { messagesInOrder, participantsOf } from "../layout/sequence.ts";
 import { framesOf, parentOf } from "../parent.ts";
 import { techSaid } from "../render/labels.ts";

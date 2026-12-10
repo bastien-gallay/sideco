@@ -6,7 +6,17 @@
  */
 import { fnv1a32 } from "../hash.ts";
 import { LABEL_CHAR_W, nameLines, nameWidth } from "../layout/connector-labels.ts";
-import { type Band, type Card, type Connector, type Scene, SHEET_STEP, sheetCount } from "../layout/scene.ts";
+import {
+  type Band,
+  type Card,
+  type Connector,
+  drawnShort,
+  pileSize,
+  type Scene,
+  SHEET_STEP,
+  sheetCount,
+  sheetsOf,
+} from "../layout/scene.ts";
 
 type Point = [number, number];
 type Element = Record<string, unknown> & { id: string };
@@ -87,18 +97,28 @@ function text(
   };
 }
 
-/** Behind the top of a pile (T669), a sheet for each card under it, a few at most, as the svg and the page lay them. */
+/**
+ * Behind the top of a pile (T669), a sheet for each card under it, a few at most, as the svg and the page lay
+ * them: past four, the last sheet dotted and the count of the pile at its foot (T461).
+ */
 function sheets(card: Card): Element[] {
-  const count = sheetCount(card.pile);
-  return Array.from({ length: count }, (_, i) => {
-    const at = (count - i) * SHEET_STEP;
+  const sheetsLaid = sheetCount(card.pile);
+  const short = drawnShort(card.pile);
+  const laid = Array.from({ length: sheetsLaid }, (_, i): Element => {
+    const at = (sheetsLaid - i) * SHEET_STEP;
     return {
       ...base(`${card.id}-sheet-${i + 1}`, "rectangle", card.x + at, card.y + at, card.w, card.h),
       backgroundColor: card.fill,
       strokeColor: "#00000040",
+      ...(short && i === 0 ? { strokeStyle: "dotted" } : {}),
       roundness: card.shape === "sharp" ? null : { type: 3 },
     };
   });
+  if (!short) return laid;
+  const out = sheetsOf(card.pile);
+  const size = { x: card.x + card.w + out - 18, y: card.y + card.h + out - 18, width: 24, size: 12 };
+  const count = `×${pileSize(card.pile)}`;
+  return [...laid, text(`${card.id}-pile-count`, null, [count], count, size, INK)];
 }
 
 function cardElements(card: Card, arrows: readonly string[], frameId: string | null): Element[] {
@@ -115,9 +135,12 @@ function cardElements(card: Card, arrows: readonly string[], frameId: string | n
   const height = Math.round(card.lines.length * CARD_FONT * LINE_HEIGHT);
   const top = card.frame ? 8 : (card.h - height) / 2;
   const inside = { x: card.x + 8, y: card.y + top, width: card.w - 16, size: CARD_FONT };
+  // A pile is one group (T669): its sheets move with its top.
+  const groupIds = card.pile ? [`pile-${card.id}`] : [];
   return [...sheets(card), shape, text(words, card.id, card.lines, card.label, inside, card.ink)].map(
     (e) => ({
       ...e,
+      groupIds,
       frameId,
     }),
   );

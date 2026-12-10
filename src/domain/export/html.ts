@@ -124,7 +124,6 @@ function cardRows(
     .join("\n");
 }
 
-/** A section per lane of a story map, top to bottom, its stories in the order of the columns (T364, T404). */
 /** A retro's piles (T669), each in one item, its top first. */
 function pilesHtml(board: Board, locale: Locale): string {
   const piles = pilesSaid(board, locale);
@@ -132,6 +131,7 @@ function pilesHtml(board: Board, locale: Locale): string {
   return `<h2>${WORDS[locale].piles}</h2>\n<ul>\n${piles.map((pile) => `<li>${esc(pile)}</li>`).join("\n")}\n</ul>\n`;
 }
 
+/** A section per lane of a story map, top to bottom, its stories in the order of the columns (T364, T404). */
 function lanesHtml(board: Board, locale: Locale): string {
   const groups = storiesByLane(board);
   if (groups.length === 0) return "";

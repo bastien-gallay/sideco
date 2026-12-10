@@ -2,8 +2,9 @@
  * A retro's piles in the text exports (S524, T669): each said in one line, its top first, then the cards under
  * it, as the page shows them. Mermaid, which has no pile, says each one lost (mermaid.ts).
  */
-import { pilesOf } from "../groups.ts";
+
 import { type Locale, WORDS } from "../i18n.ts";
+import { pilesOf } from "../layout/piles.ts";
 import type { Board, Element } from "../workspace.ts";
 import { labelSaid } from "./mermaid.ts";
 

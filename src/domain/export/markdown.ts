@@ -72,7 +72,7 @@ export function toMarkdown(board: Board, meta: ExportMeta): string {
     }
     out.push("", ...lanesSection(board, locale));
     const piles = pilesSaid(board, locale);
-    if (piles.length > 0) out.push(`## ${w.piles}`, "", ...piles.map((pile) => `- ${pile}`), "");
+    if (piles.length > 0) out.push(`## ${w.piles}`, "", ...piles.map((pile) => `- ${inline(pile)}`), "");
   }
 
   if (board.edges.length > 0) {

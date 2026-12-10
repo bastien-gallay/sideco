@@ -30,6 +30,16 @@ function topsOf(board: Board): Map<Element, Element> {
   return tops;
 }
 
+/**
+ * The piles of a board as the page lays them (T669): each top, then the cards under it in its lane, oldest
+ * first. A card of the group in another lane stands there and is no part of it. For the exports.
+ */
+export function pilesOf(board: Board): Element[][] {
+  const piles = new Map<Element, Element[]>();
+  for (const [e, top] of topsOf(board)) piles.set(top, [...(piles.get(top) ?? []), e]);
+  return [...piles].map(([top, under]) => [top, ...under.sort(seenFirst)]);
+}
+
 /** The card that shows for `id`: its pile's top where it is under one, else itself. */
 export function shownAs(board: Board, id: string): string {
   const e = findElement(board, id);

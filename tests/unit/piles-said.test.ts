@@ -61,4 +61,40 @@ describe("a retro's piles in its exports (T669)", () => {
       expect(sheet.y).toBeGreaterThan(top.y);
     }
   });
+
+  test("a card of the group in another lane is no part of the pile, as on the page", () => {
+    const spread = table(`${RETRO}\nmove Q3 --lane went-badly`).board();
+    expect(exportBoard(spread, "md", META)).toContain("- Q2 La CI, on top of Q1 Les tests\n");
+    expect(exportBoard(spread, "mermaid", META)).toContain(
+      "%% lossy: Q2 is a pile, on top of Q1: drawn loose\n",
+    );
+  });
+
+  test("a label's line break and marks keep the pile one item, said safely", () => {
+    const odd = table(`board new "R" --format retro --id r
+add point "A <b> & \\nB" --lane keep
+add point "C" --lane keep
+gather Q1 Q2`).board();
+    const md = exportBoard(odd, "md", META);
+    const item = md.split("\n").find((line) => line.startsWith("- Q1 "));
+    expect(item).toContain("on top of Q2 C");
+    expect(exportBoard(odd, "html", META)).toContain("<li>Q1 A &lt;b&gt; &amp;");
+  });
+
+  test("Excalidraw marks a pile of more than four: its last sheet dotted, its count at its foot, all one group", () => {
+    const points = Array.from({ length: 9 }, (_, i) => `add point "P${i + 1}" --lane keep`).join("\n");
+    const ids = Array.from({ length: 9 }, (_, i) => `Q${i + 1}`).join(" ");
+    const drawing = JSON.parse(
+      exportBoard(
+        table(`board new "R" --format retro --id r\n${points}\ngather ${ids}`).board(),
+        "excalidraw",
+        META,
+      ),
+    );
+    const of = (id: string) => drawing.elements.find((e: { id: string }) => e.id === id);
+    expect(of("Q1-sheet-1").strokeStyle).toBe("dotted");
+    expect(of("Q1-pile-count").text).toBe("×9");
+    for (const id of ["Q1", "Q1-text", "Q1-sheet-1", "Q1-pile-count"])
+      expect(of(id).groupIds).toEqual(["pile-Q1"]);
+  });
 });
