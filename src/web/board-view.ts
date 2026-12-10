@@ -7,15 +7,7 @@
 import { columnMove } from "../domain/activity-moves.ts";
 import type { Command } from "../domain/commands.ts";
 import { type Format, findFormat, findType, isDone, lanesOf } from "../domain/formats.ts";
-import {
-  laneDrop,
-  layoutBoard,
-  locate,
-  type Scene,
-  stepDrop,
-  type Target,
-  vacancy,
-} from "../domain/layout/index.ts";
+import { layoutBoard, locate, type Scene, stepDrop, type Target, vacancy } from "../domain/layout/index.ts";
 import { pairKey } from "../domain/model.ts";
 import { arrowDefs, bandMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
@@ -41,6 +33,7 @@ import { h, svg } from "./dom.ts";
 import { showStepDrop } from "./drop-hint.ts";
 import { type Held, headingsDrop, holdInView, liftHeadings } from "./headings.ts";
 import { focusNext, keepingFocus } from "./keep-focus.ts";
+import { LaneDrag } from "./lane-drag.ts";
 import { mountLaneFold, seen } from "./lane-fold.ts";
 import { LANE_NAME, laneNamed, laneNames, offersAt } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
@@ -132,16 +125,25 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   let paintedBoard: string | undefined;
   /** The link the human clicked, and where, so its toolbar opens under the pointer. */
   let pickedLink: links.PickedLink | undefined;
-  /** A lane of a kanban taken by its heading, how far it was carried, and where it would land. */
-  let laneDrag:
-    | {
-        lane: string;
-        startX: number;
-        dx: number;
-        moving: boolean;
-        drop?: { before?: string; x: number };
-      }
-    | undefined;
+  /** A lane of a kanban taken by its heading (lane-drag.ts). */
+  const laneCarry = new LaneDrag({
+    root,
+    hint,
+    scene: () => scene,
+    board: () => board,
+    toScene,
+    span: () => span,
+    live: isLive,
+    hold: holdHeadings,
+    quiet: () => {
+      pointed = { kind: "none" };
+      paintOffers();
+    },
+    letGo,
+    dropped: () => {
+      dropped = true;
+    },
+  });
   /** A step of a timeline taken by its number, how far it was carried, and the number it would take. */
   let stepDrag: { from: number; startX: number; dx: number; moving: boolean; to?: number } | undefined;
   /** A lane heading that should have the keyboard once drawn: after a key moved, named or added it. */
@@ -263,7 +265,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     frozen,
     ownLanes: format()?.ownLanes === true,
     timeline: format()?.layout === "timeline",
-    lane: laneDrag?.moving ? laneDrag : undefined,
+    lane: laneCarry.carried(),
     step: stepDrag?.moving ? stepDrag : undefined,
   });
 
@@ -295,7 +297,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       !isLive() ||
       editor.writing() ||
       carry.moving() ||
-      laneDrag?.moving === true ||
+      laneCarry.carried() !== undefined ||
       stepDrag?.moving === true;
     const offers = quiet || !board ? [] : offersAt(board, pointed, locale, seen(board, span), scene.bands);
     const drop = headsDrop();
@@ -654,16 +656,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   const offerAt = (target: EventTarget | null): SVGGElement | null =>
     (target as Element | null)?.closest?.<SVGGElement>("g.add-here") ?? null;
 
-  /** A lane taken by its heading: held once the heading moves, so a click or a double click stays the heading's own. */
-  function grabLane(event: PointerEvent): boolean {
-    const head = (event.target as Element | null)?.closest?.<SVGGElement>("g.head.band-lane");
-    const band = head ? scene.bands[Number(head.dataset.band)] : undefined;
-    const f = format();
-    if (band?.kind !== "lane" || !isLive() || !f?.ownLanes || f.grid) return false;
-    laneDrag = { lane: band.id, startX: toScene(event).x, dx: 0, moving: false };
-    return true;
-  }
-
   /** As for a lane: a step is held once its number moves, so a click stays a click. */
   function grabStep(event: PointerEvent): boolean {
     const at = toScene(event);
@@ -675,7 +667,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
 
   root.addEventListener("pointerdown", (event) => {
     const main = event.button === 0;
-    if (main && grabLane(event)) return;
+    if (main && laneCarry.grab(event)) return;
     const id = cardAt(event.target);
     if (!id && main && grabStep(event)) return;
     if (id && main) carry.grab(id, event);
@@ -683,7 +675,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
 
   // A mouse or a pen says where it is before it presses: that is where a card can be offered.
   root.addEventListener("pointermove", (event) => {
-    if (carry.held() || laneDrag?.moving || stepDrag?.moving || !board || event.pointerType === "touch")
+    if (carry.held() || laneCarry.carried() || stepDrag?.moving || !board || event.pointerType === "touch")
       return;
     if (offerAt(event.target)) return;
     const at = toScene(event);
@@ -698,31 +690,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
 
   root.addEventListener("pointermove", (event) => carry.move(event));
 
-  root.addEventListener("pointermove", (event) => {
-    if (!laneDrag || !board) return;
-    const x = toScene(event).x;
-    if (!laneDrag.moving && Math.abs(x - laneDrag.startX) > DRAG_THRESHOLD) {
-      laneDrag.moving = true;
-      root.setPointerCapture(event.pointerId);
-      pointed = { kind: "none" };
-      paintOffers();
-    }
-    if (!laneDrag.moving) return;
-    laneDrag.dx = x - laneDrag.startX;
-    holdHeadings();
-    laneDrag.drop = laneDrop(board, x, laneDrag.lane, seen(board, span));
-    const band = scene.bands.find((b) => b.kind === "lane" && b.id === laneDrag?.lane);
-    if (!laneDrag.drop || !band) {
-      hint.setAttribute("visibility", "hidden");
-      return;
-    }
-    hint.classList.add("is-lane-drop");
-    hint.setAttribute("x", String(laneDrag.drop.x - 3));
-    hint.setAttribute("y", String(band.y));
-    hint.setAttribute("width", "6");
-    hint.setAttribute("height", String(band.h));
-    hint.setAttribute("visibility", "visible");
-  });
+  root.addEventListener("pointermove", (event) => laneCarry.move(event));
 
   root.addEventListener("pointermove", (event) => {
     if (!stepDrag || !board) return;
@@ -759,29 +727,12 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (move) void send(move);
   }
 
-  /** The heading of a lane let go: the lane goes before the one the line said. */
-  function dropLane(lane: NonNullable<typeof laneDrag>, event: PointerEvent): void {
-    letGo(event);
-    if (!lane.moving || !board) return;
-    dropped = true;
-    holdHeadings();
-    if (lane.drop)
-      void send({
-        kind: "move-lane",
-        board: board.id,
-        lane: lane.lane,
-        ...(lane.drop.before ? { before: lane.drop.before } : {}),
-      });
-  }
-
   // One carry at a time: the heading of a step, else that of a lane, else a card.
   root.addEventListener("pointerup", (event) => {
-    const [step, lane] = [stepDrag, laneDrag];
+    const step = stepDrag;
     stepDrag = undefined;
     if (step) return dropStep(step, event);
-    laneDrag = undefined;
-    if (lane) return dropLane(lane, event);
-    carry.release(event);
+    if (!laneCarry.release(event)) carry.release(event);
   });
 
   function choose(id: string): void {
