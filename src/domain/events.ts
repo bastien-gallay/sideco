@@ -54,7 +54,8 @@ export type BoardEvent = Lineage & BoardFact;
 
 type BoardFact =
   /** `origin`: the card the board details (S13). */
-  | { event: "BoardCreated"; board: string; title: string; format: string; origin?: string }
+  /** `folder`, the one it is made in (T687): part of its making, not a gesture of its own. */
+  | { event: "BoardCreated"; board: string; title: string; format: string; origin?: string; folder?: string }
   /** The board details that card from now on (S13); an empty one lets its card go. */
   | { event: "BoardOriginSet"; board: string; origin: string }
   | { event: "BoardRetitled"; board: string; title: string }

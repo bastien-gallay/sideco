@@ -17,7 +17,7 @@ export type OnBoard = Extract<
 export function boardEnglish(e: OnBoard, does: Does): string {
   switch (e.event) {
     case "BoardCreated":
-      return `${does("create")} the board “${e.title}”`;
+      return `${does("create")} the board “${e.title}”${e.folder ? ` in “${e.folder}”` : ""}`;
     case "BoardRetitled":
       return `${does("rename")} the board to “${e.title}”`;
     case "BoardPurposed":
@@ -39,7 +39,7 @@ export function boardEnglish(e: OnBoard, does: Does): string {
 export function boardFrench(e: OnBoard, verb: Verb): string {
   switch (e.event) {
     case "BoardCreated":
-      return `${verb("crées", "crée")} le tableau « ${e.title} »`;
+      return `${verb("crées", "crée")} le tableau « ${e.title} »${e.folder ? ` dans « ${e.folder} »` : ""}`;
     case "BoardRetitled":
       return `${verb("renommes", "renomme")} le tableau en « ${e.title} »`;
     case "BoardPurposed":

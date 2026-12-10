@@ -85,6 +85,7 @@ function applyToBoard(ws: Workspace, e: Extract<Recorded, { board: string }>): v
       createdSeq: e.seq,
       changedSeq: e.seq,
       ...(e.origin ? { origin: e.origin } : {}),
+      ...(e.folder ? { folder: e.folder } : {}),
       ...(e.actor === "agent" && e.session ? { writer: e.session } : {}),
     });
     return;

@@ -9,9 +9,15 @@ import { type Board, findBoard, type Workspace } from "./workspace.ts";
 
 /**
  * A board made with its title: its id made from the title, an event storming, unless they are given (T463);
- * `origin`, the card it details (S13).
+ * `origin`, the card it details (S13); `folder`, the one it is made in (T687).
  */
-export function boardMade(title: string, id?: string, format?: string, origin?: string): Command {
+export function boardMade(
+  title: string,
+  id?: string,
+  format?: string,
+  origin?: string,
+  folder?: string,
+): Command {
   const board = id ?? slugify(title);
   return {
     kind: "create-board",
@@ -19,6 +25,7 @@ export function boardMade(title: string, id?: string, format?: string, origin?: 
     title,
     format: format ?? "event-storming",
     ...(origin ? { origin } : {}),
+    ...(folder ? { folder } : {}),
   };
 }
 
@@ -43,7 +50,13 @@ export function boardFrom(
   return {
     board,
     commands: [
-      { kind: "create-board", board, title, format: from.format },
+      {
+        kind: "create-board",
+        board,
+        title,
+        format: from.format,
+        ...(from.folder ? { folder: from.folder } : {}),
+      },
       { kind: "transfer", board: from.id, ids: [...ids], to: board },
     ],
   };

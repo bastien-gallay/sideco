@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- `sideco board new "Title" --folder "Name"` makes a board in a folder, and the
+  MCP's new takes a folder; a board that details a card, or is made of cards,
+  takes the folder of the board it comes from when given none (T687).
 - `sideco folder "Old" --rename "New"` renames a folder, every board of it at
   once, and `--rename ""` empties it; the answer names the boards that moved,
   and the MCP's folder action takes `rename` (T686).

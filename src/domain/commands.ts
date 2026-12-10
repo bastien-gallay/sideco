@@ -50,6 +50,8 @@ export type Command =
       origin?: string;
       from?: string;
       system?: string;
+      /** The folder it is made in (T687); none given, it takes its source's, the board of `origin` or `from`. */
+      folder?: string;
     }
   /** The card the board details from now on (S13); an empty one lets its card go. */
   | { kind: "origin"; board: string; card: string }
@@ -201,6 +203,12 @@ const grownGiven = (f: Fields): { from?: string; system?: string } => ({
   ...(f.system === undefined ? {} : { system: idOrName(f, "system") }),
 });
 
+/** The folder a board is made in, when one is given: blank is none (T687). */
+const folderGiven = (f: Fields): { folder?: string } => {
+  const folder = f.folder === undefined ? "" : text(f, "folder", LIMITS.title, true).trim();
+  return folder ? { folder } : {};
+};
+
 /** The card a board details from now on, or none: "" lets it go (S13). */
 const cardOrNone = (f: Fields): string => (f.card === "" ? "" : idOrName(f, "card"));
 
@@ -219,6 +227,7 @@ export function parseCommand(input: unknown): Command {
         format: text(f, "format", 40),
         ...originGiven(f),
         ...grownGiven(f),
+        ...folderGiven(f),
       };
     case "origin":
       return { kind, board: boardId(f), card: cardOrNone(f) };

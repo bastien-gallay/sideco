@@ -81,7 +81,13 @@ function laneCommand(context: ToolContext, args: Args): Command {
 /** sideco_boards' actions that write, say the address and show the page. */
 export const BOARD_ACTIONS = {
   new: (context: ToolContext, args: Args): string => {
-    const made = boardMade(titleOf(args, "new"), text(args, "id"), text(args, "format"), text(args, "card"));
+    const made = boardMade(
+      titleOf(args, "new"),
+      text(args, "id"),
+      text(args, "format"),
+      text(args, "card"),
+      text(args, "folder"),
+    );
     const id = "board" in made ? made.board : "";
     run(context, made);
     const board = chosen(context.hub.workspace, id);

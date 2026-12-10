@@ -84,7 +84,7 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         }
         if (at(0) !== "new")
           throw new UsageError(
-            'usage: board new "Title" [--format F] [--id ID] [--on ID] [--from CONTEXT [--system ID]] | board rm ID',
+            'usage: board new "Title" [--format F] [--id ID] [--on ID] [--folder F] [--from CONTEXT [--system ID]] | board rm ID',
           );
         const title = need(1, "a title");
         if (flags.has("from")) {
@@ -93,7 +93,13 @@ export function boardAction(tokens: readonly string[], board: string | undefined
         }
         if (flags.has("system"))
           throw new UsageError("--system says the system a board --from details: give --from");
-        const command = boardMade(title, flags.get("id"), flags.get("format"), flags.get("on"));
+        const command = boardMade(
+          title,
+          flags.get("id"),
+          flags.get("format"),
+          flags.get("on"),
+          flags.get("folder"),
+        );
         return { command, board: "board" in command ? command.board : undefined };
       }
       case "colour": {
