@@ -14,6 +14,10 @@ All notable changes to Sideco are listed here. The format follows
 - `sideco add TYPE "Title" --between A B` puts a card on a diagram's link:
   the link is cut through it, its name kept from A, in one Undo; the MCP's
   add takes `between: [A, B]` (T683).
+- A story map scrolled down keeps each activity in its frozen headings once,
+  over the steps it spans, with its bounds, how many of its stories are done,
+  and the chevron that folds it; each step's own card is said under it, in a
+  quieter line (S499, T680).
 - The coffee shop, the demo and its template, gains a ninth board: a class
   diagram of what an order holds; the template now keeps the retro's pile.
   The tutorial says it, and the guide shows a C4 container diagram and a class

@@ -4,7 +4,7 @@
  * spare column stays open on the right so the timeline can always be extended.
  */
 
-import { type ActivitySpan, activitySpans, holds } from "../activities.ts";
+import { type ActivitySpan, holds } from "../activities.ts";
 import { lastColumn } from "../columns.ts";
 import type { Format } from "../formats.ts";
 import { type Locale, WORDS } from "../i18n.ts";
@@ -308,25 +308,21 @@ function placeCards(
 }
 
 /**
- * Per step, a line for each kind of the backbone: the card of that kind in the
- * step, the first when several; the first kind's, the activity, runs on over the
- * columns it owns (activitySpans), the spare one at the right included.
+ * Per step, a line for each kind of the backbone under the activity: the card of
+ * that kind in the step, the first when several. The activity is said once over
+ * its steps, in the frozen headings (S499, T680).
  */
 function captionsOf(board: Board, format: Format, columns: number): string[][] | undefined {
   const kinds = format.backbone;
   if (!kinds) return undefined;
   const short = (label: string): string => wrap(label.replace(/\s+/g, " ").trim(), CAPTION_CHARS, 1)[0] ?? "";
-  const spans = activitySpans(board, kinds[0], columns);
   const captions: string[][] = [];
-  for (let col = 1; col <= columns; col++) {
+  for (let col = 1; col <= columns; col++)
     captions.push(
-      kinds.map((kind, index) => {
-        const owner = index === 0 ? spans.find((s) => holds(s, col)) : undefined;
-        const label = owner?.label ?? board.elements.find((e) => e.type === kind && e.col === col)?.label;
-        return label ? short(label) : "";
-      }),
+      kinds
+        .slice(1)
+        .map((kind) => short(board.elements.find((e) => e.type === kind && e.col === col)?.label ?? "")),
     );
-  }
   return captions;
 }
 

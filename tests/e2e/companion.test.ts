@@ -5256,23 +5256,75 @@ describe("a story map's step taken by its heading", () => {
 });
 
 describe("a story map scrolled down", () => {
-  test("keeps each step's activity and task in sight under its number", async () => {
+  test("keeps each step's activity and task in sight under its number: the activity once, with its tally and its chevron (T633, S499, T680)", async () => {
     const stories = Array.from({ length: 14 }, (_, i) => `add story "Story ${i + 1}" --col 1`).join("\n");
     await agent(
-      `board new "Carte" --format story-map --id carte-longue\nadd activity "Trouver un livre" --col 1\nadd step "Chercher par titre" --col 1\n${stories}`,
+      `board new "Carte" --format story-map --id carte-longue\nadd activity "Trouver un livre" --col 1\nadd step "Chercher par titre" --col 1\nadd step "Parcourir" --col 2\n${stories}`,
     );
     await page.locator(".board-picker select").selectOption("carte-longue");
     await page.locator("g.card", { hasText: "Story 14" }).waitFor();
-    // The activity runs on into the spare step: the caption of step 1 is the first.
-    const caption = page.locator(".heads-steps .step-caption", { hasText: "Trouver un livre" }).first();
-    // At rest the activity is on the board itself: the caption would only say it twice.
-    expect(await caption.isVisible()).toBe(false);
+    // The activity runs over its steps: its head says its name once, over both.
+    const head = page.locator(".heads-steps .heads-activity-label", { hasText: "Trouver un livre" });
+    expect(await head.count()).toBe(1);
+    // At rest the activity is on the board itself: the head would only say it twice.
+    expect(await head.isVisible()).toBe(false);
     await page.locator(".canvas-scroll").evaluate((el) => {
       el.scrollTop = 600;
     });
-    await caption.waitFor({ state: "visible" });
+    await head.waitFor({ state: "visible" });
+    // Its step under it, in the steps' own words; its tally beside its name.
     await page.locator(".heads-steps .step-caption", { hasText: "Chercher par titre" }).waitFor();
+    expect(await page.locator(".heads-steps .step-caption", { hasText: "Trouver un livre" }).count()).toBe(0);
+    expect(await page.locator(".heads-steps .heads-activity-tally").first().textContent()).toMatch(
+      /\d+ \/ \d+|\d+/,
+    );
+    // The blue edge of cards Claude just wrote (is-fresh, 2.4 s) is over before the pictures are taken.
+    await until(
+      "Claude's mark on the new stories gone",
+      async () => (await page.locator("g.card.is-fresh").count()) === 0,
+    );
     await shot("49-story-map-backbone");
+    await page.emulateMedia({ colorScheme: "dark" });
+    try {
+      await shot("49-story-map-backbone-dark");
+      // Its tally reads on the span's tint over the strip: a contrast of 4.5 at least, at 11 px at least.
+      const read = await page
+        .locator(".heads-steps .heads-activity")
+        .first()
+        .evaluate((head) => {
+          const rgb = (css: string) => (css.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+          const tally = head.querySelector(".heads-activity-tally");
+          const span = head.querySelector(".heads-activity-span");
+          const strip = document.querySelector(".heads-backbone-strip");
+          if (!tally || !span || !strip) return { contrast: 0, size: 0 };
+          const tint = Number(getComputedStyle(span).fillOpacity);
+          const ground = rgb(getComputedStyle(strip).fill);
+          const mixed = rgb(getComputedStyle(span).fill).map(
+            (c, i) => c * tint + (ground[i] ?? 0) * (1 - tint),
+          );
+          const lum = ([r, g, b]: number[]) =>
+            [r, g, b]
+              .map((c) => (c ?? 0) / 255)
+              .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+              .reduce((sum, v, i) => sum + v * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+          const [a, b] = [lum(rgb(getComputedStyle(tally).fill)), lum(mixed)];
+          return {
+            contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+            size: Number.parseFloat(getComputedStyle(tally).fontSize),
+          };
+        });
+      expect(read.contrast).toBeGreaterThanOrEqual(4.5);
+      expect(read.size).toBeGreaterThanOrEqual(11);
+    } finally {
+      await page.emulateMedia({ colorScheme: "light" });
+    }
+    // Its chevron, there, folds the activity as the band's does; the keyboard keeps to the band's own.
+    const fold = page.locator(".heads-steps .heads-activity-fold");
+    expect(await fold.getAttribute("tabindex")).toBe("-1");
+    await fold.click();
+    await page.locator(".band-activity.is-folded").waitFor();
+    await page.locator(".band-activity.is-folded rect.lane-bg").click();
+    await page.locator(".band-activity.is-folded").waitFor({ state: "detached" });
     await agent("board rm carte-longue");
     await leftBoard("carte-longue");
   });

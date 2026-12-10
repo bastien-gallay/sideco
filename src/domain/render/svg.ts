@@ -68,11 +68,12 @@ export function bandMarkup(b: Band): string {
   const mid = b.y + b.h / 2;
   switch (b.kind) {
     case "step": {
-      // A story map's step also says its activity and step card, shown only once those rows have scrolled away.
+      // A story map's step also says its step card, under its activity's head (activityHead), shown only once those
+      // rows have scrolled away.
       const caption = (b.caption ?? [])
         .map(
           (line, i) =>
-            `<text class="step-caption" data-col="${esc(b.id)}" x="${b.x + b.w / 2}" y="${38 + 15 * i}">${esc(line)}</text>`,
+            `<text class="step-caption" data-col="${esc(b.id)}" x="${b.x + b.w / 2}" y="${HEAD_LINE + 15 * (i + 1)}">${esc(line)}</text>`,
         )
         .join("");
       return `<g class="band band-step"><line class="band-rule" x1="${b.x}" y1="0" x2="${b.x}" y2="${b.h}"/><text class="band-step-label" data-col="${esc(b.id)}" x="${b.x + b.w / 2}" y="20">${esc(b.label)}</text>${caption}</g>`;
@@ -180,6 +181,40 @@ function activityMarkup(b: Band): string {
     ? `<text class="activity-tally" x="${b.x + 8}" y="${b.y + b.h - 6}">${esc(b.tally)}</text>`
     : "";
   return `<g class="band band-activity"><rect class="activity-span" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><title>${esc(b.label)}</title>${tally}${fold}</g>`;
+}
+
+/** The baseline of an activity's name in the frozen headings, under the step numbers (S499, T680). */
+const HEAD_LINE = 38;
+/** About how wide a character of an activity's head is, to keep its name clear of its tally. */
+const HEAD_CHAR_W = 6.6;
+
+/**
+ * An activity of a story map in the frozen headings, once its band has scrolled away (S499, T680): its name once,
+ * between its bounds, then its tally and its chevron, which folds it as the band's does (data-fold); the keyboard,
+ * and whatever looks for the band's chevron (.lane-fold), keep to the band's own.
+ */
+export function activityHead(b: Band): string {
+  const right = b.x + b.w;
+  const fold =
+    b.folded === false
+      ? foldButton(b, right - 4, HEAD_LINE + 2)
+          .replace('class="lane-fold', 'class="heads-activity-fold')
+          .replace('tabindex="0"', 'tabindex="-1" aria-hidden="true"')
+      : "";
+  const tallyEnd = right - (fold ? 18 : 6);
+  const tally = b.tally
+    ? `<text class="heads-activity-tally" x="${tallyEnd}" y="${HEAD_LINE}">${esc(b.tally)}</text>`
+    : "";
+  const room = Math.max(
+    0,
+    Math.floor((tallyEnd - (b.tally?.length ?? 0) * HEAD_CHAR_W - b.x - 16) / HEAD_CHAR_W),
+  );
+  // Cut where its room ends: the whole name in a tooltip.
+  const cut = b.label.length > room;
+  const name = cut
+    ? `<title>${esc(b.label)}</title>${esc(b.label.slice(0, Math.max(0, room - 1)))}…`
+    : esc(b.label);
+  return `<g class="heads-activity"><rect class="heads-activity-span" x="${b.x}" y="${HEAD_LINE - 12}" width="${b.w}" height="17" rx="5"${b.swatch ? ` fill="${esc(b.swatch)}"` : ""}/><text class="heads-activity-label" x="${b.x + 8}" y="${HEAD_LINE}">${name}</text>${tally}${fold}</g>`;
 }
 
 /** The button that folds a lane, or opens it folded: a chevron that says which way, reached by the keyboard. */

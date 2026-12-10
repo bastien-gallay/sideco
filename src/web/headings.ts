@@ -10,6 +10,7 @@
 
 import { doneLane, findFormat } from "../domain/formats.ts";
 import { type Band, headingSlide, type Scene } from "../domain/layout/index.ts";
+import { activityHead } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
 import { WORDS as ARCHIVE } from "./archive-words.ts";
 import { ownLanes } from "./board-classes.ts";
@@ -150,6 +151,10 @@ function liftBand(group: Element, band: Band, index: number, into: Lifted, aroun
     case "step":
       into.steps.append(...group.querySelectorAll("text"));
       return 0;
+    // A story map's activity: its head over its steps, said once, shown once its band has scrolled away (T680).
+    case "activity":
+      if (band.folded !== true) into.steps.append(parsed(activityHead(band)));
+      return 0;
     case "row":
       into.rows.append(...group.querySelectorAll("rect, text"));
       return 0;
@@ -227,6 +232,13 @@ export function liftHeadings(
   if (named(rows)) heads.append(rows);
   if (margin && Number.isFinite(top)) heads.append(corner(left, top));
   return { top: Number.isFinite(top) ? top : laneTop, left: Number.isFinite(left) ? left : 0 };
+}
+
+/** A piece of the board's own markup, as an element of the headings. */
+function parsed(markup: string): Element {
+  const g = svg("g", {});
+  g.innerHTML = markup;
+  return g.firstElementChild ?? g;
 }
 
 /** What holding the headings in view reads of the board: where it is scrolled, and what is in the human's hand. */

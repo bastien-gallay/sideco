@@ -7,8 +7,12 @@ export const SVG_STYLE = `
 .sideco-board { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .band-rule { stroke: var(--sideco-rule, #E3E6EA); stroke-width: 1; }
 .band-label { fill: var(--sideco-muted, #59636E); font-size: 12px; font-weight: 600; }
-.heads-backbone-strip { display: none; }
-.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip { display: inline; }
+.heads-backbone-strip, .heads-activity { display: none; }
+.shows-backbone .step-caption, .shows-backbone .heads-backbone-strip, .shows-backbone .heads-activity { display: inline; }
+.heads-activity-span { fill-opacity: 0.22; stroke: var(--sideco-rule, #E3E6EA); }
+.heads-activity-label { fill: var(--sideco-ink, #1F2328); font-size: 11px; font-weight: 700; }
+.heads-activity-tally { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: end; }
+.heads-activity-fold { fill: var(--sideco-muted, #59636E); font-size: 16px; text-anchor: end; cursor: pointer; user-select: none; }
 .step-caption { display: none; fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
 .band-step-label { fill: var(--sideco-muted, #59636E); font-size: 11px; text-anchor: middle; }
 .activity-span { fill-opacity: 0.14; stroke: none; }
