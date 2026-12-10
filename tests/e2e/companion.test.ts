@@ -8420,6 +8420,50 @@ describe("a version of a story map renamed by a double click (T678)", () => {
   });
 });
 
+describe("a version of a story map dragged by its name (S501, T679)", () => {
+  test("dropped over another version it goes before it, one Undo takes it back; under To sort, it stops above it", async () => {
+    const BOARD = "versions-t679";
+    // The ids made, `board new` aside: two versions, the activity, a story in each.
+    const [, , , story] = await agent(
+      `board new "Versions" --format story-map --id ${BOARD}\nslice add "Lot 1"\nslice add "Lot 2"\nadd activity "Chercher" --col 1\nadd story "Par nom" --col 1 --lane lane-1\nadd story "Par date" --col 1 --lane lane-2`,
+    );
+    const order = async () => {
+      const board = (await workspace()).boards.find((b) => b.id === BOARD);
+      // To sort is named by the page only: the model keeps its id.
+      return (board?.laneOrder ?? []).map((id) => board?.lanes[id] ?? id).join();
+    };
+    const name = (text: string) => page.locator(".heads-rows .slice-label", { hasText: text });
+    const drag = async (from: string, toY: (box: { y: number; height: number }) => number, onto: string) => {
+      const [held, there] = [await name(from).boundingBox(), await name(onto).boundingBox()];
+      if (!held || !there) throw new Error("no version name");
+      await page.mouse.move(held.x + held.width / 2, held.y + held.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(held.x + held.width / 2, toY(there), { steps: 8 });
+      await page.mouse.up();
+    };
+    try {
+      await page.locator(".board-picker select").selectOption(BOARD);
+      await card(story).waitFor();
+      expect(await order()).toBe("Lot 1,Lot 2,to-sort");
+      // On the top half of Lot 1: Lot 2 goes before it.
+      await drag("Lot 2", (b) => b.y + 2, "Lot 1");
+      await until("Lot 2 above Lot 1", async () => (await order()) === "Lot 2,Lot 1,to-sort");
+      await page.locator(".undo button").first().click();
+      await until("one Undo takes it back", async () => (await order()) === "Lot 1,Lot 2,to-sort");
+      // And the page draws it so, before the next drag reads where the names are.
+      await until("Lot 1 drawn above Lot 2", async () => {
+        const [a, b] = [await name("Lot 1").boundingBox(), await name("Lot 2").boundingBox()];
+        return a !== null && b !== null && a.y < b.y;
+      });
+      // Under To sort: To sort stays last.
+      await drag("Lot 1", (b) => b.y + 80, "To sort");
+      await until("Lot 1 above To sort", async () => (await order()) === "Lot 2,Lot 1,to-sort");
+    } finally {
+      await agent(`board rm ${BOARD}`);
+    }
+  });
+});
+
 describe("a lane of a story map, folded and chosen (T400)", () => {
   test("its chevron folds it into a strip, H then Z too; H then A chooses its stories, C then A the activity's", async () => {
     const BOARD = "couloirs-t400";

@@ -13,6 +13,9 @@ All notable changes to Sideco are listed here. The format follows
   The tutorial says it, and the guide shows a C4 container diagram and a class
   diagram, says that any diagram goes Snap, and how an event storming's
   columns are inserted, removed and moved (T672).
+- A story map's version is dragged by its name, up or down, and lands before
+  the version the line shows, in one Undo; To sort stays last, as `lane move`
+  keeps it (S501, T679).
 - On a story map, a double click in a version's empty cell writes the story
   in that version, rather than in To sort; the "+" of a cell under the pointer
   adds there too, at the foot of the version. On every board in columns, a

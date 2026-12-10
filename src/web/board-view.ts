@@ -297,7 +297,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       !isLive() ||
       editor.writing() ||
       carry.moving() ||
-      laneCarry.carried() !== undefined ||
+      laneCarry.busy() ||
       stepDrag?.moving === true;
     const offers = quiet || !board ? [] : offersAt(board, pointed, locale, seen(board, span), scene.bands);
     const drop = headsDrop();
@@ -675,7 +675,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
 
   // A mouse or a pen says where it is before it presses: that is where a card can be offered.
   root.addEventListener("pointermove", (event) => {
-    if (carry.held() || laneCarry.carried() || stepDrag?.moving || !board || event.pointerType === "touch")
+    if (carry.held() || laneCarry.busy() || stepDrag?.moving || !board || event.pointerType === "touch")
       return;
     if (offerAt(event.target)) return;
     const at = toScene(event);
