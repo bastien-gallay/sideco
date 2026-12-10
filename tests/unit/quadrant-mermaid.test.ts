@@ -3,6 +3,7 @@
  * cells named as the board's lanes, which its workshop sets, four; the axes as the board names them.
  */
 import { describe, expect, test } from "bun:test";
+import { exportBoard } from "../../src/domain/export/index.ts";
 import { toMermaid } from "../../src/domain/export/mermaid.ts";
 import { table } from "../support.ts";
 
@@ -56,7 +57,7 @@ describe("impact / effort in Mermaid (T670)", () => {
     const board = table(`${SORT}\naxis x "Coût" "Bas" "Haut"\nlane quick "Tout de suite"`).board();
     const mermaid = toMermaid(board, "fr");
     expect(mermaid).toContain(
-      '  x-axis "Bas Coût" --> "Haut Coût"\n  y-axis "faible Impact" --> "fort Impact"\n',
+      '  x-axis "Coût Bas" --> "Coût Haut"\n  y-axis "Impact faible" --> "Impact fort"\n',
     );
     expect(mermaid).toContain('  quadrant-2 "Tout de suite"\n');
   });
@@ -74,5 +75,33 @@ describe("impact / effort in Mermaid (T670)", () => {
   test("links, which a quadrantChart cannot draw, are said lost", () => {
     const mermaid = toMermaid(table(`${SORT}\nlink I1 I2`).board());
     expect(mermaid.startsWith("%% lossy: links between cards are not kept\nquadrantChart\n")).toBe(true);
+  });
+
+  test("a name beginning with a backtick, which Mermaid would read as markdown, begins with an apostrophe", () => {
+    const mermaid = toMermaid(table(`${SORT}\nlane quick "\`npm\` fixes"`).board());
+    expect(mermaid).toContain(`  quadrant-2 "'npm\` fixes"\n`);
+  });
+
+  test("a title keeps its quotes, on one line", () => {
+    expect(
+      toMermaid(table('board new "Le \\"grand\\" tri" --format impact-effort --id w').board()),
+    ).toContain('  title Le "grand" tri\n');
+  });
+
+  test("an empty board is its cells, no point", () => {
+    const mermaid = toMermaid(table('board new "Vide" --format impact-effort --id w').board());
+    expect(mermaid.split("\n")).toHaveLength(8);
+    expect(points(mermaid)).toEqual([]);
+  });
+
+  test("a card done wears its sign in its name", () => {
+    const names = points(toMermaid(table(`${SORT}\ndone I1`).board())).map((p) => p.name);
+    expect(names[0]).toBe("I1 ✓ Cache");
+  });
+
+  test("the Markdown export carries the chart", () => {
+    expect(exportBoard(table(SORT).board(), "md", { exportedAt: "x" })).toContain(
+      "```mermaid\nquadrantChart\n",
+    );
   });
 });
