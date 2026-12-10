@@ -12,6 +12,9 @@ import type { Within } from "./hub.ts";
 import { fromLoopback } from "./peer.ts";
 import { Refused } from "./refused.ts";
 
+/** The commands on no board that are still the boards' own, not a session's: a visitor of the demo sends them. */
+const BOARDS_OWN: ReadonlySet<string> = new Set(["colour-label", "rename-folder"]);
+
 /** The public host a space is shared under, and the door it is behind, as `sideco share` declares them. */
 export type Share = SharedHost & (Door | Demo);
 
@@ -199,8 +202,9 @@ export function visitorBarred(
   if (!handsOver(visitor) && commands.some((command) => command.kind === "pass" && command.to === "agent"))
     return "through the public host, only the owner hands over to Claude";
   if (!visitor.demo) return undefined;
-  // A session's commands come from an agent's hooks: a stranger has none to send (T541). A label's colour is the board's.
-  if (commands.some((command) => !("board" in command) && command.kind !== "colour-label"))
+  // A session's commands come from an agent's hooks: a stranger has none to send (T541). A label's colour, and a
+  // folder renamed, are the boards' (T686).
+  if (commands.some((command) => !("board" in command) && !BOARDS_OWN.has(command.kind)))
     return "the demo takes no session's commands";
   return demoBatch(commands.length);
 }

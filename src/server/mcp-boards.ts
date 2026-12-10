@@ -136,6 +136,8 @@ export const BOARD_ACTIONS = {
   // With rename, the folder named takes another name, every board of it (T686).
   folder: (context: ToolContext, args: Args): string => {
     const to = given(args, "rename");
+    if (to !== undefined && text(args, "board") !== undefined)
+      throw new Refused("folder with rename renames the folder, every board of it: give no board");
     return run(
       context,
       to === undefined

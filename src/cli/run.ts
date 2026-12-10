@@ -21,7 +21,7 @@ import { archive } from "./archive.ts";
 import { type Args, BOARD_VERBS, boardAction, parseArgs, parseBatch, sentBy, UsageError } from "./argv.ts";
 import { makingBoard } from "./board-from.ts";
 import { openBrowser } from "./browser.ts";
-import { chooseBoard, defaultBoard, named } from "./choose.ts";
+import { chooseBoard, defaultBoard, named, onNoBoard } from "./choose.ts";
 import {
   ClientError,
   ensureServer,
@@ -345,7 +345,7 @@ async function run(verb: string, rest: string[]): Promise<number> {
   // `board new` and `board rm` name their board themselves; `session name` and `colour` are on none: no default applies.
   const action = boardAction(
     [verb, ...rest.filter((_token, i) => !isGlobalFlag(rest, i))],
-    BOARDLESS.has(verb) ? undefined : defaultBoard(read(), args, true),
+    onNoBoard(verb, rest) ? undefined : defaultBoard(read(), args, true),
   );
   const { kind, board } = action.command;
   if ((kind === "undo" || kind === "redo") && typeof board === "string")
@@ -358,9 +358,6 @@ async function run(verb: string, rest: string[]): Promise<number> {
   console.log(outcome(action, done, server, before));
   return 0;
 }
-
-/** The verbs sent as a board's are, that are of no board, or name theirs themselves. */
-const BOARDLESS: ReadonlySet<string> = new Set(["board", "session", "colour"]);
 
 const setting = (name: string): string | undefined => readSetting(name, process.env);
 

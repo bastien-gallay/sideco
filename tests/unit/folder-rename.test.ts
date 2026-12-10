@@ -4,6 +4,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { boardAction, parseBatch } from "../../src/cli/argv.ts";
+import { onNoBoard } from "../../src/cli/choose.ts";
 import { parseCommand } from "../../src/domain/commands.ts";
 import { folderSaid } from "../../src/domain/describe.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
@@ -69,6 +70,9 @@ describe("a folder renamed in one command (T686)", () => {
     expect(folderSaid(t.ws, { kind: "rename-folder", folder: "Équipe", to: "Squad" })).toBe(
       'folder "Équipe" renamed "Squad": 2 boards (sprint, retro)',
     );
+    expect(folderSaid(t.ws, { kind: "rename-folder", folder: "Équipe", to: "Équipe" })).toBe(
+      'folder "Équipe" has that name already: no board moved',
+    );
     expect(folderSaid(t.ws, { kind: "rename-folder", folder: "Produit", to: "" })).toBe(
       'folder "Produit" emptied: 1 board (carte)',
     );
@@ -85,6 +89,29 @@ describe("the command line and the MCP say it alike (T686)", () => {
     expect(parseBatch('folder "Équipe" --rename ""', "sprint").map(parseCommand)).toEqual([
       { kind: "rename-folder", folder: "Équipe", to: "" },
     ]);
+  });
+
+  test("a rename takes no default board: with several boards and none named, it is not asked which", () => {
+    expect(onNoBoard("folder", ["Équipe", "--rename", "Squad"])).toBe(true);
+    expect(onNoBoard("folder", ["Équipe"])).toBe(false);
+    expect(onNoBoard("colour", ["prio", "blue"])).toBe(true);
+  });
+
+  test("sideco_boards' folder with rename and a board is refused: the rename is the folder's", async () => {
+    const hub = new Hub(memoryJournal(), () => new Date(T0));
+    hub.dispatch(parseBatch(SHELF, undefined).map(parseCommand), { actor: "human" });
+    const tool = TOOLS.find((t) => t.name === "sideco_boards");
+    if (!tool) throw new Error("no sideco_boards");
+    const said = await runTool(
+      tool,
+      { hub, session: "agent-1" },
+      { action: "folder", board: "sprint", folder: "Équipe", rename: "Squad" },
+    );
+    expect(said).toEqual({
+      text: "folder with rename renames the folder, every board of it: give no board",
+      isError: true,
+    });
+    expect(findBoard(hub.workspace, "retro")?.folder).toBe("Équipe");
   });
 
   test("sideco_boards' folder with rename renames the folder and says how many boards moved", async () => {

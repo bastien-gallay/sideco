@@ -421,6 +421,7 @@ export function moveSaid(
 
 /** What a folder's rename says, read before it (T686): the folder, its new name or emptied, the boards that moved. */
 export function folderSaid(ws: Workspace, cmd: Extract<Command, { kind: "rename-folder" }>): string {
+  if (cmd.to === cmd.folder) return `folder ${quote(cmd.folder)} has that name already: no board moved`;
   const ids = boardsIn(ws.boards, cmd.folder).map((board) => board.id);
   const what = cmd.to ? `renamed ${quote(cmd.to)}` : "emptied";
   return `folder ${quote(cmd.folder)} ${what}: ${ids.length} board${ids.length === 1 ? "" : "s"} (${ids.join(", ")})`;

@@ -45,3 +45,10 @@ export function chooseBoard(ws: Workspace, id: string | undefined): Board {
   if (typeof board === "string") throw new UsageError(board);
   return board;
 }
+
+/** The verbs sent as a board's are, that are of no board, or name theirs themselves. */
+const BOARDLESS: ReadonlySet<string> = new Set(["board", "session", "colour"]);
+
+/** A line on no board, which takes no default board: a folder renamed is every board of it (T686). */
+export const onNoBoard = (verb: string, rest: readonly string[]): boolean =>
+  BOARDLESS.has(verb) || (verb === "folder" && rest.includes("--rename"));
