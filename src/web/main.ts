@@ -68,7 +68,7 @@ import { mountPageKeys } from "./page-keys.ts";
 import { type PaletteModel, paletteContent } from "./palette.ts";
 import { editFromPanel } from "./panel-keys.ts";
 import { pendingChanges } from "./pending.ts";
-import { topButton, toTop } from "./pile-top.ts";
+import { type Pile, pileButtons, pileOf } from "./pile-top.ts";
 import { readerNow } from "./reader.ts";
 import { meetUpdates } from "./reload.ts";
 import { paintWidth, widthButton } from "./right-width.ts";
@@ -848,7 +848,7 @@ interface CardPanelModel extends LabelsModel {
   /** Its links, each way, for the keyboard (S310). */
   links: LinkRow[];
   /** In a pile, not on top: it can be put there (T460). */
-  toTop: boolean;
+  pile: Pile;
   /** The board it opens, one at most (S13). */
   opens: { id: string; title: string } | undefined;
   /** On a system of a C4 context, its containers to make, while it opens no board (T569). */
@@ -891,7 +891,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
   // Read first: the detail, then what is said about the card (T537).
   labelSection(m, speak),
   m.live && !m.editing && focusButton(m.id, m.inFocus),
-  m.live && !m.editing && m.toTop && topButton(m.id),
+  ...(m.live && !m.editing ? pileButtons(m.id, m.pile) : []),
   linkSection(m.links, m.live, WORDS[locale].links, select),
   // The board it opens is named; a system that opens none offers to make its containers (T569).
   m.opens ? opensRow(m.opens) : m.live && containersRow(m.containers),
@@ -1319,7 +1319,7 @@ function render(): void {
       colours: shown().colours ?? {},
       inFocus: board.focus?.ids.includes(chosen.id) ?? false,
       links: linkRows(board, chosen.id),
-      toTop: toTop(board, chosen.id),
+      pile: pileOf(board, chosen.id),
       opens: opensOf(ws, chosen.id),
       containers: containersGesture(ws, board, chosen.id, locale),
     });
