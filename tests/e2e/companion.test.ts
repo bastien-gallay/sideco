@@ -23,6 +23,7 @@ import { pastWelcome } from "../../scripts/welcomed.ts";
 import { parseBatch } from "../../src/cli/argv.ts";
 import { initRoot } from "../../src/cli/client.ts";
 import { runHook } from "../../src/cli/hook.ts";
+import type { Recorded } from "../../src/domain/events.ts";
 import { FORMATS } from "../../src/domain/formats.ts";
 import type { Locale } from "../../src/domain/i18n.ts";
 import { JUST_HIDDEN_MS } from "../../src/domain/links.ts";
@@ -30,6 +31,7 @@ import { mint } from "../../src/domain/minting.ts";
 import type { Workspace } from "../../src/domain/workspace.ts";
 import { GO_WAIT_MS } from "../../src/server/go.ts";
 import { dataDir, type Running, start, workspaces } from "../../src/server/start.ts";
+import { historyStops } from "../../src/web/view.ts";
 
 // Playwright gives up first (4 s) and says which locator it was waiting for.
 setDefaultTimeout(20_000);
@@ -1967,8 +1969,13 @@ describe("history", () => {
     );
     await page.locator(".board-picker select").selectOption("devis");
     await card(signed).waitFor();
-    // Every event of the journal is a stop, but its version, which changed no board (T464).
-    const all = (await workspace()).seq - 1;
+    // Every event of the journal is a stop, but its version, which changed no board (T464), and a card a
+    // diagram going Snap kept where it was drawn: counted as the page counts them, from the journal.
+    const { seq } = await workspace();
+    const { events } = (await (await fetch(`${running.url}/api/history?upTo=${seq}`)).json()) as {
+      events: Recorded[];
+    };
+    const all = historyStops(events).length - 1;
 
     // This board, by default: one step back is its previous event, not the other board's.
     expect(await scope.inputValue()).toBe("board");
