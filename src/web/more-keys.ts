@@ -51,7 +51,7 @@ const MORE: Record<Locale, More[]> = {
     { after: "E", row: ["C", "On a label of the right panel: the colour of its key"] },
     { after: "E", row: ["V", "Read it in a sheet beside it, with its notes"] },
     { after: "L", row: ["O, U", "Links: O, again the next, Shift + O back; U, its story"] },
-    { after: "N", row: ["R, Shift + R, Alt + ↵", "Answer, resolve, or both; ↑ ↓ go from note to note"] },
+    { after: "N", row: ["R, Shift + R", "Answer, resolve; in Notes: ↑ ↓, and Alt + ↵ for both"] },
     { after: "Space", row: ["X", "Keep it chosen, and choose more"] },
     { after: "Space", row: ["M", "With several chosen: move them to a column"] },
     {
@@ -121,7 +121,7 @@ const MORE: Record<Locale, More[]> = {
     { after: "E", row: ["C", "Sur une étiquette à droite : la couleur de sa clé"] },
     { after: "E", row: ["V", "La lire dans une feuille à côté, avec ses notes"] },
     { after: "L", row: ["O, U", "Liens : O, encore le suivant, Maj + O retour ; U, sa story"] },
-    { after: "N", row: ["R, Maj + R, Alt + ↵", "Répondre, résoudre, ou les deux ; ↑ ↓ de note en note"] },
+    { after: "N", row: ["R, Maj + R", "Répondre, résoudre ; dans Notes : ↑ ↓, Alt + ↵ les deux"] },
     {
       after: "Espace",
       row: ["X", "La garder choisie, en choisir d'autres"],

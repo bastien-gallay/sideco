@@ -1055,11 +1055,16 @@ describe("the agent writes, the page follows", () => {
         "the card chosen",
         async () => (await page.locator(`g.card.is-selected[data-id="${b}"]`).count()) === 1,
       );
-      // Shift+R: resolved, the keyboard on to the next line.
+      // Shift+R on a folded line: resolved, the keyboard on to the next line; held, it resolves one thread only.
       await lineOf(first ?? "").focus();
-      await page.keyboard.press("Shift+R");
+      await page.keyboard.down("Shift");
+      await page.keyboard.down("R");
+      await page.keyboard.down("R");
+      await page.keyboard.up("R");
+      await page.keyboard.up("Shift");
       await until("resolved", async () => (await page.locator(`li[data-resolved="${first}"]`).count()) === 1);
       await until("on the next line", () => at(second ?? ""));
+      expect(await page.locator(`li[data-thread="${second}"]`).count()).toBe(1);
       // Alt+Enter in an answer: answered and resolved, as said, with no line break added (T658).
       await page.keyboard.press("r");
       await until("in the second answer", () => named(`reply-${second}`));

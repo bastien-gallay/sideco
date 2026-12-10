@@ -9,19 +9,25 @@ import { readPair } from "../domain/model.ts";
 import { focusNext } from "./keep-focus.ts";
 import { focusCardInView } from "./lane-scroll.ts";
 import { replyField, resolveButton } from "./note-keys.ts";
-import { state } from "./store.ts";
+import { currentBoard, isLive, state } from "./store.ts";
 
-/** The lines of the threads drawn and in sight, top to bottom: a closed thread's are once its list is open. */
+/** The lines of the open threads drawn and in sight, top to bottom: a closed thread draws none. */
 const lines = (): HTMLButtonElement[] =>
   [...document.querySelectorAll<HTMLButtonElement>(".notes .thread-line")].filter((line) =>
     line.checkVisibility(),
   );
 
-/** The thread a line opens or folds, and what it is on: a card, or a link. */
-function threadOf(line: Element): { id: string; on: string | undefined } | undefined {
-  const item = line.closest<HTMLElement>("li.thread");
+interface Thread {
+  item: HTMLElement;
+  id: string;
+  on: string | undefined;
+}
+
+/** The thread an element is in, a line or an answer, and what it is on: a card, or a link. */
+function threadOf(el: Element): Thread | undefined {
+  const item = el.closest<HTMLElement>("li.thread");
   const id = item?.dataset.thread ?? item?.dataset.resolved;
-  return id ? { id, on: item?.dataset.on } : undefined;
+  return item && id ? { item, id, on: item.dataset.on } : undefined;
 }
 
 /** The thread's line opened, if it was folded, then `then` once it is drawn open, two paintings later. */
@@ -34,49 +40,82 @@ function opened(line: HTMLButtonElement, then: () => void): void {
   requestAnimationFrame(() => requestAnimationFrame(then));
 }
 
+/**
+ * The line after the thread's, else the one before: read once it is drawn open, the threads sorted again, from its
+ * item as drawn now, opening it drew a new one.
+ */
+function nextLine(thread: Thread): string | undefined {
+  const item = document.getElementById(`thread-${thread.id}`) ?? thread.item;
+  const others = lines().filter((line) => !item.contains(line));
+  const after = others.find((line) => item.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return (after ?? others.at(-1))?.dataset.focus;
+}
+
 /** Resolves the thread, by its button, which says first what is typed; the keyboard goes on to the next line. */
-function resolve(line: HTMLButtonElement, id: string): void {
+function resolve(thread: Thread, line?: HTMLButtonElement | null): void {
+  const close = (): void => {
+    // The next line takes the keyboard at the paint that draws the thread resolved.
+    const next = nextLine(thread);
+    if (next) focusNext(next);
+    resolveButton(thread.id)?.click();
+  };
+  if (line) opened(line, close);
+  else close();
+}
+
+/** The card the thread is on, if it is still on the board: a link's, the card it starts from. */
+function cardOf(thread: Thread): string | undefined {
+  const card = readPair(thread.on)?.src ?? thread.on;
+  return card && currentBoard()?.elements.some((e) => e.id === card) ? card : undefined;
+}
+
+/** ↓ and ↑ on a line: the next line, or the one before; false for another key. */
+function step(event: KeyboardEvent, line: HTMLButtonElement): boolean {
+  const by = event.shiftKey ? 0 : ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[event.key];
+  if (!by) return false;
   const all = lines();
-  const at = all.indexOf(line);
-  const next = (all[at + 1] ?? all[at - 1])?.dataset.focus;
-  // The next line takes the keyboard at the paint that draws the thread resolved.
-  if (next) focusNext(next);
-  opened(line, () => resolveButton(id)?.click());
+  all[all.indexOf(line) + by]?.focus();
+  return true;
 }
 
 /** What a key does on a thread's line; false for a key it leaves to the page. */
 function press(event: KeyboardEvent, line: HTMLButtonElement): boolean {
   const thread = threadOf(line);
   if (!thread || event.metaKey || event.ctrlKey || event.altKey) return false;
+  if (step(event, line)) return true;
   const key = event.key;
-  if ((key === "ArrowDown" || key === "ArrowUp") && !event.shiftKey) {
-    const all = lines();
-    all[all.indexOf(line) + (key === "ArrowDown" ? 1 : -1)]?.focus();
-  } else if (key.toLowerCase() === "r" && event.shiftKey) resolve(line, thread.id);
-  else if (key === "r") opened(line, () => replyField(thread.id)?.focus());
-  else if (key === "Escape" && thread.on) {
-    // Its card chosen and given the keyboard, where the page would let it go; a link's, the card it starts from.
-    const card = readPair(thread.on)?.src ?? thread.on;
+  // A key held does it once: held, Shift+R would resolve thread after thread.
+  const r = key.toLowerCase() === "r" && isLive();
+  const card = key === "Escape" ? cardOf(thread) : undefined;
+  if (!r && !card) return false;
+  if (event.repeat) return true;
+  if (r && event.shiftKey) resolve(thread, line);
+  else if (r) opened(line, () => replyField(thread.id)?.focus());
+  else if (card) {
+    // Its card chosen and given the keyboard, where the page would let it go.
     state.selected = card;
     focusCardInView(card);
-  } else return false;
+  }
   return true;
 }
 
-/** Alt+Enter in a thread's answer: the line of its thread, to answer and resolve it from; none for another key. */
-function answering(event: KeyboardEvent): HTMLButtonElement | null {
-  if (event.key !== "Enter" || !event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return null;
+/**
+ * Alt+Enter in a thread's answer: its thread, to answer and resolve, a thread closed while it was answered (held)
+ * too; none for another key, or while the field offers its cards, which Enter writes (T344).
+ */
+function answering(event: KeyboardEvent): Thread | undefined {
+  if (event.key !== "Enter" || !event.altKey || event.metaKey || event.ctrlKey || event.shiftKey)
+    return undefined;
   const field = (event.target as Element | null)?.closest?.('.notes textarea[name^="reply-"]');
-  return field?.closest("li.thread")?.querySelector<HTMLButtonElement>("button.thread-line") ?? null;
+  return field && !field.hasAttribute("aria-controls") ? threadOf(field) : undefined;
 }
 
 /** What a key does in the Notes tab; false for a key it leaves alone. */
 function handled(event: KeyboardEvent): boolean {
   // Before the field's own Enter, which would send the answer alone; no line break, whatever the layout.
-  const from = answering(event);
-  const thread = from && threadOf(from);
-  if (from && thread) {
-    resolve(from, thread.id);
+  const thread = answering(event);
+  if (thread) {
+    if (!event.repeat) resolve(thread, thread.item.querySelector<HTMLButtonElement>("button.thread-line"));
     return true;
   }
   const line = (event.target as Element | null)?.closest?.<HTMLButtonElement>(".notes button.thread-line");
