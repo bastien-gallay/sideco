@@ -124,6 +124,30 @@ describe("sideco_boards writes the boards as the command line does (T463)", () =
     expect(hub.workspace.colours).toEqual({});
   });
 
+  test("lane adds, renames, moves and removes a lane, one gesture a call (T664)", async () => {
+    const lane = (args: Record<string, unknown>) =>
+      call("sideco_boards", { action: "lane", board: "sprint", ...args });
+    expect((await lane({ name: "Bloqué", before: "done" })).isError).toBe(false);
+    const added = Object.keys(sprint().lanes ?? {}).find((id) => sprint().lanes?.[id] === "Bloqué");
+    expect(added).toBeDefined();
+    expect((await call("sideco_boards", { action: "show", board: "sprint", brief: true })).text).toMatch(
+      /lane doing[^\n]*\nlane \S+ \(Bloqué\)\nlane done/,
+    );
+    expect((await lane({ lane: "todo", name: "À faire" })).isError).toBe(false);
+    expect(sprint().lanes?.todo).toBe("À faire");
+    expect((await lane({ lane: added, before: "todo" })).isError).toBe(false);
+    expect((await call("sideco_boards", { action: "show", board: "sprint", brief: true })).text).toMatch(
+      /lane \S+ \(Bloqué\)\nlane todo/,
+    );
+    expect((await lane({ lane: added, remove: true })).isError).toBe(false);
+    expect(sprint().lanes?.[added ?? ""]).toBeUndefined();
+    // One gesture a call: a rename and a move at once are refused, not guessed.
+    expect((await lane({ lane: "todo", name: "X", before: "done" })).text).toContain("one of name");
+    expect((await lane({})).text).toContain("lane needs a name");
+    // A lane that holds cards stays, as on the shell.
+    expect((await lane({ lane: "todo", remove: true })).text).toContain("still has 1 card");
+  });
+
   test("retitle gives a board another title, its id kept", async () => {
     expect(
       (await call("sideco_boards", { action: "retitle", board: "sprint", title: "Lot 2" })).isError,

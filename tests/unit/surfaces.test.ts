@@ -112,12 +112,12 @@ const SURFACES: Record<BoardKind, Row> = {
   },
   "add-lane": {
     cli: 'lane add "Bloqué"',
-    mcp: { absent: "0.7: T664", action: "sideco_boards.lane" },
+    mcp: { tool: "sideco_boards", args: { action: "lane", board: "k", name: "Bloqué" } },
     page: "src/web/lane-names.ts",
   },
   "name-lane": {
     cli: 'lane todo "À faire"',
-    mcp: { absent: "0.7: T664", action: "sideco_boards.lane" },
+    mcp: { tool: "sideco_boards", args: { action: "lane", board: "k", lane: "todo", name: "À faire" } },
     page: "src/web/lane-names.ts",
   },
   "hint-lane": {
@@ -127,12 +127,12 @@ const SURFACES: Record<BoardKind, Row> = {
   },
   "move-lane": {
     cli: "lane move todo --before done",
-    mcp: { absent: "0.7: T664", action: "sideco_boards.lane" },
+    mcp: { tool: "sideco_boards", args: { action: "lane", board: "k", lane: "todo", before: "done" } },
     page: "src/web/view.ts",
   },
   "remove-lane": {
     cli: "lane rm todo",
-    mcp: { absent: "0.7: T664", action: "sideco_boards.lane" },
+    mcp: { tool: "sideco_boards", args: { action: "lane", board: "autre", lane: "todo", remove: true } },
     page: "src/web/lane-names.ts",
   },
   view: {

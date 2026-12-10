@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- The MCP tool `sideco_boards` adds, renames, moves and removes a lane of a
+  kanban or a retro, a story map's version, with its action `lane`, as
+  `sideco lane` does (T664).
 - The MCP tool `sideco_boards` sets a board's question (`purpose`), its
   folder (`folder`), the name and ends of an axis of a sort (`axis`), and the
   colour of a label's key (`colour`), as the command line does; `clear`

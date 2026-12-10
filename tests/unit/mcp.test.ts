@@ -164,6 +164,7 @@ describe("the MCP dialogue (T349)", () => {
       "origin",
       "hint",
       "view",
+      "lane",
       "purpose",
       "folder",
       "axis",

@@ -50,6 +50,7 @@ describe("the writing tools say what the command line says (T350)", () => {
         "origin",
         "hint",
         "view",
+        "lane",
         "purpose",
         "folder",
         "axis",

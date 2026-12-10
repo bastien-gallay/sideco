@@ -44,8 +44,8 @@ says so. They are yours to extend.
 - The companion: `status`, `stop`, `close`.
 - The project's data: `data`, `data --relink ID FOLDER` (a project whose
   folder moved), `data --move` (its boards between `.sideco/` and `~/.sideco`).
-- A board's frame: `lane …`, `slice …`, `insert-col`, `rm-col`, `place`,
-  `placing`, `renumber`.
+- A board's frame: `slice …`, `insert-col`, `rm-col`, `place`, `placing`,
+  `renumber`.
 - Across boards: `archive`, `labels`, `relabel`, `follow`,
   `unfollow`, `sessions`, `session name`.
 - The turn to another session: `pass --to agent [--for SESSION]`; the

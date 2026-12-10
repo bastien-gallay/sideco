@@ -5,7 +5,7 @@
  * and the sandbox that holds its shell, for a gesture it makes every day.
  */
 import { addressIn } from "../domain/address.ts";
-import { boardMade } from "../domain/commands.ts";
+import { boardMade, type Command } from "../domain/commands.ts";
 import { asElementId } from "../domain/ids.ts";
 import { said } from "../domain/take-back.ts";
 import { viewOf } from "../domain/viewing.ts";
@@ -44,6 +44,29 @@ function cleared(args: Args, key: string, what: string): string {
   }
   if (value === undefined) throw new Refused(`${key} needs ${what}, or clear: true`);
   return value;
+}
+
+/**
+ * What a call of `lane` asks, by what it gives: a name alone adds a lane (before one, if given); a lane and a
+ * name renames it; a lane and before moves it ("" to the end); a lane and remove takes it away. Anything else is
+ * refused: one gesture a call, never one guessed.
+ */
+function laneCommand(context: ToolContext, args: Args): Command {
+  const board = boardOf(context.hub.workspace, text(args, "board")).id;
+  const lane = text(args, "lane");
+  const name = text(args, "name");
+  const before = given(args, "before");
+  const remove = args.remove === true;
+  if (lane === undefined) {
+    if (name === undefined || remove)
+      throw new Refused("lane needs a name to add one, or the lane it acts on");
+    return { kind: "add-lane", board, label: name, ...(before ? { before } : {}) };
+  }
+  const asked = [name !== undefined, before !== undefined, remove].filter(Boolean).length;
+  if (asked !== 1) throw new Refused("lane takes one of name (rename), before (move) or remove: true");
+  if (remove) return { kind: "remove-lane", board, lane };
+  if (name !== undefined) return { kind: "name-lane", board, lane, label: name };
+  return { kind: "move-lane", board, lane, ...(before ? { before } : {}) };
 }
 
 /** sideco_boards' actions that write, say the address and show the page. */
@@ -93,6 +116,8 @@ export const BOARD_ACTIONS = {
       ...view,
     });
   },
+  // A lane of a kanban or a retro, a story map's version (T664): `sideco lane` on the shell, one gesture a call.
+  lane: (context: ToolContext, args: Args): string => run(context, laneCommand(context, args)),
   // A board's settings, as the shell has them (T663): its question, its folder, an axis of a sort, a key's colour.
   purpose: (context: ToolContext, args: Args): string =>
     run(context, {
