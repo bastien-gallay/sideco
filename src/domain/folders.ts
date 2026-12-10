@@ -67,3 +67,34 @@ export function renameFolder(ws: Workspace, cmd: RenameFolder): BoardEvent[] {
   if (cmd.to === cmd.folder) return [];
   return filed.map((board) => ({ event: "BoardFoldered", board: board.id, folder: cmd.to }));
 }
+
+/** A folder's name folded, so that two that differ by their case, their spaces or their accents meet. */
+const folded = (name: string): string =>
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** The folder there already that a new name nearly is (T688, D81): taken all the same, but said; none, undefined. */
+export function nearFolder(boards: readonly Filed[], name: string): string | undefined {
+  const there = foldersOf(boards);
+  if (!name || there.includes(name)) return undefined;
+  return there.find((folder) => folded(folder) === folded(name));
+}
+
+/** The folder a command files a board in, or renames one to: what a near name is looked for in. */
+function folderNamed(command: Command): string | undefined {
+  if (command.kind === "folder" || command.kind === "create-board") return command.folder;
+  return command.kind === "rename-folder" ? command.to : undefined;
+}
+
+/** What a batch is warned of, read before it: each folder it names that nearly is one there, naming that one. */
+export function nearFolders(ws: Workspace, commands: readonly Command[]): string[] {
+  return commands.flatMap((command) => {
+    const name = folderNamed(command);
+    const near = name === undefined ? undefined : nearFolder(ws.boards, name);
+    return near === undefined ? [] : [`folder "${name}" is new; "${near}" is there already: the same one?`];
+  });
+}

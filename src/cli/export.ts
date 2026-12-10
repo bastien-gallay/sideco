@@ -115,6 +115,7 @@ export async function publish(root: string, ws: Workspace, args: Args, locale: L
     title: b.title,
     format: b.format,
     elements: b.elements.length,
+    ...(b.folder ? { folder: b.folder } : {}),
   }));
   writeFileSync(join(out, "index.html"), toIndexHtml(WORDS[locale].site, entries, meta));
   // Publishing only writes files; a companion out of reach just leaves the address unsaid.

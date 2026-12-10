@@ -3,6 +3,7 @@
  * of commands into recorded events, and tells subscribers about each one.
  * No HTTP here: the server and the tests drive it the same way.
  */
+
 import { type Aliases, bindAlias, resolveAliases } from "../domain/aliases.ts";
 import { type Command, CommandError } from "../domain/commands.ts";
 import { type Context, decide } from "../domain/decide.ts";
@@ -10,6 +11,7 @@ import type { Changes } from "../domain/digest.ts";
 import { Readings } from "../domain/digest-cache.ts";
 import type { Recorded, SidecoEvent } from "../domain/events.ts";
 import { citedIn, filesAt } from "../domain/files-at.ts";
+import { nearFolders } from "../domain/folders.ts";
 import { versionMark } from "../domain/journal-version.ts";
 import { grownFrom } from "../domain/level-two.ts";
 import { forPage, type Opening, RECENT_EVENTS, recentFrom } from "../domain/opening.ts";
@@ -160,7 +162,8 @@ export class Hub {
     const draft = single ? this.workspace : structuredClone(this.workspace);
     const staged: Recorded[] = [];
     const minted: (string | undefined)[] = [];
-    const warnings: string[] = [];
+    // A folder nearly one there already is said (T688), read before the batch files anything.
+    const warnings: string[] = nearFolders(this.workspace, commands);
     const ts = this.now().toISOString();
     let aliases: Aliases = new Map();
     // The first write on a board says how the journal reads from there (T464): a link is a link.

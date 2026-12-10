@@ -2,7 +2,9 @@
  * Board to one self-contained HTML file: the drawing as inline SVG, the facts as
  * tables, no script and no network. This is what `sideco publish` serves.
  */
+
 import { shownImages } from "../files-at.ts";
+import { byFolder } from "../folders.ts";
 import { boardPurpose, findFormat, laneName } from "../formats.ts";
 import { DEFAULT_LOCALE, type Locale, WORDS } from "../i18n.ts";
 import { layoutBoard } from "../layout/index.ts";
@@ -31,6 +33,8 @@ table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--sideco-rule); vertical-align: top; }
 th { color: var(--sideco-muted); font-weight: 600; }
 td.id { font-weight: 700; white-space: nowrap; }
+table.index { table-layout: fixed; }
+table.index th:nth-child(1) { width: 45%; } table.index th:nth-child(2) { width: 25%; } table.index th:nth-child(3) { width: 10%; }
 .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(0,0,0,.2); margin-right: 6px; vertical-align: -1px; }
 ul { padding-left: 20px; }
 a { color: #1A6FAE; }
@@ -153,16 +157,24 @@ export interface IndexEntry {
   title: string;
   format: string;
   elements: number;
+  /** The folder it is filed in (T688): the index groups by it, as the home page. */
+  folder?: string;
 }
 
 export function toIndexHtml(title: string, boards: IndexEntry[], meta: ExportMeta): string {
   const locale = meta.locale ?? DEFAULT_LOCALE;
   const w = WORDS[locale];
-  const items = boards
-    .map((b) => {
-      const name = findFormat(b.format)?.name[locale] ?? b.format;
-      return `<tr><td><a href="${esc(b.id)}.html">${esc(b.title)}</a></td><td>${esc(name)}</td><td>${b.elements}</td><td><a href="${esc(b.id)}.md">Markdown</a> · <a href="${esc(b.id)}.svg">SVG</a> · <a href="${esc(b.id)}.model.json">JSON</a></td></tr>`;
-    })
+  const row = (b: IndexEntry): string => {
+    const name = findFormat(b.format)?.name[locale] ?? b.format;
+    return `<tr><td><a href="${esc(b.id)}.html">${esc(b.title)}</a></td><td>${esc(name)}</td><td>${b.elements}</td><td><a href="${esc(b.id)}.md">Markdown</a> · <a href="${esc(b.id)}.svg">SVG</a> · <a href="${esc(b.id)}.model.json">JSON</a></td></tr>`;
+  };
+  const head = `<thead><tr><th>${w.board}</th><th>${w.workshop}</th><th>${w.elements}</th><th>${w.otherFormats}</th></tr></thead>`;
+  // The boards of no folder, then each folder under its name, as the home page shows them (T688).
+  const tables = byFolder(boards)
+    .map(
+      ({ folder, boards: filed }) =>
+        `${folder ? `<h2>${esc(folder)}</h2>\n` : ""}<table class="index">${head}<tbody>\n${filed.map(row).join("\n")}\n</tbody></table>`,
+    )
     .join("\n");
   return `<!doctype html>
 <html lang="${locale}">
@@ -176,9 +188,7 @@ export function toIndexHtml(title: string, boards: IndexEntry[], meta: ExportMet
 <main>
 <h1>${esc(title)}</h1>
 <p class="meta">${w.published(boards.length, esc(meta.exportedAt.slice(0, 10)))}</p>
-<table><thead><tr><th>${w.board}</th><th>${w.workshop}</th><th>${w.elements}</th><th>${w.otherFormats}</th></tr></thead><tbody>
-${items}
-</tbody></table>
+${tables}
 </main>
 </body>
 </html>

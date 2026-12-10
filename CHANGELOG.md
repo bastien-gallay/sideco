@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A folder new by its name but nearly one there already, by its case, spaces
+  or accents, is taken with a warning naming the one there; `sideco publish`
+  groups its index by folder, as the home page (T688).
 - `sideco board new "Title" --folder "Name"` makes a board in a folder, and the
   MCP's new takes a folder; a board that details a card, or is made of cards,
   takes the folder of the board it comes from when given none (T687).
