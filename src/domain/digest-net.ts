@@ -5,7 +5,9 @@
  * none either. The journal is read once, each event told by the few lines that
  * know it; digest.ts words what is left.
  */
+
 import { columnRunAt, passedInRun } from "./column-run.ts";
+import { counted } from "./counted.ts";
 import { NOTES } from "./digest-notes.ts";
 import type { Point, Recorded } from "./events.ts";
 import { findFormat } from "./formats.ts";
@@ -374,6 +376,7 @@ export function step(
   events: readonly Recorded[],
   i: number,
 ): void {
+  counted.stepped++;
   // A story map's slices, before T404, are its lanes.
   const e = asLaneRecord(raw);
   if (e.event === "BoardCreated") {

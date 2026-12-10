@@ -7,6 +7,7 @@
  */
 
 import { columnAfterMove } from "./columns.ts";
+import { counted } from "./counted.ts";
 import type { Recorded } from "./events.ts";
 import { kindNow } from "./formats.ts";
 import { gatheredByLink, scatteredByUnlink } from "./groups.ts";
@@ -51,6 +52,7 @@ export function findSession(ws: Workspace, id: string): Session | undefined {
 }
 
 export function apply(ws: Workspace, raw: Recorded): void {
+  counted.applied++;
   // A story map's slices, before T404, are its lanes.
   const e = asLaneRecord(raw);
   ws.seq = e.seq;
