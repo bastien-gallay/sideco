@@ -193,17 +193,6 @@ export function boardAction(tokens: readonly string[], board: string | undefined
       case "undo":
       case "redo":
         return { command: { kind: verb, board: target() } };
-      case "place":
-        return {
-          command: {
-            kind: "place",
-            board: target(),
-            cards: [{ id: need(0, "an id"), x: Number(need(1, "x")), y: Number(need(2, "y")) }],
-          },
-        };
-      case "placing":
-        if (at(0) !== "hand" && at(0) !== "auto") throw new UsageError("usage: placing hand|auto");
-        return { command: { kind: "placing", board: target(), byHand: at(0) === "hand" } };
       case "view": {
         const view = viewOf(at(0));
         if (!view) throw new UsageError("usage: view folded|plain");
@@ -211,16 +200,6 @@ export function boardAction(tokens: readonly string[], board: string | undefined
       }
       case "renumber":
         return { command: { kind: "renumber", board: target(), id: need(0, "an id"), to: at(1) } };
-      case "insert-col": {
-        const at = need(0, "a column number");
-        if (!/^\d+$/.test(at)) throw new UsageError(`insert-col takes a whole number, got "${at}"`);
-        return { command: { kind: "insert-column", board: target(), at: Number(at) } };
-      }
-      case "rm-col": {
-        const at = need(0, "a column number");
-        if (!/^\d+$/.test(at)) throw new UsageError(`rm-col takes a whole number, got "${at}"`);
-        return { command: { kind: "remove-column", board: target(), at: Number(at) } };
-      }
       case "focus":
         // Every argument is a card to focus on.
         used = p.length;

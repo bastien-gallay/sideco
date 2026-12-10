@@ -71,7 +71,7 @@ export const CARDS: Writing = {
   tool: {
     name: "sideco_cards",
     description:
-      "Write the cards of a Sideco board, as the sideco command line does. add: a card of a type, placed by col, lane or from a card (linked, with an edge label); answers its id. rename, detail, move (col, lane, before), rm, done, undone, label, unlabel: one card, by its id. attach: the card becomes a part of parent, a task of its story, distinct from a link; detach lets it go. gather: the cards say the same, one group of a retro's points, the oldest seen; ungather takes card out; top puts it on top of its pile, the one seen. retype: the card takes another kind, and the next id of its letter. undo, redo: your own last gesture on the board, named; never the user's, nor another session's; dry_run first says which. move-col: a column of a timeline, or a run of count columns from col, to start at to_col, with their cards (T416). move with to_board: the cards go to another board under their ids; with to_new_board, a title, to a new board of the same workshop made for them, one undo taking it all back; copy: copies of them go there, the cards stay, and it answers each copy. The board is the card's, or the only one; name it otherwise.",
+      "Write the cards of a Sideco board, as the sideco command line does. add: a card of a type, placed by col, lane or from a card (linked, with an edge label); answers its id. rename, detail, move (col, lane, before), rm, done, undone, label, unlabel: one card, by its id. attach: the card becomes a part of parent, a task of its story, distinct from a link; detach lets it go. gather: the cards say the same, one group of a retro's points, the oldest seen; ungather takes card out; top puts it on top of its pile, the one seen. retype: the card takes another kind, and the next id of its letter. undo, redo: your own last gesture on the board, named; never the user's, nor another session's; dry_run first says which. move-col: a column of a timeline, or a run of count columns from col, to start at to_col, with their cards (T416); insert-col: an empty column at col, the others one further; rm-col: column col, empty. place: a card at x, y on a Snap diagram, laid out by hand; placing: hand or auto, how the board is laid out. move with to_board: the cards go to another board under their ids; with to_new_board, a title, to a new board of the same workshop made for them, one undo taking it all back; copy: copies of them go there, the cards stay, and it answers each copy. The board is the card's, or the only one; name it otherwise.",
     inputSchema: {
       type: "object",
       properties: {
@@ -102,7 +102,8 @@ export const CARDS: Writing = {
         col: {
           type: "integer",
           minimum: 1,
-          description: "add, move: the column of a timeline; move-col: the first one moved.",
+          description:
+            "add, move: the column of a timeline; move-col: the first one moved; insert-col, rm-col: the column inserted, empty, or removed, empty.",
         },
         count: {
           type: "integer",
@@ -113,6 +114,13 @@ export const CARDS: Writing = {
           type: "integer",
           minimum: 1,
           description: "move-col: the column the first one moved takes.",
+        },
+        x: { type: "integer", description: "place: where the card stands across, on a Snap diagram." },
+        y: { type: "integer", description: "place: where the card stands down, on a Snap diagram." },
+        placing: {
+          type: "string",
+          enum: ["hand", "auto"],
+          description: "placing: hand, the board laid out by hand (Snap); auto, by its workshop.",
         },
         lane: { type: "string", description: "add, move, copy: the lane of a kanban, a retro or a plan." },
         to_board: { type: "string", description: "move, copy: the board the cards go to (T399)." },
@@ -144,7 +152,7 @@ export const CARDS: Writing = {
     },
   },
   heldBy: ["card", "cards", "from", "before"],
-  words: { label: "title", id: "card", edgeLabel: "edge" },
+  words: { label: "title", id: "card", edgeLabel: "edge", at: "col", byHand: "placing" },
   builds: verbs(
     "add",
     "rename",
@@ -157,6 +165,10 @@ export const CARDS: Writing = {
     "label",
     "unlabel",
     "move-col",
+    "insert-col",
+    "rm-col",
+    "place",
+    "placing",
     "attach",
     "detach",
     "retype",

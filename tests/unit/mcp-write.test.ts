@@ -71,6 +71,10 @@ describe("the writing tools say what the command line says (T350)", () => {
         "label",
         "unlabel",
         "move-col",
+        "insert-col",
+        "rm-col",
+        "place",
+        "placing",
         "attach",
         "detach",
         "retype",
@@ -214,6 +218,35 @@ describe("the writing tools say what the command line says (T350)", () => {
   });
 });
 
+describe("a timeline's columns and a diagram laid out by hand, through sideco_cards (T665)", () => {
+  test("insert-col makes room at a column, rm-col takes an empty one away", async () => {
+    expect((await call("sideco_cards", { action: "insert-col", board: "commande", col: 2 })).isError).toBe(
+      false,
+    );
+    expect(card("C1")?.col).toBe(3);
+    expect((await call("sideco_cards", { action: "rm-col", board: "commande", col: 2 })).isError).toBe(false);
+    expect(card("C1")?.col).toBe(2);
+    // In the tool's words, not the wire's.
+    expect((await call("sideco_cards", { action: "insert-col", board: "commande" })).text).toContain("`col`");
+  });
+
+  test("placing hand lays a diagram out by hand, and place sets a card there; anything but hand or auto is refused", async () => {
+    await call("sideco_boards", { action: "new", title: "Flux", format: "flow", id: "flux" });
+    await call("sideco_cards", { action: "add", board: "flux", type: "action", title: "Faire" });
+    expect((await call("sideco_cards", { action: "placing", board: "flux", placing: "hand" })).isError).toBe(
+      false,
+    );
+    expect(findBoard(hub.workspace, "flux")?.byHand).toBe(true);
+    expect(
+      (await call("sideco_cards", { action: "place", board: "flux", card: "F1", x: 40, y: 80 })).isError,
+    ).toBe(false);
+    expect(findElement(findBoard(hub.workspace, "flux") ?? board(), "F1")?.at).toEqual({ x: 40, y: 80 });
+    expect(
+      (await call("sideco_cards", { action: "placing", board: "flux", placing: "sometimes" })).text,
+    ).toBe("`placing` must be hand or auto");
+  });
+});
+
 describe("sideco_batch: typed actions, all or nothing (T350)", () => {
   test("ids in order, @names for what an earlier action added, as `sideco apply` says it", async () => {
     const applied = await call("sideco_batch", {
@@ -277,7 +310,7 @@ describe("sideco_batch: typed actions, all or nothing (T350)", () => {
     expect(
       (await call("sideco_batch", { action: "apply", actions: [{ tool: "cards", action: "fly" }] })).text,
     ).toBe(
-      'action 1: cards has no action "fly": add, rename, detail, move, copy, rm, done, undone, label, unlabel, move-col, attach, detach, retype, gather, ungather, top',
+      'action 1: cards has no action "fly": add, rename, detail, move, copy, rm, done, undone, label, unlabel, move-col, insert-col, rm-col, place, placing, attach, detach, retype, gather, ungather, top',
     );
   });
 });

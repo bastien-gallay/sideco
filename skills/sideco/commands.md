@@ -44,7 +44,7 @@ says so. They are yours to extend.
 - The companion: `status`, `stop`, `close`.
 - The project's data: `data`, `data --relink ID FOLDER` (a project whose
   folder moved), `data --move` (its boards between `.sideco/` and `~/.sideco`).
-- A board's frame: `slice …`, `insert-col`, `rm-col`, `place`, `placing`,
+- A board's frame: `slice …` (0.2.0's words for a story map's lanes),
   `renumber`.
 - Across boards: `archive`, `labels`, `relabel`, `follow`,
   `unfollow`, `sessions`, `session name`.

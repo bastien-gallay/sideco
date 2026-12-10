@@ -204,22 +204,30 @@ const SURFACES: Record<BoardKind, Row> = {
   },
   place: {
     cli: "place T1 10 20",
-    mcp: { absent: "0.7: T665", action: "sideco_cards.place" },
+    mcp: {
+      tool: "sideco_cards",
+      args: { action: "place", board: "d", card: "F1", x: 10, y: 20 },
+      setup: "placing hand --board d",
+    },
     page: "src/domain/frame-drop.ts",
   },
   placing: {
     cli: "placing hand",
-    mcp: { absent: "0.7: T665", action: "sideco_cards.placing" },
+    mcp: { tool: "sideco_cards", args: { action: "placing", board: "d", placing: "hand" } },
     page: "src/web/card-drop.ts",
   },
   "insert-column": {
     cli: "insert-col 2",
-    mcp: { absent: "0.7: T665", action: "sideco_cards.insert-col" },
+    mcp: { tool: "sideco_cards", args: { action: "insert-col", board: "f", col: 2 } },
     page: "src/web/board-view.ts",
   },
   "remove-column": {
     cli: "rm-col 2",
-    mcp: { absent: "0.7: T665", action: "sideco_cards.rm-col" },
+    mcp: {
+      tool: "sideco_cards",
+      args: { action: "rm-col", board: "f", col: 2 },
+      setup: "insert-col 2 --board f",
+    },
     page: "src/web/board-view.ts",
   },
   "move-column": {
@@ -373,6 +381,8 @@ function fixture(): Hub {
     'add point "Un" --lane went-well --id Q1',
     'add point "Deux" --lane went-well --id Q2',
     'board new "Tri" --format impact-effort --id p',
+    'board new "Flux" --format flow --id d',
+    'add action "Faire" --id F1',
   ].join("\n");
   hub.dispatch(parseBatch(script, undefined).map(parseCommand), { actor: "human" as Actor });
   return hub;

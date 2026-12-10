@@ -147,7 +147,21 @@ const NAMING: Readonly<Record<Verb, Naming>> = {
   },
   unresolve: (l) => ({ note: l.need(0, "a note id") }),
   "move-col": moveCol,
+  "insert-col": (l) => ({ col: column(l, "insert-col") }),
+  "rm-col": (l) => ({ col: column(l, "rm-col") }),
+  place: (l) => ({ card: l.need(0, "an id"), x: Number(l.need(1, "x")), y: Number(l.need(2, "y")) }),
+  placing: (l) => {
+    if (l.at(0) !== "hand" && l.at(0) !== "auto") throw new UsageError("usage: placing hand|auto");
+    return { placing: l.at(0) };
+  },
 };
+
+/** A column's number, whole, as `insert-col` and `rm-col` take it. */
+function column(l: Line, verb: string): number {
+  const at = l.need(0, "a column number");
+  if (!/^\d+$/.test(at)) throw new UsageError(`${verb} takes a whole number, got "${at}"`);
+  return Number(at);
+}
 
 /** A card verb of the line: the board first, so a line with none is refused for that; its words, then the table's build. */
 const said =

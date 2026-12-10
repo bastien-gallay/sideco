@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- The MCP tool `sideco_cards` inserts and removes an empty column of a
+  timeline (`insert-col`, `rm-col`), lays a diagram out by hand (`placing`)
+  and sets a card there (`place`), as the command line does; the two share
+  one table of verbs (T665).
 - The MCP tool `sideco_boards` adds, renames, moves and removes a lane of a
   kanban or a retro, a story map's version, with its action `lane`, as
   `sideco lane` does (T664).

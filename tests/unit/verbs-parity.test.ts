@@ -55,6 +55,11 @@ const SAME: [string, string, string, Record<string, unknown>][] = [
   ["unresolve N1", "notes", "unresolve", { note: "N1" }],
   ["move-col 3 1", "cards", "move-col", { col: 3, to_col: 1 }],
   ["move-col 4-6 2", "cards", "move-col", { col: 4, count: 3, to_col: 2 }],
+  ["insert-col 2", "cards", "insert-col", { col: 2 }],
+  ["rm-col 2", "cards", "rm-col", { col: 2 }],
+  ["place E1 10 20", "cards", "place", { card: "E1", x: 10, y: 20 }],
+  ["placing hand", "cards", "placing", { placing: "hand" }],
+  ["placing auto", "cards", "placing", { placing: "auto" }],
 ];
 
 describe("the command line and the tools say the card verbs alike (T391)", () => {

@@ -155,6 +155,23 @@ export const VERBS = {
     count: integer(args, "count"),
     to: integer(args, "to_col"),
   }),
+  // An empty column of a timeline, inserted or removed (T665: one table for the shell and the tools).
+  "insert-col": (args, board) => ({ kind: "insert-column", board, at: integer(args, "col") }),
+  "rm-col": (args, board) => ({ kind: "remove-column", board, at: integer(args, "col") }),
+  // Where a card stands on a Snap diagram, and whether the board is laid out by hand.
+  place: (args, board) => ({
+    kind: "place",
+    board,
+    cards: [{ id: card(args), x: integer(args, "x"), y: integer(args, "y") }],
+  }),
+  placing: (args, board) => ({ kind: "placing", board, byHand: placingOf(args) }),
 } satisfies Record<string, Build>;
+
+/** `hand` or `auto`, the words of `sideco placing`: a board laid out by hand, or by its workshop. */
+function placingOf(args: Named): boolean {
+  const said = text(args, "placing");
+  if (said !== "hand" && said !== "auto") throw new CommandError("`placing` must be hand or auto", "placing");
+  return said === "hand";
+}
 
 export type Verb = keyof typeof VERBS;
