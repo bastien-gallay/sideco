@@ -7750,22 +7750,52 @@ describe("two sessions on one project", () => {
         const send = box(".pass button.primary");
         const field = box(".pass textarea");
         const pending = box("p.pending");
+        const count = document.querySelector<HTMLElement>(".pending-count");
         return {
           overlaps: [over(picker, send), over(picker, field), over(pending, field), over(pending, picker)],
           inWindow: !!send && send.r <= innerWidth,
           oneLine: (pending?.h ?? 99) < 26,
+          // The count is still read: some of it at the narrowest, whole where there is room.
+          countShown:
+            !!count &&
+            !!pending &&
+            Math.min(count.getBoundingClientRect().right, pending.r) - count.getBoundingClientRect().left >
+              40,
+          countWhole:
+            !!count &&
+            !!pending &&
+            count.scrollWidth <= count.clientWidth &&
+            count.getBoundingClientRect().right <= pending.r,
+          // The long words are those painted when measured, not taken back by a repaint.
+          stillLong: (document.querySelector(".bottom .status-text")?.textContent?.length ?? 0) > 60,
+          says: document.querySelector(".turn-says")?.getBoundingClientRect().width ?? 0,
         };
       });
     try {
-      for (const width of [1440, 1001]) {
+      for (const [width, whole] of [
+        [1440, true],
+        [1001, false],
+      ] as const) {
         await page.setViewportSize({ width, height: 900 });
         await fill();
-        expect(await boxes(), `at ${width} px`).toEqual({
+        const { says, countWhole, ...seen } = await boxes();
+        expect(seen, `at ${width} px`).toEqual({
           overlaps: [false, false, false, false],
           inWindow: true,
           oneLine: true,
+          countShown: true,
+          stillLong: true,
         });
+        if (whole) expect(countWhole, `the count whole at ${width} px`).toBe(true);
       }
+      // A long line typed in the field takes nothing from what Claude has not read.
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await fill();
+      const before = (await boxes()).says;
+      await page.locator(".pass textarea").fill("Un message long, ".repeat(10));
+      await fill();
+      expect(Math.abs((await boxes()).says - before), "the same room, typed or not").toBeLessThan(2);
+      await page.locator(".pass textarea").fill("");
       await shot("t718-bottom-bar");
     } finally {
       await page.setViewportSize({ width: 1440, height: 900 });

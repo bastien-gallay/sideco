@@ -3254,10 +3254,11 @@ legend {
   gap: 16px;
 }
 
-/* Short of room, what Claude has not read gives way first, cut short; then the session's name on the button;
-   the field keeps its width, and nothing of the bar goes over another (T718). */
+/* What Claude has not read takes half the row at most: the form keeps the rest, whatever is typed (T718). */
 .turn-says {
-  flex: 0 1000 auto;
+  flex: 0 1 auto;
+  max-width: 50%;
+  min-width: 0;
   display: grid;
   justify-items: start;
   gap: 2px;
@@ -3272,22 +3273,25 @@ legend {
   font-size: 12.5px;
 }
 
-/* One line, never under the field: the count whole, when Claude will read them cut short, the pointer reading the
-   rest (T718). */
-.pending {
-  display: flex;
-  white-space: nowrap;
-}
+/* Beside the field, one line: the count first, when Claude will read them cut short, the pointer reading the rest;
+   in a column, where there is room, it wraps as it did (T718). */
+@media (min-width: 1001px) {
+  .pending {
+    display: flex;
+    white-space: nowrap;
+  }
 
-.pending-when {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* It gives way long before the count does. */
+  .pending-when {
+    flex: 0 1000 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 /* What Claude has not read yet: a quiet count that leads to the History (T526). */
 .pending-count {
-  flex: none;
   max-width: 100%;
   overflow: hidden;
   margin-right: 2px;
@@ -3334,9 +3338,10 @@ legend {
 }
 
 /* The form takes the room the bar leaves it, its field growing into it, the button at the end (T659). */
+/* Its floor is the field's and the button's, the session's name cut: nothing pushes it under the rest (T718). */
 .pass {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: calc(240px + 6px + 10em);
   display: flex;
   justify-content: flex-end;
   gap: 6px;
@@ -3523,6 +3528,11 @@ legend {
 
   .pass {
     flex: auto;
+    min-width: 0;
+  }
+
+  .turn-says {
+    max-width: none;
   }
 
   .pass textarea {
