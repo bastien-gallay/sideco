@@ -2,6 +2,7 @@
  * From a board to its scene. The format picks the layout; this module is the only
  * place that knows there are several.
  */
+
 import { byLayout, type ElementType, type Format, findFormat, findType, wearsDone } from "../formats.ts";
 import { DEFAULT_LOCALE, formerly, type Locale, WORDS } from "../i18n.ts";
 import { kinMark, kinOf, kinSaid } from "../kin.ts";
@@ -9,6 +10,7 @@ import { kindOf } from "../model.ts";
 import { type Chosen, isTech, labelKey, techSaid } from "../render/labels.ts";
 import { threads } from "../threads.ts";
 import type { Board, Element } from "../workspace.ts";
+import { blurbOf } from "./blurb.ts";
 import {
   dropLane,
   headingSlide,
@@ -23,7 +25,6 @@ import { layoutFramed } from "./frames.ts";
 import { layoutGraph, NODE_LINES } from "./graph.ts";
 import { layoutByHand } from "./hand.ts";
 import {
-  BLURB_LINES,
   blurbHeight,
   CARD_W,
   type Card,
@@ -33,7 +34,6 @@ import {
   headOf,
   KIND_H,
   labelsHeight,
-  plainDetail,
   type Room,
   type Scene,
   type Seen,
@@ -235,33 +235,6 @@ function tipOf(board: Board, e: Element, kind: string, locale: Locale): string {
   ]
     .filter(Boolean)
     .join(" · ");
-}
-
-/** What a card shows of its detail under its name, on a format that shows it: prose cut to its lines, or a list. */
-function blurbOf(format: Format, e: Element, w: number): Pick<Card, "blurb" | "listed"> {
-  if (!format.describes || !e.detail) return {};
-  const chars = Math.floor((charsFor(w) * 13) / 11);
-  const most = format.look?.blurbLines ?? BLURB_LINES;
-  if (format.describes === "list") {
-    const items = listOf(e.detail, chars, most);
-    return items ? { blurb: items, listed: true } : {};
-  }
-  const said = plainDetail(e.detail);
-  return said ? { blurb: wrap(said, chars, most) } : {};
-}
-
-/**
- * A detail that is a list, one item a line, each cut to the card with …; past the
- * lines a card holds, the last says how many more (T410). None when it lists nothing.
- */
-function listOf(detail: string, chars: number, most: number): string[] | undefined {
-  const items = detail
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-  if (items.length === 0) return undefined;
-  const cut = items.map((item) => wrap(item, chars, 1)[0] ?? "");
-  return cut.length <= most ? cut : [...cut.slice(0, most - 1), `… +${cut.length - most + 1}`];
 }
 
 /**
