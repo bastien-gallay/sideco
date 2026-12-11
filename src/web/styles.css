@@ -4007,9 +4007,9 @@ dialog.board-palette .palette-none {
 }
 
 /* A folder's Rename (T699): in sight under the pointer or the keyboard, else out of the way. */
-.home h2.board-folder {
+.home .board-folder-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
 }
 
@@ -4019,7 +4019,7 @@ dialog.board-palette .palette-none {
   opacity: 0;
 }
 
-.home h2.board-folder:hover .folder-rename,
+.home .board-folder-head:hover .folder-rename,
 .home .folder-rename:focus-visible {
   opacity: 1;
 }

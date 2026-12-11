@@ -63,10 +63,11 @@ export function folderHeading(folder: string): HTMLElement {
     tell(folder, renaming.field, renaming.hint);
     return h("div", { class: "board-folder is-renaming" }, renaming.field, renaming.hint);
   }
+  // The heading holds the name alone; Rename beside it.
   return h(
-    "h2",
-    { class: "board-folder", "data-folder": folder },
-    h("span", { class: "board-folder-name" }, folder),
+    "div",
+    { class: "board-folder-head" },
+    h("h2", { class: "board-folder", "data-folder": folder }, folder),
     isLive() &&
       h(
         "button",
