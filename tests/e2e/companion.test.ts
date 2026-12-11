@@ -1149,8 +1149,8 @@ describe("the agent writes, the page follows", () => {
       const field = page.locator(`textarea[name="reply-${first}"]`);
       const resolve = open(first ?? "").locator("button.thread-resolve");
       expect(await field.getAttribute("placeholder")).toMatch(/(⌥↵|Alt \+ Enter) resolves too$/);
-      expect(await resolve.getAttribute("title")).toMatch(/^Resolve \((⌥↵|Alt \+ Enter)\)$/);
-      expect(await resolve.getAttribute("aria-keyshortcuts")).toBe("Alt+Enter");
+      expect(await resolve.getAttribute("title")).toMatch(/^Resolve — (⌥↵|Alt \+ Enter) in the reply$/);
+      expect(await field.getAttribute("aria-keyshortcuts")).toBe("Alt+Enter");
       expect(
         await field.evaluate((f: HTMLTextAreaElement) => {
           const style = getComputedStyle(f);
@@ -1170,6 +1170,16 @@ describe("the agent writes, the page follows", () => {
       await page.keyboard.press("Shift+R");
       await until("resolved", async () => (await page.locator(`li[data-resolved="${first}"]`).count()) === 1);
       await until("on the next line", async () => (await at(second ?? "")) || (await at(third ?? "")));
+
+      // A card's sheet has none of these keys: its answer says none, nor its foot.
+      await card(c).focus();
+      await page.keyboard.press("v");
+      const inSheet = page.locator(`.card-sheet textarea[name="reply-${third}"]`);
+      await inSheet.waitFor();
+      expect(await inSheet.getAttribute("placeholder")).toBe("Reply…");
+      expect(await inSheet.getAttribute("aria-keyshortcuts")).toBeNull();
+      expect(await page.locator(".card-sheet .notes-keys").count()).toBe(0);
+      await page.keyboard.press("Escape");
     } finally {
       await agent("pass", "fils-s531");
       await page.locator("#tab-session").click();

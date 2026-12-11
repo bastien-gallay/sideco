@@ -14,9 +14,14 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const CHORD = MAC ? "⌥↵" : locale === "fr" ? "Alt + Entrée" : "Alt + Enter";
 const SHIFT_R = MAC ? "⇧R" : locale === "fr" ? "Maj + R" : "Shift + R";
 
-const WORDS: Record<Locale, { placeholder: string; keys: [string, string][] }> = {
+const WORDS: Record<
+  Locale,
+  { plain: string; placeholder: string; inReply: string; keys: [string, string][] }
+> = {
   en: {
+    plain: "Reply…",
     placeholder: `Reply… ${CHORD} resolves too`,
+    inReply: `${CHORD} in the reply`,
     keys: [
       ["↓ ↑", "thread to thread"],
       ["R", "reply"],
@@ -26,7 +31,9 @@ const WORDS: Record<Locale, { placeholder: string; keys: [string, string][] }> =
     ],
   },
   fr: {
+    plain: "Répondre…",
     placeholder: `Répondre… ${CHORD} résout aussi`,
+    inReply: `${CHORD} dans la réponse`,
     keys: [
       ["↓ ↑", "de fil en fil"],
       ["R", "répondre"],
@@ -37,11 +44,14 @@ const WORDS: Record<Locale, { placeholder: string; keys: [string, string][] }> =
   },
 };
 
-/** What the answer says before a word is written: how to answer, and the chord that resolves too. */
-export const answerPlaceholder = WORDS[locale].placeholder;
+/**
+ * What the answer says before a word is written: how to answer, and, where the keys of the Notes tab work, the
+ * chord that resolves too. A card's sheet and a thread closed while answered have no such keys.
+ */
+export const answerPlaceholder = (keyed: boolean): string => WORDS[locale][keyed ? "placeholder" : "plain"];
 
-/** The button that resolves, named with its chord: what it says, then the keys that press it from the answer. */
-export const withChord = (label: string): string => `${label} (${CHORD})`;
+/** The button that resolves, named with the chord that presses it from the answer, not from the button. */
+export const withChord = (label: string): string => `${label} — ${WORDS[locale].inReply}`;
 
 /** The keys of a thread, from its line or any of its buttons, and the chord of its answer: one short paragraph. */
 export const notesKeys = (): HTMLElement =>

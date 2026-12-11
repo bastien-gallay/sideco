@@ -161,7 +161,8 @@ class Panel implements NotesPanel {
       ),
       m.live && this.newNote(boardId, m.on),
       closed.length > 0 && this.closed(boardId, closed, m),
-      m.threads.length > 0 && notesKeys(),
+      // Said where they work: in the Notes tab, not a card's sheet; not on the past, where R does nothing.
+      m.live && !m.on && m.threads.length > 0 && notesKeys(),
     ];
   }
 
@@ -278,21 +279,22 @@ class Panel implements NotesPanel {
   }
 
   /** The field that answers a discussion, and its closing button, which says what it will do with the words in it. */
-  private answer(boardId: string, thread: Discussion, state: ThreadState): Answer {
-    // Its chord said on it, as it is pressed from the answer by Alt+Enter too (S531).
-    const closing = h("button", {
-      type: "button",
-      class: "quiet thread-resolve",
-      "aria-keyshortcuts": "Alt+Enter",
-    }) as HTMLButtonElement;
+  private answer(boardId: string, thread: Discussion, state: ThreadState, keyed: boolean): Answer {
+    const closing = h("button", { type: "button", class: "quiet thread-resolve" }) as HTMLButtonElement;
     const offer = (): void => {
       closing.textContent = field.value.trim() ? t.replyAndResolve : t.resolve;
-      closing.title = withChord(closing.textContent);
+      // Its chord said on it where the answer takes Alt+Enter: the Notes tab, an open thread (S531).
+      if (keyed) closing.title = withChord(closing.textContent);
     };
     const { forget, field } = this.field(
       boardId,
       thread.id,
-      { name: `reply-${thread.id}`, placeholder: answerPlaceholder, "aria-label": t.replyTo(thread.id) },
+      {
+        name: `reply-${thread.id}`,
+        placeholder: answerPlaceholder(keyed),
+        "aria-label": t.replyTo(thread.id),
+        ...(keyed ? { "aria-keyshortcuts": "Alt+Enter" } : {}),
+      },
       () => offer(),
     );
     offer();
@@ -330,7 +332,7 @@ class Panel implements NotesPanel {
   private threadItem(boardId: string, thread: Discussion, m: NotesModel, state: ThreadState): HTMLElement {
     const on = thread.on;
     const resolved = state !== "open";
-    const { field, closing, reply } = this.answer(boardId, thread, state);
+    const { field, closing, reply } = this.answer(boardId, thread, state, !m.on && state === "open");
     return h(
       "li",
       {
