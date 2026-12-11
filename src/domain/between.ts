@@ -54,19 +54,21 @@ export function cutThrough(board: Board, link: Edge, id: string, edgeLabel?: str
 }
 
 /**
- * What a batch's cards put on a link between two frames, or between a frame and none, are told (T685): in no
- * frame, where each end is. Read on the workspace before the batch, as the link is.
+ * What a card put on a link is told when it goes in no frame though an end is in one (T685): where each end is,
+ * or that their frame cannot hold its kind. Read on the workspace as the command finds it, in a batch too.
  */
-export function betweenFrames(ws: Workspace, commands: readonly Command[]): string[] {
-  return commands.flatMap((cmd) => {
-    if (cmd.kind !== "add" || !cmd.between) return [];
-    const board = findBoard(ws, cmd.board);
-    const { src, dst } = cmd.between;
-    const [a, b] = board ? [frameOf(board, src), frameOf(board, dst)] : [];
-    if (!board || a === b) return [];
-    const where = (frame: string | undefined) => frame ?? "none";
+export function betweenFrames(ws: Workspace, cmd: Command): string[] {
+  if (cmd.kind !== "add" || !cmd.between) return [];
+  const board = findBoard(ws, cmd.board);
+  const { src, dst } = cmd.between;
+  const [a, b] = board ? [frameOf(board, src), frameOf(board, dst)] : [];
+  if (!board || (a === undefined && b === undefined)) return [];
+  const none = `the new card "${cmd.label}" is in no frame:`;
+  if (a !== b)
     return [
-      `the new card "${cmd.label}" is in no frame: ${src} is in ${where(a)}, ${dst} in ${where(b)}; attach it to one if it belongs there`,
+      `${none} ${src} is in ${a ?? "none"}, ${dst} in ${b ?? "none"}; attach it to one if it belongs there`,
     ];
-  });
+  return frames(board, findElement(board, a ?? ""), { type: cmd.type })
+    ? []
+    : [`${none} ${a} holds no ${cmd.type}`];
 }

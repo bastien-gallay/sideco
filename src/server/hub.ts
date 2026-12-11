@@ -84,15 +84,6 @@ function asGesture(ctx: Context, before: Recorded | undefined, events: SidecoEve
   return [{ ...first, joined: true } as SidecoEvent, ...rest];
 }
 
-/**
- * What a batch is told from the workspace before it, as the hub must read it before a single command applies:
- * a folder nearly one there (T688), a card put on a link between two frames (T685).
- */
-const askedBefore = (ws: Workspace, commands: readonly Command[]): string[] => [
-  ...nearFolders(ws, commands),
-  ...betweenFrames(ws, commands),
-];
-
 /** A board grown from a context (T607): made, then filled. */
 const grows = (command: Command | undefined): boolean =>
   command?.kind === "create-board" && command.from !== undefined;
@@ -173,7 +164,7 @@ export class Hub {
     const staged: Recorded[] = [];
     const minted: (string | undefined)[] = [];
     // Read here, before a batch of one is applied to the workspace.
-    const warnings = askedBefore(this.workspace, commands);
+    const warnings = nearFolders(this.workspace, commands);
     const ts = this.now().toISOString();
     let aliases: Aliases = new Map();
     // The first write on a board says how the journal reads from there (T464): a link is a link.
@@ -192,7 +183,8 @@ export class Hub {
       const decision = atCommand(index, () => decide(draft, citedIn(command, this.dataDir), at));
       // A thread the human is replying in stays open under their words; a card they write on, the agent is warned.
       const warning = atCommand(index, () => this.typing.guard(ctx.actor, command, decision.events));
-      if (warning) warnings.push(warning);
+      // A card put on a link in no frame though an end is in one (T685), as the batch has it so far.
+      warnings.push(...(warning ? [warning] : []), ...betweenFrames(draft, command));
       // A refused undo is recorded alone: in a batch, the batch is refused and leaves no trace.
       if (decision.refused) {
         refusal = new BatchError(decision.refused, index);

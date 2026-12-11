@@ -54,7 +54,7 @@ describe("a card put on a link in a frame (T685)", () => {
 
   test("ends in two frames: in none, and the answer says where each end is", () => {
     const t = table(TWO);
-    expect(betweenFrames(t.ws, [putOn("File", "CT2", "CT3")])).toEqual([
+    expect(betweenFrames(t.ws, putOn("File", "CT2", "CT3"))).toEqual([
       'the new card "File" is in no frame: CT2 is in Y1, CT3 in Y2; attach it to one if it belongs there',
     ]);
     t.do(putOn("File", "CT2", "CT3"));
@@ -63,11 +63,11 @@ describe("a card put on a link in a frame (T685)", () => {
 
   test("one end in a frame, the other in none: in none, said too; both in none or in one: nothing said", () => {
     const t = table(TWO);
-    expect(betweenFrames(t.ws, [putOn("Porte", "P1", "CT1")])).toEqual([
+    expect(betweenFrames(t.ws, putOn("Porte", "P1", "CT1"))).toEqual([
       'the new card "Porte" is in no frame: P1 is in none, CT1 in Y1; attach it to one if it belongs there',
     ]);
-    expect(betweenFrames(t.ws, [putOn("Cache", "CT1", "CT2")])).toEqual([]);
-    expect(betweenFrames(table(SHOP.replace(/attach.*\n?/g, "")).ws, [putOn("Cache", "CT1", "CT2")])).toEqual(
+    expect(betweenFrames(t.ws, putOn("Cache", "CT1", "CT2"))).toEqual([]);
+    expect(betweenFrames(table(SHOP.replace(/attach.*\n?/g, "")).ws, putOn("Cache", "CT1", "CT2"))).toEqual(
       [],
     );
   });
@@ -80,5 +80,42 @@ describe("a card put on a link in a frame (T685)", () => {
       'the new card "File" is in no frame: CT2 is in Y1, CT3 in Y2; attach it to one if it belongs there',
     );
     expect(hub.workspace.boards[0]?.elements.some((e) => e.label === "File")).toBe(true);
+  });
+
+  test("a frame that cannot hold the new card's kind: in none, and said", () => {
+    const t = table(SHOP);
+    const person = parseCommand({
+      kind: "add",
+      board: "boutique",
+      type: "person",
+      label: "Admin",
+      between: { src: "CT1", dst: "CT2" },
+    });
+    expect(betweenFrames(t.ws, person)).toEqual(['the new card "Admin" is in no frame: Y1 holds no person']);
+    t.do(person);
+    expect(parentOf(t, "Admin")).toBeUndefined();
+  });
+
+  test("an end framed or unframed earlier in the same batch: the answer says what was done", () => {
+    const loose = SHOP.replace("attach CT2 Y1", "");
+    const hub = new Hub(memoryJournal(), () => new Date(T0));
+    hub.dispatch(parseBatch(loose, undefined).map(parseCommand), { actor: "agent" });
+    const framed = hub.dispatch(
+      [
+        parseCommand({ kind: "attach", board: "boutique", id: "CT2", parent: "Y1" }),
+        putOn("N", "CT1", "CT2"),
+      ],
+      { actor: "agent" },
+    );
+    expect(hub.workspace.boards[0]?.elements.find((e) => e.label === "N")?.parent).toBe("Y1");
+    expect(framed.warnings.filter((w) => w.includes("no frame"))).toEqual([]);
+    const unframed = hub.dispatch(
+      // The link CT1 → CT2 runs through N now: M goes on N → CT2.
+      [parseCommand({ kind: "detach", board: "boutique", id: "CT2" }), putOn("M", "CT3", "CT2")],
+      { actor: "agent" },
+    );
+    expect(unframed.warnings).toContain(
+      'the new card "M" is in no frame: CT3 is in Y1, CT2 in none; attach it to one if it belongs there',
+    );
   });
 });
