@@ -50,7 +50,6 @@ import { TabStop } from "./tab-stop.ts";
 import { type AddPlace, addedAt, type Direction, keyAdd, neighbour, readingGroups } from "./view.ts";
 import { writeUnder } from "./write-under.ts";
 
-/** The offers drawn in the headings: they come down with them when the board scrolls. */
 const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.8, 1, 1.25, 1.5];
 /** A card's move on the board, as styles.css times it (`.card` transition), and a little more. */
 const CARD_MOVE_MS = 300;

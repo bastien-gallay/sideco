@@ -539,6 +539,8 @@ export interface Offer {
 }
 
 const OFFER_H = 22;
+/** The colours of a "+" that adds no card of a kind's colour: a column, a lane, a card between two (T700). */
+export const NEUTRAL = { fill: "#FFFFFF", ink: "#1F2328" } as const;
 const OFFER_GAP = 6;
 /** How far under the last card an offer sits, when the room is larger than that. */
 const OFFER_REACH = 56;
@@ -566,8 +568,7 @@ export function addOffers(
         column: target.col,
         label: MESSAGES[locale].insertColumn,
         text: "+",
-        fill: "#FFFFFF",
-        ink: "#1F2328",
+        ...NEUTRAL,
         x: room.x - w / 2,
         y: (room.h - OFFER_H) / 2,
         w,
@@ -583,8 +584,7 @@ export function addOffers(
         ...(target.before ? { before: target.before } : {}),
         label: MESSAGES[locale].addLane,
         text: "+",
-        fill: "#FFFFFF",
-        ink: "#1F2328",
+        ...NEUTRAL,
         x: room.x - w / 2,
         y: room.y + (room.h - OFFER_H) / 2,
         w,
@@ -636,8 +636,7 @@ function laneRemoval(board: Board, lane: string, locale: Locale, span?: Seen): O
       lane,
       label: MESSAGES[locale].removeLane(laneName(format, board, lane, locale)),
       text: "×",
-      fill: "#FFFFFF",
-      ink: "#1F2328",
+      ...NEUTRAL,
       // Left of the count of cards, at the right of the heading.
       x: heading.x + heading.w - w - 44,
       y: heading.y + (heading.h - OFFER_H) / 2,
@@ -658,8 +657,7 @@ function stepRemoval(board: Board, col: number, locale: Locale, seen?: Seen): Of
       column: col,
       label: MESSAGES[locale].removeStep(col),
       text: "×",
-      fill: "#FFFFFF",
-      ink: "#1F2328",
+      ...NEUTRAL,
       x: top.x + top.w - w - 8,
       y: top.y + 4,
       w,

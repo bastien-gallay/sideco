@@ -110,8 +110,13 @@ export class OfferLayer {
   private addBetween(offer: SVGGElement, typeId: string): void {
     const at = placeOn(this.pointed, typeId);
     const r = offer.getBoundingClientRect();
-    if (at && at.before === offer.dataset.before)
-      this.hooks.add(at.type, { ...at, x: r.left + r.width / 2 - 76, y: r.top + r.height / 2 - 20 });
+    if (at)
+      this.hooks.add(at.type, {
+        ...at,
+        before: offer.dataset.before,
+        x: r.left + r.width / 2 - 76,
+        y: r.bottom,
+      });
   }
 
   /** Opens the editor for a new card of this kind where the pointer is: in its cell, or at the end of its lane. */
