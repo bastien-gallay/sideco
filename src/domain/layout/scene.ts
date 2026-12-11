@@ -235,6 +235,8 @@ export function blurbHeight(lines: number): number {
 
 const HEADING = /^\s*#{1,6}\s+/;
 const ITEM = /^\s*(?:[-*+]|\d{1,9}[.)])\s+/;
+/** One word, a colon, and words after it: « Intention : … ». */
+const RUBRIC = /^\p{L}[\p{L}'’-]{0,19} ?: +(?=\S)/u;
 
 /**
  * A detail as plain words on one line: its first paragraph, without the marks of its markdown. A heading
@@ -250,17 +252,24 @@ export function plainDetail(detail: string): string {
     .filter((line) => line.trim());
   const said = lines.map((line, i) => {
     if (HEADING.test(line)) return `${line.replace(HEADING, "")} —`;
-    const after = ITEM.test(line) && i > 0 && !HEADING.test(lines[i - 1] ?? "") ? "· " : "";
+    // A list stands apart from what comes before it, unless a heading or a line ending with a colon announces it.
+    const before = lines[i - 1] ?? "";
+    const after =
+      ITEM.test(line) && i > 0 && !HEADING.test(before) && !before.trimEnd().endsWith(":") ? "· " : "";
     return after + line.replace(ITEM, "");
   });
-  return said
-    .join(" ")
-    .replace(/\[([^\]\n]+)\]\([^()\s]+\)/g, "$1")
-    .replace(/(\*\*|__|`)/g, "")
-    .replace(/(^|\s)[*_]([^*_\s][^*_]*?)[*_](?=\s|[.,;:!?)]|$)/g, "$1$2")
-    .replace(/\s+/g, " ")
-    .replace(/\s*—$/, "")
-    .trim();
+  return (
+    said
+      .join(" ")
+      .replace(/\[([^\]\n]+)\]\([^()\s]+\)/g, "$1")
+      .replace(/(\*\*|__|`)/g, "")
+      .replace(/(^|\s)[*_]([^*_\s][^*_]*?)[*_](?=\s|[.,;:!?)]|$)/g, "$1$2")
+      .replace(/\s+/g, " ")
+      .replace(/\s*—$/, "")
+      .trim()
+      // A rubric that opens it, one word and a colon as our cards open, says nothing of the card (O2).
+      .replace(RUBRIC, "")
+  );
 }
 
 /** The row of chips at the foot of a card that wears labels. */

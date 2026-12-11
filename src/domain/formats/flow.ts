@@ -22,7 +22,8 @@ export const FLOW: Format = {
   layout: "graph",
   // Its cards show the start of their detail under their name (S128, T696, D83).
   describes: "prose",
-  blurbLines: 2,
+  // One line: a diagram's cards are as tall as its tallest, one detail grows them all (D5).
+  blurbLines: 1,
   lanes: [],
   types: [
     {

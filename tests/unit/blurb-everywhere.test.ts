@@ -4,6 +4,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { type Card, layoutBoard } from "../../src/domain/layout/index.ts";
+import { plainDetail } from "../../src/domain/layout/scene.ts";
 import { FLOW, IMPACT_EFFORT, KANBAN, LANED_MAP, ORDERING, table } from "../support.ts";
 
 const LONG =
@@ -34,7 +35,7 @@ function apart(cards: Card[]): void {
 
 describe("the detail under a card's name (T696)", () => {
   const cases = [
-    ["flow", FLOW, "F1", 2],
+    ["flow", FLOW, "F1", 1],
     ["event-storming", ORDERING, "Commande passée", 2],
     ["story-map", LANED_MAP, "Voir le catalogue", 2],
     ["impact-effort", IMPACT_EFFORT, "I1", 2],
@@ -62,7 +63,7 @@ describe("the detail under a card's name (T696)", () => {
   });
 
   test("a detail that opens on a heading or a list reads as words, without its marks", () => {
-    const blurbOf = (detail: string) => card(laid(FLOW, ["F1"], detail), "F1").blurb?.join(" ");
+    const blurbOf = plainDetail;
     // A heading over its paragraph, as a detail written in markdown has it: the heading, then the words.
     expect(blurbOf("## Intention\n\nPayer avant de servir")).toBe("Intention — Payer avant de servir");
     expect(blurbOf("## Intention\nPayer avant de servir")).toBe("Intention — Payer avant de servir");
@@ -70,7 +71,23 @@ describe("the detail under a card's name (T696)", () => {
     expect(blurbOf("## Intention")).toBe("Intention");
     expect(blurbOf("- carte\n- espèces")).toBe("carte · espèces");
     expect(blurbOf("1. choisir\n2. payer")).toBe("choisir · payer");
-    expect(blurbOf("Moyens :\n- carte\n- espèces")).toBe("Moyens : · carte · espèces");
+    expect(blurbOf("Moyens :\n- carte\n- espèces")).toBe("carte · espèces");
+  });
+});
+
+describe("a rubric that opens the detail is left out (T696, O2)", () => {
+  const blurbOf = (detail: string) => card(laid(KANBAN, ["T2"], detail), "T2").blurb?.join(" ");
+
+  test("one word and a colon, as our cards open: the words after it show", () => {
+    expect(blurbOf("Intention : voir le jeu")).toBe("voir le jeu");
+    expect(blurbOf("**Intention** : voir le jeu")).toBe("voir le jeu");
+    expect(blurbOf("Idée: un menu")).toBe("un menu");
+  });
+
+  test("not a sentence with a colon further on, nor a rubric with nothing after it", () => {
+    expect(blurbOf("Payer en ligne : carte")).toBe("Payer en ligne : carte");
+    expect(blurbOf("Intention :")).toBe("Intention :");
+    expect(blurbOf("12:30 la revue")).toBe("12:30 la revue");
   });
 });
 
