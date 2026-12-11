@@ -84,10 +84,12 @@ export function linkSection(
   live: boolean,
   heading: string,
   choose: (id: string) => void,
+  writing = false,
 ): HTMLElement | false {
   if (naming && !rows.some((r) => keyOf(r) === keyOf(naming as LinkRow))) naming = undefined;
   if (rows.length === 0) return false;
-  shown = { list: h("ul", { class: "link-rows" }), rows, live, choose };
+  // While the card's detail is written, what would take the keyboard from it waits, as focus and piles do.
+  shown = { list: h("ul", { class: "link-rows" }), rows, live: live && !writing, choose };
   // Not on the page yet: the panel's own paint keeps the keyboard.
   drawRows();
   return h("section", { class: "card-panel-links", "aria-label": heading }, h("h3", {}, heading), shown.list);

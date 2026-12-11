@@ -892,7 +892,7 @@ const paintCardPanel = region(cardPanel, (m: CardPanelModel) => [
   labelSection(m, speak),
   m.live && !m.editing && focusButton(m.id, m.inFocus),
   ...(m.live && !m.editing ? pileButtons(m.id, m.pile) : []),
-  linkSection(m.links, m.live, WORDS[locale].links, select),
+  linkSection(m.links, m.live, WORDS[locale].links, select, m.editing),
   // The board it opens is named; a system that opens none offers to make its containers (T569).
   m.opens ? opensRow(m.opens) : m.live && containersRow(m.containers),
 ]);

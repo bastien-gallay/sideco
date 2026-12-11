@@ -48,6 +48,28 @@ function typeHere(): string | undefined {
 }
 
 /**
+ * Where a step's editor opens for a link, its corner on screen: half a new card's size (152 by 88, at the
+ * board's zoom) up and left of the link's "+", the whole editor within the board's visible part. A link not
+ * drawn yet, the board still painting: in the middle of the board, never nothing.
+ */
+function editorCorner(layer: SVGGElement, link: Pair): { x: number; y: number } | undefined {
+  const conn = connOf(layer, link);
+  const spot = conn && spotOf(conn);
+  const ctm = layer.getScreenCTM();
+  const seen = layer.closest(".canvas-scroll")?.getBoundingClientRect();
+  if (!ctm || !seen) return undefined;
+  const at = spot
+    ? new DOMPoint(spot.x, spot.y).matrixTransform(ctm)
+    : { x: seen.left + seen.width / 2, y: seen.top + seen.height / 2 };
+  const [w, h] = [152 * ctm.a, 88 * ctm.a];
+  const within = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(v, hi));
+  return {
+    x: within(at.x - w / 2, seen.left + 8, seen.right - w - 8),
+    y: within(at.y - h / 2, seen.top + 8, seen.bottom - h - 8),
+  };
+}
+
+/**
  * Shows a "+" on the link under the pointer of a flow, while nothing else is under
  * way and the board is the present one; a click on it puts a step there. What the bar
  * of a picked link and the Links of the Detail tab offer is then `insertOffer`'s.
@@ -60,20 +82,9 @@ export function mountLinkInsert(layer: SVGGElement, hooks: InsertHooks): void {
   };
   /** The step's editor where the "+" of the link is, as drawn now, kept within the board's visible part. */
   const put = (link: Pair, back?: string): void => {
-    const conn = connOf(layer, link);
     const type = typeHere();
-    const spot = conn && spotOf(conn);
-    const ctm = layer.getScreenCTM();
-    if (!type || !spot || !ctm || hooks.busy()) return;
-    const at = new DOMPoint(spot.x, spot.y).matrixTransform(ctm);
-    const seen = layer.closest(".canvas-scroll")?.getBoundingClientRect();
-    const within = (v: number, lo = -Infinity, hi = Infinity): number => Math.min(Math.max(v, lo), hi);
-    // The editor's corner, half a new card's size (152 by 88, at the board's zoom) up and left of the "+".
-    hooks.insert(type, link, {
-      back,
-      x: within(at.x, seen && seen.left + 80, seen && seen.right - 80) - 76 * ctm.a,
-      y: within(at.y, seen && seen.top + 50, seen && seen.bottom - 50) - 44 * ctm.a,
-    });
+    const corner = editorCorner(layer, link);
+    if (type && corner && !hooks.busy()) hooks.insert(type, link, { ...corner, back });
   };
   layer.addEventListener("pointerover", (event) => {
     const target = event.target as Element;

@@ -6210,7 +6210,12 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
       await page.keyboard.press("Escape");
       await page.locator("textarea.card-editor").waitFor({ state: "hidden" });
       expect(await edges("etapes")).toEqual([`${stock}>${ship}:oui`]);
-      expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+      await until("the keyboard back on the card", async () =>
+        page.evaluate(
+          (id) => document.activeElement?.closest("g.card")?.getAttribute("data-id") === id,
+          stock,
+        ),
+      );
 
       // Its name written, the step stands on the link; the keyboard is on the new card.
       await open();
