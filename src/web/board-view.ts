@@ -7,7 +7,7 @@
 import { columnMove } from "../domain/activity-moves.ts";
 import type { Command } from "../domain/commands.ts";
 import { type Format, findFormat, findType, isDone, lanesOf } from "../domain/formats.ts";
-import { layoutBoard, locate, type Scene, stepDrop, type Target, vacancy } from "../domain/layout/index.ts";
+import { layoutBoard, locate, type Scene, stepDrop, type Target } from "../domain/layout/index.ts";
 import { pairKey } from "../domain/model.ts";
 import { arrowDefs, bandMarkup } from "../domain/render/svg.ts";
 import type { Board } from "../domain/workspace.ts";
@@ -35,7 +35,7 @@ import { type Held, headingsDrop, holdInView, liftHeadings } from "./headings.ts
 import { focusNext, keepingFocus } from "./keep-focus.ts";
 import { LaneDrag } from "./lane-drag.ts";
 import { mountLaneFold, seen } from "./lane-fold.ts";
-import { laneNamed, laneNames, offersAt } from "./lane-names.ts";
+import { laneNamed, laneNames } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
 import { linkHandle } from "./link-handle.ts";
 import { linkChosen, linkFrom, wireReleased } from "./link-hint.ts";
@@ -43,6 +43,7 @@ import { insertOffer, mountLinkInsert } from "./link-insert.ts";
 import { locale, t } from "./locale.ts";
 import { type MoveHooks, moveBy as sendMove } from "./move-by.ts";
 import { type NoteWriting, writeNoteOn, writeNoteOnLink } from "./note-writer.ts";
+import { OfferLayer } from "./offer-layer.ts";
 import { arrange } from "./reading-order.ts";
 import { changed, isLive, send, state } from "./store.ts";
 import { TabStop } from "./tab-stop.ts";
@@ -50,7 +51,6 @@ import { type AddPlace, addedAt, type Direction, keyAdd, neighbour, readingGroup
 import { writeUnder } from "./write-under.ts";
 
 /** The offers drawn in the headings: they come down with them when the board scrolls. */
-const HEADING_OFFERS: ReadonlySet<string> = new Set(["lane", "remove-lane", "column", "remove-column"]);
 const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.8, 1, 1.25, 1.5];
 /** A card's move on the board, as styles.css times it (`.card` transition), and a little more. */
 const CARD_MOVE_MS = 300;
@@ -69,6 +69,22 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   const heads = root.appendChild(svg("g", { class: "layer-heads" }));
   // The "+" stays over everything: the one that inserts a column sits on the step numbers.
   const adds = root.appendChild(svg("g", { class: "layer-adds" }));
+  const offerLayer = new OfferLayer(adds, {
+    board: () => board,
+    quiet: () =>
+      !isLive() || editor.writing() || carry.moving() || laneCarry.busy() || stepDrag?.moving === true,
+    seen: () => (board ? seen(board, span) : undefined),
+    bands: () => scene.bands,
+    drop: () => headsDrop(),
+    matrix: () => root.getScreenCTM(),
+    add: (type, place) => beginAdd(type, place),
+    nameLane: (offer) => lanes.nameNew(offer),
+    removeLane: (lane) => lanes.remove(lane),
+    removeStep: (col) => removeStep(col),
+    insertColumn: (col) => {
+      if (board && isLive()) void send({ kind: "insert-column", board: board.id, at: col });
+    },
+  });
   const scroll = h("div", { class: "canvas-scroll" });
   scroll.append(root);
   const tools = h("div", { class: "card-tools", hidden: true });
@@ -76,7 +92,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   const editor = mountEditor(host, {
     opened() {
       tools.hidden = true;
-      paintOffers();
+      offerLayer.paint();
     },
     // Given up, the words leave the keyboard on the card they were about; saved as a card, that card takes it.
     back: (id) => !stop.waiting() && nodes.get(id)?.g.focus({ preventScroll: true }),
@@ -121,9 +137,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
    * rather than wider lanes.
    */
   let span: number | undefined;
-  /** Where the pointer is, as a place to add to; and what is drawn there, to repaint only on a change. */
-  let pointed: Target = { kind: "none" };
-  let offered = "";
   let paintedBoard: string | undefined;
   /** The link the human clicked, and where, so its toolbar opens under the pointer. */
   let pickedLink: links.PickedLink | undefined;
@@ -138,8 +151,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     live: () => isLive() && !editor.writing(),
     hold: holdHeadings,
     quiet: () => {
-      pointed = { kind: "none" };
-      paintOffers();
+      offerLayer.clear();
     },
     letGo,
     dropped: () => {
@@ -255,7 +267,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       });
     dressHost(host, board);
     paintTools();
-    paintOffers();
+    offerLayer.paint();
   }
 
   /** What holding the headings in view reads: where the board is scrolled, and what is in the human's hand. */
@@ -274,7 +286,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   /** Keeps the names of rows, steps and lanes on screen while the board scrolls under them (headings.ts). */
   function holdHeadings(): void {
     holdInView(held());
-    paintOffers();
+    offerLayer.paint();
   }
 
   /** How far the headings came down with the scroll: what is offered there comes down too. */
@@ -291,53 +303,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
 
   /** How much of the top and of the left the frozen names cover, in scene units. */
   let frozen = { top: 0, left: 0 };
-
-  /** Draws a "+" for each kind of card that can be added where the pointer is. */
-  function paintOffers(): void {
-    const quiet =
-      !board ||
-      !isLive() ||
-      editor.writing() ||
-      carry.moving() ||
-      laneCarry.busy() ||
-      stepDrag?.moving === true;
-    const offers = quiet || !board ? [] : offersAt(board, pointed, locale, seen(board, span), scene.bands);
-    const drop = headsDrop();
-    const signature = JSON.stringify({ offers, drop });
-    if (signature === offered) return;
-    offered = signature;
-    adds.replaceChildren(
-      ...offers.map((offer) => {
-        const g = svg("g", {
-          class: offer.type === "column" ? "add-here insert-column" : "add-here",
-          "data-type": offer.type,
-          ...(offer.column === undefined ? {} : { "data-column": offer.column }),
-          ...(offer.before === undefined ? {} : { "data-before": offer.before }),
-          ...(offer.lane === undefined ? {} : { "data-lane": offer.lane }),
-          role: "button",
-          "aria-label": offer.label,
-          transform: `translate(${offer.x} ${offer.y + (HEADING_OFFERS.has(offer.type) ? drop : 0)})`,
-        });
-        const title = svg("title", {});
-        title.textContent = offer.label;
-        const text = svg("text", { x: offer.w / 2, y: offer.h / 2, fill: offer.ink });
-        text.textContent = offer.text;
-        g.append(title, svg("rect", { width: offer.w, height: offer.h, rx: 6, fill: offer.fill }), text);
-        return g;
-      }),
-    );
-  }
-
-  /** Opens the editor for a new card of this kind where the pointer is: in its cell, or at the end of its lane. */
-  function addHere(typeId: string): void {
-    const room = board ? vacancy(board, pointed, seen(board, span)) : undefined;
-    const matrix = root.getScreenCTM();
-    if (!room || !matrix || pointed.kind === "none") return;
-    const corner = new DOMPoint(room.x, room.y).matrixTransform(matrix);
-    const at = placeOn(pointed, typeId);
-    // At the foot of its cell, where its editor opens: not before the card under the pointer.
-    if (at) beginAdd(typeId, { ...at, before: undefined, x: corner.x, y: corner.y });
-  }
 
   /**
    * A card the keyboard sent elsewhere: once it has landed, it is brought into
@@ -651,7 +616,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     node: (id) => nodes.get(id)?.g,
     lifted: () => {
       tools.hidden = true;
-      paintOffers();
+      offerLayer.paint();
     },
     choose,
     dropped: () => {
@@ -687,12 +652,10 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (offerAt(event.target)) return;
     const at = toScene(event);
     // The headings come down with the scroll: what they offer is where they are drawn.
-    pointed = inHeadings(at.x, at.y) ?? locate(board, at.x, at.y, undefined, seen(board, span));
-    paintOffers();
+    offerLayer.point(inHeadings(at.x, at.y) ?? locate(board, at.x, at.y, undefined, seen(board, span)));
   });
   root.addEventListener("pointerleave", () => {
-    pointed = { kind: "none" };
-    paintOffers();
+    offerLayer.clear();
   });
 
   root.addEventListener("pointermove", (event) => carry.move(event));
@@ -706,8 +669,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
       stepDrag.moving = true;
       root.setPointerCapture(event.pointerId);
       root.classList.add("is-grabbing");
-      pointed = { kind: "none" };
-      paintOffers();
+      offerLayer.clear();
     }
     if (!stepDrag.moving) return;
     stepDrag.dx = x - stepDrag.startX;
@@ -755,15 +717,6 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   let dropped = false;
 
   /** A click on what the board offers: a lane, a column or a card to add, a lane or a column to remove. */
-  function takeOffer(offer: SVGGElement): void {
-    const { column, type, lane } = offer.dataset;
-    if (type === "lane") lanes.nameNew(offer);
-    else if (type === "remove-lane" && lane) lanes.remove(lane);
-    else if (type === "remove-column" && column !== undefined) removeStep(Number(column));
-    else if (column === undefined) addHere(type ?? "");
-    else if (board && isLive()) void send({ kind: "insert-column", board: board.id, at: Number(column) });
-  }
-
   root.addEventListener("click", (event) => {
     const wasDrop = dropped;
     dropped = false;
@@ -773,7 +726,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (cardAt(target)) return;
     const offer = offerAt(target);
     if (offer) {
-      takeOffer(offer);
+      offerLayer.take(offer);
       return;
     }
     pickedLink = isLive() ? links.linkAt(target, event, host.getBoundingClientRect()) : undefined;
