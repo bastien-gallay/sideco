@@ -10,8 +10,8 @@ import { locale } from "./locale.ts";
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** Alt+Enter as the reader's keyboard writes it. */
-const CHORD = MAC ? "⌥↵" : locale === "fr" ? "Alt + Entrée" : "Alt + Enter";
+/** Alt+Enter as the reader's keyboard writes it, short, as the keys sheet does: it must fit the answer's placeholder. */
+const CHORD = MAC ? "⌥↵" : "Alt + ↵";
 const SHIFT_R = MAC ? "⇧R" : locale === "fr" ? "Maj + R" : "Shift + R";
 
 const WORDS: Record<
@@ -20,7 +20,7 @@ const WORDS: Record<
 > = {
   en: {
     plain: "Reply…",
-    placeholder: `Reply… ${CHORD} resolves too`,
+    placeholder: `Reply… ${CHORD} resolves`,
     inReply: `${CHORD} in the reply`,
     keys: [
       ["↓ ↑", "thread to thread"],
@@ -32,7 +32,7 @@ const WORDS: Record<
   },
   fr: {
     plain: "Répondre…",
-    placeholder: `Répondre… ${CHORD} résout aussi`,
+    placeholder: `Répondre… ${CHORD} résout`,
     inReply: `${CHORD} dans la réponse`,
     keys: [
       ["↓ ↑", "de fil en fil"],

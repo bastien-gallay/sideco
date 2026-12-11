@@ -1148,8 +1148,8 @@ describe("the agent writes, the page follows", () => {
       // The answer and Resolve say Alt+Enter, the placeholder whole in the answer.
       const field = page.locator(`textarea[name="reply-${first}"]`);
       const resolve = open(first ?? "").locator("button.thread-resolve");
-      expect(await field.getAttribute("placeholder")).toMatch(/(⌥↵|Alt \+ Enter) resolves too$/);
-      expect(await resolve.getAttribute("title")).toMatch(/^Resolve — (⌥↵|Alt \+ Enter) in the reply$/);
+      expect(await field.getAttribute("placeholder")).toMatch(/^Reply… (⌥↵|Alt \+ ↵) resolves$/);
+      expect(await resolve.getAttribute("title")).toMatch(/^Resolve — (⌥↵|Alt \+ ↵) in the reply$/);
       expect(await field.getAttribute("aria-keyshortcuts")).toBe("Alt+Enter");
       // Read whole at any width of the panel: the field grows with its words, the placeholder's too.
       expect(
