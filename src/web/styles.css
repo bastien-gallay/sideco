@@ -3254,11 +3254,14 @@ legend {
   gap: 16px;
 }
 
+/* Short of room, what Claude has not read gives way first, cut short; then the session's name on the button;
+   the field keeps its width, and nothing of the bar goes over another (T718). */
 .turn-says {
+  flex: 0 1000 auto;
   display: grid;
   justify-items: start;
   gap: 2px;
-  min-width: 0;
+  min-width: 7em;
 }
 
 .pending,
@@ -3268,6 +3271,11 @@ legend {
   text-overflow: ellipsis;
   color: var(--muted);
   font-size: 12.5px;
+}
+
+/* One line, cut short, the pointer reading the rest: never under the field (T718). */
+.pending {
+  white-space: nowrap;
 }
 
 /* What Claude has not read yet: a quiet count that leads to the History (T526). */
@@ -3319,7 +3327,7 @@ legend {
 
 /* The form takes the room the bar leaves it, its field growing into it, the button at the end (T659). */
 .pass {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
   justify-content: flex-end;
@@ -3329,6 +3337,7 @@ legend {
 /* The session the turn goes to, said on the button when there is a choice: cut short, it never widens the bar. */
 .pass button.primary {
   display: inline-flex;
+  min-width: 0;
   max-width: 22em;
   white-space: nowrap;
 }

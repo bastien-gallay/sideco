@@ -204,6 +204,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- With several sessions, a long status and changes Claude has not read, the
+  bottom bar keeps each thing in its place: what Claude has not read is cut
+  to one line, its whole text under the pointer, then the session's name on
+  the button; the session's choice no longer covers Send to Claude (T718).
 - In the Notes tab, the keyboard on a thread's card title, Reply or Resolve
   stays there when the tab is drawn again, as when Claude writes, rather than
   falling to the page (T711).

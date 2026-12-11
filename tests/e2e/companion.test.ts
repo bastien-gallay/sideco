@@ -7719,6 +7719,55 @@ describe("two sessions on one project", () => {
     );
   });
 
+  test("with two sessions, a long status and changes not read, nothing of the bottom bar goes over another (T718)", async () => {
+    await picker().waitFor();
+    // The longest the bar says: Claude silent for a while, and when it will read what it has not.
+    const fill = () =>
+      page.evaluate(() => {
+        const status = document.querySelector(".bottom .status-text");
+        if (status)
+          status.textContent =
+            "No word from Claude for over 5 min. If it was interrupted (Esc), write to it in the terminal.";
+        const pending = document.querySelector("p.pending");
+        if (pending?.lastChild?.nodeType === Node.TEXT_NODE) pending.lastChild.remove();
+        pending?.append(
+          " · Claude will read them after its current action, or at your next message in the terminal if it was interrupted.",
+        );
+      });
+    const boxes = () =>
+      page.evaluate(() => {
+        const box = (selector: string) => {
+          const r = document.querySelector(selector)?.getBoundingClientRect();
+          return r && { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height };
+        };
+        type Box = NonNullable<ReturnType<typeof box>>;
+        const over = (a?: Box, b?: Box) => !!a && !!b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+        const picker = box(".turn .session-picker");
+        const send = box(".pass button.primary");
+        const field = box(".pass textarea");
+        const pending = box("p.pending");
+        return {
+          overlaps: [over(picker, send), over(picker, field), over(pending, field), over(pending, picker)],
+          inWindow: !!send && send.r <= innerWidth,
+          oneLine: (pending?.h ?? 99) < 26,
+        };
+      });
+    try {
+      for (const width of [1440, 1001]) {
+        await page.setViewportSize({ width, height: 900 });
+        await fill();
+        expect(await boxes(), `at ${width} px`).toEqual({
+          overlaps: [false, false, false, false],
+          inWindow: true,
+          oneLine: true,
+        });
+      }
+      await shot("t718-bottom-bar");
+    } finally {
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+  });
+
   test("B gives the list of boards the keyboard, S the list of sessions; chosen or left, the keyboard is back on the board (T275, T273)", async () => {
     const holds = () => page.evaluate(() => (document.activeElement as HTMLSelectElement | null)?.name ?? "");
     const onCard = () =>

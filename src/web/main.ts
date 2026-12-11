@@ -942,7 +942,7 @@ const paintTurnSays = region(turnSays, (m: TurnModel) => {
     // The count, quiet, leads to what is not read yet (T526); when Claude will read them follows, quieter.
     h(
       "p",
-      { class: "pending" },
+      { class: "pending", title: m.pending > 0 && mayHandOver ? `${count} · ${m.hint}` : undefined },
       h("button", { type: "button", class: "pending-count", onclick: seeHistory }, count),
       m.pending > 0 && mayHandOver ? ` · ${m.hint}` : "",
     ),
