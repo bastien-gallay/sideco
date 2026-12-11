@@ -1151,16 +1151,11 @@ describe("the agent writes, the page follows", () => {
       expect(await field.getAttribute("placeholder")).toMatch(/(⌥↵|Alt \+ Enter) resolves too$/);
       expect(await resolve.getAttribute("title")).toMatch(/^Resolve — (⌥↵|Alt \+ Enter) in the reply$/);
       expect(await field.getAttribute("aria-keyshortcuts")).toBe("Alt+Enter");
+      // Read whole at any width of the panel: the field grows with its words, the placeholder's too.
       expect(
-        await field.evaluate((f: HTMLTextAreaElement) => {
-          const style = getComputedStyle(f);
-          const ink = document.createElement("canvas").getContext("2d");
-          if (!ink) return false;
-          ink.font = style.font;
-          const room =
-            f.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
-          return ink.measureText(f.placeholder).width <= room;
-        }),
+        await field.evaluate(
+          (f: HTMLTextAreaElement) => f.scrollHeight <= f.clientHeight + 2 && f.scrollWidth <= f.clientWidth,
+        ),
       ).toBe(true);
       // The tab's foot says the keys of a thread.
       expect(await page.locator(".notes .notes-keys").textContent()).toContain("resolve");
