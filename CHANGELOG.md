@@ -165,6 +165,9 @@ All notable changes to Sideco are listed here. The format follows
 - The README's pictures and film, and the guides' pictures, show today's
   page, in light and in dark; the film no longer opens on the page's welcome.
   A test names a picture of the README that no script takes (T624).
+- The English guide has a section on labels, as the French one does: the
+  commands, the chips, a key's colour, renaming everywhere and the filter by
+  a chip (T703).
 
 ### Fixed
 

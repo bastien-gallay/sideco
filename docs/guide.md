@@ -1,6 +1,6 @@
 # Sideco · guide
 
-What the [README](../README.md) leaves out. The [guide détaillé](guide.fr.md), in French, goes further: the full CLI, labels, search, the data format.
+What the [README](../README.md) leaves out. The [guide détaillé](guide.fr.md), in French, goes further: the full CLI, search, the data format.
 
 ## Contents
 
@@ -9,6 +9,7 @@ What the [README](../README.md) leaves out. The [guide détaillé](guide.fr.md),
 - [In the page](#in-the-page)
 - [Workshops](#workshops)
 - [Tasks, frames and piles](#tasks-frames-and-piles)
+- [Labels](#labels)
 - [The commands](#the-commands)
 - [With Claude Code's sandbox](#with-claude-codes-sandbox)
 - [With agy](#with-agy)
@@ -173,6 +174,30 @@ A kanban also shows **folded**: each story with its tasks right under it. The **
 **A container and its system**, on a `c4-container`. The system is drawn as a frame round its containers and databases: `sideco attach CT1 Y1`, or drop the card with its centre on the system, even an empty one; drag it out, or `sideco detach CT1`, to take it out. Dragging the frame, or `Shift` and an arrow, carries its cards, and the diagram goes Snap. A frame holds one level: a frame in a frame is not one. A link that crosses it goes on to the card inside. Mermaid writes it as a `System_Boundary`. A `c4-context` has no frames.
 
 **A pile of points**, in a `retro`. Points that say the same form a group: `sideco gather Q1 Q2 Q3`, or choose them and press **Gather on Q1**. The group is drawn as one pile, the oldest on top until `sideco top Q2`, or **Put on top of its pile** in the Detail tab, puts another there; the top counts the others (`+2`), with a sheet behind it for each other point of its column, three at most. From five cards, the shut pile is drawn short, a token `×5` at its foot. It opens while one of its cards is chosen and shuts when another is; that is yours alone, Claude and the journal know nothing of it. `sideco ungather Q2`, or **Take out of its pile** in the Detail tab, takes a point out; of two, both leave, and Undo gathers them again.
+
+## Labels
+
+A label is a free word on a card. It belongs to no board: `type:bug` on the backlog and on a flow is the same label. Labels serve where a plain board is not enough: whose card it is, what kind of work, which version, which environment.
+
+```bash
+sideco label T3 type:bug @bastien release:0.4   # @bastien stands for assignee:bastien
+sideco unlabel T3 release:0.4
+sideco labels                                    # each label and its cards, across every board
+sideco labels type                               # every type:…
+sideco relabel type:bug type:issue               # the label renamed on every card, every board
+```
+
+Case does not count (`Type:Bug` is `type:bug`). `sideco show` puts a card's labels at the end of its line. Labels are undone, come back with a card restored and are kept in the model export.
+
+In the page, a card wears its labels as chips at its foot, as many as fit, then "+N"; every label of one key has the same colour, and the chip says only its value (`bug` for `type:bug`, `@bastien` for `assignee:bastien`). The tooltip, the name read aloud and the `Detail` tab say them in full. The `Detail` tab of the card chosen shows them all: × takes one off, the "Add a label" field adds some (several at once, separated by commas; Enter) and offers those the project already uses. From a card, `T` goes straight there: the card chosen, its `Detail` tab open, the keyboard in the field. Escape empties the field; empty, it gives the card the keyboard back.
+
+A label's colour comes from its key, what comes before `:` (`type`, `epic`, `assignee` for `@name`), or from its words when it has no key. Unchosen, chance gives it, and two unrelated keys can land on the same. To choose it: in the `Detail` tab, the dot at the start of a chip opens the eight colours of its key (`blue`, `green`, `purple`, `orange`, `teal`, `pink`, `olive`, `grey`) and `Auto`, which gives it back to chance; Escape puts them away. The choice holds for every label of the key, on every board of the project, in the page as in the exports. It is kept in `boards.jsonl` with the boards' history, and `sideco labels` recalls it on its last line. ⚠️ Undo does not take it back: choose again. It is not told to Claude among your changes, and the history shows it when it is about the whole project, not one board. The past is seen in the colours it had.
+
+A label is renamed everywhere at once: `sideco relabel type:bug type:issue` in the terminal, or, in the page, the dot at the start of its chip (`Detail` tab), then the field under the colours and `Rename everywhere`. Every card that wears it, on every board, takes the new name. Renaming to a name already worn joins the two labels. Undo takes it back board by board: one undo for all the cards of a board. The label renamed goes last on the card, and Undo does not give it its place back.
+
+A chip pressed, on a card or in the `Detail` tab, filters the board on its label: the cards that do not wear it fade where they are, the links to them too, and a bar on the corner of the board says the label and how many cards wear it ("2 of 3 cards"). `@bastien` gives "my cards" that way. The same chip pressed again, or "Show all", brings every card back. The filter follows from board to board, and lasts only while the page is open.
+
+<sub>Source: `src/domain/workspace.ts` (`normalLabel`), `src/domain/digest.ts` (`describeLabels`), `src/web/label-filter.ts`, `src/web/label-colour.ts`; `tests/unit/labels.test.ts`.</sub>
 
 ## The commands
 
