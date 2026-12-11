@@ -7728,11 +7728,14 @@ describe("two sessions on one project", () => {
         if (status)
           status.textContent =
             "No word from Claude for over 5 min. If it was interrupted (Esc), write to it in the terminal.";
+        // As the page draws it when Claude is busy: the count, then when Claude will read them.
         const pending = document.querySelector("p.pending");
-        if (pending?.lastChild?.nodeType === Node.TEXT_NODE) pending.lastChild.remove();
-        pending?.append(
-          " · Claude will read them after its current action, or at your next message in the terminal if it was interrupted.",
-        );
+        const when =
+          pending?.querySelector(".pending-when") ?? pending?.appendChild(document.createElement("span"));
+        when?.classList.add("pending-when");
+        if (when)
+          when.textContent =
+            " · Claude will read them after its current action, or at your next message in the terminal if it was interrupted.";
       });
     const boxes = () =>
       page.evaluate(() => {
@@ -7741,7 +7744,8 @@ describe("two sessions on one project", () => {
           return r && { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height };
         };
         type Box = NonNullable<ReturnType<typeof box>>;
-        const over = (a?: Box, b?: Box) => !!a && !!b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+        // A box not drawn is no proof: it counts as going over.
+        const over = (a?: Box, b?: Box) => !a || !b || (a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b);
         const picker = box(".turn .session-picker");
         const send = box(".pass button.primary");
         const field = box(".pass textarea");

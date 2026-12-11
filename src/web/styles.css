@@ -3261,7 +3261,6 @@ legend {
   display: grid;
   justify-items: start;
   gap: 2px;
-  min-width: 7em;
 }
 
 .pending,
@@ -3273,13 +3272,22 @@ legend {
   font-size: 12.5px;
 }
 
-/* One line, cut short, the pointer reading the rest: never under the field (T718). */
+/* One line, never under the field: the count whole, when Claude will read them cut short, the pointer reading the
+   rest (T718). */
 .pending {
+  display: flex;
   white-space: nowrap;
+}
+
+.pending-when {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* What Claude has not read yet: a quiet count that leads to the History (T526). */
 .pending-count {
+  flex: none;
   max-width: 100%;
   overflow: hidden;
   margin-right: 2px;

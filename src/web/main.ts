@@ -928,6 +928,7 @@ interface TurnModel {
 
 const paintTurnSays = region(turnSays, (m: TurnModel) => {
   const count = m.pending === 0 ? t.upToDate : t.pending(m.pending);
+  const when = m.pending > 0 && mayHandOver ? ` · ${m.hint}` : "";
   return [
     m.theirs !== undefined &&
       h(
@@ -942,9 +943,9 @@ const paintTurnSays = region(turnSays, (m: TurnModel) => {
     // The count, quiet, leads to what is not read yet (T526); when Claude will read them follows, quieter.
     h(
       "p",
-      { class: "pending", title: m.pending > 0 && mayHandOver ? `${count} · ${m.hint}` : undefined },
+      { class: "pending", title: when ? count + when : undefined },
       h("button", { type: "button", class: "pending-count", onclick: seeHistory }, count),
-      m.pending > 0 && mayHandOver ? ` · ${m.hint}` : "",
+      when && h("span", { class: "pending-when" }, when),
     ),
   ];
 });
