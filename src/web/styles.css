@@ -2102,8 +2102,15 @@ kbd {
   cursor: pointer;
 }
 
-/* A kanban lane heading takes the keyboard: it says so as a card does. */
-.layer-heads .lane-label:focus-visible {
+/* Clicked, a lane's or a version's name keeps the focus without the browser's ring, flush and thick, over its words (T707). */
+.layer-heads .lane-label:focus:not(:focus-visible),
+.layer-heads .slice-label:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* A kanban lane heading, or a story map version's name, takes the keyboard: it says so as a card does, apart from its words (T707). */
+.layer-heads .lane-label:focus-visible,
+.layer-heads .slice-label:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 3px;

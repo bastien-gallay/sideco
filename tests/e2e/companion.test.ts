@@ -5395,6 +5395,47 @@ describe("a story map cut into lanes", () => {
     });
   });
 
+  test("a version's name in focus keeps its frame apart from its words, as a kanban column's name does (T707)", async () => {
+    await agent(
+      `board new "Cadre" --format story-map --id cadre-t707\nadd activity "Acheter" --col 1\nlane add "Lot 1"`,
+    );
+    await page.locator(".board-picker select").selectOption("cadre-t707");
+    const name = page.locator(".heads-rows .slice-label", { hasText: "Lot 1" });
+    await name.waitFor();
+    try {
+      // As the keyboard reaches it: a key pressed, then the focus on the name.
+      await page.keyboard.press("Shift");
+      await name.evaluate((el: SVGTextElement) => el.focus());
+      const frame = await name.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { on: el.matches(":focus-visible"), offset: style.outlineOffset, width: style.outlineWidth };
+      });
+      expect(frame).toEqual({ on: true, offset: "3px", width: "2px" });
+      await shot("707-version-name-focus");
+      // Clicked, it has the focus but no ring: the browser's own, 5px thick and flush, hid the name (N889).
+      const sort = page.locator(".heads-rows .slice-label", { hasText: /To sort|À trier/ });
+      await sort.click();
+      const clicked = await sort.evaluate((el) => ({
+        focused: el.matches(":focus"),
+        ring: getComputedStyle(el).outlineStyle,
+      }));
+      expect(clicked).toEqual({ focused: true, ring: "none" });
+      await shot("707-version-name-clicked");
+      await page.emulateMedia({ colorScheme: "dark" });
+      try {
+        await page.keyboard.press("Shift");
+        await name.evaluate((el: SVGTextElement) => el.focus());
+        expect(await name.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+        await shot("707-version-name-focus-dark");
+      } finally {
+        await page.emulateMedia({ colorScheme: "light" });
+      }
+    } finally {
+      await agent("board rm cadre-t707");
+      await leftBoard("cadre-t707");
+    }
+  });
+
   test("scrolled down, its lanes' names pass under the columns' heading and the corner, never over them (T633)", async () => {
     const stories = (lane: string) =>
       Array.from({ length: 12 }, (_, i) => `add story "${lane} ${i}" --col 1 --lane ${lane}`).join("\n");
