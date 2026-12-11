@@ -80,6 +80,11 @@ const SURFACES: Record<BoardKind, Row> = {
     mcp: { tool: "sideco_boards", args: { action: "rm", board: "k" } },
     page: "src/web/boards.ts",
   },
+  "remove-boards": {
+    cli: "board rm k autre",
+    mcp: { tool: "sideco_boards", args: { action: "rm", boards: ["k", "autre"] } },
+    page: "src/web/home-pick.ts",
+  },
   origin: {
     cli: "origin T1",
     mcp: { tool: "sideco_boards", args: { action: "origin", board: "autre", card: "T1" } },

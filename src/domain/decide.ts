@@ -6,6 +6,7 @@
  */
 
 import { cutThrough, linkToCut, sharedFrame } from "./between.ts";
+import { removeBoards } from "./boards-chosen.ts";
 import { pinEmptied, place, placeAdded, placing } from "./by-hand.ts";
 import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
@@ -69,6 +70,7 @@ export function decide(ws: Workspace, cmd: Command, ctx: Context): Decision {
   // Not joined: each board's filing is a gesture of its own (D81), marked as one renaming that one undo takes back (T692).
   if (cmd.kind === "rename-folder") return { events: renameFolder(ws, cmd) };
   if (cmd.kind === "file-boards") return { events: fileBoards(ws, cmd) };
+  if (cmd.kind === "remove-boards") return { events: removeBoards(ws, cmd) };
   if (!("board" in cmd)) return { events: decideOnSession(ws, cmd, ctx) };
   const decision = decideOnBoard(ws, cmd, ctx);
   // One gesture, one undo.

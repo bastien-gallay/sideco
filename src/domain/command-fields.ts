@@ -124,6 +124,13 @@ export function flag(f: Fields, key: string): boolean {
   return value;
 }
 
+/** `boards`: board ids, at least one, each once (S533). */
+export function boardIds(f: Fields): BoardId[] {
+  const boards = list(f, "boards").map((board, i) => boardId({ board }, `boards[${i}]`));
+  if (boards.length === 0) throw new CommandError("`boards` must name at least one board", "boards");
+  return [...new Set(boards)];
+}
+
 export function list(f: Fields, key: string): unknown[] {
   const value = f[key];
   if (!Array.isArray(value)) throw new CommandError(`\`${key}\` must be a list`, key);

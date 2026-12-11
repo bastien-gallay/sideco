@@ -89,6 +89,13 @@ export const BOARD_ACTIONS = {
     return context.page ? `${id} (${addressIn(context.page.origin, board, undefined, "go")})` : id;
   },
   rm: (context: ToolContext, args: Args): string => {
+    // Several at once (S533): one removal, one undo bringing them all back, as on the home page.
+    if (args.boards !== undefined) {
+      if (text(args, "board") !== undefined) throw new Refused("rm takes board or boards, not both");
+      const boards = Array.isArray(args.boards) ? [...new Set(args.boards)] : [];
+      run(context, { kind: "remove-boards", boards });
+      return `removed boards ${boards.join(", ")}`;
+    }
     const board = text(args, "board");
     if (board === undefined) throw new Refused("rm needs the board to remove, by its id (see list)");
     run(context, { kind: "remove-board", board });

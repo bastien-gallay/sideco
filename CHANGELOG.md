@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- Boards chosen on the home page are removed at once by Remove…, which asks
+  first, their titles and cards said; one Undo brings them all back, their
+  cards with them; `sideco board rm A B C` and Claude's `rm` with `boards` do
+  the same (S533, T710).
 - Boards chosen on the home page, by the box in a tile's corner, Cmd or Ctrl
   and a click, Shift and a click for a run, or Space on a tile, are put in a
   folder at once, one Undo taking them all back; `sideco folder "Name" --board

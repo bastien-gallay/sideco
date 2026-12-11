@@ -44,6 +44,7 @@ export const COMMAND_KINDS = [
   "relink",
   "remove",
   "remove-board",
+  "remove-boards",
   "remove-column",
   "remove-lane",
   "rename",

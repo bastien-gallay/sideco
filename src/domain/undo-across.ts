@@ -16,7 +16,7 @@ import { noBoard } from "./guards.ts";
 import { originHeld } from "./origin.ts";
 import { type Reversal, reverse } from "./reverse.ts";
 import { heldElsewhere } from "./transfer.ts";
-import { type Gesture, type Who, whoseTrail } from "./undo.ts";
+import { type Gesture, removedBoard, type Who, whoseTrail } from "./undo.ts";
 import { type Board, findBoard, findElement, type Workspace } from "./workspace.ts";
 
 type Way = { kind: "undo" | "redo"; board: string; ifChanged?: "overwrite" | "keep" };
@@ -83,13 +83,18 @@ function partner(ws: Workspace, board: Board, way: Way, who: Who): Partner | und
 /** The other boards of a command that wrote on several, each taken back this way, or the board in the way. */
 function spanned(ws: Workspace, board: Board, way: Way, who: Who, spans: number): Board[] {
   const of = (b: Board) => b.id !== board.id && trailOf(b, way, who).some((g) => g.spans === spans);
-  // A board of it removed since: taken back without it, the folder would be cut.
-  const gone = ws.removed.find(of);
+  // A board the gesture removed itself is its own (S533): its last gesture is this one, and it brings the board back.
+  const own = (b: Board) => {
+    const top = trailOf(b, way, who).at(-1);
+    return top?.spans === spans && removedBoard(top);
+  };
+  // A board of it removed since, by another gesture: taken back without it, the folder would be cut.
+  const gone = ws.removed.find((b) => of(b) && !own(b));
   if (gone)
     throw new CommandError(
       `cannot ${way.kind} it on "${board.id}" alone: "${gone.id}", of the same command, was removed since; bring it back first`,
     );
-  const others = ws.boards.filter(of);
+  const others = [...ws.boards, ...ws.removed].filter(of);
   // The other author's change is the undo's to refuse, or to overwrite; the same author's later gesture is in the way.
   const stuck = others.find((b) => trailOf(b, way, who).at(-1)?.spans !== spans);
   if (stuck)
@@ -107,7 +112,7 @@ function takeBackAll(ws: Workspace, board: Board, way: Way, who: Who, spans: num
     way.ifChanged === "overwrite" ? undefined : all.find((b) => trailOf(b, way, who).at(-1)?.blocked);
   if (changed) return reverse(changed, true, way, who);
   const events = all.flatMap((b) => {
-    const reversal = reverse(b, true, way, who);
+    const reversal = reverse(b, ws.boards.includes(b), way, who);
     settle(ws, b, reversal.events);
     return reversal.events;
   });
@@ -120,7 +125,9 @@ export function takeBack(ws: Workspace, way: Way, who: Who): Reversal {
   const board = live ?? ws.removed.find((b) => b.id === way.board);
   if (!board) throw noBoard(ws, way.board);
   const top = trailOf(board, way, who).at(-1);
-  if (live && top?.spans !== undefined) return takeBackAll(ws, board, way, who, top.spans);
+  // A board removed with others by one gesture comes back with them (S533); removed since by another, it refuses.
+  if (top?.spans !== undefined && (live || removedBoard(top)))
+    return takeBackAll(ws, board, way, who, top.spans);
   const reversal = reverse(board, live !== undefined, way, who);
   const other = !reversal.refused ? partner(ws, board, way, who) : undefined;
   const theirs = other && reverse(other.board, ws.boards.includes(other.board), way, who);

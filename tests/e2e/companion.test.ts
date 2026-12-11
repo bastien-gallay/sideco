@@ -10444,6 +10444,58 @@ describe("folders of boards (T520)", () => {
     }
   });
 
+  test("boards chosen on the home page removed at once, asked first, the titles said; one Undo brings them all back (S533, T710)", async () => {
+    const ids = ["rm-un", "rm-deux", "rm-trois"];
+    await agent(
+      `board new "Rm Un" --format kanban --id rm-un\nadd task "Une" --lane todo\nboard new "Rm Deux" --format kanban --id rm-deux\nboard new "Rm Trois" --format kanban --id rm-trois`,
+    );
+    const live = async () =>
+      (await workspace()).boards
+        .map((b) => b.id)
+        .filter((id) => ids.includes(id))
+        .sort();
+    const tile = (id: string) => page.locator(`.home a.board-tile[data-board="${id}"]`);
+    const bar = page.locator(".home .board-pick-bar");
+    const sheet = page.locator("dialog.remove-boards");
+    const undo = page.locator(".toast button", { hasText: "Undo" });
+    try {
+      await page.evaluate(() => {
+        location.hash = "#/boards";
+      });
+      await tile("rm-un").waitFor();
+      await tile("rm-un").click({ modifiers: ["ControlOrMeta"] });
+      await tile("rm-deux").click({ modifiers: ["ControlOrMeta"] });
+      await until(
+        "2 chosen",
+        async () => (await bar.locator(".board-pick-count").textContent()) === "2 boards chosen",
+      );
+
+      // Asked first: the titles, the cards, and the keyboard on the answer that keeps them.
+      await bar.getByRole("button", { name: "Remove…" }).click();
+      await sheet.waitFor();
+      expect(await sheet.locator("h2").textContent()).toBe("Remove 2 boards?");
+      expect(await sheet.locator("li").allTextContents()).toEqual(["Rm Un", "Rm Deux"]);
+      expect(await sheet.locator("p").textContent()).toContain("1 card");
+      expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("Cancel");
+      await shot("710-remove-boards");
+      await page.keyboard.press("Escape");
+      await sheet.waitFor({ state: "hidden" });
+      expect(await live()).toEqual(["rm-deux", "rm-trois", "rm-un"]);
+      // The sheet's own Escape leaves the boards chosen.
+      expect(await bar.locator(".board-pick-count").textContent()).toBe("2 boards chosen");
+
+      await bar.getByRole("button", { name: "Remove…" }).click();
+      await sheet.getByRole("button", { name: "Remove", exact: true }).click();
+      await until("both removed", async () => JSON.stringify(await live()) === JSON.stringify(["rm-trois"]));
+      await bar.waitFor({ state: "detached" });
+      await undo.click();
+      await until("both back", async () => (await live()).length === 3);
+      expect((await workspace()).boards.find((b) => b.id === "rm-un")?.elements.length).toBe(1);
+    } finally {
+      for (const id of ids) await agent(`board rm ${id}`).catch(() => undefined);
+    }
+  });
+
   test("a folder renamed from the home page: in place, said before it empties or joins, one Undo beside it (T699)", async () => {
     const ids = ["dos-un", "dos-deux", "dos-trois", "dos-quatre"];
     await agent(

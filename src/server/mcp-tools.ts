@@ -52,7 +52,7 @@ const BOARDS: Tool = {
         type: "array",
         items: { type: "string" },
         description:
-          "folder: several boards at once, instead of board, one gesture that one undo takes back (S533).",
+          "folder, rm: several boards at once, instead of board, one change that one undo takes back (S533).",
       },
       card: {
         type: "string",

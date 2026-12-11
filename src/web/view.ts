@@ -17,6 +17,7 @@ import { laneStack } from "../domain/layout/folded.ts";
 import { type Band, headingOf, type Seen, stepOf, type Target, vacancy } from "../domain/layout/index.ts";
 import type { Pair } from "../domain/model.ts";
 import type { Session, SessionTurn } from "../domain/sessions.ts";
+import { removedBoard } from "../domain/undo.ts";
 import { type Board, findBoard, findElement, type Workspace } from "../domain/workspace.ts";
 import { MESSAGES } from "./messages.ts";
 import { readerTrail } from "./reader.ts";
@@ -169,7 +170,7 @@ export function undoTarget(
   let latest = Math.max(0, ...ws.boards.map((board) => last(board.id)));
   for (const board of ws.removed) {
     const removal = board.trails[by]?.undo.at(-1);
-    if (removal?.inverse[0]?.event !== "BoardRestored" || removal.seq < latest) continue;
+    if (!removal || !removedBoard(removal) || removal.seq < latest) continue;
     target = board.id;
     latest = removal.seq;
   }

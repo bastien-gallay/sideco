@@ -12,6 +12,7 @@
 import {
   alias,
   boardId,
+  boardIds,
   CommandError,
   column,
   elementId,
@@ -175,6 +176,8 @@ export type Command =
   | { kind: "rename-folder"; folder: string; to: string }
   /** Several boards filed in one folder at once, the home page's boards chosen (S533): one undo takes them back. */
   | { kind: "file-boards"; boards: string[]; folder: string }
+  /** Several boards removed at once, the home page's boards chosen (S533): one undo brings them all back. */
+  | { kind: "remove-boards"; boards: string[] }
   | SessionCommand;
 
 /** A card and the point of the scene it goes to. */
@@ -453,11 +456,10 @@ export function parseCommand(input: unknown): Command {
         folder: text(f, "folder", LIMITS.title).trim(),
         to: folderName(f, "to"),
       };
-    case "file-boards": {
-      const boards = list(f, "boards").map((board, i) => boardId({ board }, `boards[${i}]`));
-      if (boards.length === 0) throw new CommandError("`boards` must name at least one board", "boards");
-      return { kind, boards: [...new Set(boards)], folder: folderName(f) };
-    }
+    case "file-boards":
+      return { kind, boards: boardIds(f), folder: folderName(f) };
+    case "remove-boards":
+      return { kind, boards: boardIds(f) };
     case "colour-label":
       return {
         kind,

@@ -3,12 +3,12 @@
  * it is there while a board carries it, and goes with the last one taken out.
  */
 
+import { liveBoards } from "./boards-chosen.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
 import { fold } from "./find.ts";
-import { noBoard } from "./guards.ts";
 import { spanning } from "./undo-across.ts";
-import { findBoard, type Workspace } from "./workspace.ts";
+import type { Workspace } from "./workspace.ts";
 
 type RenameFolder = Extract<Command, { kind: "rename-folder" }>;
 type FileBoards = Extract<Command, { kind: "file-boards" }>;
@@ -82,11 +82,7 @@ export function renameFolder(ws: Workspace, cmd: RenameFolder): BoardEvent[] {
  * renaming is (T692): one undo on any of them takes it all back. One there already is left as it is.
  */
 export function fileBoards(ws: Workspace, cmd: FileBoards): BoardEvent[] {
-  const boards = cmd.boards.map((id) => {
-    const board = findBoard(ws, id);
-    if (!board) throw noBoard(ws, id);
-    return board;
-  });
+  const boards = liveBoards(ws, cmd.boards);
   return spanning(
     ws,
     boards

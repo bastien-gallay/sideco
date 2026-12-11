@@ -33,6 +33,10 @@ export interface Gesture {
   spans?: number;
 }
 
+/** Whether a gesture removed its board: taking it back brings the board back (T710). */
+export const removedBoard = (gesture: Gesture | undefined): boolean =>
+  gesture?.inverse.some((e) => e.event === "BoardRestored") === true;
+
 /** Who undoes, or wrote: the actor, the person behind it through the public host (T471), and the agent's session. */
 export type Who = Pick<Envelope, "actor" | "author" | "session">;
 

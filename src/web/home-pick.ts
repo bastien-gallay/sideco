@@ -1,7 +1,8 @@
 /**
  * Boards chosen on the home page and acted on at once (S533, D89, T709): a box on each tile, or a click with
  * Cmd or Ctrl, Shift for a run, Space on a tile from the keyboard; Escape lets them go. A bar over the tiles
- * says how many and what may be done: put them in a folder, one command, one Undo taking it back (D5).
+ * says how many and what may be done: put them in a folder, or remove them, asked first (T710); one command,
+ * one Undo taking it back (D5).
  * Its words live here, as messages.ts is at its ceiling.
  */
 import { byFolder } from "../domain/folders.ts";
@@ -23,6 +24,11 @@ const WORDS: Record<
     fileTitle: (n: number) => string;
     move: string;
     filed: (n: number, folder: string) => string;
+    remove: string;
+    removeTitle: (n: number) => string;
+    more: (n: number) => string;
+    removeSays: (boards: number, cards: number) => string;
+    removed: (n: number) => string;
   }
 > = {
   en: {
@@ -34,6 +40,14 @@ const WORDS: Record<
     move: "Put there",
     filed: (n, folder) =>
       `${n === 1 ? "1 board" : `${n} boards`} ${folder ? `in the folder "${folder}"` : "in no folder"}`,
+    remove: "Remove…",
+    removeTitle: (n) => (n === 1 ? "Remove 1 board?" : `Remove ${n} boards?`),
+    more: (n) => `and ${n} more`,
+    removeSays: (boards, cards) =>
+      boards === 1
+        ? `${cards === 0 ? "It is empty." : `It holds ${cards === 1 ? "1 card" : `${cards} cards`}.`} It leaves the page, for you and for Claude. Undo brings it back.`
+        : `${cards === 0 ? "They are empty." : `They hold ${cards === 1 ? "1 card" : `${cards} cards`}.`} They leave the page, for you and for Claude. One Undo brings them all back.`,
+    removed: (n) => (n === 1 ? "1 board removed." : `${n} boards removed.`),
   },
   fr: {
     choose: (title) => `Choisir ${title}`,
@@ -44,12 +58,20 @@ const WORDS: Record<
     move: "Ranger",
     filed: (n, folder) =>
       `${n === 1 ? "1 tableau" : `${n} tableaux`} ${folder ? `dans le dossier « ${folder} »` : "sans dossier"}`,
+    remove: "Supprimer…",
+    removeTitle: (n) => (n === 1 ? "Supprimer 1 tableau ?" : `Supprimer ${n} tableaux ?`),
+    more: (n) => `et ${n} autres`,
+    removeSays: (boards, cards) =>
+      boards === 1
+        ? `${cards === 0 ? "Il est vide." : `Il contient ${cards === 1 ? "1 carte" : `${cards} cartes`}.`} Il quitte la page, pour toi comme pour Claude. Annuler le fait revenir.`
+        : `${cards === 0 ? "Ils sont vides." : `Ils contiennent ${cards === 1 ? "1 carte" : `${cards} cartes`}.`} Ils quittent la page, pour toi comme pour Claude. Un seul Annuler les fait tous revenir.`,
+    removed: (n) => (n === 1 ? "1 tableau supprimé." : `${n} tableaux supprimés.`),
   },
 };
 
 /** The boards chosen, in the order they were; the last one is where a Shift click's run starts. */
 let chosen: string[] = [];
-/** Told once boards are filed: what the page says, and the boards, to undo on one of them. */
+/** Told once boards are filed or removed: what the page says, and the boards, to undo on one of them. */
 let told: (said: string, boards: readonly string[]) => void = () => {};
 
 /** The boards chosen that are still there, for the home page's model: one removed meanwhile is let go. */
@@ -109,6 +131,7 @@ export function pickBar(): HTMLElement | false {
       { class: "board-pick-bar", role: "toolbar", "aria-label": words.chosen(chosen.length) },
       h("span", { class: "board-pick-count", "aria-live": "polite" }, words.chosen(chosen.length)),
       h("button", { type: "button", "data-focus": "board-pick-file", onclick: openFileSheet }, words.file),
+      h("button", { type: "button", class: "danger", onclick: openRemoveSheet }, words.remove),
       h("button", { type: "button", class: "quiet", onclick: clear }, words.clear),
     )
   );
@@ -116,6 +139,53 @@ export function pickBar(): HTMLElement | false {
 
 export const fileSheet = h("dialog", { class: "sheet file-boards" });
 closeOnClickBeside(fileSheet);
+
+/** Asked first, the answer that keeps them with the keyboard, as for one board (askToRemove): the titles, the cards. */
+export const removeBoardsSheet = h("dialog", { class: "sheet remove-boards" });
+closeOnClickBeside(removeBoardsSheet);
+
+const SHOWN = 5;
+
+function openRemoveSheet(): void {
+  const boards = state.live.boards.filter((b) => chosen.includes(b.id));
+  const words = WORDS[locale];
+  const titles = boards.slice(0, SHOWN).map((b) => h("li", {}, b.title));
+  const rest = boards.length - SHOWN;
+  const keep = h(
+    "button",
+    { type: "button", class: "quiet", onclick: () => removeBoardsSheet.close() },
+    t.cancel,
+  );
+  const remove = async (): Promise<void> => {
+    const ids = boards.map((b) => b.id);
+    const done = await send({ kind: "remove-boards", boards: ids });
+    removeBoardsSheet.close();
+    if (!done) return;
+    chosen = [];
+    changed();
+    told(words.removed(ids.length), ids);
+  };
+  removeBoardsSheet.replaceChildren(
+    h("h2", {}, words.removeTitle(boards.length)),
+    h("ul", { class: "remove-boards-list" }, ...titles, rest > 0 && h("li", {}, words.more(rest))),
+    h(
+      "p",
+      {},
+      words.removeSays(
+        boards.length,
+        boards.reduce((n, b) => n + b.elements.length, 0),
+      ),
+    ),
+    h(
+      "div",
+      { class: "actions" },
+      keep,
+      h("button", { type: "button", class: "danger", onclick: () => void remove() }, t.remove),
+    ),
+  );
+  removeBoardsSheet.showModal();
+  keep.focus();
+}
 
 /** Their folder, the one they share if they share one, written or chosen; empty, in none. */
 function openFileSheet(): void {
@@ -170,7 +240,7 @@ export function mountHomePick(home: HTMLElement, then: typeof told): void {
     const tile = (event.target as Element).closest<HTMLElement>("a.board-tile");
     // A field's own Escape, a folder's renaming given up, is the field's: the boards stay chosen.
     if (event.defaultPrevented) return;
-    if (event.key === "Escape" && chosen.length > 0 && !fileSheet.open) {
+    if (event.key === "Escape" && chosen.length > 0) {
       event.preventDefault();
       clear();
     } else if (event.key === " " && tile?.dataset.board && isLive()) {

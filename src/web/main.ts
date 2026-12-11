@@ -40,7 +40,7 @@ import { linkSection } from "./card-links.ts";
 import { mountCardSheet } from "./card-sheet.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
 import { mountFolderRename, renamingIn } from "./folder-rename.ts";
-import { chosenIn, fileSheet, mountHomePick } from "./home-pick.ts";
+import { chosenIn, fileSheet, mountHomePick, removeBoardsSheet } from "./home-pick.ts";
 import "./story-tasks.ts";
 import { cardBoard } from "./cited.ts";
 import { type ContainersGesture, containersGesture } from "./containers.ts";
@@ -609,6 +609,7 @@ app.append(
   newBoardSheet,
   removeSheet,
   fileSheet,
+  removeBoardsSheet,
   keysSheet,
   spoken,
   zen.leave,

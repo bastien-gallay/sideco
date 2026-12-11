@@ -87,10 +87,15 @@ export function boardAction(tokens: readonly string[], board: string | undefined
     switch (verb) {
       case "board": {
         if (at(0) === "rm") {
-          const id = at(1);
+          // `board rm A B C`: several at once, one undo bringing them back (S533).
+          const ids = p.slice(1);
+          used = p.length;
+          const [id, ...more] = ids;
           if (!id)
             throw new UsageError("`board rm` needs the id of the board to remove (see `sideco boards`)");
-          return { command: { kind: "remove-board", board: id } };
+          return more.length === 0
+            ? { command: { kind: "remove-board", board: id } }
+            : { command: { kind: "remove-boards", boards: ids } };
         }
         if (at(0) !== "new")
           throw new UsageError(
