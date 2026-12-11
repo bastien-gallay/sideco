@@ -280,7 +280,7 @@ class Panel implements NotesPanel {
 
   /** The field that answers a discussion, and its closing button, which says what it will do with the words in it. */
   private answer(boardId: string, thread: Discussion, state: ThreadState, keyed: boolean): Answer {
-    // Each button of a thread named by its thread, as its line is: a repaint gives the keyboard back to it (T711).
+    // Named by its thread as its line is, a resolved thread's title aside: a repaint gives it the keyboard (T711).
     const closing = h("button", {
       type: "button",
       class: "quiet thread-resolve",
@@ -352,7 +352,7 @@ class Panel implements NotesPanel {
         ...pointing(this.hooks.point(), thread.id, resolved, on?.id),
       },
       state === "open" && threadLine(thread, true, () => this.choose(() => this.opened.set(boardId, null))),
-      this.cardOf(thread),
+      this.cardOf(thread, state !== "closed"),
       h("ol", { class: "thread-notes" }, ...thread.notes.map(noteItem)),
       m.unread.includes(thread.id) && h("p", { class: "thread-unread" }, t.unread),
       m.live &&
@@ -379,14 +379,14 @@ class Panel implements NotesPanel {
   }
 
   /** The card a discussion is on, or the whole board: a button that shows it. */
-  private cardOf(thread: Discussion): HTMLElement {
+  private cardOf(thread: Discussion, keyed: boolean): HTMLElement {
     const on = thread.on;
     return h(
       "button",
       {
         type: "button",
         class: "thread-on",
-        "data-focus": `thread-on-${thread.id}`,
+        "data-focus": keyed ? `thread-on-${thread.id}` : undefined,
         disabled: on?.label === undefined,
         title: on?.label === undefined ? undefined : t.showCard(on.id),
         onclick: () => this.selectCard(on?.id),

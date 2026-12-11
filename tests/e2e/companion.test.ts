@@ -1203,10 +1203,26 @@ describe("the agent writes, the page follows", () => {
       await page.locator(`textarea[name="reply-${second}"]`).fill("");
       await page.unroute("**/api/writing");
 
+      // Shift+R from a card's title: resolved, the keyboard on to the next line, not to its title in the
+      // resolved list (T711).
+      await openThread(third ?? "");
+      await open(third ?? "")
+        .locator("button.thread-on")
+        .focus();
+      await page.keyboard.press("Shift+R");
+      await until(
+        "resolved from its title",
+        async () => (await page.locator(`li[data-resolved="${third}"]`).count()) === 1,
+      );
+      await until("on another thread's line", async () => {
+        const key = (await keyed()) ?? "";
+        return key.startsWith("thread-line-") && key !== `thread-line-${third}`;
+      });
+
       // A card's sheet has none of these keys: its answer says none, nor its foot.
-      await card(c).focus();
+      await card(b).focus();
       await page.keyboard.press("v");
-      const inSheet = page.locator(`.card-sheet textarea[name="reply-${third}"]`);
+      const inSheet = page.locator(`.card-sheet textarea[name="reply-${second}"]`);
       await inSheet.waitFor();
       expect(await inSheet.getAttribute("placeholder")).toBe("Reply…");
       expect(await inSheet.getAttribute("aria-keyshortcuts")).toBeNull();
@@ -3066,6 +3082,15 @@ describe("talking it through, note by note", () => {
     await until("the card is pointed at", async () => (await classes(card(reserved))).includes("is-pointed"));
     await thread(asked).locator(".thread-on").click();
     await until("the card is selected", async () => (await classes(card(reserved))).includes("is-selected"));
+    // The keyboard stays on the title as the tab is drawn again (T711): Escape there gives the card (T706),
+    // and Escape on the card lets it go.
+    await page.keyboard.press("Escape");
+    await until("the card has the keyboard", async () =>
+      page.evaluate(
+        (x) => document.activeElement?.closest("g.card")?.getAttribute("data-id") === x,
+        reserved,
+      ),
+    );
     await page.keyboard.press("Escape");
     await until(
       "nothing is selected again",
