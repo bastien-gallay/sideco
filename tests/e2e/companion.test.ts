@@ -10119,6 +10119,13 @@ describe("folders of boards (T520)", () => {
       await field.press("Escape");
       await field.waitFor({ state: "detached" });
       expect(await folderOf("dos-trois")).toBe("Produit");
+      // A plain renaming is kept by a click anywhere else, blank page included.
+      await heading("Produit").dblclick();
+      await field.fill("Prod");
+      await page.locator(".home h1").click();
+      await until("both boards in Prod", async () => (await folderOf("dos-quatre")) === "Prod");
+      await undo.click();
+      await until("the boards back in Produit", async () => (await folderOf("dos-quatre")) === "Produit");
       // Emptied by Enter: in none.
       await heading("Produit").dblclick();
       await field.fill("");

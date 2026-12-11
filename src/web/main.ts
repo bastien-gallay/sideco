@@ -39,7 +39,7 @@ import {
 import { linkSection } from "./card-links.ts";
 import { mountCardSheet } from "./card-sheet.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
-import { mountFolderRename } from "./folder-rename.ts";
+import { mountFolderRename, renamingIn } from "./folder-rename.ts";
 import "./story-tasks.ts";
 import { cardBoard } from "./cited.ts";
 import { type ContainersGesture, containersGesture } from "./containers.ts";
@@ -727,11 +727,12 @@ const paintWaits = region(waitsPill, (m: Waits) => {
 });
 
 // A folder renamed from the home page (T699): what it did said, and one Undo beside it, as for a board removed.
-mountFolderRename(home, (said, board) => {
-  const at = state.gestures;
-  const run = (): void => void send({ kind: "undo", board });
-  say(said, { label: t.undoAction, run, holds: () => state.gestures === at });
-});
+mountFolderRename(home, (said, boards) =>
+  say(
+    said,
+    undoOffer(() => boards.find((id) => state.live.boards.some((b) => b.id === id)) ?? boards[0]),
+  ),
+);
 
 const paintBoardMenu = mountBoardMenu({
   say: (text) => say(text),
@@ -1130,21 +1131,24 @@ function selectFromNotes(on: string | undefined): void {
  * Takes back the human's latest gesture: on the board shown, or the removal of a
  * board if that came after; one Claude changed since, once asked (B8). Never Claude's own.
  */
-async function undo(ifChanged?: "overwrite"): Promise<void> {
-  const board = isLive() ? undoTarget(state.live, state.boardId ?? undefined) : undefined;
+async function undo(ifChanged?: "overwrite", on?: string): Promise<void> {
+  const board = isLive() ? (on ?? undoTarget(state.live, state.boardId ?? undefined)) : undefined;
   if (!board) return;
   // Said once taken back: who does not see the board change hears what came back.
   const gesture = lastGesture(board);
-  if (gesture?.blocked && !ifChanged) return askBeforeUndo(board, gesture, () => void undo("overwrite"));
+  if (gesture?.blocked && !ifChanged) return askBeforeUndo(board, gesture, () => void undo("overwrite", on));
   const event = gesture && state.events.find((e) => e.seq === gesture.seq);
   if (await send({ kind: "undo", board, ifChanged }))
     speak(t.undone(event ? describeMoment(state.events, event, locale) : board));
 }
 
-/** Undo, offered beside what was just done: it holds until the reader's next gesture, which Undo would take back instead. */
-function undoOffer(): Offer {
+/**
+ * Undo, offered beside what was just done: it holds until the reader's next gesture, which Undo would take back
+ * instead; `on`, the board to take it back on when no board is shown, chosen as it is pressed.
+ */
+function undoOffer(on?: () => string | undefined): Offer {
   const at = state.gestures;
-  return { label: t.undoAction, run: () => void undo(), holds: () => state.gestures === at };
+  return { label: t.undoAction, run: () => void undo(undefined, on?.()), holds: () => state.gestures === at };
 }
 
 async function redo(): Promise<void> {
@@ -1253,7 +1257,7 @@ function render(): void {
   home.hidden = Boolean(board);
   boardHeading.textContent = board?.title ?? "";
   boardHeading.hidden = !board;
-  if (!board) paintHome({ boards: boardTiles(ws, waits?.board), live });
+  if (!board) paintHome({ boards: boardTiles(ws, waits?.board), live, renaming: renamingIn(ws.boards) });
   // The board's visit: measured on arrival; the last look moves on while the board is on screen.
   const newest = state.live.seq;
   if (live && board && newest > 0 && caughtUpYet() && heldSince(readSeen()[board.id] ?? newest)) {

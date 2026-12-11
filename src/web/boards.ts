@@ -75,6 +75,8 @@ export interface BoardTile {
 export interface HomeModel {
   boards: BoardTile[];
   live: boolean;
+  /** The folder whose name is being written, its field in place of its title (T699). */
+  renaming?: string;
 }
 
 export function boardTiles(ws: Workspace, waitingOn: string | undefined): BoardTile[] {
@@ -201,7 +203,11 @@ function boardTile(b: BoardTile): HTMLElement {
   const counts = [words.cards(b.cards), ...(b.notes > 0 ? [openNotes(b.notes, locale)] : [])].join(" · ");
   return h(
     "a",
-    { class: "board-tile", href: isBoardId(b.id) ? boardLink(b.id) : undefined },
+    {
+      class: "board-tile",
+      "data-focus": `board-tile:${b.id}`,
+      href: isBoardId(b.id) ? boardLink(b.id) : undefined,
+    },
     swatches(b.format),
     h("span", { class: "board-title" }, b.title),
     h("span", { class: "board-format" }, format?.name[locale] ?? b.format),

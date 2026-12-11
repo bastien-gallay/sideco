@@ -11,7 +11,7 @@ import type { Workspace } from "./workspace.ts";
 
 type RenameFolder = Extract<Command, { kind: "rename-folder" }>;
 
-interface Filed {
+export interface Filed {
   id: string;
   folder?: string;
 }

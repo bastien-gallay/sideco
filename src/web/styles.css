@@ -4024,6 +4024,13 @@ dialog.board-palette .palette-none {
   opacity: 1;
 }
 
+/* No pointer to hover with: always in sight. */
+@media (hover: none) {
+  .home .folder-rename {
+    opacity: 1;
+  }
+}
+
 .home .board-folder.is-renaming {
   margin: 14px 0 8px;
 }
