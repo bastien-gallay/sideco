@@ -9939,8 +9939,8 @@ describe("the boards' palette, on a computer (T536)", () => {
 describe("folders of boards (T520)", () => {
   test("a new board filed from its dialog, in a folder there already or in a new one (T689)", async () => {
     await agent('board new "Déjà rangé" --format kanban --id deja-range --folder "Produit"');
-    /** A board made from the dialog of a new board, its folder typed in. */
-    const made = async (title: string, folder: string, picture?: string): Promise<void> => {
+    /** The dialog of a new board, opened from the menu of the board in view. */
+    const open = async () => {
       await until("the menu's New board…", async () => {
         if ((await page.locator(".board-menu[open]").count()) === 0)
           await page
@@ -9952,6 +9952,11 @@ describe("folders of boards (T520)", () => {
       await page.locator(".board-menu .menu-items button", { hasText: "New board…" }).click();
       const dialog = page.locator("dialog.new-board");
       await dialog.waitFor({ state: "visible" });
+      return dialog;
+    };
+    /** A board made from the dialog of a new board, its folder typed in. */
+    const made = async (title: string, folder: string, picture?: string): Promise<void> => {
+      const dialog = await open();
       await dialog.locator('input[name="title"]').fill(title);
       await dialog.locator('input[name="folder"]').fill(folder);
       await dialog.locator("label.choice", { hasText: "Kanban" }).click();
@@ -9974,12 +9979,28 @@ describe("folders of boards (T520)", () => {
       await dialog.waitFor({ state: "hidden" });
     };
     try {
+      // From a board in view, whose menu makes the new one.
       await page.locator('select[name="board"] option[value="deja-range"]').waitFor({ state: "attached" });
+      await page.evaluate(() => {
+        location.hash = "#/b/deja-range";
+      });
+      await until(
+        "the board in view",
+        async () => (await page.locator(".board-picker .board-title").textContent()) === "Déjà rangé",
+      );
       await made("Feuille de route", "Produit", "85-new-board-folder");
       await until(
         "the new board in the folder there already",
         async () => (await workspace()).boards.find((b) => b.id === "feuille-de-route")?.folder === "Produit",
       );
+      // A name that nearly is a folder there already is said before it is sent.
+      const dialog = await open();
+      await dialog.locator('input[name="folder"]').fill("produit ");
+      await until("the near folder said", async () =>
+        ((await dialog.locator(".hint.is-warning").textContent()) ?? "").includes('"Produit"'),
+      );
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
       // A folder no board carried yet is made with it.
       await made("Pistes", "Exploration");
       await until(
@@ -9994,7 +10015,9 @@ describe("folders of boards (T520)", () => {
         return folders.includes("Produit") && folders.includes("Exploration");
       });
     } finally {
-      await agent("board rm deja-range\nboard rm feuille-de-route\nboard rm pistes");
+      // Each board alone: one the test did not get to make is no reason to keep the others.
+      for (const id of ["deja-range", "feuille-de-route", "pistes"])
+        await agent(`board rm ${id}`).catch(() => undefined);
     }
   });
 

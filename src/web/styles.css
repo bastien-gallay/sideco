@@ -943,6 +943,11 @@ input[type="text"] {
   margin: 4px 0 10px;
 }
 
+/* A folder's name that nearly is one there already (T689): said in the field's hint, before it is sent. */
+.hint.is-warning {
+  color: var(--warn);
+}
+
 .how {
   margin-top: 10px;
 }

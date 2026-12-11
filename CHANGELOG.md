@@ -24,7 +24,8 @@ All notable changes to Sideco are listed here. The format follows
   step in the bar of a link picked, put a step on the link: its name written,
   the link is cut through it, in one Undo; never on the past (T684).
 - The dialog of a new board files it in a folder, one of the project's or a
-  new one, as `board new --folder` does (T689).
+  new one, as `board new --folder` does; a name that nearly is a folder there
+  already is said under the field, there and in a board's sheet (T689).
 - A story map scrolled down keeps each activity in its frozen headings once,
   over the steps it spans, with its bounds, how many of its stories are done,
   and the chevron that folds it; each step's own card is said under it, in a
