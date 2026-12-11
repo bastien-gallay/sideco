@@ -20,30 +20,30 @@ All notable changes to Sideco are listed here. The format follows
   column's foot (S53, T700).
 - A folder new by its name but nearly one there already, by its case, spaces
   or accents, is taken with a warning naming the one there; `sideco publish`
-  groups its index by folder, as the home page (T688).
+  groups its index by folder, as the home page (S527, T688).
 - `sideco board new "Title" --folder "Name"` makes a board in a folder, and the
   MCP's new takes a folder; a board that details a card, or is made of cards,
-  takes the folder of the board it comes from when given none (T687).
+  takes the folder of the board it comes from when given none (S527, T687).
 - `sideco folder "Old" --rename "New"` renames a folder, every board of it at
   once, and `--rename ""` empties it; the answer names the boards that moved,
-  and the MCP's folder action takes `rename` (T686).
+  and the MCP's folder action takes `rename` (S527, T686).
 - `sideco add TYPE "Title" --between A B` puts a card on a diagram's link:
   the link is cut through it, its name kept from A, in one Undo; the MCP's
-  add takes `between: [A, B]` (T683).
+  add takes `between: [A, B]` (S526, T683).
 - On a flow, a "+" in the middle of the link under the pointer, and Insert a
   step in the bar of a link picked, put a step on the link: its name written,
-  the link is cut through it, in one Undo; never on the past (T684).
+  the link is cut through it, in one Undo; never on the past (S526, T684).
 - The dialog of a new board files it in a folder, one of the project's or a
   new one, as `board new --folder` does; a name that nearly is a folder there
-  already is said under the field, there and in a board's sheet (T689).
+  already is said under the field, there and in a board's sheet (S527, T689).
 - Insert a step, in the row of a flow's link in a card's Detail tab, puts a
   step on the link from the keyboard, as the link's "+" does: its editor where
   the "+" is, the keyboard on the new card, or back on the card if given up
-  (T694).
+  (S526, T694).
 - On the home page, a folder is renamed in place, by a double click on its
   name or its `✎`: emptying it or joining another is said under the field and
   waits for Enter, and one Undo, offered beside what the page says, takes it
-  all back (T699).
+  all back (S527, T699).
 - The label filter fades the links to the cards it leaves out too, as faint as
   those cards, and offers no step on them; a link between two cards it keeps
   stays whole (S118, T701).
@@ -60,7 +60,7 @@ All notable changes to Sideco are listed here. The format follows
   diagram of what an order holds; the template now keeps the retro's pile.
   The tutorial says it, and the guide shows a C4 container diagram and a class
   diagram, says that any diagram goes Snap, and how an event storming's
-  columns are inserted, removed and moved (T672).
+  columns are inserted, removed and moved (S524, T672).
 - A story map's version is dragged by its name, up or down, and lands before
   the version the line shows, in one Undo; To sort stays last, as `lane move`
   keeps it. Where To sort was put elsewhere, a version moved or added to the
@@ -72,7 +72,7 @@ All notable changes to Sideco are listed here. The format follows
 - A retro's piles are said in its exports: Markdown and HTML name each one,
   its top first; Mermaid says each pile it draws loose in a `%% lossy:` line;
   an Excalidraw drawing lays the sheets of a pile under its top, as the svg
-  and the page do (T669).
+  and the page do (S524, T669).
 - The MCP tool `sideco_cards` inserts and removes an empty column of a
   timeline (`insert-col`, `rm-col`), lays a diagram out by hand (`placing`)
   and sets a card there (`place`), as the command line does; the two share
@@ -148,10 +148,19 @@ All notable changes to Sideco are listed here. The format follows
   in the bar, or press "Show all" first (T702).
 - One undo takes a folder's renaming back, on any of its boards: every board
   is back in its folder, two folders made one are two again, an emptied one
-  holds its boards; a board changed since refuses it, by its name (T692).
+  holds its boards; a board changed since refuses it, by its name (S527, T692).
 - An impact / effort board exports to Mermaid as a `quadrantChart`, each
   card a point in its cell, the cells and the axes named as the board names
-  them, where it was a kanban (T670).
+  them, where it was a kanban (S524, T670).
+- A test holds the parity of the surfaces: for each kind of command, whether
+  the command line, a batch, the MCP tools and the page send it, each claim
+  checked against the code and each absence said why (S523, T662).
+- End-to-end tests cover a C4 context and a class diagram in the page: their
+  shapes, a description, properties as a list, a link and its multiplicity,
+  Snap; and the keyboard taking an impact / effort card from cell to cell
+  (S524, T671).
+- Every card cited by a commit since 0.6.0 has its line here, each story
+  beside its tasks' lines (T705).
 - `sideco show BOARD` gives each card's detail by its first line, a cut one
   ending in `…`, and says how to read the rest: `sideco show ID`, or
   `--details` for every card;
@@ -192,7 +201,8 @@ All notable changes to Sideco are listed here. The format follows
   in the same gesture, one undo; between two frames, or a frame and none, it
   goes in none and the answer says where each end is (T685).
 - The links of an exported page and of the published site read in the dark
-  theme: 3.33 to 1 on the background before, the page's own blue now (T695).
+  theme: 3.33 to 1 on the background before, the page's own blue now
+  (S527, T695).
 - A double click on a story map version's name renames it again: since its
   name stays in sight in the headings as the board scrolls, the click went
   through it to the board; a click on a folded version's name opens it
@@ -200,12 +210,12 @@ All notable changes to Sideco are listed here. The format follows
 - An export says what it drops: a Mermaid export opens with a `%% lossy:`
   line for the details of the cards it has no room for and for the hints of
   the lanes; an Excalidraw drawing writes a C4 description or a class's
-  properties on the card, as the svg does (T681).
+  properties on the card, as the svg does (S524, T681).
 - An undo of two piles gathered into one gives the pile taken along its top
   back, as does the undo of an older journal's link taken off a pile (T674).
 - A retro's piles, in their order and with their top, come back from a board's
   json file: `sideco export --format json`, then `sideco import`, used to
-  give them back loose (T668).
+  give them back loose (S524, T668).
 - An undo of a card taken out of its pile puts it back on top when it was
   the top, rather than under the oldest point (T673).
 - A story map's version moved to the end stays above To sort, as one added
