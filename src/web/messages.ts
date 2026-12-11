@@ -569,7 +569,7 @@ const en: Messages = {
       : []),
     ...(how === "kanban"
       ? ([
-          ["+ between two headings, or two cards", "Add a column there, or a card (Alt + ↓)"],
+          ["+ between two column headings", "Add a column there"],
           ["× in the heading of an empty column", "Remove it (Undo brings it back)"],
           ["Drag a column heading", "Move the column, its cards with it"],
         ] as [string, string][])
@@ -883,7 +883,7 @@ const fr: Messages = {
       : []),
     ...(how === "kanban"
       ? ([
-          ["+ entre deux en-têtes, ou deux cartes", "Y ajouter une colonne, ou une carte (Alt + ↓)"],
+          ["+ entre deux en-têtes", "Ajouter une colonne là"],
           ["× dans l'en-tête d'une colonne vide", "La supprimer (Annuler la ramène)"],
           ["Glisser un en-tête", "Déplacer la colonne, ses cartes avec elle"],
         ] as [string, string][])

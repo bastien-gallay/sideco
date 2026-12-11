@@ -5017,7 +5017,7 @@ describe("a kanban's own lanes, from the page", () => {
     expect(drawn.some((key) => key.text === (mac ? "⇧⌘Z" : "Ctrl + Shift + Z"))).toBe(true);
     expect(drawn.some((key) => key.text === (mac ? "Ctrl + Y" : "⇧⌘Z"))).toBe(false);
     expect(await sheet.locator("h3", { hasText: "With the mouse" }).count()).toBe(1);
-    expect(await sheet.locator("dt", { hasText: "+ between two headings, or two cards" }).count()).toBe(1);
+    expect(await sheet.locator("dt", { hasText: "+ between two column headings" }).count()).toBe(1);
     // What the marks of a card mean, each drawn as the card draws it.
     expect(await sheet.locator("h3", { hasText: "On a card" }).count()).toBe(1);
     const marks = sheet.locator(".mark-list");

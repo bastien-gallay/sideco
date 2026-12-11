@@ -109,9 +109,8 @@ describe("the sheet of keys and gestures says it (T700)", () => {
         expect(said(how)[1]).toEqual(GAP_HELP[locale]);
         expect(said(how)[1]?.[1]).toContain("Alt + ↓");
       }
-      // A kanban's sheet is full at 1440 by 900: its "+" between two headings says it, no line more.
+      // A kanban's sheet is full at 1440 by 900 (T318): no line more; its keys say Alt and an arrow.
       expect(said("kanban")).toEqual(MESSAGES[locale].mouseList("kanban"));
-      expect(said("kanban").find(([g]) => /two cards|deux cartes/.test(g))?.[1]).toContain("Alt + ↓");
       for (const how of ["graph", "grid"] as const)
         expect(said(how)).toEqual(MESSAGES[locale].mouseList(how));
     }

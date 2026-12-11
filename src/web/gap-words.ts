@@ -7,8 +7,8 @@ export const GAP_HELP: Record<Locale, [string, string]> = {
 };
 
 /**
- * Said on a board whose cards stand in stacks: not on a diagram, nor on a grid; on a kanban, its "+" between two
- * headings says it, the sheet holding no more lines at 1440 by 900 (T318).
+ * Said on a board whose cards stand in stacks: not on a diagram, nor on a grid; nor on a kanban, whose sheet holds
+ * no line more at 1440 by 900 in French (T318), and already says Alt and an arrow adds a card of its kind there.
  */
 export const gapHelp = (how: string, locale: Locale): [string, string][] =>
   how === "graph" || how === "grid" || how === "kanban" ? [] : [GAP_HELP[locale]];
