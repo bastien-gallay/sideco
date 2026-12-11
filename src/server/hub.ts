@@ -5,6 +5,7 @@
  */
 
 import { type Aliases, bindAlias, resolveAliases } from "../domain/aliases.ts";
+import { betweenFrames } from "../domain/between.ts";
 import { type Command, CommandError } from "../domain/commands.ts";
 import { type Context, decide } from "../domain/decide.ts";
 import type { Changes } from "../domain/digest.ts";
@@ -76,6 +77,15 @@ type Listener = (events: readonly Recorded[]) => void;
  * takes back the commands that follow each other on a board. An undo or a redo
  * is a gesture of its own.
  */
+/**
+ * What a batch is told from the workspace before it, as the hub must read it before a single command applies:
+ * a folder nearly one there (T688), a card put on a link between two frames (T685).
+ */
+const askedBefore = (ws: Workspace, commands: readonly Command[]): string[] => [
+  ...nearFolders(ws, commands),
+  ...betweenFrames(ws, commands),
+];
+
 function asGesture(ctx: Context, before: Recorded | undefined, events: SidecoEvent[]): SidecoEvent[] {
   const [first, ...rest] = events;
   if (!ctx.together || !first || !before || !("board" in before) || !("board" in first)) return events;
@@ -162,8 +172,8 @@ export class Hub {
     const draft = single ? this.workspace : structuredClone(this.workspace);
     const staged: Recorded[] = [];
     const minted: (string | undefined)[] = [];
-    // A folder nearly one there already is said (T688): read here, before a batch of one is applied to the workspace.
-    const warnings: string[] = nearFolders(this.workspace, commands);
+    // Read here, before a batch of one is applied to the workspace.
+    const warnings = askedBefore(this.workspace, commands);
     const ts = this.now().toISOString();
     let aliases: Aliases = new Map();
     // The first write on a board says how the journal reads from there (T464): a link is a link.

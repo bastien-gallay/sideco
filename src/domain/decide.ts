@@ -358,7 +358,7 @@ function add(ws: Workspace, board: Board, format: Format, cmd: BoardCommand & { 
   // Added last in its cell, then put in its place: one gesture, one undo.
   if (anchor) events.push({ event: "ElementMoved", board: board.id, id, col, lane, before: anchor.id });
   if (cmd.from) events.push(fromCard(board, cmd.from, { id, type: type.id }, cmd.edgeLabel));
-  if (cut) events.push(...cutThrough(board, cut, id, cmd.edgeLabel));
+  if (cut) events.push(...cutThrough(board, cut, { id, type: type.id }, cmd.edgeLabel));
   // By hand, the new card takes a place of its own: only its kind and its words, which size it, matter here.
   const added = {
     id,

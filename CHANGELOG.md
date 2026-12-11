@@ -173,6 +173,9 @@ All notable changes to Sideco are listed here. The format follows
 
 - With a card chosen, the cards the label filter leaves out stay as faint as
   the filter has them: the spotlight lit them back to half (T701).
+- A card put on a link with `--between` goes in the frame both ends are in,
+  in the same gesture, one undo; between two frames, or a frame and none, it
+  goes in none and the answer says where each end is (T685).
 - The links of an exported page and of the published site read in the dark
   theme: 3.33 to 1 on the background before, the page's own blue now (T695).
 - A double click on a story map version's name renames it again: since its

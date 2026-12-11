@@ -11,7 +11,8 @@ import type { Format } from "./formats.ts";
 import { requireDiagram, requireLink } from "./guards.ts";
 import { notesFollow } from "./link-notes.ts";
 import { type Edge, kindOf } from "./model.ts";
-import type { Board } from "./workspace.ts";
+import { holds } from "./parent.ts";
+import { type Board, findBoard, findElement, type Workspace } from "./workspace.ts";
 
 type Add = Extract<Command, { kind: "add" }>;
 
@@ -26,15 +27,51 @@ export function linkToCut(board: Board, format: Format, cmd: Add): Edge | undefi
   return requireLink(board, cmd.between.src, cmd.between.dst, true);
 }
 
-/** The link cut and laid again through the new card `id`: its name on the first half, `edgeLabel` on the second. */
-export function cutThrough(board: Board, link: Edge, id: string, edgeLabel?: string): BoardEvent[] {
+/** The frame both ends of a link are in, if one: the card put on it goes in it too (T685). */
+const frameOf = (board: Board, link: Edge): string | undefined => {
+  const [a, b] = [findElement(board, link.src)?.parent, findElement(board, link.dst)?.parent];
+  return a !== undefined && a === b ? a : undefined;
+};
+
+/**
+ * The link cut and laid again through the new card: its name on the first half, `edgeLabel` on the second; the
+ * card in the frame both ends are in, if that frame can hold it (T685).
+ */
+export function cutThrough(
+  board: Board,
+  link: Edge,
+  added: { id: string; type: string },
+  edgeLabel?: string,
+): BoardEvent[] {
   const { src, dst } = link;
+  const { id } = added;
   const kind = kindOf(link);
+  const frame = frameOf(board, link);
+  const held = frame !== undefined && holds(board, findElement(board, frame), added);
   return [
     { event: "EdgeRemoved", board: board.id, src, dst },
     // The half that keeps the name stays the link of whoever drew it.
     { event: "EdgeAdded", board: board.id, src, dst: id, label: link.label, by: link.by, ...kind },
     { event: "EdgeAdded", board: board.id, src: id, dst, label: edgeLabel, ...kind },
     ...notesFollow(board, { src, dst }, { src, dst: id }),
+    ...(held ? [{ event: "ElementAttached", board: board.id, id, parent: frame } as const] : []),
   ];
+}
+
+/**
+ * What a batch's cards put on a link between two frames, or between a frame and none, are told (T685): in no
+ * frame, where each end is. Read on the workspace before the batch, as the link is.
+ */
+export function betweenFrames(ws: Workspace, commands: readonly Command[]): string[] {
+  return commands.flatMap((cmd) => {
+    if (cmd.kind !== "add" || !cmd.between) return [];
+    const board = findBoard(ws, cmd.board);
+    const { src, dst } = cmd.between;
+    const [a, b] = [src, dst].map((id) => (board ? findElement(board, id)?.parent : undefined));
+    if (!board || a === b) return [];
+    const where = (frame: string | undefined) => frame ?? "none";
+    return [
+      `the new card "${cmd.label}" is in no frame: ${src} is in ${where(a)}, ${dst} in ${where(b)}; attach it to one if it belongs there`,
+    ];
+  });
 }
