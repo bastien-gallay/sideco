@@ -9,7 +9,7 @@
  * each language, as messages.ts is at its ceiling.
  */
 import type { Locale } from "../domain/i18n.ts";
-import { keptBy, sameLabel } from "../domain/labels.ts";
+import { byKey, keptBy, sameLabel } from "../domain/labels.ts";
 import { type Chosen, chipText, labelColours } from "../domain/render/labels.ts";
 import type { Board } from "../domain/workspace.ts";
 import { onCanvasPress } from "./canvas-press.ts";
@@ -27,6 +27,8 @@ interface Words {
   /** The name of a chip's button in the bar: it takes its label off the filter. */
   off: (label: string) => string;
   cleared: string;
+  or: string;
+  and: string;
 }
 
 const WORDS: Record<Locale, Words> = {
@@ -37,6 +39,8 @@ const WORDS: Record<Locale, Words> = {
     only: (label) => `Filter by the label ${label}`,
     off: (label) => `Take ${label} off the filter`,
     cleared: "Filter off: every card is shown",
+    or: "or",
+    and: "and",
   },
   fr: {
     filter: "Filtre",
@@ -45,12 +49,16 @@ const WORDS: Record<Locale, Words> = {
     only: (label) => `Filtrer par l'étiquette ${label}`,
     off: (label) => `Retirer ${label} du filtre`,
     cleared: "Filtre levé : toutes les cartes sont montrées",
+    or: "ou",
+    and: "et",
   },
 };
 const w = WORDS[locale];
 
 /** The labels the reader filters by, in the order pressed; none, no filter. */
 let labels: string[] = [];
+/** The same, by key: grouped once as they change, not for each card at each paint. */
+let groups: string[][] = [];
 let hooks: { changed: () => void; speak: (words: string) => void } = { changed: () => {}, speak: () => {} };
 
 /** Over the board while a filter holds: its labels, how many cards it keeps, and the way back. */
@@ -58,30 +66,32 @@ export const filterBar = h("div", { class: "filter-bar", hidden: true });
 
 export const filteredBy = (by: string): boolean => labels.some((own) => sameLabel(own, by));
 /** Whether the filter, if one holds, leaves this card drawn. */
-export const keptByFilter = (e: { labels?: readonly string[] }): boolean => keptBy(e, labels);
+export const keptByFilter = (e: { labels?: readonly string[] }): boolean => keptBy(e, groups);
 export const filterName = (by: string): string => w.only(chipText(by));
 
 /** Adds this label to the filter; pressed again, the same label lets go, the others staying. */
 export function toggleLabelFilter(by: string): void {
-  labels = filteredBy(by) ? labels.filter((own) => !sameLabel(own, by)) : [...labels, by];
-  said();
+  said(filteredBy(by) ? labels.filter((own) => !sameLabel(own, by)) : [...labels, by]);
 }
 
 /** Every label off at once: every card is shown. */
 function clearFilter(): void {
-  labels = [];
-  said();
+  said([]);
 }
 
-function said(): void {
+/** The filter now holds these labels: said as it reads, "or" within a key, "and" between keys. */
+function said(now: string[]): void {
+  labels = now;
+  groups = byKey(now);
   const board = currentBoard();
   if (labels.length === 0) hooks.speak(w.cleared);
-  else if (board) hooks.speak(`${w.filter} ${labels.join(" + ")}: ${count(board)}`);
+  else if (board) hooks.speak(`${w.filter} ${spoken()}: ${count(board, keptOf(board).size)}`);
   hooks.changed();
 }
 
-const count = (board: Board): string =>
-  w.count(board.elements.filter(keptByFilter).length, board.elements.length);
+const spoken = (): string => groups.map((any) => any.map(chipText).join(` ${w.or} `)).join(`, ${w.and} `);
+const keptOf = (board: Board): Set<string> => new Set(board.elements.filter(keptByFilter).map((e) => e.id));
+const count = (board: Board, kept: number): string => w.count(kept, board.elements.length);
 
 /**
  * A chip of a card is pressed where the pointer went down and stayed. A card
@@ -117,8 +127,8 @@ const paintBar = region(
             class: "label-chip filter-off",
             "data-focus": `filter-off:${label}`,
             style: `background:${fill};color:${ink}`,
-            title: w.off(label),
-            "aria-label": w.off(label),
+            title: w.off(chipText(label)),
+            "aria-label": w.off(chipText(label)),
             onclick: () => toggleLabelFilter(label),
           },
           chipText(label),
@@ -143,8 +153,8 @@ const paintBar = region(
 export function paintLabelFilter(board: Board | undefined, canvas: HTMLElement): void {
   const on = board !== undefined && labels.length > 0;
   filterBar.hidden = !on;
-  if (on) paintBar({ labels, count: count(board), colours: shown().colours });
-  const kept = new Set(on ? board.elements.filter(keptByFilter).map((e) => e.id) : []);
+  const kept = on ? keptOf(board) : new Set<string>();
+  if (on) paintBar({ labels, count: count(board, kept.size), colours: shown().colours });
   const out = (id: string | undefined): boolean => on && !kept.has(id ?? "");
   for (const g of canvas.querySelectorAll<SVGGElement>("g.card"))
     g.classList.toggle("is-filtered-out", out(g.dataset.id));

@@ -8252,67 +8252,75 @@ describe("labels on a card, from the page", () => {
       `label ${fix} type:bug @bastien\nlabel ${deliver} env:prod\nlabel ${sort} type:bug`,
       "filtre-s308",
     );
-    await page.locator(".board-picker select").selectOption("filtre-s308");
-    await card(sort).waitFor();
-    const faded = async (id: string) =>
-      ((await card(id).getAttribute("class")) ?? "").includes("is-filtered-out");
-    const bar = page.locator(".filter-bar");
-    expect(await bar.isHidden()).toBe(true);
+    try {
+      await page.locator(".board-picker select").selectOption("filtre-s308");
+      await card(sort).waitFor();
+      const faded = async (id: string) =>
+        ((await card(id).getAttribute("class")) ?? "").includes("is-filtered-out");
+      const bar = page.locator(".filter-bar");
+      expect(await bar.isHidden()).toBe(true);
 
-    // On the card: the chip is the filter. The cards without the label step back, none moves.
-    const before = await settled(deliver);
-    await card(fix).locator('.card-chip[data-label="type:bug"]').click();
-    await until("the card without the label steps back", () => faded(deliver));
-    expect(await faded(fix)).toBe(false);
-    expect(await faded(sort)).toBe(false);
-    expect(await settled(deliver)).toEqual(before);
-    expect(await bar.textContent()).toContain("Filter");
-    expect(await bar.locator(".filter-off").getAttribute("aria-label")).toBe("Take type:bug off the filter");
-    expect(await bar.locator(".filter-count").textContent()).toBe("2 of 3 cards");
-    await until("the filter is said", async () =>
-      ((await page.locator(".spoken").textContent()) ?? "").includes("type:bug: 2 of 3 cards"),
-    );
-    await shot("61-label-filter");
+      // On the card: the chip is the filter. The cards without the label step back, none moves.
+      const before = await settled(deliver);
+      await card(fix).locator('.card-chip[data-label="type:bug"]').click();
+      await until("the card without the label steps back", () => faded(deliver));
+      expect(await faded(fix)).toBe(false);
+      expect(await faded(sort)).toBe(false);
+      expect(await settled(deliver)).toEqual(before);
+      expect(await bar.textContent()).toContain("Filter");
+      expect(await bar.locator(".filter-off").getAttribute("aria-label")).toBe(
+        "Take type:bug off the filter",
+      );
+      expect(await bar.locator(".filter-count").textContent()).toBe("2 of 3 cards");
+      await until("the filter is said", async () =>
+        ((await page.locator(".spoken").textContent()) ?? "").includes("type:bug: 2 of 3 cards"),
+      );
+      await shot("61-label-filter");
 
-    // A card carried by its chip is a move: the filter stays as it was.
-    const chip = await card(sort).locator('.card-chip[data-label="type:bug"]').boundingBox();
-    if (!chip) throw new Error("the chip is drawn");
-    await page.mouse.move(chip.x + 4, chip.y + 4);
-    await page.mouse.down();
-    await page.mouse.move(chip.x + 60, chip.y + 40, { steps: 4 });
-    await page.mouse.move(chip.x + 5, chip.y + 5, { steps: 4 });
-    await page.mouse.up();
-    await settled(sort);
-    expect(await faded(deliver)).toBe(true);
+      // A card carried by its chip is a move: the filter stays as it was.
+      const chip = await card(sort).locator('.card-chip[data-label="type:bug"]').boundingBox();
+      if (!chip) throw new Error("the chip is drawn");
+      await page.mouse.move(chip.x + 4, chip.y + 4);
+      await page.mouse.down();
+      await page.mouse.move(chip.x + 60, chip.y + 40, { steps: 4 });
+      await page.mouse.move(chip.x + 5, chip.y + 5, { steps: 4 });
+      await page.mouse.up();
+      await settled(sort);
+      expect(await faded(deliver)).toBe(true);
 
-    // A label is the same on every board: the filter follows to another, and back.
-    await page.locator(".board-picker select").selectOption("etiquettes");
-    await until(
-      "the filter holds on the other board",
-      async () => (await bar.textContent())?.includes("type:bug") === true,
-    );
-    await page.locator(".board-picker select").selectOption("filtre-s308");
-    await until("and back", () => faded(deliver));
+      // A label is the same on every board: the filter follows to another, and back.
+      await page.locator(".board-picker select").selectOption("etiquettes");
+      await until(
+        "the filter holds on the other board",
+        async () => (await bar.textContent())?.includes("type:bug") === true,
+      );
+      await page.locator(".board-picker select").selectOption("filtre-s308");
+      await until("and back", () => faded(deliver));
 
-    // The bar gives every card back, and the keyboard goes to the board.
-    await bar.getByRole("button", { name: "Show all" }).click();
-    await until("every card is back", async () => !(await faded(deliver)));
-    expect(await bar.isHidden()).toBe(true);
-    expect(await page.evaluate(() => document.activeElement?.classList.contains("card"))).toBe(true);
+      // The bar gives every card back, and the keyboard goes to the board.
+      await bar.getByRole("button", { name: "Show all" }).click();
+      await until("every card is back", async () => !(await faded(deliver)));
+      expect(await bar.isHidden()).toBe(true);
+      expect(await page.evaluate(() => document.activeElement?.classList.contains("card"))).toBe(true);
 
-    // In the Detail tab, by the keyboard: @name is "my cards". Pressed again, it lets go.
-    await card(fix).locator(".card-id").click();
-    await page.getByRole("tab", { name: "Detail" }).click();
-    const mine = page.getByRole("button", { name: "Filter by the label @bastien" });
-    await mine.focus();
-    await page.keyboard.press("Enter");
-    await until("only mine stay", async () => (await faded(sort)) && (await faded(deliver)));
-    expect(await faded(fix)).toBe(false);
-    expect(await bar.locator(".filter-count").textContent()).toBe("1 of 3 cards");
-    expect(await mine.getAttribute("aria-pressed")).toBe("true");
-    await page.keyboard.press("Enter");
-    await until("pressed again, it lets go", async () => !(await faded(sort)));
-    await page.keyboard.press("Escape");
+      // In the Detail tab, by the keyboard: @name is "my cards". Pressed again, it lets go.
+      await card(fix).locator(".card-id").click();
+      await page.getByRole("tab", { name: "Detail" }).click();
+      const mine = page.getByRole("button", { name: "Filter by the label @bastien" });
+      await mine.focus();
+      await page.keyboard.press("Enter");
+      await until("only mine stay", async () => (await faded(sort)) && (await faded(deliver)));
+      expect(await faded(fix)).toBe(false);
+      expect(await bar.locator(".filter-count").textContent()).toBe("1 of 3 cards");
+      expect(await mine.getAttribute("aria-pressed")).toBe("true");
+      await page.keyboard.press("Enter");
+      await until("pressed again, it lets go", async () => !(await faded(sort)));
+      await page.keyboard.press("Escape");
+    } finally {
+      // The filter follows from board to board: never left on for the tests after this one.
+      const left = page.locator(".filter-bar");
+      if (await left.isVisible()) await left.getByRole("button", { name: "Show all" }).click();
+    }
   });
 
   test("chips pressed one after another: any of one key, one of each key; each taken off from the bar, all by Show all (S120, T702)", async () => {
@@ -8356,9 +8364,11 @@ describe("labels on a card, from the page", () => {
       await until("mine among them", async () => (await kept()) === `${a} ${b}`);
       expect(await mine.getAttribute("aria-pressed")).toBe("true");
       expect(await bar.locator(".filter-off").count()).toBe(3);
+      // Named as it reads: @bastien, not assignee:bastien.
+      expect(await bar.getByRole("button", { name: "Take @bastien off the filter" }).count()).toBe(1);
       await until("the filter said", async () =>
         ((await page.locator(".spoken").textContent()) ?? "").includes(
-          "type:bug + type:feature + assignee:bastien: 2 of 4 cards",
+          "type:bug or type:feature, and @bastien: 2 of 4 cards",
         ),
       );
       await until(

@@ -22,12 +22,12 @@ export function hasLabel(el: { labels?: readonly string[] }, label: string): boo
   return (el.labels ?? []).some((own) => sameLabel(own, label));
 }
 
+/** The labels of a filter by key, in the order first pressed (S120): what keptBy reads. */
+export const byKey = (filter: readonly string[]): string[][] => [...Map.groupBy(filter, labelKey).values()];
+
 /**
- * Whether a card is kept by a filter of several labels (S120): of one key, any of them (type:bug or
- * type:feature); of several keys, one of each (type:bug and @bastien). No label at all keeps every card.
+ * Whether a card is kept by a filter of several labels, grouped by byKey (S120): of one key, any of them
+ * (type:bug or type:feature); of several keys, one of each (type:bug and @bastien). None keeps every card.
  */
-export function keptBy(el: { labels?: readonly string[] }, filter: readonly string[]): boolean {
-  const byKey = new Map<string, string[]>();
-  for (const label of filter) byKey.set(labelKey(label), [...(byKey.get(labelKey(label)) ?? []), label]);
-  return [...byKey.values()].every((any) => any.some((label) => hasLabel(el, label)));
-}
+export const keptBy = (el: { labels?: readonly string[] }, groups: readonly (readonly string[])[]): boolean =>
+  groups.every((any) => any.some((label) => hasLabel(el, label)));
