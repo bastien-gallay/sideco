@@ -195,9 +195,9 @@ A label's colour comes from its key, what comes before `:` (`type`, `epic`, `ass
 
 A label is renamed everywhere at once: `sideco relabel type:bug type:issue` in the terminal, or, in the page, the dot at the start of its chip (`Detail` tab), then the field under the colours and `Rename everywhere`. Every card that wears it, on every board, takes the new name. Renaming to a name already worn joins the two labels. Undo takes it back board by board: one undo for all the cards of a board. The label renamed goes last on the card, and Undo does not give it its place back.
 
-A chip pressed, on a card or in the `Detail` tab, filters the board on its label: the cards that do not wear it fade where they are, the links to them too, and a bar on the corner of the board says the label and how many cards wear it ("2 of 3 cards"). `@bastien` gives "my cards" that way. The same chip pressed again, or "Show all", brings every card back. The filter follows from board to board, and lasts only while the page is open.
+A chip pressed, on a card or in the `Detail` tab, filters the board on its label: the cards that do not wear it fade where they are, the links to them too, and a bar on the corner of the board says the filter's labels and how many cards it keeps ("2 of 3 cards"). `@bastien` gives "my cards" that way. Another chip pressed joins the filter: among labels of one key, either will do (`type:bug` or `type:feature`); across keys, one of each is needed (`type:bug` and `@bastien`). The bar shows each label of the filter: pressed, it leaves, the others stay. The same chip pressed again takes it off too; "Show all" takes them all off at once and brings every card back. The filter follows from board to board, and lasts only while the page is open.
 
-<sub>Source: `src/domain/workspace.ts` (`normalLabel`), `src/domain/digest.ts` (`describeLabels`), `src/web/label-filter.ts`, `src/web/label-colour.ts`; `tests/unit/labels.test.ts`.</sub>
+<sub>Source: `src/domain/workspace.ts` (`normalLabel`), `src/domain/digest.ts` (`describeLabels`), `src/domain/labels.ts` (`keptBy`), `src/web/label-filter.ts`, `src/web/label-colour.ts`; `tests/unit/labels.test.ts`, `tests/unit/label-filter.test.ts`.</sub>
 
 ## The commands
 
