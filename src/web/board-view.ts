@@ -386,7 +386,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   /** A step put on a link of a flow (T684), by its "+" or by its bar: its editor where the "+" is. */
   const insertOn = mountLinkInsert(conns, {
     busy: () => editor.writing() || carry.moving() || !!state.linking,
-    insert: (type, between, at) => beginAdd(type, { between, x: at.x - 76 * zoom, y: at.y - 44 * zoom }),
+    insert: (type, between, at) => beginAdd(type, { ...at, between }),
   });
 
   /** The bar of the link picked: Name, Insert a step, Reverse, No direction, its notes (T333), Remove. */

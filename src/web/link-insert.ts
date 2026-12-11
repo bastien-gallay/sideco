@@ -27,6 +27,7 @@ export const insertable = (board: Board): boolean => board.format === "flow";
 /** What the board tells the "+": whether a gesture is under way, and how a step is put on a link. */
 export interface InsertHooks {
   busy: () => boolean;
+  /** `at`: the corner on screen of the new card's editor. */
   insert: (type: string, between: Pair, at: { x: number; y: number }) => void;
 }
 
@@ -70,9 +71,10 @@ export function mountLinkInsert(
     const at = new DOMPoint(spot.x, spot.y).matrixTransform(ctm);
     const seen = layer.closest(".canvas-scroll")?.getBoundingClientRect();
     const within = (v: number, lo = -Infinity, hi = Infinity): number => Math.min(Math.max(v, lo), hi);
+    // The editor's corner, half a new card's size (152 by 88, at the board's zoom) up and left of the "+".
     hooks.insert(type, link, {
-      x: within(at.x, seen && seen.left + 80, seen && seen.right - 80),
-      y: within(at.y, seen && seen.top + 50, seen && seen.bottom - 50),
+      x: within(at.x, seen && seen.left + 80, seen && seen.right - 80) - 76 * ctm.a,
+      y: within(at.y, seen && seen.top + 50, seen && seen.bottom - 50) - 44 * ctm.a,
     });
   };
   layer.addEventListener("pointerover", (event) => {
