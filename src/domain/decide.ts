@@ -5,7 +5,7 @@
  * become from lane-decide.ts.
  */
 
-import { cutThrough, linkToCut } from "./between.ts";
+import { cutThrough, linkToCut, sharedFrame } from "./between.ts";
 import { pinEmptied, place, placeAdded, placing } from "./by-hand.ts";
 import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
@@ -21,7 +21,7 @@ import { noteLink, notesFollow } from "./link-notes.ts";
 import { claim, mint } from "./minting.ts";
 import { kindOf } from "./model.ts";
 import { checkOrigin } from "./origin.ts";
-import { attaching, fromCard } from "./parent-decide.ts";
+import { attachIfHeld, attaching, fromCard } from "./parent-decide.ts";
 import { besideIn, move, placeNew, stays } from "./placement.ts";
 import { linked, relink } from "./relink.ts";
 import { renumbering } from "./renumber.ts";
@@ -358,7 +358,12 @@ function add(ws: Workspace, board: Board, format: Format, cmd: BoardCommand & { 
   // Added last in its cell, then put in its place: one gesture, one undo.
   if (anchor) events.push({ event: "ElementMoved", board: board.id, id, col, lane, before: anchor.id });
   if (cmd.from) events.push(fromCard(board, cmd.from, { id, type: type.id }, cmd.edgeLabel));
-  if (cut) events.push(...cutThrough(board, cut, { id, type: type.id }, cmd.edgeLabel));
+  // On a link inside a frame, the card goes in the frame too (T685).
+  if (cut)
+    events.push(
+      ...cutThrough(board, cut, id, cmd.edgeLabel),
+      ...attachIfHeld(board, sharedFrame(board, cut), { id, type: type.id }),
+    );
   // By hand, the new card takes a place of its own: only its kind and its words, which size it, matter here.
   const added = {
     id,

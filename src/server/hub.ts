@@ -77,6 +77,13 @@ type Listener = (events: readonly Recorded[]) => void;
  * takes back the commands that follow each other on a board. An undo or a redo
  * is a gesture of its own.
  */
+function asGesture(ctx: Context, before: Recorded | undefined, events: SidecoEvent[]): SidecoEvent[] {
+  const [first, ...rest] = events;
+  if (!ctx.together || !first || !before || !("board" in before) || !("board" in first)) return events;
+  if ("undoes" in first || "redoes" in first || before.board !== first.board) return events;
+  return [{ ...first, joined: true } as SidecoEvent, ...rest];
+}
+
 /**
  * What a batch is told from the workspace before it, as the hub must read it before a single command applies:
  * a folder nearly one there (T688), a card put on a link between two frames (T685).
@@ -85,13 +92,6 @@ const askedBefore = (ws: Workspace, commands: readonly Command[]): string[] => [
   ...nearFolders(ws, commands),
   ...betweenFrames(ws, commands),
 ];
-
-function asGesture(ctx: Context, before: Recorded | undefined, events: SidecoEvent[]): SidecoEvent[] {
-  const [first, ...rest] = events;
-  if (!ctx.together || !first || !before || !("board" in before) || !("board" in first)) return events;
-  if ("undoes" in first || "redoes" in first || before.board !== first.board) return events;
-  return [{ ...first, joined: true } as SidecoEvent, ...rest];
-}
 
 /** A board grown from a context (T607): made, then filled. */
 const grows = (command: Command | undefined): boolean =>

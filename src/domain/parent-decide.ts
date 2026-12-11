@@ -34,8 +34,18 @@ export function fromCard(
   added: { id: string; type: string },
   label?: string,
 ): BoardEvent {
-  const source = findElement(board, from);
-  return holds(board, source, added) && label === undefined
-    ? { event: "ElementAttached", board: board.id, id: added.id, parent: from }
-    : { event: "EdgeAdded", board: board.id, src: from, dst: added.id, label };
+  const [attached] = label === undefined ? attachIfHeld(board, from, added) : [];
+  return attached ?? { event: "EdgeAdded", board: board.id, src: from, dst: added.id, label };
+}
+
+/** The card added, attached to `parent` if that card can hold it: a task to its story, a container to its system. */
+export function attachIfHeld(
+  board: Board,
+  parent: string | undefined,
+  added: { id: string; type: string },
+): BoardEvent[] {
+  const holder = parent === undefined ? undefined : findElement(board, parent);
+  return holder && holds(board, holder, added)
+    ? [{ event: "ElementAttached", board: board.id, id: added.id, parent: holder.id }]
+    : [];
 }
