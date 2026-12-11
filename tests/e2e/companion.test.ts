@@ -6487,7 +6487,7 @@ describe("a step put on a link of a flow (S526, T684)", () => {
     ],
     [
       "c4-container",
-      'add system "Boutique" --alias y\nadd container "Site" --alias a\nadd container "API" --from @a --edge "appelle"\nattach @a @y\nattach CT2 @y',
+      'add system "Boutique" --alias y\nadd container "Site" --alias a\nadd container "API" --from @a --edge "appelle" --alias b\nattach @a @y\nattach @b @y',
       /^CT\d+$/,
       true,
     ],
