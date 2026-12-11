@@ -2,13 +2,16 @@
 import type { Locale } from "../domain/i18n.ts";
 
 export const GAP_HELP: Record<Locale, [string, string]> = {
-  en: ["+ between two cards", "Insert a card of the kind above there; or Alt + ↓ on that card"],
-  fr: ["+ entre deux cartes", "Y insérer une carte du type du dessus ; ou Alt + ↓ sur cette carte"],
+  en: ["+ between two cards", "Insert one of the kind above, as Alt + ↓"],
+  fr: ["+ entre deux cartes", "Y en insérer une du type du dessus, comme Alt + ↓"],
 };
 
-/** Said on a board whose cards stand in stacks: not on a diagram, nor on a grid. */
+/**
+ * Said on a board whose cards stand in stacks: not on a diagram, nor on a grid; on a kanban, its "+" between two
+ * headings says it, the sheet holding no more lines at 1440 by 900 (T318).
+ */
 export const gapHelp = (how: string, locale: Locale): [string, string][] =>
-  how === "graph" || how === "grid" ? [] : [GAP_HELP[locale]];
+  how === "graph" || how === "grid" || how === "kanban" ? [] : [GAP_HELP[locale]];
 
 /** The gestures of the mouse, the "+" between two cards said after the first (dragging a card). */
 export const withGapHelp = (list: [string, string][], how: string, locale: Locale): [string, string][] => [
