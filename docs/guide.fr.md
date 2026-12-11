@@ -343,7 +343,7 @@ La couleur d'une étiquette vient de sa clé, ce qui précède `:` (`type`, `epi
 
 Une étiquette se renomme partout d'un coup : `sideco relabel type:bug type:issue` au terminal, ou, dans la page, le point au début de sa puce (onglet `Detail`), puis le champ sous les couleurs et `Rename everywhere`. Toutes les cartes qui la portent, sur tous les tableaux, prennent le nouveau nom. Renommer vers un nom déjà porté réunit les deux étiquettes. `Undo` le défait tableau par tableau : un seul `Undo` pour toutes les cartes d'un tableau. L'étiquette renommée passe en dernier sur la carte, et `Undo` ne lui rend pas sa place d'avant.
 
-Une puce pressée, sur la carte ou dans l'onglet `Detail`, filtre le tableau sur son étiquette : les cartes qui ne la portent pas s'effacent sans bouger, et une barre posée sur le coin du tableau dit l'étiquette et combien de cartes la portent (« 2 cartes sur 3 »). `@bastien` donne ainsi « mes cartes ». La même puce pressée à nouveau, ou « Tout montrer », rend toutes les cartes. Le filtre suit d'un tableau à l'autre, et ne dure que le temps de la page.
+Une puce pressée, sur la carte ou dans l'onglet `Detail`, filtre le tableau sur son étiquette : les cartes qui ne la portent pas s'effacent sans bouger, les liens vers elles aussi, et une barre posée sur le coin du tableau dit l'étiquette et combien de cartes la portent (« 2 cartes sur 3 »). `@bastien` donne ainsi « mes cartes ». La même puce pressée à nouveau, ou « Tout montrer », rend toutes les cartes. Le filtre suit d'un tableau à l'autre, et ne dure que le temps de la page.
 
 <sub>Source : `src/domain/workspace.ts` (`normalLabel`), `src/domain/digest.ts` (`describeLabels`) ; `tests/unit/labels.test.ts`.</sub>
 

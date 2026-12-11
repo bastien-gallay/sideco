@@ -8192,6 +8192,45 @@ describe("labels on a card, from the page", () => {
     await page.keyboard.press("Escape");
   });
 
+  test("a link to a card the filter leaves out steps back with it; one between two cards it keeps stays whole (S118, T701)", async () => {
+    const [a, b, c] = await agent(
+      [
+        'board new "Liens filtrés" --format flow --id filtre-liens',
+        'add step "Recevoir"',
+        'add step "Trier"',
+        'add step "Classer"',
+      ].join("\n"),
+    );
+    await agent(`link ${a} ${b}\nlink ${b} ${c}\nlabel ${a} type:tri\nlabel ${b} type:tri`, "filtre-liens");
+    try {
+      await page.locator(".board-picker select").selectOption("filtre-liens");
+      await card(c).waitFor();
+      const link = (src: string, dst: string) => page.locator(`g.conn[data-src="${src}"][data-dst="${dst}"]`);
+      const faded = async (src: string, dst: string) =>
+        ((await link(src, dst).getAttribute("class")) ?? "").includes("is-filtered-out");
+      await link(b, c).waitFor({ state: "attached" });
+      expect(await faded(a, b)).toBe(false);
+      expect(await faded(b, c)).toBe(false);
+
+      await card(a).locator('.card-chip[data-label="type:tri"]').click();
+      await until("the link to the card left out steps back", () => faded(b, c));
+      expect(await faded(a, b)).toBe(false);
+      // As faint as the card it leads to, though a card chosen lights the links near it.
+      const opacity = (g: ReturnType<typeof link>) => g.evaluate((el) => getComputedStyle(el).opacity);
+      await until(
+        "the card and its link faint",
+        async () => (await opacity(link(b, c))) === "0.16" && (await opacity(card(c))) === "0.16",
+      );
+      expect(await opacity(link(a, b))).toBe("1");
+      await shot("88-filtered-links");
+
+      await page.locator(".filter-bar").getByRole("button", { name: "Show all" }).click();
+      await until("the link whole again", async () => !(await faded(b, c)));
+    } finally {
+      await agent("board rm filtre-liens").catch(() => undefined);
+    }
+  });
+
   test("a chip pressed keeps in view the cards that wear its label, on the card or in the Detail tab (S308)", async () => {
     const [fix, deliver, sort] = await agent(
       [

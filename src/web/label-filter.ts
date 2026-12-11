@@ -109,7 +109,10 @@ const paintBar = region(filterBar, (m: { label: string; count: string; colours?:
   ];
 });
 
-/** After the board is drawn: the cards without the label step back, and the bar says how many stay. */
+/**
+ * After the board is drawn: the cards without the label step back, the links to them too (S118), and the bar
+ * says how many stay. A link between two cards that wear it stays whole.
+ */
 export function paintLabelFilter(board: Board | undefined, canvas: HTMLElement): void {
   const by = board ? label : undefined;
   filterBar.hidden = by === undefined;
@@ -117,8 +120,11 @@ export function paintLabelFilter(board: Board | undefined, canvas: HTMLElement):
   const worn = new Set(
     board && by !== undefined ? board.elements.filter((e) => hasLabel(e, by)).map((e) => e.id) : [],
   );
+  const out = (id: string | undefined): boolean => by !== undefined && !worn.has(id ?? "");
   for (const g of canvas.querySelectorAll<SVGGElement>("g.card"))
-    g.classList.toggle("is-filtered-out", by !== undefined && !worn.has(g.dataset.id ?? ""));
+    g.classList.toggle("is-filtered-out", out(g.dataset.id));
+  for (const g of canvas.querySelectorAll<SVGGElement>("g.conn"))
+    g.classList.toggle("is-filtered-out", out(g.dataset.src) || out(g.dataset.dst));
   // The chips of the Detail tab say which one holds, without a repaint that would take the keyboard off them.
   for (const chip of document.querySelectorAll<HTMLElement>(".label-filter-by"))
     chip.setAttribute("aria-pressed", String(filteredBy(chip.dataset.label ?? "")));

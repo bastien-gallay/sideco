@@ -2162,7 +2162,8 @@ kbd {
 }
 
 /* Without the label the reader filters by: still there, where it was, behind the cards that wear it. */
-.card.is-filtered-out {
+.card.is-filtered-out,
+.conn.is-filtered-out {
   opacity: 0.16;
 }
 
@@ -2424,15 +2425,16 @@ kbd {
   transition: opacity 250ms ease-out;
 }
 
-.is-spotlit .conn:not(.is-lit) {
+/* What the label filter leaves out stays as faint as the filter has it, spotlight or not (S118). */
+.is-spotlit .conn:not(.is-lit, .is-filtered-out) {
   opacity: 0.18;
 }
 
-.is-spotlit .conn.is-near:not(.is-lit) {
+.is-spotlit .conn.is-near:not(.is-lit, .is-filtered-out) {
   opacity: 1;
 }
 
-.is-spotlit .card:not(.is-lit) {
+.is-spotlit .card:not(.is-lit, .is-filtered-out) {
   opacity: 0.55;
 }
 

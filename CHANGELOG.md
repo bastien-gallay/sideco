@@ -40,6 +40,9 @@ All notable changes to Sideco are listed here. The format follows
   name or its `✎`: emptying it or joining another is said under the field and
   waits for Enter, and one Undo, offered beside what the page says, takes it
   all back (T699).
+- The label filter fades the links to the cards it leaves out too, as faint as
+  those cards, a card chosen or not; a link between two cards it keeps stays
+  whole (S118, T701).
 - A story map scrolled down keeps each activity in its frozen headings once,
   over the steps it spans, with its bounds, how many of its stories are done,
   and the chevron that folds it; each step's own card is said under it, in a
