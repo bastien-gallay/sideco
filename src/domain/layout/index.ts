@@ -178,17 +178,17 @@ export function cardMaker(
   format: Format,
   locale: Locale,
   colours: Chosen = {},
-): (e: Element, x: number, y: number, w?: number) => Card {
+): (e: Element, x: number, y: number, w?: number, brief?: boolean) => Card {
   const openNotes = new Map<string, number>();
   for (const thread of threads(board)) {
     if (thread.target && !thread.resolved)
       openNotes.set(thread.target, (openNotes.get(thread.target) ?? 0) + 1);
   }
   const maxLines = format.layout === "graph" ? NODE_LINES : WRAP_LINES;
-  return (e, x, y, w = format.look?.width ?? CARD_W) => {
+  return (e, x, y, w = format.look?.width ?? CARD_W, brief = false) => {
     const type = findType(format, e.type);
     const lines = wrap(e.label, charsFor(w), maxLines);
-    const said = blurbOf(format, e, w);
+    const said = blurbOf(format, e, w, brief);
     const look = lookOf(format, type, locale, techSaid(e.labels));
     const labels = look.kind ? e.labels?.filter((l) => !isTech(l)) : e.labels;
     const head = headOf(type?.shape);

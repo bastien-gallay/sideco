@@ -91,14 +91,14 @@ describe("a C4 card's description", () => {
     expect(new Set(cards(bare).map((c) => c.h))).toEqual(new Set([NODE_H + KIND_H + PERSON_HEAD]));
   });
 
-  test("stays off the cards of other workshops: a flow's detail is only marked", () => {
+  test("a flow shows it too, since T696 (D83): its lines are its own, two", () => {
     const flow = cardOf(
       `board new "Parcours" --format flow --id parcours
 add step "Payer"
 detail F1 "Par carte"`,
       "F1",
     );
-    expect(flow.blurb).toBeUndefined();
+    expect(flow.blurb).toEqual(["Par carte"]);
     expect(flow.hasDetail).toBe(true);
   });
 });

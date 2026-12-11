@@ -21,6 +21,9 @@ export const EVENT_STORMING: Format = {
     ask: "Let's event-storm how a refund happens",
   },
   layout: "timeline",
+  // Its cards show the start of their detail under their name (S128, T696, D83).
+  describes: "prose",
+  blurbLines: 2,
   lanes: [],
   types: [
     {

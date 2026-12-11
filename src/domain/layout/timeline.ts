@@ -10,12 +10,12 @@ import type { Format } from "../formats.ts";
 import { type Locale, WORDS } from "../i18n.ts";
 import { laneOfStory, storiesByLane, storyLaneName } from "../story-lanes.ts";
 import type { Board, Element } from "../workspace.ts";
+import { describedHeight } from "./blurb.ts";
 import { laneTally, spanTally, TALLY_H, tallies } from "./progress.ts";
 import {
   type Band,
   CARD_W,
   type Card,
-  elementHeight,
   MARGIN,
   type Room,
   type Scene,
@@ -71,7 +71,7 @@ export function timelineGrid(board: Board, format: Format, folds = foldsOf(board
     const room = type === format.backbone?.[0] && counted ? TALLY_H : 0;
     // An open lane's name has its own line over its stories (T609).
     const head = lane !== undefined && !shut ? LANE_TITLE_H : 0;
-    const h = shut ? FOLDED_LANE_H : openHeight(cards) + room + head;
+    const h = shut ? FOLDED_LANE_H : openHeight(format, cards) + room + head;
     const row = {
       type,
       y,
@@ -97,8 +97,8 @@ export function timelineGrid(board: Board, format: Format, folds = foldsOf(board
 const cardsTop = (row: Row): number => row.y + ROW_PAD + row.head;
 
 /** How tall an open row is for its cards: its tallest stack, padded, or the height of an empty one. */
-function openHeight(cards: Element[]): number {
-  const tallest = Math.max(0, ...cellHeights(cards));
+function openHeight(format: Format, cards: Element[]): number {
+  const tallest = Math.max(0, ...cellHeights(format, cards));
   return tallest === 0 ? EMPTY_ROW_H : 2 * ROW_PAD + tallest;
 }
 
@@ -112,11 +112,11 @@ const inRow = (board: Board, row: Row, e: Pick<Element, "lane">): boolean =>
   row.lane === undefined || row.lane === laneOfStory(board, e);
 
 /** Per column, the room its stack takes: each card as tall as its label, a gap between two. */
-function cellHeights(elements: Element[]): number[] {
+function cellHeights(format: Format, elements: Element[]): number[] {
   const heights = new Map<number, number>();
   for (const e of elements) {
     const above = heights.get(e.col);
-    heights.set(e.col, (above === undefined ? 0 : above + STACK_GAP) + elementHeight(e));
+    heights.set(e.col, (above === undefined ? 0 : above + STACK_GAP) + describedHeight(format, e));
   }
   return [...heights.values()];
 }
@@ -366,7 +366,7 @@ export function locateInTimeline(
   const before = board.elements
     .filter((e) => e.col === col && e.type === row.type && e.id !== moving && inRow(board, row, e))
     .find((e) => {
-      const h = elementHeight(e);
+      const h = describedHeight(format, e);
       const under = y < top + h / 2;
       top += h + STACK_GAP;
       return under;
@@ -391,6 +391,7 @@ export function roomInTimeline(
   const row = rowFor(board, grid.rows, { type, lane });
   if (!row || col < 1 || col > grid.columns) return undefined;
   const [stack] = cellHeights(
+    format,
     board.elements.filter((e) => e.type === type && e.col === col && inRow(board, row, e)),
   );
   // Under the name of an open lane (T609).

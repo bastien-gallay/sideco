@@ -21,6 +21,9 @@ export const STORY_MAP: Format = {
     ask: "Map the journey of a first-time buyer, and what a first release needs",
   },
   layout: "timeline",
+  // Its cards show the start of their detail under their name (S128, T696, D83).
+  describes: "prose",
+  blurbLines: 2,
   // Its own lane, under the others: a story of no lane is there (T404).
   lanes: [{ id: "to-sort", label: t("To sort", "À trier") }],
   backbone: ["activity", "step"],
