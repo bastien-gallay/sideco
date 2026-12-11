@@ -82,13 +82,16 @@ function partner(ws: Workspace, board: Board, way: Way, who: Who): Partner | und
 
 /** The other boards of a command that wrote on several, each taken back this way, or the board in the way. */
 function spanned(ws: Workspace, board: Board, way: Way, who: Who, spans: number): Board[] {
-  const others = ws.boards.filter(
-    (b) => b.id !== board.id && trailOf(b, way, who).some((g) => g.spans === spans),
-  );
-  const stuck = others.find((b) => {
-    const top = trailOf(b, way, who).at(-1);
-    return top?.spans !== spans || top.blocked;
-  });
+  const of = (b: Board) => b.id !== board.id && trailOf(b, way, who).some((g) => g.spans === spans);
+  // A board of it removed since: taken back without it, the folder would be cut.
+  const gone = ws.removed.find(of);
+  if (gone)
+    throw new CommandError(
+      `cannot ${way.kind} it on "${board.id}" alone: "${gone.id}", of the same command, was removed since; bring it back first`,
+    );
+  const others = ws.boards.filter(of);
+  // The other author's change is the undo's to refuse, or to overwrite; the same author's later gesture is in the way.
+  const stuck = others.find((b) => trailOf(b, way, who).at(-1)?.spans !== spans);
   if (stuck)
     throw new CommandError(
       `cannot ${way.kind} it on "${board.id}" alone: "${stuck.id}", of the same command, changed since; ${way.kind} there first`,
@@ -99,6 +102,10 @@ function spanned(ws: Workspace, board: Board, way: Way, who: Who, spans: number)
 /** An undo or a redo of a command that wrote on several boards: all of them, each its own gesture, marked as one again. */
 function takeBackAll(ws: Workspace, board: Board, way: Way, who: Who, spans: number): Reversal {
   const all = [board, ...spanned(ws, board, way, who, spans)];
+  // A board the other author changed since refuses it all, or keeps it all, as one board would (reverse.ts).
+  const changed =
+    way.ifChanged === "overwrite" ? undefined : all.find((b) => trailOf(b, way, who).at(-1)?.blocked);
+  if (changed) return reverse(changed, true, way, who);
   const events = all.flatMap((b) => {
     const reversal = reverse(b, true, way, who);
     settle(ws, b, reversal.events);
@@ -113,7 +120,7 @@ export function takeBack(ws: Workspace, way: Way, who: Who): Reversal {
   const board = live ?? ws.removed.find((b) => b.id === way.board);
   if (!board) throw noBoard(ws, way.board);
   const top = trailOf(board, way, who).at(-1);
-  if (live && top?.spans !== undefined && !top.blocked) return takeBackAll(ws, board, way, who, top.spans);
+  if (live && top?.spans !== undefined) return takeBackAll(ws, board, way, who, top.spans);
   const reversal = reverse(board, live !== undefined, way, who);
   const other = !reversal.refused ? partner(ws, board, way, who) : undefined;
   const theirs = other && reverse(other.board, ws.boards.includes(other.board), way, who);

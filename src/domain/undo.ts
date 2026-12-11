@@ -325,6 +325,8 @@ export function remember(board: Board, e: Happened, inverse: BoardEvent[]): void
     open.seq = e.seq;
     open.inverse.unshift(...inverse);
     open.name = joinedName(board, open.name, e);
+    // Joined by the hub to the gesture before it, a renaming's board keeps its mark (T692).
+    open.spans ??= e.spans;
     return;
   }
   // A gesture undone or redone keeps the name of what it first did.

@@ -3,8 +3,12 @@
  * of the same command; an undo or a redo on any of them takes back them all, or none, naming the board in the way.
  */
 import { describe, expect, test } from "bun:test";
-import { replay } from "../../src/domain/workspace.ts";
-import { table } from "../support.ts";
+import { parseBatch } from "../../src/cli/argv.ts";
+import { parseCommand } from "../../src/domain/commands.ts";
+import { findBoard, replay } from "../../src/domain/workspace.ts";
+import { Hub } from "../../src/server/hub.ts";
+import { memoryJournal } from "../../src/server/journal.ts";
+import { T0, table } from "../support.ts";
 
 const SHELF = `board new "Sprint" --format kanban --id sprint
 folder "Équipe"
@@ -96,5 +100,50 @@ describe("one undo takes a folder's renaming back (T692)", () => {
     expect(marked(ws).every((s) => s === undefined)).toBe(true);
     expect(new Set(marked(fresh).slice(0, 3)).size).toBe(1);
     expect(marked(fresh)[0]).toBeNumber();
+  });
+});
+
+describe("the edges of one undo for a renaming (T692, review)", () => {
+  test("sent together after a card, as the hub joins them: that board keeps the mark, one undo takes all back", () => {
+    const hub = new Hub(memoryJournal(), () => new Date(T0));
+    hub.dispatch(parseBatch(SHELF, undefined).map(parseCommand), { actor: "human" });
+    const ctx = { actor: "agent" as const, session: "agent-1", together: true };
+    hub.dispatch(
+      [
+        // The renaming's first event is on sprint, right after this one: the hub joins them in one gesture.
+        { kind: "add", board: "sprint", type: "task", label: "Relire" },
+        { kind: "rename-folder", folder: "Équipe", to: "Squad" },
+      ],
+      ctx,
+    );
+    hub.dispatch([{ kind: "undo", board: "retro" }], { actor: "agent", session: "agent-1" });
+    const folder = (id: string) => findBoard(hub.workspace, id)?.folder ?? "";
+    expect(["sprint", "retro", "revue", "seul"].map(folder)).toEqual(["Équipe", "Équipe", "Équipe", ""]);
+    // The card sent with it, in the same gesture on sprint, is taken back with it.
+    expect(findBoard(hub.workspace, "sprint")?.elements).toHaveLength(0);
+  });
+
+  test("a board of it removed since refuses the undo, naming it: the folder is not cut", () => {
+    const t = table(SHELF);
+    t.do({ kind: "rename-folder", folder: "Équipe", to: "Squad" });
+    t.do({ kind: "remove-board", board: "revue" }, "human");
+    expect(() => t.do({ kind: "undo", board: "sprint" })).toThrow(/revue/);
+    expect(folders(t)).toMatchObject({ sprint: "Squad", retro: "Squad" });
+  });
+
+  test("undone anyway by the human: every board of it, the one the agent changed too", () => {
+    const t = table(SHELF);
+    t.do({ kind: "rename-folder", folder: "Équipe", to: "Squad" }, "human");
+    t.do({ kind: "folder", board: "revue", folder: "Autre" }, "agent");
+    t.do({ kind: "undo", board: "sprint", ifChanged: "overwrite" }, "human");
+    expect(folders(t)).toEqual(BEFORE);
+  });
+
+  test("kept as it is: the refusal is written, nothing moves, no error", () => {
+    const t = table(SHELF);
+    t.do({ kind: "rename-folder", folder: "Équipe", to: "Squad" }, "human");
+    t.do({ kind: "folder", board: "sprint", folder: "Autre" }, "agent");
+    expect(() => t.do({ kind: "undo", board: "retro", ifChanged: "keep" }, "human")).not.toThrow();
+    expect(folders(t)).toMatchObject({ sprint: "Autre", retro: "Squad", revue: "Squad" });
   });
 });
