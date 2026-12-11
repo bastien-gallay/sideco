@@ -239,6 +239,18 @@ function formatCard(id: string, onPick: () => void, disabled = false): HTMLEleme
   );
 }
 
+/** The workshops a new board may be, `checked` the one chosen first. */
+const formatChoices = (checked: string): HTMLElement[] =>
+  FORMATS.map((format) =>
+    h(
+      "label",
+      { class: "format choice" },
+      h("input", { type: "radio", name: "format", value: format.id, checked: format.id === checked }),
+      h("span", { class: "format-name" }, format.name[locale]),
+      h("span", { class: "format-purpose" }, format.purpose[locale]),
+    ),
+  );
+
 export function openNewBoard(formatId = "event-storming"): void {
   const title = h("input", {
     type: "text",
@@ -248,15 +260,6 @@ export function openNewBoard(formatId = "event-storming"): void {
     placeholder: t.titleExample,
     "aria-label": t.boardTitle,
   });
-  const choices = FORMATS.map((format) =>
-    h(
-      "label",
-      { class: "format choice" },
-      h("input", { type: "radio", name: "format", value: format.id, checked: format.id === formatId }),
-      h("span", { class: "format-name" }, format.name[locale]),
-      h("span", { class: "format-purpose" }, format.purpose[locale]),
-    ),
-  );
   const create = async (event: Event): Promise<void> => {
     event.preventDefault();
     const format = new FormData(event.target as HTMLFormElement).get("format");
@@ -274,7 +277,7 @@ export function openNewBoard(formatId = "event-storming"): void {
       { onsubmit: (event: Event) => void create(event) },
       h("h2", {}, t.newBoard),
       h("label", { class: "field" }, t.title, title),
-      h("fieldset", {}, h("legend", {}, t.workshop), ...choices),
+      h("fieldset", {}, h("legend", {}, t.workshop), ...formatChoices(formatId)),
       h(
         "div",
         { class: "actions" },

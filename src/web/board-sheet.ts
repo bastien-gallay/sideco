@@ -4,12 +4,12 @@
  * It opens from the board's menu, or at the question when the palette's is
  * double-clicked. Its words live here, as messages.ts is at its ceiling.
  */
-import { foldersOf } from "../domain/folders.ts";
 import { findFormat } from "../domain/formats.ts";
 import type { Locale } from "../domain/i18n.ts";
 import { type Board, findBoard } from "../domain/workspace.ts";
 import { changes } from "./board-changes.ts";
 import { h } from "./dom.ts";
+import { folderField, folderLabel } from "./folder-field.ts";
 import { locale, t } from "./locale.ts";
 import { isLive, send, state } from "./store.ts";
 
@@ -21,8 +21,6 @@ const WORDS: Record<
     heading: string;
     question: string;
     hint: string;
-    folder: string;
-    folderHint: string;
     save: string;
   }
 > = {
@@ -32,8 +30,6 @@ const WORDS: Record<
     heading: "This board",
     question: "Question it asks",
     hint: "Left empty, the board asks its workshop's question again.",
-    folder: "Folder",
-    folderHint: "Boards of one folder are listed together. Left empty, the board is in none.",
     save: "Save",
   },
   fr: {
@@ -42,9 +38,6 @@ const WORDS: Record<
     heading: "Ce tableau",
     question: "Question qu'il pose",
     hint: "Laissée vide, le tableau reprend la question de son atelier.",
-    folder: "Dossier",
-    folderHint:
-      "Les tableaux d'un même dossier sont listés ensemble. Laissé vide, le tableau n'est dans aucun.",
     save: "Enregistrer",
   },
 };
@@ -67,23 +60,6 @@ const questionField = (board: Board): HTMLTextAreaElement =>
     board.purpose ?? "",
   );
 
-/** The board's folder (T520), typed or taken from those the project's boards already carry. */
-const folderField = (folder: string | undefined): HTMLInputElement =>
-  h("input", {
-    type: "text",
-    name: "folder",
-    list: "board-folders",
-    maxlength: 120,
-    autocomplete: "off",
-    value: folder ?? "",
-  });
-const folderChoices = (): HTMLElement =>
-  h(
-    "datalist",
-    { id: "board-folders" },
-    ...foldersOf(state.live.boards).map((name) => h("option", { value: name })),
-  );
-
 /** Opens the sheet of the board in view, or of board `id`: the cursor in its title or in its question. */
 export function openBoardSheet(at: "title" | "purpose", id = state.boardId): void {
   const board = id ? findBoard(state.live, id) : undefined;
@@ -97,7 +73,7 @@ export function openBoardSheet(at: "title" | "purpose", id = state.boardId): voi
     value: board.title,
   });
   const purpose = questionField(board);
-  const folder = folderField(board.folder);
+  const folder = folderField(board.folder, "board-folders");
   const save = async (event: Event): Promise<void> => {
     event.preventDefault();
     const commands = changes(board, title.value.trim(), purpose.value.trim(), folder.value.trim());
@@ -112,8 +88,7 @@ export function openBoardSheet(at: "title" | "purpose", id = state.boardId): voi
       h("label", { class: "field" }, t.title, title),
       h("label", { class: "field" }, words.question, purpose),
       h("p", { class: "hint" }, words.hint),
-      h("label", { class: "field" }, words.folder, folder, folderChoices()),
-      h("p", { class: "hint" }, words.folderHint),
+      ...folderLabel(folder),
       h(
         "div",
         { class: "actions" },
