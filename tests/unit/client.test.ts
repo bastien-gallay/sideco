@@ -221,11 +221,20 @@ test("once parked, a companion out of reach is waited for as long as it takes, s
   const url = "http://127.0.0.1:1";
   const pauses: number[] = [];
   const lost: string[] = [];
-  const rest = async (ms: number): Promise<void> => void pauses.push(ms);
+  // A clock that moves only as the listening rests: the time away is the pauses', never the machine's, which a
+  // loaded machine stretched by a few milliseconds and the last pause with them (T675).
+  let clock = 0;
+  const now = (): number => clock;
+  const rest = async (ms: number): Promise<void> => {
+    clock += ms;
+    pauses.push(ms);
+  };
   /** Answers in turn; "down" is a companion out of reach, "broken" one that answers an error. */
   const companion = (answers: string[]): Fetch =>
     (async () => {
       const outcome = answers.shift() ?? "down";
+      // A refusal takes a little real time, as over a socket: what the listening counts is the clock's.
+      if (outcome === "down") await Bun.sleep(2);
       if (outcome === "down") throw new Error("connection refused");
       if (outcome === "broken") return Response.json({ error: "no such space" }, { status: 404 });
       return Response.json({ outcome, text: "" });
@@ -238,7 +247,7 @@ test("once parked, a companion out of reach is waited for as long as it takes, s
     { url, fetch: companion(["timeout", ...down, "timeout", "down", "passed"]), links: "go" },
     "s1",
     REWAKE_LIKE_MS,
-    { rest, onLost },
+    { rest, now, onLost },
   );
   expect(heard.outcome).toBe("passed");
   expect(pauses).toHaveLength(21);
@@ -247,7 +256,10 @@ test("once parked, a companion out of reach is waited for as long as it takes, s
   // Its time spent while the companion is away, the listening ends as at any time.
   pauses.length = 0;
   expect(
-    await listen({ url, fetch: companion(["timeout"]), links: "go" }, "s1", WAIT_LEG_MS + 60_000, { rest }),
+    await listen({ url, fetch: companion(["timeout"]), links: "go" }, "s1", WAIT_LEG_MS + 60_000, {
+      rest,
+      now,
+    }),
   ).toEqual({ outcome: "timeout", text: "" });
   expect(pauses).toEqual([RETRY_PAUSE_MS, RETRY_PAUSE_MS, RETRY_PAUSE_MS, RETRY_PAUSE_MS]);
 
@@ -259,7 +271,7 @@ test("once parked, a companion out of reach is waited for as long as it takes, s
         { url, fetch: companion(["timeout", "broken", "passed"]), links: "go" },
         "s1",
         REWAKE_LIKE_MS,
-        { rest },
+        { rest, now },
       )
     ).outcome,
   ).toBe("passed");
@@ -268,10 +280,10 @@ test("once parked, a companion out of reach is waited for as long as it takes, s
   // Out of reach, or answering an error, from the start: there is nothing to listen to.
   pauses.length = 0;
   await expect(
-    listen({ url, fetch: companion([]), links: "go" }, "s1", REWAKE_LIKE_MS, { rest }),
+    listen({ url, fetch: companion([]), links: "go" }, "s1", REWAKE_LIKE_MS, { rest, now }),
   ).rejects.toThrow("refused");
   await expect(
-    listen({ url, fetch: companion(["broken"]), links: "go" }, "s1", REWAKE_LIKE_MS, { rest }),
+    listen({ url, fetch: companion(["broken"]), links: "go" }, "s1", REWAKE_LIKE_MS, { rest, now }),
   ).rejects.toThrow("no such space");
   expect(pauses).toEqual([]);
 });

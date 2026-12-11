@@ -179,6 +179,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- For contributors: the unit test of a listening that waits out a companion
+  out of reach no longer fails under load: its time away is counted by a clock
+  that moves only with its pauses, not by the machine's (T675).
 - With a card chosen, the cards the label filter leaves out stay as faint as
   the filter has them: the spotlight lit them back to half (T701).
 - A card put on a link with `--between` goes in the frame both ends are in,
