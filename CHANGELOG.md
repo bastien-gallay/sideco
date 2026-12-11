@@ -52,6 +52,10 @@ All notable changes to Sideco are listed here. The format follows
   (`type:bug` and `@bastien`). The bar shows each label, pressed to take it
   off, and the count of the cards kept; "Show all" takes them all off at once
   (S120, T702).
+- In the Notes tab, a thread's keys work from any of its buttons too, its
+  card's title, Reply or Resolve, as from its line; `⌥↵` / `Alt` + Enter,
+  which replies and resolves from a reply, is said on Resolve and in the
+  field, and the tab's foot says the keys of a thread (S531, T706).
 - A story map scrolled down keeps each activity in its frozen headings once,
   over the steps it spans, with its bounds, how many of its stories are done,
   and the chevron that folds it; each step's own card is said under it, in a

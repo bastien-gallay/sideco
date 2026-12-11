@@ -11,6 +11,7 @@ import { Drafts } from "./drafts.ts";
 import { HELD_WORDS } from "./held-words.ts";
 import { locale, t } from "./locale.ts";
 import { wordsField } from "./message-field.ts";
+import { answerPlaceholder, notesKeys, withChord } from "./notes-chords.ts";
 import { resolveAllButton } from "./notes-resolve-all.ts";
 import { awaitsFor } from "./owners-words.ts";
 import { readerNow } from "./reader.ts";
@@ -160,6 +161,7 @@ class Panel implements NotesPanel {
       ),
       m.live && this.newNote(boardId, m.on),
       closed.length > 0 && this.closed(boardId, closed, m),
+      m.threads.length > 0 && notesKeys(),
     ];
   }
 
@@ -277,14 +279,20 @@ class Panel implements NotesPanel {
 
   /** The field that answers a discussion, and its closing button, which says what it will do with the words in it. */
   private answer(boardId: string, thread: Discussion, state: ThreadState): Answer {
-    const closing = h("button", { type: "button", class: "quiet thread-resolve" }) as HTMLButtonElement;
+    // Its chord said on it, as it is pressed from the answer by Alt+Enter too (S531).
+    const closing = h("button", {
+      type: "button",
+      class: "quiet thread-resolve",
+      "aria-keyshortcuts": "Alt+Enter",
+    }) as HTMLButtonElement;
     const offer = (): void => {
       closing.textContent = field.value.trim() ? t.replyAndResolve : t.resolve;
+      closing.title = withChord(closing.textContent);
     };
     const { forget, field } = this.field(
       boardId,
       thread.id,
-      { name: `reply-${thread.id}`, placeholder: t.replyPlaceholder, "aria-label": t.replyTo(thread.id) },
+      { name: `reply-${thread.id}`, placeholder: answerPlaceholder, "aria-label": t.replyTo(thread.id) },
       () => offer(),
     );
     offer();

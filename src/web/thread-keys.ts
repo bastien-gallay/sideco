@@ -1,5 +1,6 @@
 /**
- * The lines of the Notes tab's threads by the keyboard (S521, T657): ↓ and ↑ go from one line to the next, R
+ * The lines of the Notes tab's threads by the keyboard (S521, T657), from any button of an open thread too, its card's
+ * title, Reply or Resolve, as from its line (S531, T706): ↓ and ↑ go from one line to the next, R
  * answers the thread, Shift+R resolves it and the keyboard goes on to the next line, Escape gives the keyboard to the
  * thread's card, chosen. Alt+Enter in a thread's answer answers and resolves it, as its button does, and the keyboard
  * goes on to the next line (T658). Only in the Notes tab: the keys of a card never fire there (card-key.ts), and a
@@ -118,7 +119,13 @@ function handled(event: KeyboardEvent): boolean {
     if (!event.repeat) resolve(thread, thread.item.querySelector<HTMLButtonElement>("button.thread-line"));
     return true;
   }
-  const line = (event.target as Element | null)?.closest?.<HTMLButtonElement>(".notes button.thread-line");
+  return pressed(event);
+}
+
+/** A key on a button of an open thread: done as on its line; a resolved thread, which draws none, does nothing. */
+function pressed(event: KeyboardEvent): boolean {
+  const button = (event.target as Element | null)?.closest?.(".notes li.thread button");
+  const line = button?.closest("li.thread")?.querySelector<HTMLButtonElement>(":scope > button.thread-line");
   return line ? press(event, line) : false;
 }
 

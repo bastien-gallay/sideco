@@ -1118,6 +1118,67 @@ describe("the agent writes, the page follows", () => {
     }
   });
 
+  test("a thread's keys from its card's title, Reply or Resolve too; Alt+Enter said on Resolve and in the answer (S531, T706)", async () => {
+    const [a, b, c] = await agent(
+      'board new "Fils au clavier" --format kanban --id fils-s531\nadd task "Un" --lane todo\nadd task "Deux" --lane todo\nadd task "Trois" --lane todo',
+    );
+    const [first] = await agent(`note "Qui ?" --on ${a}`, "fils-s531");
+    const [second] = await agent(`note "Quand ?" --on ${b}`, "fils-s531");
+    const [third] = await agent(`note "Où ?" --on ${c}`, "fils-s531");
+    const named = (n: string) => page.evaluate((x) => document.activeElement?.getAttribute("name") === x, n);
+    const at = (id: string) =>
+      page.evaluate((x) => document.activeElement?.closest("li.thread")?.id === `thread-${x}`, id);
+    const open = (id: string) => page.locator(`li#thread-${id}`);
+    try {
+      await page.locator(".board-picker select").selectOption("fils-s531");
+      await card(a).waitFor();
+      await page.locator("#tab-notes").click();
+      await openThread(first ?? "");
+      const title = open(first ?? "").locator("button.thread-on");
+      await title.waitFor();
+
+      // From the card's title, as from the line: ↓ to the next thread, R into the answer.
+      await title.focus();
+      await page.keyboard.press("ArrowDown");
+      await until("on the next thread", () => at(second ?? ""));
+      await title.focus();
+      await page.keyboard.press("r");
+      await until("in the answer", () => named(`reply-${first}`));
+
+      // The answer and Resolve say Alt+Enter, the placeholder whole in the answer.
+      const field = page.locator(`textarea[name="reply-${first}"]`);
+      const resolve = open(first ?? "").locator("button.thread-resolve");
+      expect(await field.getAttribute("placeholder")).toMatch(/(⌥↵|Alt \+ Enter) resolves too$/);
+      expect(await resolve.getAttribute("title")).toMatch(/^Resolve \((⌥↵|Alt \+ Enter)\)$/);
+      expect(await resolve.getAttribute("aria-keyshortcuts")).toBe("Alt+Enter");
+      expect(
+        await field.evaluate((f: HTMLTextAreaElement) => {
+          const style = getComputedStyle(f);
+          const ink = document.createElement("canvas").getContext("2d");
+          if (!ink) return false;
+          ink.font = style.font;
+          const room =
+            f.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+          return ink.measureText(f.placeholder).width <= room;
+        }),
+      ).toBe(true);
+      // The tab's foot says the keys of a thread.
+      expect(await page.locator(".notes .notes-keys").textContent()).toContain("resolve");
+
+      // From Resolve: Shift+R resolves, the keyboard on to the next line.
+      await resolve.focus();
+      await page.keyboard.press("Shift+R");
+      await until("resolved", async () => (await page.locator(`li[data-resolved="${first}"]`).count()) === 1);
+      await until("on the next line", async () => (await at(second ?? "")) || (await at(third ?? "")));
+    } finally {
+      await agent("pass", "fils-s531");
+      await page.locator("#tab-session").click();
+      await page.locator(".board-picker select").selectOption("commande");
+      await card("R1").waitFor();
+      await agent("board rm fils-s531");
+    }
+  });
+
   test("the cards chosen go to another board under their ids, whole (T331)", async () => {
     await agent('board new "Rangées" --format kanban --id rangees-t331');
     const [a, b, c] = await agent(

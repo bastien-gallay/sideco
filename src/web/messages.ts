@@ -80,7 +80,6 @@ export interface Messages extends AgentWords {
   waits: Record<"you" | "claude", string>;
   replyTo: (id: string) => string;
   showCard: (id: string) => string;
-  replyPlaceholder: string;
   reply: string;
   notePlaceholder: string;
   newNote: string;
@@ -366,7 +365,6 @@ const en: Messages = {
   waits: { you: "Awaits your answer", claude: "Awaits Claude" },
   replyTo: (id) => `Reply to ${id}`,
   showCard: (id) => `Show ${id} on the board`,
-  replyPlaceholder: "Reply…",
   reply: "Reply",
   notePlaceholder: "A question, a remark…",
   newNote: "New note",
@@ -675,7 +673,6 @@ const fr: Messages = {
   waits: { you: "Attend ta réponse", claude: "Attend Claude" },
   replyTo: (id) => `Répondre à ${id}`,
   showCard: (id) => `Montrer ${id} sur le tableau`,
-  replyPlaceholder: "Répondre…",
   reply: "Répondre",
   notePlaceholder: "Une question, une remarque…",
   newNote: "Nouvelle note",
