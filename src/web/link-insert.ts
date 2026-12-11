@@ -27,8 +27,8 @@ export const insertable = (board: Board): boolean => board.format === "flow";
 /** What the board tells the "+": whether a gesture is under way, and how a step is put on a link. */
 export interface InsertHooks {
   busy: () => boolean;
-  /** `at`: the corner on screen of the new card's editor. */
-  insert: (type: string, between: Pair, at: { x: number; y: number }) => void;
+  /** `at`: the editor's corner on screen; `back`, the card the keyboard goes back to when the step is given up. */
+  insert: (type: string, between: Pair, at: { x: number; y: number; back?: string }) => void;
 }
 
 /** The spot of a link drawn in the layer, in its frame. */
@@ -49,20 +49,17 @@ function typeHere(): string | undefined {
 
 /**
  * Shows a "+" on the link under the pointer of a flow, while nothing else is under
- * way and the board is the present one; a click on it puts a step there. Returns
- * what the bar of a picked link offers for a link: the same, or nothing where it cannot be.
+ * way and the board is the present one; a click on it puts a step there. What the bar
+ * of a picked link and the Links of the Detail tab offer is then `insertOffer`'s.
  */
-export function mountLinkInsert(
-  layer: SVGGElement,
-  hooks: InsertHooks,
-): (link: Pair) => (() => void) | undefined {
+export function mountLinkInsert(layer: SVGGElement, hooks: InsertHooks): void {
   let shown: SVGGElement | undefined;
   const hide = (): void => {
     shown?.remove();
     shown = undefined;
   };
   /** The step's editor where the "+" of the link is, as drawn now, kept within the board's visible part. */
-  const put = (link: Pair): void => {
+  const put = (link: Pair, back?: string): void => {
     const conn = connOf(layer, link);
     const type = typeHere();
     const spot = conn && spotOf(conn);
@@ -73,6 +70,7 @@ export function mountLinkInsert(
     const within = (v: number, lo = -Infinity, hi = Infinity): number => Math.min(Math.max(v, lo), hi);
     // The editor's corner, half a new card's size (152 by 88, at the board's zoom) up and left of the "+".
     hooks.insert(type, link, {
+      back,
       x: within(at.x, seen && seen.left + 80, seen && seen.right - 80) - 76 * ctm.a,
       y: within(at.y, seen && seen.top + 50, seen && seen.bottom - 50) - 44 * ctm.a,
     });
@@ -91,8 +89,19 @@ export function mountLinkInsert(
   });
   layer.addEventListener("pointerleave", hide);
   listenToPlus(layer, hide, put);
-  return (link) => (link.src !== link.dst && connOf(layer, link) && typeHere() ? () => put(link) : undefined);
+  // The link drawn is looked for at the click: a panel may be painted before the board it shows.
+  offered = (link, back) => (link.src !== link.dst && typeHere() ? () => put(link, back) : undefined);
 }
+
+/**
+ * What the board mounted offers for a link (one board a page): read as it is asked, on the board shown now,
+ * so that no other board's, nor the past's, is offered. The Links of a card's Detail tab offer it too (T694).
+ */
+let offered: (link: Pair, back?: string) => (() => void) | undefined = () => undefined;
+export const insertOffer = (link: Pair, back?: string): (() => void) | undefined => offered(link, back);
+
+/** What the gesture says, in the reader's language. */
+export const insertWords = (): string => WORDS[locale].insert;
 
 /** What the "+" answers: its click, once for a double click; any other press or key puts it away. */
 function listenToPlus(layer: SVGGElement, hide: () => void, put: (link: Pair) => void): void {
@@ -123,7 +132,7 @@ function listenToPlus(layer: SVGGElement, hide: () => void, put: (link: Pair) =>
 
 /** "Insert a step" in the bar of a picked link: the keyboard's way to what the "+" does. */
 export const insertButton = (insert: () => void): HTMLButtonElement =>
-  h("button", { type: "button", class: "link-insert-button", onclick: insert }, WORDS[locale].insert);
+  h("button", { type: "button", class: "link-insert-button", onclick: insert }, insertWords());
 
 /** The "+" itself: a small round button on the link, named for what it does. */
 function plus(link: Pair, spot: { x: number; y: number }): SVGGElement {
@@ -132,11 +141,11 @@ function plus(link: Pair, spot: { x: number; y: number }): SVGGElement {
     "data-src": link.src,
     "data-dst": link.dst,
     role: "button",
-    "aria-label": WORDS[locale].insert,
+    "aria-label": insertWords(),
     transform: `translate(${spot.x} ${spot.y})`,
   });
   const title = svg("title", {});
-  title.textContent = WORDS[locale].insert;
+  title.textContent = insertWords();
   const text = svg("text", { "text-anchor": "middle", "dominant-baseline": "central" });
   text.textContent = "+";
   g.append(title, svg("circle", { r: INSERT_RADIUS }), text);

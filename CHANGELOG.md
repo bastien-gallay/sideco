@@ -26,6 +26,10 @@ All notable changes to Sideco are listed here. The format follows
 - The dialog of a new board files it in a folder, one of the project's or a
   new one, as `board new --folder` does; a name that nearly is a folder there
   already is said under the field, there and in a board's sheet (T689).
+- Insert a step, in the row of a flow's link in a card's Detail tab, puts a
+  step on the link from the keyboard, as the link's "+" does: its editor where
+  the "+" is, the keyboard on the new card, or back on the card if given up
+  (T694).
 - A story map scrolled down keeps each activity in its frozen headings once,
   over the steps it spans, with its bounds, how many of its stories are done,
   and the chevron that folds it; each step's own card is said under it, in a

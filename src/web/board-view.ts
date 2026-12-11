@@ -39,7 +39,7 @@ import { laneNamed, laneNames, offersAt } from "./lane-names.ts";
 import { linkEnds } from "./link-ends.ts";
 import { linkHandle } from "./link-handle.ts";
 import { linkChosen, linkFrom, wireReleased } from "./link-hint.ts";
-import { mountLinkInsert } from "./link-insert.ts";
+import { insertOffer, mountLinkInsert } from "./link-insert.ts";
 import { locale, t } from "./locale.ts";
 import { type MoveHooks, moveBy as sendMove } from "./move-by.ts";
 import { type NoteWriting, writeNoteOn, writeNoteOnLink } from "./note-writer.ts";
@@ -384,7 +384,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   });
 
   /** A step put on a link of a flow (T684), by its "+" or by its bar: its editor where the "+" is. */
-  const insertOn = mountLinkInsert(conns, {
+  mountLinkInsert(conns, {
     busy: () => editor.writing() || carry.moving() || !!state.linking,
     insert: (type, between, at) => beginAdd(type, { ...at, between }),
   });
@@ -393,7 +393,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
   function showLinkBar(b: Board, link: links.PickedLink): void {
     links.showLinkTools(tools, b.id, link, {
       name: () => nameLink(link.src, link.dst),
-      insert: insertOn(link),
+      insert: insertOffer(link),
       dropped: () => {
         pickedLink = undefined;
       },

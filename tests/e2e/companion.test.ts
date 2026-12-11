@@ -6171,6 +6171,88 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
     await agent("board rm bouts");
     await leftBoard("bouts");
   });
+  test("Insert a step, in a link's row of a flow, puts a step on it from the keyboard; never on another workshop's (T694)", async () => {
+    const conn = (src: string, dst: string) => page.locator(`g.conn[data-src="${src}"][data-dst="${dst}"]`);
+    const edges = async (id: string) =>
+      ((await workspace()).boards.find((b) => b.id === id)?.edges ?? []).map(
+        (e) => `${e.src}>${e.dst}:${e.label ?? ""}`,
+      );
+    const insert = () => rows().nth(0).getByRole("button", { name: "Insert a step" });
+    const [stock, ship] = await agent(
+      'board new "Étapes" --format flow --id etapes\nadd decision "En stock ?" --alias d\nadd step "Expédier" --from @d --edge oui',
+    );
+    try {
+      await page.locator(".board-picker select").selectOption("etapes");
+      await conn(stock, ship).waitFor({ state: "attached" });
+      const open = async () => {
+        await card(stock).click();
+        await page.getByRole("tab", { name: "Detail" }).click();
+        await until("the link in the Detail tab", async () => (await rows().count()) === 1);
+        // From Name, Tab is the next button of the row.
+        await rows().nth(0).getByRole("button", { name: "Name" }).focus();
+        await page.keyboard.press("Tab");
+        await until("the keyboard on Insert a step", async () =>
+          insert().evaluate((b) => b === document.activeElement),
+        );
+      };
+      await open();
+      await shot("86-card-panel-insert");
+      await page.emulateMedia({ colorScheme: "dark" });
+      try {
+        await shot("86-card-panel-insert-dark");
+      } finally {
+        await page.emulateMedia({ colorScheme: "light" });
+      }
+
+      // Given up, nothing is sent, and the keyboard is not lost in the page.
+      await page.keyboard.press("Enter");
+      await page.locator("textarea.card-editor").waitFor();
+      await page.keyboard.press("Escape");
+      await page.locator("textarea.card-editor").waitFor({ state: "hidden" });
+      expect(await edges("etapes")).toEqual([`${stock}>${ship}:oui`]);
+      expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+
+      // Its name written, the step stands on the link; the keyboard is on the new card.
+      await open();
+      await page.keyboard.press("Enter");
+      await page.locator("textarea.card-editor").waitFor();
+      await page.keyboard.type("Vérifier");
+      await page.keyboard.press("Enter");
+      let made = "";
+      await until("the link cut through the new step", async () => {
+        const now = await edges("etapes");
+        made = now.find((e) => e.startsWith(`${stock}>`))?.split(/[>:]/)[1] ?? "";
+        return now.length === 2 && made !== ship && now.includes(`${made}>${ship}:`);
+      });
+      expect(await edges("etapes")).toContain(`${stock}>${made}:oui`);
+      await until("the keyboard on the new card", async () =>
+        page.evaluate(
+          (id) => document.activeElement?.closest("g.card")?.getAttribute("data-id") === id,
+          made,
+        ),
+      );
+      // One Undo takes it all back.
+      await page.locator(".undo button").first().click();
+      await until(
+        "the link whole again",
+        async () => (await edges("etapes")).join() === `${stock}>${ship}:oui`,
+      );
+
+      // Another workshop's link offers none: what the flow offered is not kept.
+      const [person, system] = await agent(
+        'board new "Contexte" --format c4-context --id contexte-t694\nadd person "Client" --alias p\nadd system "Boutique" --from @p --edge "achète"',
+      );
+      await page.locator(".board-picker select").selectOption("contexte-t694");
+      await conn(person, system).waitFor({ state: "attached" });
+      await card(person).click();
+      await page.getByRole("tab", { name: "Detail" }).click();
+      await until("the link in the Detail tab", async () => (await rows().count()) === 1);
+      expect(await rows().nth(0).getByRole("button", { name: "Name" }).count()).toBe(1);
+      expect(await insert().count()).toBe(0);
+    } finally {
+      for (const id of ["etapes", "contexte-t694"]) await agent(`board rm ${id}`).catch(() => undefined);
+    }
+  });
 });
 
 describe("a flow's branches named from the page", () => {

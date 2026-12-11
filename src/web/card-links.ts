@@ -1,12 +1,13 @@
 /**
  * The links of the card chosen, in its Detail tab (S310): each one it leads by
- * or comes by, with the card at its other end, Name, Reverse and Remove. The board
+ * or comes by, with the card at its other end, Name, Insert a step (on a flow), Reverse and Remove. The board
  * offers a link to the pointer only; here the keyboard reaches it. Name opens a
  * field in the row: Enter keeps the words, emptied they come off, Escape leaves
  * the name as it was, and the keyboard goes back to Name.
  */
 import { h } from "./dom.ts";
 import { focusNext, keepingFocus } from "./keep-focus.ts";
+import { insertOffer, insertWords } from "./link-insert.ts";
 import { kindButton } from "./link-kind.ts";
 import { reverseButton } from "./link-reverse.ts";
 import type { LinkRow } from "./link-rows.ts";
@@ -99,6 +100,13 @@ function reverseOf(r: LinkRow, id: string): HTMLButtonElement {
   );
 }
 
+/** Insert a step, in the row of a link of a flow (T694): the new card's editor where the link's "+" is. */
+function insertOf(r: LinkRow, id: string): HTMLButtonElement | false {
+  // Given up, the keyboard goes back to the card whose links these are.
+  const insert = insertOffer(r, r.out ? r.src : r.dst);
+  return insert !== undefined && rowButton(r, id, "insert", insertWords(), insert);
+}
+
 /** No direction, in a row: the row comes back with its link turned, its button the same, keeping the keyboard. */
 function directionOf(r: LinkRow, id: string): HTMLButtonElement {
   return kindButton(r, rowAttrs(r, id, "kind"), () => {});
@@ -146,6 +154,7 @@ function linkItem(r: LinkRow, id: string, live: boolean, choose: (id: string) =>
     {},
     words,
     live && rowButton(r, id, "name", t.nameLink, () => startNaming(r)),
+    live && insertOf(r, id),
     live && reverseOf(r, id),
     live && directionOf(r, id),
     live && rowButton(r, id, "remove", t.removeLink, remove, "quiet danger"),
