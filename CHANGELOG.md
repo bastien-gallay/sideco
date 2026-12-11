@@ -192,9 +192,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
-- A story map version's name, clicked, no longer wears the browser's thick
-  ring flush over its words, which hid part of it; reached by the keyboard, it
-  is framed apart from them, as a kanban column's name is (T707).
+- A story map version's name, a column's, a plan's axis words, clicked, no
+  longer wear the browser's thick ring flush over their words, which hid part
+  of them; reached by the keyboard, they are framed apart from them (T707).
 - For contributors: the unit test of a listening that waits out a companion
   out of reach no longer fails under load: its time away is counted by a clock
   that moves only with its pauses, not by the machine's (T675).

@@ -5395,7 +5395,7 @@ describe("a story map cut into lanes", () => {
     });
   });
 
-  test("a version's name in focus keeps its frame apart from its words, as a kanban column's name does (T707)", async () => {
+  test("a version's name, or a plan's axis words, in focus keep their frame apart from their words, and none when clicked (T707)", async () => {
     await agent(
       `board new "Cadre" --format story-map --id cadre-t707\nadd activity "Acheter" --col 1\nlane add "Lot 1"`,
     );
@@ -5421,6 +5421,21 @@ describe("a story map cut into lanes", () => {
       }));
       expect(clicked).toEqual({ focused: true, ring: "none" });
       await shot("707-version-name-clicked");
+      // A plan's axis words, the same: no ring clicked, the keyboard's apart.
+      await agent('board new "Axes" --format impact-effort --id axes-t707\nadd item "Un" --lane quick');
+      await page.locator(".board-picker select").selectOption("axes-t707");
+      const axis = page.locator('.band-axis .axis-label[data-axis="y"]');
+      await axis.waitFor();
+      await axis.click();
+      expect(await axis.evaluate((el) => [el.matches(":focus"), getComputedStyle(el).outlineStyle])).toEqual([
+        true,
+        "none",
+      ]);
+      await page.keyboard.press("Shift");
+      await axis.evaluate((el: SVGTextElement) => el.focus());
+      expect(await axis.evaluate((el) => getComputedStyle(el).outlineOffset)).toBe("3px");
+      await page.locator(".board-picker select").selectOption("cadre-t707");
+      await name.waitFor();
       await page.emulateMedia({ colorScheme: "dark" });
       try {
         await page.keyboard.press("Shift");
@@ -5431,6 +5446,7 @@ describe("a story map cut into lanes", () => {
         await page.emulateMedia({ colorScheme: "light" });
       }
     } finally {
+      await agent("board rm axes-t707").catch(() => undefined);
       await agent("board rm cadre-t707");
       await leftBoard("cadre-t707");
     }

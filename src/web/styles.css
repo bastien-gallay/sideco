@@ -2102,15 +2102,21 @@ kbd {
   cursor: pointer;
 }
 
-/* Clicked, a lane's or a version's name keeps the focus without the browser's ring, flush and thick, over its words (T707). */
-.layer-heads .lane-label:focus:not(:focus-visible),
-.layer-heads .slice-label:focus:not(:focus-visible) {
+/*
+ * A lane's name, a version's, a plan's axis words: no ring at rest, never the browser's, thick and flush over
+ * the words once clicked (T707); the keyboard's comes apart from them, as the buttons beside them do.
+ */
+.layer-heads .lane-label,
+.layer-heads .slice-label,
+.band-axis .axis-label,
+.band-axis .axis-bound {
   outline: none;
 }
 
-/* A kanban lane heading, or a story map version's name, takes the keyboard: it says so as a card does, apart from its words (T707). */
 .layer-heads .lane-label:focus-visible,
-.layer-heads .slice-label:focus-visible {
+.layer-heads .slice-label:focus-visible,
+.band-axis .axis-label:focus-visible,
+.band-axis .axis-bound:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 3px;
