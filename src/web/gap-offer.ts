@@ -55,8 +55,9 @@ export function gapOffer(
     gap: true,
     label: MESSAGES[locale].add(type.label[locale]),
     text: "+",
-    fill: type.fill,
-    ink: type.ink,
+    // Neutral, as the "+" between two columns: in the colour of the kind, it would melt into the two cards.
+    fill: "#FFFFFF",
+    ink: "#1F2328",
     x: below.x + below.w / 2 - SIDE / 2,
     y: (top + below.y) / 2 - SIDE / 2,
     w: SIDE,
