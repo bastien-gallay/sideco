@@ -37,9 +37,27 @@ interface Partner {
   takesHere: boolean;
 }
 
+/** The gestures of `who` on a board that this way takes back, the last on top. */
+const trailOf = (b: Board, way: Way, who: Who): Gesture[] => b.trails[whoseTrail(who)]?.[way.kind] ?? [];
+
+/**
+ * Of a command that writes on several boards, each its own gesture, the mark of them all (T692): the seq of its
+ * first event, as it will be recorded after `ws`. Only where it writes on more than one board.
+ */
+export function spanning<E extends BoardEvent>(ws: Workspace, events: E[]): E[] {
+  if (new Set(events.map((e) => e.board)).size < 2) return events;
+  return events.map((e) => ({ ...e, spans: ws.seq + 1 }));
+}
+
+/** What every board an undo writes on checks once its events are known: cards it holds elsewhere, its origin. */
+function settle(ws: Workspace, board: Board, events: readonly BoardEvent[], leaving?: string): void {
+  heldElsewhere(ws, board.id, events, leaving);
+  originHeld(ws, board, events);
+}
+
 /** The other board whose last gesture by `who`, this way, is the other half of the one on `board`. */
 function partner(ws: Workspace, board: Board, way: Way, who: Who): Partner | undefined {
-  const top = (b: Board) => b.trails[whoseTrail(who)]?.[way.kind].at(-1);
+  const top = (b: Board) => trailOf(b, way, who).at(-1);
   const mine = top(board);
   if (!mine || mine.blocked) return undefined;
   const here = cardsOf(mine);
@@ -64,9 +82,13 @@ function partner(ws: Workspace, board: Board, way: Way, who: Who): Partner | und
 
 /** The other boards of a command that wrote on several, each taken back this way, or the board in the way. */
 function spanned(ws: Workspace, board: Board, way: Way, who: Who, spans: number): Board[] {
-  const trail = (b: Board) => b.trails[whoseTrail(who)]?.[way.kind] ?? [];
-  const others = ws.boards.filter((b) => b.id !== board.id && trail(b).some((g) => g.spans === spans));
-  const stuck = others.find((b) => trail(b).at(-1)?.spans !== spans || trail(b).at(-1)?.blocked);
+  const others = ws.boards.filter(
+    (b) => b.id !== board.id && trailOf(b, way, who).some((g) => g.spans === spans),
+  );
+  const stuck = others.find((b) => {
+    const top = trailOf(b, way, who).at(-1);
+    return top?.spans !== spans || top.blocked;
+  });
   if (stuck)
     throw new CommandError(
       `cannot ${way.kind} it on "${board.id}" alone: "${stuck.id}", of the same command, changed since; ${way.kind} there first`,
@@ -77,14 +99,12 @@ function spanned(ws: Workspace, board: Board, way: Way, who: Who, spans: number)
 /** An undo or a redo of a command that wrote on several boards: all of them, each its own gesture, marked as one again. */
 function takeBackAll(ws: Workspace, board: Board, way: Way, who: Who, spans: number): Reversal {
   const all = [board, ...spanned(ws, board, way, who, spans)];
-  const again = { spans: ws.seq + 1 };
-  return {
-    events: all.flatMap((b) => {
-      const { events } = reverse(b, true, way, who);
-      heldElsewhere(ws, b.id, events);
-      return events.map((e): BoardEvent => ({ ...e, ...again }));
-    }),
-  };
+  const events = all.flatMap((b) => {
+    const reversal = reverse(b, true, way, who);
+    settle(ws, b, reversal.events);
+    return reversal.events;
+  });
+  return { events: spanning(ws, events) };
 }
 
 /** An undo or a redo on a board, the other half of a move to another board with it. */
@@ -92,15 +112,14 @@ export function takeBack(ws: Workspace, way: Way, who: Who): Reversal {
   const live = findBoard(ws, way.board);
   const board = live ?? ws.removed.find((b) => b.id === way.board);
   if (!board) throw noBoard(ws, way.board);
-  const top = board.trails[whoseTrail(who)]?.[way.kind].at(-1);
+  const top = trailOf(board, way, who).at(-1);
   if (live && top?.spans !== undefined && !top.blocked) return takeBackAll(ws, board, way, who, top.spans);
   const reversal = reverse(board, live !== undefined, way, who);
   const other = !reversal.refused ? partner(ws, board, way, who) : undefined;
   const theirs = other && reverse(other.board, ws.boards.includes(other.board), way, who);
   // Their half refused (never, as partner() leaves a blocked gesture out): this board's alone, as before.
   if (!other || !theirs || theirs.refused) {
-    heldElsewhere(ws, board.id, reversal.events);
-    originHeld(ws, board, reversal.events);
+    settle(ws, board, reversal.events);
     return reversal;
   }
   // The half that takes the cards off goes first: a card is never on two boards.

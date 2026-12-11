@@ -6,6 +6,7 @@
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
 import { fold } from "./find.ts";
+import { spanning } from "./undo-across.ts";
 import type { Workspace } from "./workspace.ts";
 
 type RenameFolder = Extract<Command, { kind: "rename-folder" }>;
@@ -68,8 +69,10 @@ export function renameFolder(ws: Workspace, cmd: RenameFolder): BoardEvent[] {
   const filed = filedIn(ws, cmd.folder);
   if (cmd.to === cmd.folder) return [];
   // One gesture a board, marked as one renaming: one undo takes it all back (T692).
-  const spans = filed.length > 1 ? { spans: ws.seq + 1 } : {};
-  return filed.map((board) => ({ event: "BoardFoldered", board: board.id, folder: cmd.to, ...spans }));
+  return spanning(
+    ws,
+    filed.map((board): BoardEvent => ({ event: "BoardFoldered", board: board.id, folder: cmd.to })),
+  );
 }
 
 /** A folder's name folded as the palette finds words, its spaces too: two that differ by no more meet. */

@@ -338,12 +338,7 @@ export function remember(board: Board, e: Happened, inverse: BoardEvent[]): void
   const made =
     e.event === "ElementRestored" && e.joined && answered === undefined && board.createdSeq === e.seq - 1;
   const away = made ? [{ event: "BoardRemoved", board: board.id, title: board.title } as const] : [];
-  to.push({
-    seq: e.seq,
-    inverse: [...inverse, ...away],
-    name,
-    ...(e.spans !== undefined && { spans: e.spans }),
-  });
+  to.push({ seq: e.seq, inverse: [...inverse, ...away], name, spans: e.spans });
   if (to.length > UNDO_DEPTH) to.shift();
 }
 
