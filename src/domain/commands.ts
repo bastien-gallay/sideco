@@ -173,6 +173,8 @@ export type Command =
   | { kind: "colour-label"; key: string; colour?: LabelColourName }
   /** Every board of a folder takes another name, or none (T686): one gesture a board. */
   | { kind: "rename-folder"; folder: string; to: string }
+  /** Several boards filed in one folder at once, the home page's boards chosen (S533): one undo takes them back. */
+  | { kind: "file-boards"; boards: string[]; folder: string }
   | SessionCommand;
 
 /** A card and the point of the scene it goes to. */
@@ -451,6 +453,11 @@ export function parseCommand(input: unknown): Command {
         folder: text(f, "folder", LIMITS.title).trim(),
         to: folderName(f, "to"),
       };
+    case "file-boards": {
+      const boards = list(f, "boards").map((board, i) => boardId({ board }, `boards[${i}]`));
+      if (boards.length === 0) throw new CommandError("`boards` must name at least one board", "boards");
+      return { kind, boards: [...new Set(boards)], folder: folderName(f) };
+    }
     case "colour-label":
       return {
         kind,

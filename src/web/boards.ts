@@ -16,6 +16,7 @@ import { type Board, findBoard, type Workspace } from "../domain/workspace.ts";
 import { h, region } from "./dom.ts";
 import { folderField, folderLabel } from "./folder-field.ts";
 import { folderHeading } from "./folder-rename.ts";
+import { pickBar, pickBox } from "./home-pick.ts";
 import { locale, t } from "./locale.ts";
 import "./file-links.ts";
 import "./space-picker.ts";
@@ -77,6 +78,8 @@ export interface HomeModel {
   live: boolean;
   /** The folder whose name is being written, its field in place of its title (T699). */
   renaming?: string;
+  /** The boards chosen to act on at once (S533). */
+  chosen?: readonly string[];
 }
 
 export function boardTiles(ws: Workspace, waitingOn: string | undefined): BoardTile[] {
@@ -181,10 +184,22 @@ export const paintHome = region(home, (m: HomeModel) => {
     ];
   return [
     h("h1", {}, words.boards),
-    // A row of tiles for each folder, under its name (T520).
+    pickBar(),
+    // A row of tiles for each folder, under its name (T520); each with its box, to choose it (S533).
     ...byFolder(m.boards).flatMap(({ folder, boards }) => [
       folder && folderHeading(folder),
-      h("ul", { class: "board-tiles" }, ...boards.map((b) => h("li", {}, boardTile(b)))),
+      h(
+        "ul",
+        { class: "board-tiles" },
+        ...boards.map((b) =>
+          h(
+            "li",
+            { class: m.chosen?.includes(b.id) ? "is-chosen" : undefined },
+            pickBox(b.id, b.title, m.chosen?.includes(b.id) === true),
+            boardTile(b),
+          ),
+        ),
+      ),
     ]),
     h("h2", {}, words.create),
     formats,
@@ -205,6 +220,7 @@ function boardTile(b: BoardTile): HTMLElement {
     "a",
     {
       class: "board-tile",
+      "data-board": b.id,
       "data-focus": `board-tile:${b.id}`,
       href: isBoardId(b.id) ? boardLink(b.id) : undefined,
     },

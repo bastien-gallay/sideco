@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- Boards chosen on the home page, by the box in a tile's corner, Cmd or Ctrl
+  and a click, Shift and a click for a run, or Space on a tile, are put in a
+  folder at once, one Undo taking them all back; `sideco folder "Name" --board
+  A,B,C` and Claude's `folder` with `boards` do the same (S533, T709).
 - The "+" on a link and Insert a card, in the bar of a link, put a card on a
   link of a C4 or of classes too, not only a step on a flow's: a system on a
   context, a container on containers, in the frame of the system both ends are

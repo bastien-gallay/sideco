@@ -6,10 +6,12 @@
 import { type Command, CommandError } from "./commands.ts";
 import type { BoardEvent } from "./events.ts";
 import { fold } from "./find.ts";
+import { noBoard } from "./guards.ts";
 import { spanning } from "./undo-across.ts";
-import type { Workspace } from "./workspace.ts";
+import { findBoard, type Workspace } from "./workspace.ts";
 
 type RenameFolder = Extract<Command, { kind: "rename-folder" }>;
+type FileBoards = Extract<Command, { kind: "file-boards" }>;
 
 export interface Filed {
   id: string;
@@ -75,6 +77,24 @@ export function renameFolder(ws: Workspace, cmd: RenameFolder): BoardEvent[] {
   );
 }
 
+/**
+ * Boards chosen filed in one folder (S533, D89): each filed, one gesture a board, marked as one filing, as a
+ * renaming is (T692): one undo on any of them takes it all back. One there already is left as it is.
+ */
+export function fileBoards(ws: Workspace, cmd: FileBoards): BoardEvent[] {
+  const boards = cmd.boards.map((id) => {
+    const board = findBoard(ws, id);
+    if (!board) throw noBoard(ws, id);
+    return board;
+  });
+  return spanning(
+    ws,
+    boards
+      .filter((board) => (board.folder ?? "") !== cmd.folder)
+      .map((board): BoardEvent => ({ event: "BoardFoldered", board: board.id, folder: cmd.folder })),
+  );
+}
+
 /** A folder's name folded as the palette finds words, its spaces too: two that differ by no more meet. */
 const folded = (name: string): string => fold(name).replace(/\s+/g, " ").trim();
 
@@ -98,7 +118,8 @@ export function nearFolder(
 
 /** The folder a command files a board in, or renames one to: what a near name is looked for in. */
 function folderNamed(command: Command): string | undefined {
-  if (command.kind === "folder" || command.kind === "create-board") return command.folder;
+  if (command.kind === "folder" || command.kind === "create-board" || command.kind === "file-boards")
+    return command.folder;
   return command.kind === "rename-folder" ? command.to : undefined;
 }
 

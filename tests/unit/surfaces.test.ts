@@ -95,6 +95,11 @@ const SURFACES: Record<BoardKind, Row> = {
     mcp: { tool: "sideco_boards", args: { action: "folder", board: "k", folder: "orga" } },
     page: "src/web/board-changes.ts",
   },
+  "file-boards": {
+    cli: "folder orga --board k,autre",
+    mcp: { tool: "sideco_boards", args: { action: "folder", boards: ["k", "autre"], folder: "orga" } },
+    page: "src/web/home-pick.ts",
+  },
   "rename-folder": {
     cli: 'folder orga --rename "équipe"',
     mcp: {

@@ -57,10 +57,10 @@ export function text(f: Fields, key: string, max: number, allowEmpty = false): s
   return trimmed;
 }
 
-export function boardId(f: Fields): BoardId {
+export function boardId(f: Fields, key = "board"): BoardId {
   const value = f.board;
   if (typeof value !== "string" || !isBoardId(value)) {
-    throw new CommandError("`board` must be a board id: lowercase letters, digits and dashes", "board");
+    throw new CommandError(`\`${key}\` must be a board id: lowercase letters, digits and dashes`, key);
   }
   return value;
 }

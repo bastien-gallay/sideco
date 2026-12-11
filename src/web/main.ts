@@ -40,6 +40,7 @@ import { linkSection } from "./card-links.ts";
 import { mountCardSheet } from "./card-sheet.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
 import { mountFolderRename, renamingIn } from "./folder-rename.ts";
+import { chosenIn, fileSheet, mountHomePick } from "./home-pick.ts";
 import "./story-tasks.ts";
 import { cardBoard } from "./cited.ts";
 import { type ContainersGesture, containersGesture } from "./containers.ts";
@@ -607,6 +608,7 @@ app.append(
   notices.bottom,
   newBoardSheet,
   removeSheet,
+  fileSheet,
   keysSheet,
   spoken,
   zen.leave,
@@ -726,13 +728,14 @@ const paintWaits = region(waitsPill, (m: Waits) => {
   ];
 });
 
-// A folder renamed from the home page (T699): what it did said, and one Undo beside it, as for a board removed.
-mountFolderRename(home, (said, boards) =>
+// A folder renamed, boards chosen filed, from the home page (T699, S533): what it did said, and one Undo beside it.
+const saidOnHome = (said: string, boards: readonly string[]) =>
   say(
     said,
     undoOffer(() => boards.find((id) => state.live.boards.some((b) => b.id === id)) ?? boards[0]),
-  ),
-);
+  );
+mountFolderRename(home, saidOnHome);
+mountHomePick(home, saidOnHome);
 
 const paintBoardMenu = mountBoardMenu({
   say: (text) => say(text),
@@ -1257,7 +1260,13 @@ function render(): void {
   home.hidden = Boolean(board);
   boardHeading.textContent = board?.title ?? "";
   boardHeading.hidden = !board;
-  if (!board) paintHome({ boards: boardTiles(ws, waits?.board), live, renaming: renamingIn(ws.boards) });
+  if (!board)
+    paintHome({
+      boards: boardTiles(ws, waits?.board),
+      live,
+      renaming: renamingIn(ws.boards),
+      chosen: chosenIn(ws.boards),
+    });
   // The board's visit: measured on arrival; the last look moves on while the board is on screen.
   const newest = state.live.seq;
   if (live && board && newest > 0 && caughtUpYet() && heldSince(readSeen()[board.id] ?? newest)) {

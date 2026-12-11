@@ -24,6 +24,16 @@ export interface Action {
 /** What a line sends: its command, and those sent with it as one gesture (T638). */
 export const sentBy = (action: Action): WireCommand[] => [action.command, ...(action.also ?? [])];
 
+/** `folder "Name" --board A,B,C`: several boards in one folder, one undo, as the home page files those chosen (S533). */
+function filing(boards: string, folder: string): Action {
+  const ids = boards.split(",").map((board) => board.trim());
+  if (ids.some((id) => id === "")) throw new UsageError(`--board ${boards}: a board id between each comma`);
+  const [board, ...more] = ids;
+  return more.length === 0 || board === undefined
+    ? { command: { kind: "folder", board: board ?? boards, folder } }
+    : { command: { kind: "file-boards", boards: ids, folder } };
+}
+
 /** The verbs that write to a board. `board` is the default board, when one is known. */
 export function boardAction(tokens: readonly string[], board: string | undefined): Action {
   const [verb = "", ...rest] = tokens;
@@ -122,9 +132,7 @@ export function boardAction(tokens: readonly string[], board: string | undefined
               to: flags.get("rename") ?? "",
             },
           };
-        return {
-          command: { kind: "folder", board: target(), folder: said(0, "a folder", "to take it out") },
-        };
+        return filing(target(), said(0, "a folder", "to take it out"));
       case "retitle":
         return { command: { kind: "retitle", board: target(), title: need(0, "a title") } };
       case "lane":

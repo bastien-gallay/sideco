@@ -48,6 +48,12 @@ const BOARDS: Tool = {
     type: "object",
     properties: {
       board: { type: "string", description: "A board id, as list gives it." },
+      boards: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "folder: several boards at once, instead of board, one gesture that one undo takes back (S533).",
+      },
       card: {
         type: "string",
         description:
@@ -112,7 +118,7 @@ const BOARDS: Tool = {
       rename: {
         type: "string",
         description:
-          "folder: the new name of the folder named, every board of it at once (one gesture a board); empty, its boards are in none.",
+          "folder: the new name of the folder named, every board of it at once, one undo taking it back; empty, its boards are in none.",
       },
       axis: { type: "string", enum: ["x", "y"], description: "axis: the axis it names." },
       low: { type: "string", description: "axis: the name of its low end; empty gives back the workshop's." },

@@ -48,6 +48,7 @@ export const COMMAND_KINDS = [
   "remove-lane",
   "rename",
   "rename-folder",
+  "file-boards",
   "renumber",
   "reply",
   "resolve",

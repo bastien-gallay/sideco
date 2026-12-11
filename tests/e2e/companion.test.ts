@@ -10371,6 +10371,79 @@ describe("the boards' palette, on a computer (T536)", () => {
 });
 
 describe("folders of boards (T520)", () => {
+  test("boards chosen on the home page, by their box, Cmd, Shift or Space, put in a folder at once; one Undo takes it back (S533, T709)", async () => {
+    const ids = ["lot-un", "lot-deux", "lot-trois", "lot-quatre"];
+    await agent(
+      ids
+        .map((id, i) => `board new "Lot ${["Un", "Deux", "Trois", "Quatre"][i]}" --format kanban --id ${id}`)
+        .join("\n"),
+    );
+    const folderOf = async (id: string) => (await workspace()).boards.find((b) => b.id === id)?.folder;
+    const tile = (id: string) => page.locator(`.home a.board-tile[data-board="${id}"]`);
+    const box = (id: string) =>
+      page.locator(`.home li:has(a.board-tile[data-board="${id}"]) input.board-pick`);
+    const bar = page.locator(".home .board-pick-bar");
+    const undo = page.locator(".toast button", { hasText: "Undo" });
+    try {
+      await page.evaluate(() => {
+        location.hash = "#/boards";
+      });
+      await tile("lot-un").waitFor();
+      expect(await bar.count()).toBe(0);
+
+      // Its box chooses a board; the bar says how many.
+      await tile("lot-un").hover();
+      await box("lot-un").check();
+      await bar.waitFor();
+      expect(await bar.locator(".board-pick-count").textContent()).toBe("1 board chosen");
+      // Cmd or Ctrl and a click: one more, the board not opened.
+      await tile("lot-trois").click({ modifiers: ["ControlOrMeta"] });
+      await until(
+        "2 chosen",
+        async () => (await bar.locator(".board-pick-count").textContent()) === "2 boards chosen",
+      );
+      expect(await page.evaluate(() => location.hash)).toBe("#/boards");
+      // Escape lets them all go.
+      await tile("lot-trois").focus();
+      await page.keyboard.press("Escape");
+      await bar.waitFor({ state: "detached" });
+      // Space on a tile chooses it, where it scrolled the page; Shift and a click, the run to it.
+      await tile("lot-un").focus();
+      await page.keyboard.press(" ");
+      await bar.waitFor();
+      await tile("lot-trois").click({ modifiers: ["Shift"] });
+      await until(
+        "3 chosen",
+        async () => (await bar.locator(".board-pick-count").textContent()) === "3 boards chosen",
+      );
+      expect(await box("lot-quatre").isChecked()).toBe(false);
+      await shot("709-boards-chosen");
+      await page.emulateMedia({ colorScheme: "dark" });
+      try {
+        await shot("709-boards-chosen-dark");
+      } finally {
+        await page.emulateMedia({ colorScheme: "light" });
+      }
+
+      // Put in a folder: one sheet, one batch; one Undo takes them all back.
+      await bar.getByRole("button", { name: "Put in a folder…" }).click();
+      const sheet = page.locator("dialog.file-boards");
+      await sheet.locator('input[name="folder"]').fill("Archive");
+      await sheet.getByRole("button", { name: "Put there" }).click();
+      await until("three boards in Archive", async () =>
+        (await Promise.all(["lot-un", "lot-deux", "lot-trois"].map(folderOf))).every((f) => f === "Archive"),
+      );
+      expect(await folderOf("lot-quatre")).toBeUndefined();
+      await bar.waitFor({ state: "detached" });
+      await undo.click();
+      await until("the three in no folder again", async () =>
+        (await Promise.all(["lot-un", "lot-deux", "lot-trois"].map(folderOf))).every((f) => f === undefined),
+      );
+    } finally {
+      for (const id of ids) await agent(`board rm ${id}`).catch(() => undefined);
+    }
+  });
+
   test("a folder renamed from the home page: in place, said before it empties or joins, one Undo beside it (T699)", async () => {
     const ids = ["dos-un", "dos-deux", "dos-trois", "dos-quatre"];
     await agent(

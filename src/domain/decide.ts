@@ -10,7 +10,7 @@ import { pinEmptied, place, placeAdded, placing } from "./by-hand.ts";
 import { columnAfterMove, lastColumn, runMoves } from "./columns.ts";
 import { type Command, CommandError } from "./commands.ts";
 import type { Actor, BoardEvent, SidecoEvent } from "./events.ts";
-import { filedWith, renameFolder } from "./folders.ts";
+import { fileBoards, filedWith, renameFolder } from "./folders.ts";
 import { type ElementType, type Format, findType, lanesOf, NOTE_PREFIX, noKind } from "./formats.ts";
 import { gathering, topping } from "./groups-decide.ts";
 import { noBoard, requireElement, requireFormat, requireNote } from "./guards.ts";
@@ -68,6 +68,7 @@ export function decide(ws: Workspace, cmd: Command, ctx: Context): Decision {
   if (cmd.kind === "colour-label") return { events: colourLabel(ws, cmd) };
   // Not joined: each board's filing is a gesture of its own (D81), marked as one renaming that one undo takes back (T692).
   if (cmd.kind === "rename-folder") return { events: renameFolder(ws, cmd) };
+  if (cmd.kind === "file-boards") return { events: fileBoards(ws, cmd) };
   if (!("board" in cmd)) return { events: decideOnSession(ws, cmd, ctx) };
   const decision = decideOnBoard(ws, cmd, ctx);
   // One gesture, one undo.
