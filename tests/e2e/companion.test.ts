@@ -9937,6 +9937,67 @@ describe("the boards' palette, on a computer (T536)", () => {
 });
 
 describe("folders of boards (T520)", () => {
+  test("a new board filed from its dialog, in a folder there already or in a new one (T689)", async () => {
+    await agent('board new "Déjà rangé" --format kanban --id deja-range --folder "Produit"');
+    /** A board made from the dialog of a new board, its folder typed in. */
+    const made = async (title: string, folder: string, picture?: string): Promise<void> => {
+      await until("the menu's New board…", async () => {
+        if ((await page.locator(".board-menu[open]").count()) === 0)
+          await page
+            .locator(".board-menu summary")
+            .click({ timeout: 500 })
+            .catch(() => undefined);
+        return (await page.locator(".board-menu[open]").count()) === 1;
+      });
+      await page.locator(".board-menu .menu-items button", { hasText: "New board…" }).click();
+      const dialog = page.locator("dialog.new-board");
+      await dialog.waitFor({ state: "visible" });
+      await dialog.locator('input[name="title"]').fill(title);
+      await dialog.locator('input[name="folder"]').fill(folder);
+      await dialog.locator("label.choice", { hasText: "Kanban" }).click();
+      if (picture) {
+        // The folders the project's boards carry are offered.
+        expect(
+          await dialog
+            .locator("datalist option")
+            .evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value)),
+        ).toContain(folder);
+        await shot(picture);
+        await page.emulateMedia({ colorScheme: "dark" });
+        try {
+          await shot(`${picture}-dark`);
+        } finally {
+          await page.emulateMedia({ colorScheme: "light" });
+        }
+      }
+      await dialog.locator("button[type=submit]").click();
+      await dialog.waitFor({ state: "hidden" });
+    };
+    try {
+      await page.locator('select[name="board"] option[value="deja-range"]').waitFor({ state: "attached" });
+      await made("Feuille de route", "Produit", "85-new-board-folder");
+      await until(
+        "the new board in the folder there already",
+        async () => (await workspace()).boards.find((b) => b.id === "feuille-de-route")?.folder === "Produit",
+      );
+      // A folder no board carried yet is made with it.
+      await made("Pistes", "Exploration");
+      await until(
+        "the new board in a new folder",
+        async () => (await workspace()).boards.find((b) => b.id === "pistes")?.folder === "Exploration",
+      );
+      await page.evaluate(() => {
+        location.hash = "#/boards";
+      });
+      await until("both folders over their tiles", async () => {
+        const folders = await page.locator(".home h2.board-folder").allTextContents();
+        return folders.includes("Produit") && folders.includes("Exploration");
+      });
+    } finally {
+      await agent("board rm deja-range\nboard rm feuille-de-route\nboard rm pistes");
+    }
+  });
+
   test("a board filed from its sheet: the list groups it, the palette and the home page too", async () => {
     await agent('board new "Dossier un" --format kanban --id dossier-un\nadd task "Un" --lane todo');
     await agent('board new "Dossier deux" --format kanban --id dossier-deux\nadd task "Deux" --lane todo');

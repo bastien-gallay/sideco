@@ -14,6 +14,7 @@ import { boardLink, HOME_LINK } from "../domain/links.ts";
 import { SAMPLE_TITLE, sampleBoard } from "../domain/sample-board.ts";
 import { type Board, findBoard, type Workspace } from "../domain/workspace.ts";
 import { h, region } from "./dom.ts";
+import { folderField, folderLabel } from "./folder-field.ts";
 import { locale, t } from "./locale.ts";
 import "./file-links.ts";
 import "./space-picker.ts";
@@ -260,13 +261,22 @@ export function openNewBoard(formatId = "event-storming"): void {
     placeholder: t.titleExample,
     "aria-label": t.boardTitle,
   });
+  // Filed in a folder from the start (T689): one of the project's, or a new one; left empty, in none.
+  const folder = folderField(undefined, "new-board-folders");
   const create = async (event: Event): Promise<void> => {
     event.preventDefault();
     const format = new FormData(event.target as HTMLFormElement).get("format");
     const name = title.value.trim();
+    const filed = folder.value.trim();
     if (!name || typeof format !== "string") return;
     const id = freeBoardId(state.live, slugify(name));
-    const done = await send({ kind: "create-board", board: id, title: name, format });
+    const done = await send({
+      kind: "create-board",
+      board: id,
+      title: name,
+      format,
+      ...(filed ? { folder: filed } : {}),
+    });
     if (!done) return;
     newBoardSheet.close();
     openBoard(id);
@@ -277,6 +287,7 @@ export function openNewBoard(formatId = "event-storming"): void {
       { onsubmit: (event: Event) => void create(event) },
       h("h2", {}, t.newBoard),
       h("label", { class: "field" }, t.title, title),
+      ...folderLabel(folder),
       h("fieldset", {}, h("legend", {}, t.workshop), ...formatChoices(formatId)),
       h(
         "div",
