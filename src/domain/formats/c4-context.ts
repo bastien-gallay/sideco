@@ -28,7 +28,7 @@ export const C4_CONTEXT: Format = {
   },
   layout: "graph",
   // Between someone and a system, or two systems, what comes between is a system (T693).
-  insertType: "system",
+  insert: { type: "system", label: t("Insert a card", "Insérer une carte") },
   lanes: [],
   describes: "prose",
   relations: true,

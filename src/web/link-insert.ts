@@ -7,24 +7,20 @@
  * Its words live here, in each language, as messages.ts is at its ceiling.
  */
 import { findFormat } from "../domain/formats.ts";
-import type { Locale } from "../domain/i18n.ts";
 import { INSERT_RADIUS, insertSpot } from "../domain/layout/connector-labels.ts";
 import type { Pair } from "../domain/model.ts";
-import type { Board } from "../domain/workspace.ts";
 import { h, svg } from "./dom.ts";
 import { connOf } from "./drawn-link.ts";
 import { locale } from "./locale.ts";
 import { currentBoard, isLive } from "./store.ts";
 
-const WORDS: Record<Locale, { step: string; card: string }> = {
-  en: { step: "Insert a step", card: "Insert a card" },
-  fr: { step: "Insérer une étape", card: "Insérer une carte" },
+/** What a card put on a link of the board on screen is, and the words that offer it: its format's, if any. */
+const insertHere = () => {
+  const board = currentBoard();
+  return board ? findFormat(board.format)?.insert : undefined;
 };
 
-/** The kind of a card put on a link of this board, if one may be: its format's (a flow's step, a C4's system). */
-const insertTypeOf = (board: Board): string | undefined => findFormat(board.format)?.insertType;
-
-/** What the board tells the "+": whether a gesture is under way, and how a step is put on a link. */
+/** What the board tells the "+": whether a gesture is under way, and how a card is put on a link. */
 export interface InsertHooks {
   busy: () => boolean;
   /** `at`: the editor's corner on screen; `back`, the card the keyboard goes back to when the step is given up. */
@@ -41,14 +37,11 @@ function spotOf(conn: SVGGElement): { x: number; y: number } | undefined {
     : undefined;
 }
 
-/** The type of a card put on a link of the board on screen, when one may be: its format's. */
-function typeHere(): string | undefined {
-  const board = currentBoard();
-  return board && isLive() ? insertTypeOf(board) : undefined;
-}
+/** The type of a card put on a link of the board on screen, when one may be: its format's, in the present. */
+const typeHere = (): string | undefined => (isLive() ? insertHere()?.type : undefined);
 
 /**
- * Where a step's editor opens for a link, its corner on screen: half a new card's size (152 by 88, at the
+ * Where the new card's editor opens for a link, its corner on screen: half the editor's size (152 by 88, at the
  * board's zoom) up and left of the link's "+", the whole editor within the board's visible part. A link not
  * drawn yet, the board still painting: in the middle of the board, never nothing.
  */
@@ -71,7 +64,7 @@ function editorCorner(layer: SVGGElement, link: Pair): { x: number; y: number } 
 
 /**
  * Shows a "+" on the link under the pointer of a diagram, while nothing else is under
- * way and the board is the present one; a click on it puts a step there. What the bar
+ * way and the board is the present one; a click on it puts a card there. What the bar
  * of a picked link and the Links of the Detail tab offer is then `insertOffer`'s.
  */
 export function mountLinkInsert(layer: SVGGElement, hooks: InsertHooks): void {
@@ -114,7 +107,7 @@ let offered: (link: Pair, back?: string) => (() => void) | undefined = () => und
 export const insertOffer = (link: Pair, back?: string): (() => void) | undefined => offered(link, back);
 
 /** What the gesture says, in the reader's language. */
-export const insertWords = (): string => WORDS[locale][currentBoard()?.format === "flow" ? "step" : "card"];
+export const insertWords = (): string => insertHere()?.label[locale] ?? "";
 
 /** What the "+" answers: its click, once for a double click; any other press or key puts it away. */
 function listenToPlus(layer: SVGGElement, hide: () => void, put: (link: Pair) => void): void {
@@ -143,7 +136,7 @@ function listenToPlus(layer: SVGGElement, hide: () => void, put: (link: Pair) =>
   });
 }
 
-/** "Insert a step" in the bar of a picked link: the keyboard's way to what the "+" does. */
+/** "Insert a step" (a card, off a flow) in the bar of a picked link: the keyboard's way to what the "+" does. */
 export const insertButton = (insert: () => void): HTMLButtonElement =>
   h("button", { type: "button", class: "link-insert-button", onclick: insert }, insertWords());
 

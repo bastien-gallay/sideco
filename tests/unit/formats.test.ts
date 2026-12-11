@@ -37,6 +37,21 @@ test("format ids are unique and found by id", () => {
   expect(findFormat("nope")).toBeUndefined();
 });
 
+test("a card put on a link from the page is of a kind its format has, on a diagram only, offered in both languages (T693)", () => {
+  const offered = FORMATS.filter((f) => f.insert).map((f) => [f.id, f.insert?.type]);
+  expect(offered).toEqual([
+    ["flow", "action"],
+    ["c4-context", "system"],
+    ["c4-container", "container"],
+    ["class-diagram", "class"],
+  ]);
+  for (const f of FORMATS.filter((f) => f.insert)) {
+    expect(f.layout).toBe("graph");
+    expect(f.types.map((t) => t.id)).toContain(f.insert?.type ?? "");
+    expect(f.insert?.label.en && f.insert.label.fr).toBeTruthy();
+  }
+});
+
 describe("impact / effort", () => {
   const format = findFormat("impact-effort");
 

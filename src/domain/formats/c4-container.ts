@@ -38,7 +38,7 @@ export const C4_CONTAINER: Format = {
   },
   framed: t("Container diagram", "Diagramme de conteneurs"),
   // Put on a link inside a system, it goes in its frame (T685).
-  insertType: "container",
+  insert: { type: "container", label: t("Insert a card", "Insérer une carte") },
   types: [
     fromContext("person"),
     {

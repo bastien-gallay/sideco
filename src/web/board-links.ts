@@ -57,7 +57,7 @@ export function linkAt(
 export const stillLinked = (board: Board, link: PickedLink): boolean =>
   board.edges.some((e) => e.src === link.src && e.dst === link.dst);
 
-/** The toolbar of a picked link, beside where it was clicked: what it joins, Name, Insert a step, Reverse, Remove. */
+/** The toolbar of a picked link, beside where it was clicked: what it joins, Name, Insert a step (or a card), Reverse, Remove. */
 export function showLinkTools(
   tools: HTMLElement,
   board: string,

@@ -353,7 +353,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     insert: (type, between, at) => beginAdd(type, { ...at, between }),
   });
 
-  /** The bar of the link picked: Name, Insert a step, Reverse, No direction, its notes (T333), Remove. */
+  /** The bar of the link picked: Name, Insert a step (or a card), Reverse, No direction, its notes (T333), Remove. */
   function showLinkBar(b: Board, link: links.PickedLink): void {
     links.showLinkTools(tools, b.id, link, {
       name: () => nameLink(link.src, link.dst),
