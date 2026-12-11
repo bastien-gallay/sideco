@@ -18,6 +18,8 @@ export function placeOn(target: Target, type: string | undefined): AddPlace | un
       ...(before !== undefined && { before }),
     };
   }
-  if (target.kind === "slot" && type) return { type, lane: target.lane };
+  // Between two cards of a lane, before the card below, as the "+" there does (T700).
+  if (target.kind === "slot" && type)
+    return { type, lane: target.lane, ...(target.before !== undefined && { before: target.before }) };
   return undefined;
 }

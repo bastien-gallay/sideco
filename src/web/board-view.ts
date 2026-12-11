@@ -74,7 +74,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     quiet: () =>
       !isLive() || editor.writing() || carry.moving() || laneCarry.busy() || stepDrag?.moving === true,
     seen: () => (board ? seen(board, span) : undefined),
-    bands: () => scene.bands,
+    scene: () => scene,
     drop: () => headsDrop(),
     matrix: () => root.getScreenCTM(),
     add: (type, place) => beginAdd(type, place),
@@ -652,7 +652,7 @@ export function mountBoard(host: HTMLElement, hooks: BoardHooks): BoardView {
     if (offerAt(event.target)) return;
     const at = toScene(event);
     // The headings come down with the scroll: what they offer is where they are drawn.
-    offerLayer.point(inHeadings(at.x, at.y) ?? locate(board, at.x, at.y, undefined, seen(board, span)));
+    offerLayer.point(inHeadings(at.x, at.y) ?? locate(board, at.x, at.y, undefined, seen(board, span)), at);
   });
   root.addEventListener("pointerleave", () => {
     offerLayer.clear();

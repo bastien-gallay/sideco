@@ -520,8 +520,10 @@ export interface Offer {
   type: string;
   /** The number the inserted column takes. */
   column?: number;
-  /** For "lane": the lane the new one goes before, else last. */
+  /** For "lane": the lane the new one goes before, else last; for a card between two (`gap`), the card below. */
   before?: string;
+  /** Between two cards of a stack: the card goes before `before`, of the kind of the card above (T700). */
+  gap?: true;
   /** For "remove-lane": the lane it removes. */
   lane?: string;
   /** What the button does, for a tooltip and a screen reader. */

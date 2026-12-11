@@ -6,6 +6,7 @@
 import { byLayout, findFormat } from "../domain/formats.ts";
 import type { Board } from "../domain/workspace.ts";
 import { h } from "./dom.ts";
+import { withGapHelp } from "./gap-words.ts";
 import { ownKeys, pieces } from "./key-notation.ts";
 import { keySections } from "./key-sections.ts";
 import { locale, t } from "./locale.ts";
@@ -124,7 +125,7 @@ export function openKeys(board: Board | undefined, axes: { x: string; y: string 
         locale,
         how,
       ).map((part) => section(part.title, list(part.rows, true))),
-      section(t.withTheMouse, list(t.mouseList(how), false)),
+      section(t.withTheMouse, list(withGapHelp(t.mouseList(how), how, locale), false)),
       section(t.onACard, markLegend()),
     ),
   );

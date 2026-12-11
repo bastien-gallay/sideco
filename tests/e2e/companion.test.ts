@@ -3325,6 +3325,33 @@ describe("adding where the pointer is", () => {
     );
   });
 
+  test("kanban: a + between two cards inserts a card of the kind above, before the one below (T700)", async () => {
+    const [before, after] = await agent(
+      `board new "Entre deux" --format kanban --id entre\nadd task "Avant" --lane todo\nadd task "Après" --lane todo`,
+    );
+    await page.locator(".board-picker select").selectOption("entre");
+    await card(after).getByText("Après").waitFor();
+    const gap = page.locator(".sideco-board .add-here[data-gap]");
+    const [top, foot] = [await card(before).boundingBox(), await card(after).boundingBox()];
+    if (!top || !foot) throw new Error("no cards");
+    // On a card, nothing is offered between: the "+" waits for the gap.
+    await page.mouse.move(top.x + top.width / 2, top.y + top.height / 2);
+    await Bun.sleep(100);
+    expect(await gap.count()).toBe(0);
+    await page.mouse.move(foot.x + foot.width / 2, (top.y + top.height + foot.y) / 2);
+    await gap.waitFor();
+    expect(await gap.getAttribute("data-before")).toBe(after);
+    expect(await gap.getAttribute("data-type")).toBe("task");
+    const added = mint(await workspace(), "T");
+    await gap.click();
+    await typeInEditor("Entre les deux");
+    await until("the task is between the two", async () => {
+      const board = (await workspace()).boards.find((b) => b.id === "entre");
+      const order = board?.elements.filter((e) => e.lane === "todo").map((e) => e.id);
+      return JSON.stringify(order) === JSON.stringify([before, added, after]);
+    });
+  });
+
   test("timeline: a cell offers the kind of its row, and the card lands in that step", async () => {
     [placed, reserved] = await agent(
       `board new "Ajout en case" --id ajout-case\nadd event "Commande passée" --col 1\nadd event "Stock réservé" --col 2`,

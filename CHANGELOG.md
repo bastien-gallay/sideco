@@ -8,6 +8,11 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- A "+" between two cards of a stack, on a kanban, a retro, an event storming
+  or a story map, inserts a card of the kind of the card above, before the one
+  below; it shows only while the pointer is in the gap, never in a group folded
+  under its story. A double click between two cards of a kanban's column lands
+  there too now, not at its foot (S53, T700).
 - A folder new by its name but nearly one there already, by its case, spaces
   or accents, is taken with a warning naming the one there; `sideco publish`
   groups its index by folder, as the home page (T688).

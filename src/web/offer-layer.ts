@@ -3,11 +3,12 @@
  * to add to, what is drawn there, and what a click on one does. Taken out of board-view.ts (T700, tidy): the
  * board view tells it where the pointer is and hands it what it needs, by narrow hooks.
  */
-import type { Band, Seen, Target } from "../domain/layout/index.ts";
+import type { Scene, Seen, Target } from "../domain/layout/index.ts";
 import { vacancy } from "../domain/layout/index.ts";
 import type { Board } from "../domain/workspace.ts";
 import { placeOn } from "./add-place.ts";
 import { svg } from "./dom.ts";
+import { gapOffer } from "./gap-offer.ts";
 import { offersAt } from "./lane-names.ts";
 import { locale } from "./locale.ts";
 import type { AddPlace } from "./view.ts";
@@ -20,7 +21,7 @@ export interface OfferHooks {
   /** Nothing is offered: the page is not live, or a card is being written, carried, a lane or a step moved. */
   quiet(): boolean;
   seen(): Seen;
-  bands(): readonly Band[];
+  scene(): Scene;
   /** How far the headings came down with the scroll. */
   drop(): number;
   /** From the scene to the screen. */
@@ -36,6 +37,8 @@ export interface OfferHooks {
 export class OfferLayer {
   /** Where the pointer is, as a place to add to; and what is drawn there, to repaint only on a change. */
   private pointed: Target = { kind: "none" };
+  /** Where the pointer is on the scene: over the gap between two cards, the "+" there (T700). */
+  private at: { x: number; y: number } | undefined;
   private offered = "";
 
   constructor(
@@ -43,9 +46,10 @@ export class OfferLayer {
     private readonly hooks: OfferHooks,
   ) {}
 
-  /** The pointer is over this place. */
-  point(target: Target): void {
+  /** The pointer is over this place, at this point of the scene. */
+  point(target: Target, at?: { x: number; y: number }): void {
     this.pointed = target;
+    this.at = at;
     this.paint();
   }
 
@@ -57,10 +61,7 @@ export class OfferLayer {
   /** Draws a "+" for each kind of card that can be added where the pointer is. */
   paint(): void {
     const board = this.hooks.board();
-    const offers =
-      !board || this.hooks.quiet()
-        ? []
-        : offersAt(board, this.pointed, locale, this.hooks.seen(), this.hooks.bands());
+    const offers = !board || this.hooks.quiet() ? [] : this.offersOn(board);
     const drop = this.hooks.drop();
     const signature = JSON.stringify({ offers, drop });
     if (signature === this.offered) return;
@@ -73,6 +74,7 @@ export class OfferLayer {
           ...(offer.column === undefined ? {} : { "data-column": offer.column }),
           ...(offer.before === undefined ? {} : { "data-before": offer.before }),
           ...(offer.lane === undefined ? {} : { "data-lane": offer.lane }),
+          ...(offer.gap ? { "data-gap": "" } : {}),
           role: "button",
           "aria-label": offer.label,
           transform: `translate(${offer.x} ${offer.y + (HEADING_OFFERS.has(offer.type) ? drop : 0)})`,
@@ -87,14 +89,29 @@ export class OfferLayer {
     );
   }
 
+  /** Between two cards, their "+" alone; elsewhere, what the place offers. */
+  private offersOn(board: Board) {
+    const gap = this.at && gapOffer(board, this.hooks.scene(), this.pointed, this.at, locale);
+    return gap ? [gap] : offersAt(board, this.pointed, locale, this.hooks.seen(), this.hooks.scene().bands);
+  }
+
   /** What a click on an offer does. */
   take(offer: SVGGElement): void {
-    const { column, type, lane } = offer.dataset;
-    if (type === "lane") this.hooks.nameLane(offer);
+    const { column, type, lane, gap } = offer.dataset;
+    if (gap !== undefined) this.addBetween(offer, type ?? "");
+    else if (type === "lane") this.hooks.nameLane(offer);
     else if (type === "remove-lane" && lane) this.hooks.removeLane(lane);
     else if (type === "remove-column" && column !== undefined) this.hooks.removeStep(Number(column));
     else if (column === undefined) this.addHere(type ?? "");
     else this.hooks.insertColumn(Number(column));
+  }
+
+  /** Opens the editor for a new card of this kind between two cards, before the card below, over the "+". */
+  private addBetween(offer: SVGGElement, typeId: string): void {
+    const at = placeOn(this.pointed, typeId);
+    const r = offer.getBoundingClientRect();
+    if (at && at.before === offer.dataset.before)
+      this.hooks.add(at.type, { ...at, x: r.left + r.width / 2 - 76, y: r.top + r.height / 2 - 20 });
   }
 
   /** Opens the editor for a new card of this kind where the pointer is: in its cell, or at the end of its lane. */
