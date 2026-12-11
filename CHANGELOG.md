@@ -6,6 +6,16 @@ All notable changes to Sideco are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-11
+
+Folders to file boards in, and a story map that says what each version is for.
+Boards go in folders, named, renamed and undone at once, and several chosen on
+the home page are filed or removed together; a story map's version takes its
+goal and its measure from the terminal or the MCP, is put in focus, dragged,
+and given a story in its own cell. Labels filter on several at once, a card
+goes on a link where you point, and every workshop exports and comes back from
+its json file whole.
+
 ### Added
 
 - Boards chosen on the home page are removed at once by Remove…, which asks
@@ -173,6 +183,10 @@ All notable changes to Sideco are listed here. The format follows
   (S524, T671).
 - Every card cited by a commit since 0.6.0 has its line here, each story
   beside its tasks' lines (T705).
+- The end-to-end test of Notify me, when the button is not offered, says
+  what the page holds: the stand-in, its permission, the focus bar, the
+  address, how the page came. It was seen to fail under load once, and not
+  since (T704).
 - `sideco show BOARD` gives each card's detail by its first line, a cut one
   ending in `…`, and says how to read the rest: `sideco show ID`, or
   `--details` for every card;
@@ -1138,6 +1152,7 @@ in place of the workshop's.
   subtitle.
 - Workshops cannot yet be defined by the community in files.
 
+[0.7.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.7.0
 [0.6.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.6.0
 [0.5.0]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0
 [0.5.0-rc.6]: https://github.com/bastien-gallay/sideco/releases/tag/v0.5.0-rc.6
