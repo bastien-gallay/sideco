@@ -1835,6 +1835,13 @@ kbd {
   color: var(--muted);
 }
 
+/* A label of the filter, pressed to take it off (S120). */
+.filter-bar .filter-off {
+  padding: 0 8px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .canvas {
   position: relative;
   grid-row: 4;

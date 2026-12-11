@@ -43,6 +43,11 @@ All notable changes to Sideco are listed here. The format follows
 - The label filter fades the links to the cards it leaves out too, as faint as
   those cards, and offers no step on them; a link between two cards it keeps
   stays whole (S118, T701).
+- The label filter holds several labels: of one key, a card wears any of
+  them (`type:bug` or `type:feature`); of several keys, one of each
+  (`type:bug` and `@bastien`). The bar shows each label, pressed to take it
+  off, and the count of the cards kept; "Show all" takes them all off at once
+  (S120, T702).
 - A story map scrolled down keeps each activity in its frozen headings once,
   over the steps it spans, with its bounds, how many of its stories are done,
   and the chevron that folds it; each step's own card is said under it, in a
@@ -134,6 +139,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- A second chip pressed adds its label to the label filter instead of taking
+  the place of the first: to filter by another label alone, take the first off
+  in the bar, or press "Show all" first (T702).
 - One undo takes a folder's renaming back, on any of its boards: every board
   is back in its folder, two folders made one are two again, an emptied one
   holds its boards; a board changed since refuses it, by its name (T692).

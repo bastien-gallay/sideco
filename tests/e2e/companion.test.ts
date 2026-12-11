@@ -8267,7 +8267,7 @@ describe("labels on a card, from the page", () => {
     expect(await faded(sort)).toBe(false);
     expect(await settled(deliver)).toEqual(before);
     expect(await bar.textContent()).toContain("Filter");
-    expect(await bar.locator(".label-chip").textContent()).toBe("type:bug");
+    expect(await bar.locator(".filter-off").getAttribute("aria-label")).toBe("Take type:bug off the filter");
     expect(await bar.locator(".filter-count").textContent()).toBe("2 of 3 cards");
     await until("the filter is said", async () =>
       ((await page.locator(".spoken").textContent()) ?? "").includes("type:bug: 2 of 3 cards"),
@@ -8303,7 +8303,7 @@ describe("labels on a card, from the page", () => {
     // In the Detail tab, by the keyboard: @name is "my cards". Pressed again, it lets go.
     await card(fix).locator(".card-id").click();
     await page.getByRole("tab", { name: "Detail" }).click();
-    const mine = page.getByRole("button", { name: "Show only the cards labelled @bastien" });
+    const mine = page.getByRole("button", { name: "Filter by the label @bastien" });
     await mine.focus();
     await page.keyboard.press("Enter");
     await until("only mine stay", async () => (await faded(sort)) && (await faded(deliver)));
@@ -8313,6 +8313,80 @@ describe("labels on a card, from the page", () => {
     await page.keyboard.press("Enter");
     await until("pressed again, it lets go", async () => !(await faded(sort)));
     await page.keyboard.press("Escape");
+  });
+
+  test("chips pressed one after another: any of one key, one of each key; each taken off from the bar, all by Show all (S120, T702)", async () => {
+    const [a, b, c, d] = await agent(
+      [
+        'board new "Filtres combinés" --format kanban --id filtres-s120',
+        'add task "Connexion" --lane todo',
+        'add task "Export" --lane todo',
+        'add task "Tri" --lane doing',
+        'add task "Livrer" --lane doing',
+      ].join("\n"),
+    );
+    await agent(
+      `label ${a} type:bug @bastien\nlabel ${b} type:feature @bastien\nlabel ${c} type:bug\nlabel ${d} env:prod`,
+      "filtres-s120",
+    );
+    const bar = page.locator(".filter-bar");
+    const faded = async (id: string) =>
+      ((await card(id).getAttribute("class")) ?? "").includes("is-filtered-out");
+    const kept = async () => {
+      const out = await Promise.all([a, b, c, d].map(faded));
+      return [a, b, c, d].filter((_, i) => !out[i]).join(" ");
+    };
+    try {
+      await page.locator(".board-picker select").selectOption("filtres-s120");
+      await card(d).waitFor();
+
+      // One key, two labels: either keeps a card.
+      await card(a).locator('.card-chip[data-label="type:bug"]').click();
+      await until("the bugs kept", async () => (await kept()) === `${a} ${c}`);
+      await card(b).locator('.card-chip[data-label="type:feature"]').click();
+      await until("bugs or features", async () => (await kept()) === `${a} ${b} ${c}`);
+      expect(await bar.locator(".filter-count").textContent()).toBe("3 of 4 cards");
+
+      // Another key: one of each. From the Detail tab, by the keyboard.
+      await card(a).locator(".card-id").click();
+      await page.getByRole("tab", { name: "Detail" }).click();
+      const mine = page.getByRole("button", { name: "Filter by the label @bastien" });
+      await mine.focus();
+      await page.keyboard.press("Enter");
+      await until("mine among them", async () => (await kept()) === `${a} ${b}`);
+      expect(await mine.getAttribute("aria-pressed")).toBe("true");
+      expect(await bar.locator(".filter-off").count()).toBe(3);
+      await until("the filter said", async () =>
+        ((await page.locator(".spoken").textContent()) ?? "").includes(
+          "type:bug + type:feature + assignee:bastien: 2 of 4 cards",
+        ),
+      );
+      await until(
+        "the cards left out at rest",
+        async () => (await card(c).evaluate((g) => getComputedStyle(g).opacity)) === "0.16",
+      );
+      await shot("89-filters-combined");
+
+      // A label taken off from the bar, by the keyboard: the others hold; the keyboard on Show all.
+      await bar.getByRole("button", { name: "Take type:feature off the filter" }).focus();
+      await page.keyboard.press("Enter");
+      await until("bugs of mine", async () => (await kept()) === a);
+      expect(await bar.locator(".filter-count").textContent()).toBe("1 of 4 cards");
+      await until("the keyboard on Show all", async () =>
+        page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.focus === "filter-clear"),
+      );
+
+      // Show all: every label off at once, the keyboard back on the board.
+      await page.keyboard.press("Enter");
+      await until("every card back", async () => (await kept()) === `${a} ${b} ${c} ${d}`);
+      expect(await bar.isHidden()).toBe(true);
+      expect(await mine.getAttribute("aria-pressed")).toBe("false");
+      expect(await page.evaluate(() => document.activeElement?.classList.contains("card"))).toBe(true);
+    } finally {
+      if (await bar.isVisible()) await bar.getByRole("button", { name: "Show all" }).click();
+      await page.keyboard.press("Escape");
+      await agent("board rm filtres-s120").catch(() => undefined);
+    }
   });
 
   test("the keyboard stays in the labels: the field after Enter, the next × after one, and each change is said", async () => {
