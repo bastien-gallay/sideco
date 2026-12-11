@@ -66,7 +66,7 @@ type BoardCommand = Extract<Command, { board: string }>;
 
 export function decide(ws: Workspace, cmd: Command, ctx: Context): Decision {
   if (cmd.kind === "colour-label") return { events: colourLabel(ws, cmd) };
-  // Not joined: each board's filing is a gesture of its own, undone on that board (D81).
+  // Not joined: each board's filing is a gesture of its own (D81), marked as one renaming that one undo takes back (T692).
   if (cmd.kind === "rename-folder") return { events: renameFolder(ws, cmd) };
   if (!("board" in cmd)) return { events: decideOnSession(ws, cmd, ctx) };
   const decision = decideOnBoard(ws, cmd, ctx);

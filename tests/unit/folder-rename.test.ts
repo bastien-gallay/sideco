@@ -1,6 +1,6 @@
 /**
  * A folder renamed or emptied in one command (S527, T686, D81): every board it holds takes the new name, or
- * none, each board one gesture of its own, undone on its own board; the answer says how many boards moved.
+ * none, each board one gesture of its own, all taken back by one undo (T692); the answer says how many boards moved.
  */
 import { describe, expect, test } from "bun:test";
 import { boardAction, parseBatch } from "../../src/cli/argv.ts";
@@ -43,12 +43,13 @@ describe("a folder renamed in one command (T686)", () => {
     expect(folders(t)).toEqual({ sprint: "Produit", retro: "Produit", carte: "Produit", seul: "" });
   });
 
-  test("each board is a gesture of its own: undone on one board, the others keep the new name", () => {
+  test("each board is a gesture of its own, one undo on any takes them all back (T692, D85)", () => {
     const t = table(SHELF);
     t.do({ kind: "rename-folder", folder: "Équipe", to: "Squad" });
+    expect(t.board("retro").trails.agent?.undo.at(-1)?.name).toBe(
+      t.board("sprint").trails.agent?.undo.at(-1)?.name,
+    );
     t.do({ kind: "undo", board: "retro" });
-    expect(folders(t)).toMatchObject({ sprint: "Squad", retro: "Équipe" });
-    t.do({ kind: "undo", board: "sprint" });
     expect(folders(t)).toMatchObject({ sprint: "Équipe", retro: "Équipe" });
   });
 

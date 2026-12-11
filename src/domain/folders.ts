@@ -67,7 +67,9 @@ function filedIn(ws: Workspace, folder: string): Filed[] {
 export function renameFolder(ws: Workspace, cmd: RenameFolder): BoardEvent[] {
   const filed = filedIn(ws, cmd.folder);
   if (cmd.to === cmd.folder) return [];
-  return filed.map((board) => ({ event: "BoardFoldered", board: board.id, folder: cmd.to }));
+  // One gesture a board, marked as one renaming: one undo takes it all back (T692).
+  const spans = filed.length > 1 ? { spans: ws.seq + 1 } : {};
+  return filed.map((board) => ({ event: "BoardFoldered", board: board.id, folder: cmd.to, ...spans }));
 }
 
 /** A folder's name folded as the palette finds words, its spaces too: two that differ by no more meet. */

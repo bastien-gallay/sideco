@@ -5,7 +5,12 @@
  * redo on either board takes back the other half too, when the other board's last
  * gesture by the same author is that very half: the same cards, taken off one
  * board and laid on the other. Else it is refused as before.
+ *
+ * A command that wrote on several boards, each its own gesture, marks them as one (T692): a folder renamed. An
+ * undo or a redo on any of those boards takes back them all, or none, naming the board in the way.
  */
+
+import { CommandError } from "./command-fields.ts";
 import type { BoardEvent } from "./events.ts";
 import { noBoard } from "./guards.ts";
 import { originHeld } from "./origin.ts";
@@ -57,11 +62,38 @@ function partner(ws: Workspace, board: Board, way: Way, who: Who): Partner | und
   return other && { board: other, takesHere };
 }
 
+/** The other boards of a command that wrote on several, each taken back this way, or the board in the way. */
+function spanned(ws: Workspace, board: Board, way: Way, who: Who, spans: number): Board[] {
+  const trail = (b: Board) => b.trails[whoseTrail(who)]?.[way.kind] ?? [];
+  const others = ws.boards.filter((b) => b.id !== board.id && trail(b).some((g) => g.spans === spans));
+  const stuck = others.find((b) => trail(b).at(-1)?.spans !== spans || trail(b).at(-1)?.blocked);
+  if (stuck)
+    throw new CommandError(
+      `cannot ${way.kind} it on "${board.id}" alone: "${stuck.id}", of the same command, changed since; ${way.kind} there first`,
+    );
+  return others;
+}
+
+/** An undo or a redo of a command that wrote on several boards: all of them, each its own gesture, marked as one again. */
+function takeBackAll(ws: Workspace, board: Board, way: Way, who: Who, spans: number): Reversal {
+  const all = [board, ...spanned(ws, board, way, who, spans)];
+  const again = { spans: ws.seq + 1 };
+  return {
+    events: all.flatMap((b) => {
+      const { events } = reverse(b, true, way, who);
+      heldElsewhere(ws, b.id, events);
+      return events.map((e): BoardEvent => ({ ...e, ...again }));
+    }),
+  };
+}
+
 /** An undo or a redo on a board, the other half of a move to another board with it. */
 export function takeBack(ws: Workspace, way: Way, who: Who): Reversal {
   const live = findBoard(ws, way.board);
   const board = live ?? ws.removed.find((b) => b.id === way.board);
   if (!board) throw noBoard(ws, way.board);
+  const top = board.trails[whoseTrail(who)]?.[way.kind].at(-1);
+  if (live && top?.spans !== undefined && !top.blocked) return takeBackAll(ws, board, way, who, top.spans);
   const reversal = reverse(board, live !== undefined, way, who);
   const other = !reversal.refused ? partner(ws, board, way, who) : undefined;
   const theirs = other && reverse(other.board, ws.boards.includes(other.board), way, who);

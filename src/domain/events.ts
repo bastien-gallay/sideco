@@ -30,6 +30,11 @@ export interface Lineage {
   redoes?: number;
   /** Same gesture as the event before it: one undo takes them back together. */
   joined?: true;
+  /**
+   * Of one command that wrote on several boards, each board its own gesture: the seq of its first event. An undo
+   * on any of those boards takes back them all, or none (T692).
+   */
+  spans?: number;
 }
 
 /** A link as it stood when its element was removed. */

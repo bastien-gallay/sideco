@@ -29,6 +29,8 @@ export interface Gesture {
   name: string;
   /** The other author changed what this gesture wrote: taking it back is refused. */
   blocked?: Blocker;
+  /** Of a command that wrote on several boards: taken back with the gestures of the others (T692). */
+  spans?: number;
 }
 
 /** Who undoes, or wrote: the actor, the person behind it through the public host (T471), and the agent's session. */
@@ -336,7 +338,12 @@ export function remember(board: Board, e: Happened, inverse: BoardEvent[]): void
   const made =
     e.event === "ElementRestored" && e.joined && answered === undefined && board.createdSeq === e.seq - 1;
   const away = made ? [{ event: "BoardRemoved", board: board.id, title: board.title } as const] : [];
-  to.push({ seq: e.seq, inverse: [...inverse, ...away], name });
+  to.push({
+    seq: e.seq,
+    inverse: [...inverse, ...away],
+    name,
+    ...(e.spans !== undefined && { spans: e.spans }),
+  });
   if (to.length > UNDO_DEPTH) to.shift();
 }
 

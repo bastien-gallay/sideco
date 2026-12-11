@@ -117,6 +117,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Changed
 
+- One undo takes a folder's renaming back, on any of its boards: every board
+  is back in its folder, two folders made one are two again, an emptied one
+  holds its boards; a board changed since refuses it, by its name (T692).
 - An impact / effort board exports to Mermaid as a `quadrantChart`, each
   card a point in its cell, the cells and the axes named as the board names
   them, where it was a kanban (T670).
