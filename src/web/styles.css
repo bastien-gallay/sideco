@@ -2390,7 +2390,7 @@ kbd {
   stroke-width: 1.5;
 }
 
-.link-insert text {
+.layer-conns .link-insert text {
   fill: var(--accent-text);
   font-size: 13px;
   font-weight: 700;
