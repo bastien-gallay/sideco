@@ -61,6 +61,14 @@ add story "Filtrer" --col 1`;
     expect(placeOn(target, undefined)).toMatchObject({ before: "S2" });
   });
 
+  test("not between two rows of a timeline: a step over the first story of its cell", () => {
+    const map = `board new "Parcours" --format story-map --id parcours
+add activity "Acheter" --col 1
+add step "Choisir" --col 1
+add story "Voir le catalogue" --col 1`;
+    expect(offerBetween(map, "J1", "S1").offer).toBeUndefined();
+  });
+
   test("not between two versions of a story map: two cells, not one stack", () => {
     expect(offerBetween(LANED_MAP, "S1", "S2").offer).toBeUndefined();
   });

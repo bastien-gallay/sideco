@@ -8,7 +8,7 @@ import { vacancy } from "../domain/layout/index.ts";
 import type { Board } from "../domain/workspace.ts";
 import { placeOn } from "./add-place.ts";
 import { svg } from "./dom.ts";
-import { gapOffer } from "./gap-offer.ts";
+import { GAP_SIDE, gapOffer } from "./gap-offer.ts";
 import { offersAt } from "./lane-names.ts";
 import { locale } from "./locale.ts";
 import type { AddPlace } from "./view.ts";
@@ -110,11 +110,13 @@ export class OfferLayer {
   private addBetween(offer: SVGGElement, typeId: string): void {
     const at = placeOn(this.pointed, typeId);
     const r = offer.getBoundingClientRect();
+    // The editor, a card wide (152 at 100 %), centred under the "+", whose width says the zoom.
+    const half = (76 * r.width) / GAP_SIDE;
     if (at)
       this.hooks.add(at.type, {
         ...at,
         before: offer.dataset.before,
-        x: r.left + r.width / 2 - 76,
+        x: r.left + r.width / 2 - half,
         y: r.bottom,
       });
   }

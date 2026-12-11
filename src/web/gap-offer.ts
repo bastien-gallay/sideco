@@ -12,11 +12,11 @@ import { MESSAGES } from "./messages.ts";
 import { NEUTRAL, neighbour, type Offer } from "./view.ts";
 
 /** The "+" is a square this wide, across the gap and the edges of the two cards. */
-const SIDE = 20;
+export const GAP_SIDE = 20;
 /** How far past the gap, onto a card's edge, the pointer still asks for it. */
 const REACH = 4;
 /** Two cards further apart than this are not one after the other in a stack: two bands of a story map. */
-const MOST_GAP = 24;
+const MOST_GAP = 16;
 
 /** In a kanban viewed folded, a card under its story, or the story over its first task: one group, not two. */
 function inGroup(board: Board, target: Target, below: string): boolean {
@@ -45,7 +45,8 @@ export function gapOffer(
   if (at.y < top - REACH || at.y > below.y + REACH || at.x < below.x || at.x > below.x + below.w)
     return undefined;
   const type = findType(format, findElement(board, above.id)?.type ?? "");
-  if (!type) return undefined;
+  // In a timeline, the card above is of the cell's row: a step over the first story of its cell is two rows.
+  if (!type || (target.kind === "cell" && type.id !== target.type)) return undefined;
   return {
     type: type.id,
     before: below.id,
@@ -54,9 +55,9 @@ export function gapOffer(
     text: "+",
     // Neutral, as the "+" between two columns: in the colour of the kind, it would melt into the two cards.
     ...NEUTRAL,
-    x: below.x + below.w / 2 - SIDE / 2,
-    y: (top + below.y) / 2 - SIDE / 2,
-    w: SIDE,
-    h: SIDE,
+    x: below.x + below.w / 2 - GAP_SIDE / 2,
+    y: (top + below.y) / 2 - GAP_SIDE / 2,
+    w: GAP_SIDE,
+    h: GAP_SIDE,
   };
 }
