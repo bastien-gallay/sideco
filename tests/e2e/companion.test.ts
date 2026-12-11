@@ -8223,10 +8223,18 @@ describe("labels on a card, from the page", () => {
       );
       expect(await opacity(link(a, b))).toBe("1");
       await shot("88-filtered-links");
+      // A link faded has stepped back: no step is offered on it, as on the link kept.
+      await link(b, c).dispatchEvent("pointerover");
+      expect(await page.locator("g.link-insert").count()).toBe(0);
+      await link(a, b).dispatchEvent("pointerover");
+      await page.locator("g.link-insert").waitFor({ state: "attached" });
 
       await page.locator(".filter-bar").getByRole("button", { name: "Show all" }).click();
       await until("the link whole again", async () => !(await faded(b, c)));
     } finally {
+      // The filter follows from board to board: never left on for the tests after this one.
+      const bar = page.locator(".filter-bar");
+      if (await bar.isVisible()) await bar.getByRole("button", { name: "Show all" }).click();
       await agent("board rm filtre-liens").catch(() => undefined);
     }
   });

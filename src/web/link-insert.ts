@@ -91,7 +91,9 @@ export function mountLinkInsert(layer: SVGGElement, hooks: InsertHooks): void {
     if (target.closest("g.link-insert")) return;
     const conn = target.closest<SVGGElement>("g.conn");
     const { src, dst } = conn?.dataset ?? {};
-    if (!conn || !src || !dst || src === dst || hooks.busy() || !typeHere()) return hide();
+    // A link the label filter fades has stepped back: no step is put on it (S118).
+    const faded = conn?.classList.contains("is-filtered-out");
+    if (!conn || !src || !dst || src === dst || faded || hooks.busy() || !typeHere()) return hide();
     if (shown?.dataset.src === src && shown.dataset.dst === dst && shown.isConnected) return;
     hide();
     const spot = spotOf(conn);

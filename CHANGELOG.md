@@ -41,8 +41,8 @@ All notable changes to Sideco are listed here. The format follows
   waits for Enter, and one Undo, offered beside what the page says, takes it
   all back (T699).
 - The label filter fades the links to the cards it leaves out too, as faint as
-  those cards, a card chosen or not; a link between two cards it keeps stays
-  whole (S118, T701).
+  those cards, and offers no step on them; a link between two cards it keeps
+  stays whole (S118, T701).
 - A story map scrolled down keeps each activity in its frozen headings once,
   over the steps it spans, with its bounds, how many of its stories are done,
   and the chevron that folds it; each step's own card is said under it, in a
@@ -168,6 +168,8 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- With a card chosen, the cards the label filter leaves out stay as faint as
+  the filter has them: the spotlight lit them back to half (T701).
 - The links of an exported page and of the published site read in the dark
   theme: 3.33 to 1 on the background before, the page's own blue now (T695).
 - A double click on a story map version's name renames it again: since its
