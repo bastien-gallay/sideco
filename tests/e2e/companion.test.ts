@@ -9837,7 +9837,8 @@ describe("a system notification when Claude points while the page is hidden (T37
         }
         close(): void {}
       }
-      Object.assign(window, { Notification: Stand, told });
+      // Marked, so that a failure says whether the page still has the stand-in (T704).
+      Object.assign(window, { Notification: Stand, told, standIn: true });
     });
     const [first, second] = await agent(
       `board new "Prévenir" --id ${BOARD} --format kanban\nadd task "Livrer" --lane todo\nadd task "Facturer" --lane todo`,
@@ -9849,7 +9850,26 @@ describe("a system notification when Claude points while the page is hidden (T37
     const ask = page.getByRole("button", {
       name: /Notify me when Claude needs me|Me notifier quand Claude a besoin de moi/,
     });
-    await ask.click();
+    try {
+      await ask.click();
+    } catch (error) {
+      // Seen to fail under load, not reproduced since (T704): what the page holds is said, for the next time.
+      console.log(
+        "T704 state when Notify me was not offered:",
+        JSON.stringify(
+          await page.evaluate(() => ({
+            standIn: "standIn" in window,
+            perm: (window as unknown as { Notification?: { permission?: string } }).Notification?.permission,
+            bar: document.querySelector(".focus-bar")?.hasAttribute("hidden"),
+            barText: document.querySelector(".focus-bar")?.textContent,
+            hash: location.hash,
+            nav: (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)
+              ?.type,
+          })),
+        ),
+      );
+      throw error;
+    }
     await until("the button goes once allowed", async () => (await ask.count()) === 0);
 
     await page.evaluate(() =>
