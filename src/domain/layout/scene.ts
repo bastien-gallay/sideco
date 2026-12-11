@@ -233,17 +233,33 @@ export function blurbHeight(lines: number): number {
   return lines > 0 ? BLURB_GAP + lines * BLURB_H : 0;
 }
 
-/** A detail as plain words on one line: its first paragraph, without the marks of its markdown. */
+const HEADING = /^\s*#{1,6}\s+/;
+const ITEM = /^\s*(?:[-*+]|\d{1,9}[.)])\s+/;
+
+/**
+ * A detail as plain words on one line: its first paragraph, without the marks of its markdown. A heading
+ * alone over it is said first, a dash after it, and the items of a list stand apart by a dot (T696).
+ */
 export function plainDetail(detail: string): string {
-  const first = detail.split(/\n\s*\n/)[0] ?? "";
-  return first
+  const paragraphs = detail.split(/\n\s*\n/);
+  const body = paragraphs.findIndex((p) => !p.split("\n").every((line) => HEADING.test(line)));
+  const lines = paragraphs
+    .slice(0, body < 0 ? paragraphs.length : body + 1)
+    .join("\n")
     .split("\n")
-    .map((line) => line.replace(/^\s*(?:[-*+]|\d{1,9}[.)]|#{1,6})\s+/, ""))
+    .filter((line) => line.trim());
+  const said = lines.map((line, i) => {
+    if (HEADING.test(line)) return `${line.replace(HEADING, "")} —`;
+    const after = ITEM.test(line) && i > 0 && !HEADING.test(lines[i - 1] ?? "") ? "· " : "";
+    return after + line.replace(ITEM, "");
+  });
+  return said
     .join(" ")
     .replace(/\[([^\]\n]+)\]\([^()\s]+\)/g, "$1")
     .replace(/(\*\*|__|`)/g, "")
     .replace(/(^|\s)[*_]([^*_\s][^*_]*?)[*_](?=\s|[.,;:!?)]|$)/g, "$1$2")
     .replace(/\s+/g, " ")
+    .replace(/\s*—$/, "")
     .trim();
 }
 

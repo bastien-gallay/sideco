@@ -20,6 +20,9 @@ export const FLOW: Format = {
     ask: "Draw the flow of a password reset, with its failures",
   },
   layout: "graph",
+  // Its cards show the start of their detail under their name (S128, T696, D83).
+  describes: "prose",
+  blurbLines: 2,
   lanes: [],
   types: [
     {

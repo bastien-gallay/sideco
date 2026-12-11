@@ -138,6 +138,8 @@ export interface Format {
    * left, as a class shows its properties (T410).
    */
   describes?: "prose" | "list";
+  /** How many lines of that detail a card shows, where its look does not say (T696): 3 unless said. */
+  blurbLines?: number;
   /**
    * Only for `graph` layouts: a link is a relation, not a step. One that goes back
    * along another is its answer, drawn beside it, not a loop round the board.

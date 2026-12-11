@@ -25,6 +25,9 @@ export const IMPACT_EFFORT: Format = {
     ask: "Sort these refactoring ideas by impact and effort",
   },
   layout: "columns",
+  // Its cards show the start of their detail under their name (S128, T696, D83).
+  describes: "prose",
+  blurbLines: 2,
   // High impact on top, low effort on the left: the lanes below are read row after row.
   grid: {
     perRow: 2,

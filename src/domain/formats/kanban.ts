@@ -20,6 +20,9 @@ export const KANBAN: Format = {
     ask: "Put the open work of this branch on a kanban",
   },
   layout: "columns",
+  // Its cards show the start of their detail under their name (S128, T696, D83).
+  describes: "prose",
+  blurbLines: 1,
   ownLanes: true,
   doneLast: true,
   lanes: [

@@ -8,6 +8,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- The cards of every workshop show the start of their detail under their name,
+  as C4 and class diagrams did: two lines, one on a kanban, the last cut with
+  …; a heading over it is said first, a list's items apart (S128, T696).
 - A folder new by its name but nearly one there already, by its case, spaces
   or accents, is taken with a warning naming the one there; `sideco publish`
   groups its index by folder, as the home page (T688).

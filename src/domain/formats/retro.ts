@@ -21,6 +21,9 @@ export const RETRO: Format = {
     ask: "Open a retro of this week, and add what you noticed",
   },
   layout: "columns",
+  // Its cards show the start of their detail under their name (S128, T696, D83).
+  describes: "prose",
+  blurbLines: 2,
   ownLanes: true,
   lanes: [
     { id: "went-well", label: t("Went well", "Ce qui a marché") },
