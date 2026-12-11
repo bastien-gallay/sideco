@@ -6243,6 +6243,31 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
         async () => (await edges("etapes")).join() === `${stock}>${ship}:oui`,
       );
 
+      // The past is read-only: its rows offer none.
+      await openHistory();
+      await page.locator(".history-list .moment").nth(1).click();
+      await page.locator(".banner").waitFor({ state: "visible" });
+      await card(stock).click();
+      await page.getByRole("tab", { name: "Detail" }).click();
+      await until("the link in the Detail tab of the past", async () => (await rows().count()) >= 1);
+      expect(
+        await page.locator(".card-panel-links").getByRole("button", { name: "Insert a step" }).count(),
+      ).toBe(0);
+      await page.locator(".banner button").click();
+      await page.locator(".banner").waitFor({ state: "hidden" });
+
+      // A story's task is a part, not a link of a flow: its row offers none.
+      const [story] = await agent(
+        'board new "Parts" --format kanban --id parts-t694\nadd story "Livrer" --lane todo --alias s\nadd task "Emballer" --from @s',
+      );
+      await page.locator(".board-picker select").selectOption("parts-t694");
+      await card(story).waitFor();
+      await card(story).click();
+      await page.getByRole("tab", { name: "Detail" }).click();
+      await until("the task in the Detail tab", async () => (await rows().count()) === 1);
+      expect(await rows().nth(0).getByRole("button", { name: "Detach" }).count()).toBe(1);
+      expect(await insert().count()).toBe(0);
+
       // Another workshop's link offers none: what the flow offered is not kept.
       const [person, system] = await agent(
         'board new "Contexte" --format c4-context --id contexte-t694\nadd person "Client" --alias p\nadd system "Boutique" --from @p --edge "achète"',
@@ -6255,7 +6280,8 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
       expect(await rows().nth(0).getByRole("button", { name: "Name" }).count()).toBe(1);
       expect(await insert().count()).toBe(0);
     } finally {
-      for (const id of ["etapes", "contexte-t694"]) await agent(`board rm ${id}`).catch(() => undefined);
+      for (const id of ["etapes", "parts-t694", "contexte-t694"])
+        await agent(`board rm ${id}`).catch(() => undefined);
     }
   });
 });
