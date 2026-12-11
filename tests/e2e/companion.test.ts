@@ -10050,6 +10050,101 @@ describe("the boards' palette, on a computer (T536)", () => {
 });
 
 describe("folders of boards (T520)", () => {
+  test("a folder renamed from the home page: in place, said before it empties or joins, one Undo beside it (T699)", async () => {
+    const ids = ["dos-un", "dos-deux", "dos-trois", "dos-quatre"];
+    await agent(
+      [
+        'board new "Un" --format kanban --id dos-un --folder "Équipe"',
+        'board new "Deux" --format kanban --id dos-deux --folder "Équipe"',
+        'board new "Trois" --format kanban --id dos-trois --folder "Produit"',
+        'board new "Quatre" --format kanban --id dos-quatre --folder "Produit"',
+      ].join("\n"),
+    );
+    const folderOf = async (id: string) => (await workspace()).boards.find((b) => b.id === id)?.folder;
+    const heading = (folder: string) => page.locator(`.home h2.board-folder[data-folder="${folder}"]`);
+    const field = page.locator(".home input.folder-rename-field");
+    const hint = page.locator(".home .board-folder.is-renaming .hint");
+    const undo = page.locator(".toast button", { hasText: "Undo" });
+    try {
+      await page.evaluate(() => {
+        location.hash = "#/boards";
+      });
+      await heading("Équipe").waitFor();
+
+      // A double click: the field in its place, its name in it; renamed by Enter, every board of it at once.
+      await heading("Équipe").dblclick();
+      await field.waitFor();
+      expect(await field.inputValue()).toBe("Équipe");
+      await field.fill("Squad");
+      await shot("87-folder-rename");
+      await page.emulateMedia({ colorScheme: "dark" });
+      try {
+        await shot("87-folder-rename-dark");
+      } finally {
+        await page.emulateMedia({ colorScheme: "light" });
+      }
+      await field.press("Enter");
+      await until(
+        "both boards in Squad",
+        async () => (await folderOf("dos-un")) === "Squad" && (await folderOf("dos-deux")) === "Squad",
+      );
+      await heading("Squad").waitFor();
+      // The home page shows no board to undo on: Undo is said beside it, and takes it all back.
+      await undo.click();
+      await until(
+        "both boards back in Équipe",
+        async () => (await folderOf("dos-un")) === "Équipe" && (await folderOf("dos-deux")) === "Équipe",
+      );
+
+      // From the keyboard: Rename, just before the folder's first tile.
+      await page.locator(".home .board-tile", { hasText: "Trois" }).focus();
+      await page.keyboard.press("Shift+Tab");
+      await until("the keyboard on Produit's Rename", async () =>
+        page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.folder === "Produit"),
+      );
+      await page.keyboard.press("Enter");
+      await field.waitFor();
+      // A folder there already: they would be one, said before; leaving the field sends nothing.
+      await field.fill("Équipe");
+      await until("the joining said", async () => ((await hint.textContent()) ?? "").includes("Joins"));
+      await page.keyboard.press("Tab");
+      await field.waitFor({ state: "detached" });
+      expect(await folderOf("dos-trois")).toBe("Produit");
+      // Emptied: its boards would leave it, said before; Escape leaves all as it was.
+      await heading("Produit").dblclick();
+      await field.fill("");
+      await until("the emptying said", async () =>
+        ((await hint.textContent()) ?? "").includes("2 boards leave"),
+      );
+      await field.press("Escape");
+      await field.waitFor({ state: "detached" });
+      expect(await folderOf("dos-trois")).toBe("Produit");
+      // Emptied by Enter: in none.
+      await heading("Produit").dblclick();
+      await field.fill("");
+      await field.press("Enter");
+      await until("the boards in no folder", async () => (await folderOf("dos-trois")) === undefined);
+      await undo.click();
+      await until("the boards back in Produit", async () => (await folderOf("dos-quatre")) === "Produit");
+
+      // A board of it removed since: the undo is refused, and the page says which board.
+      await heading("Équipe").dblclick();
+      await field.fill("Squad");
+      await field.press("Enter");
+      await until("both boards in Squad", async () => (await folderOf("dos-deux")) === "Squad");
+      await agent("board rm dos-deux");
+      // Claude's word took the toast: the Undo is still offered at the head of History.
+      await openHistory();
+      await page.locator(".notices-list button", { hasText: "Undo" }).first().click();
+      await until("the refusal said", async () =>
+        ((await page.locator(".error-bar").textContent()) ?? "").includes("dos-deux"),
+      );
+      expect(await folderOf("dos-un")).toBe("Squad");
+    } finally {
+      for (const id of ids) await agent(`board rm ${id}`).catch(() => undefined);
+    }
+  });
+
   test("a new board filed from its dialog, in a folder there already or in a new one (T689)", async () => {
     await agent('board new "Déjà rangé" --format kanban --id deja-range --folder "Produit"');
     /** The dialog of a new board, opened from the menu of the board in view. */

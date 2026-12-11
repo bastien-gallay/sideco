@@ -102,7 +102,7 @@ const SURFACES: Record<BoardKind, Row> = {
       args: { action: "folder", folder: "orga", rename: "équipe" },
       setup: "folder orga",
     },
-    page: { absent: "a folder renamed from the home page: T699, once T692 makes it one Undo (D84)" },
+    page: "src/web/folder-rename.ts",
   },
   retitle: {
     cli: 'retitle "Autre"',

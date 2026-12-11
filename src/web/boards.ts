@@ -15,6 +15,7 @@ import { SAMPLE_TITLE, sampleBoard } from "../domain/sample-board.ts";
 import { type Board, findBoard, type Workspace } from "../domain/workspace.ts";
 import { h, region } from "./dom.ts";
 import { folderField, folderLabel } from "./folder-field.ts";
+import { folderHeading } from "./folder-rename.ts";
 import { locale, t } from "./locale.ts";
 import "./file-links.ts";
 import "./space-picker.ts";
@@ -180,7 +181,7 @@ export const paintHome = region(home, (m: HomeModel) => {
     h("h1", {}, words.boards),
     // A row of tiles for each folder, under its name (T520).
     ...byFolder(m.boards).flatMap(({ folder, boards }) => [
-      folder && h("h2", { class: "board-folder" }, folder),
+      folder && folderHeading(folder),
       h("ul", { class: "board-tiles" }, ...boards.map((b) => h("li", {}, boardTile(b)))),
     ]),
     h("h2", {}, words.create),

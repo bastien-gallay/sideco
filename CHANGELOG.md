@@ -30,6 +30,10 @@ All notable changes to Sideco are listed here. The format follows
   step on the link from the keyboard, as the link's "+" does: its editor where
   the "+" is, the keyboard on the new card, or back on the card if given up
   (T694).
+- On the home page, a folder is renamed in place, by a double click on its
+  name or its `✎`: emptying it or joining another is said under the field and
+  waits for Enter, and one Undo, offered beside what the page says, takes it
+  all back (T699).
 - A story map scrolled down keeps each activity in its frozen headings once,
   over the steps it spans, with its bounds, how many of its stories are done,
   and the chevron that folds it; each step's own card is said under it, in a

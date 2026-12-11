@@ -7,6 +7,7 @@ import { boardAction, parseBatch } from "../../src/cli/argv.ts";
 import { onNoBoard } from "../../src/cli/choose.ts";
 import { parseCommand } from "../../src/domain/commands.ts";
 import { folderSaid } from "../../src/domain/describe.ts";
+import { outcomeOf } from "../../src/domain/folders.ts";
 import { findBoard } from "../../src/domain/workspace.ts";
 import { Hub } from "../../src/server/hub.ts";
 import { memoryJournal } from "../../src/server/journal.ts";
@@ -128,5 +129,15 @@ describe("the command line and the MCP say it alike (T686)", () => {
     expect(said.isError).toBe(false);
     expect(said.text).toContain('folder "Équipe" renamed "Squad": 2 boards (sprint, retro)');
     expect(findBoard(hub.workspace, "retro")?.folder).toBe("Squad");
+  });
+});
+
+describe("what a new name does, said by the home page before it is sent (T699)", () => {
+  const folders = ["Équipe", "Produit"];
+  test("the same name does nothing; empty, it empties; a folder there already, it joins; else a plain renaming", () => {
+    expect(outcomeOf(folders, "Équipe", "Équipe")).toBe("same");
+    expect(outcomeOf(folders, "Équipe", "")).toBe("empties");
+    expect(outcomeOf(folders, "Équipe", "Produit")).toBe("joins");
+    expect(outcomeOf(folders, "Équipe", "Squad")).toBe("plain");
   });
 });

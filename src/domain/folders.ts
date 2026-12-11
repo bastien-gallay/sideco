@@ -113,3 +113,13 @@ export function nearFolders(ws: Workspace, commands: readonly Command[]): string
     return near === undefined ? [] : [`folder "${name}" is new; "${near}" is there already: the same one?`];
   });
 }
+
+/** What a new name does, said under the field before it is sent; a plain renaming, nothing. */
+export type RenameOutcome = "same" | "plain" | "empties" | "joins";
+
+/** What renaming `folder` to `to` does among the project's folders (T699): the page says it before it is sent. */
+export function outcomeOf(folders: readonly string[], folder: string, to: string): RenameOutcome {
+  if (to === folder) return "same";
+  if (to === "") return "empties";
+  return folders.includes(to) ? "joins" : "plain";
+}

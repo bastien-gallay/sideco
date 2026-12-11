@@ -4006,6 +4006,40 @@ dialog.board-palette .palette-none {
   letter-spacing: 0.02em;
 }
 
+/* A folder's Rename (T699): in sight under the pointer or the keyboard, else out of the way. */
+.home h2.board-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home .folder-rename {
+  padding: 0 4px;
+  font-size: 13px;
+  opacity: 0;
+}
+
+.home h2.board-folder:hover .folder-rename,
+.home .folder-rename:focus-visible {
+  opacity: 1;
+}
+
+.home .board-folder.is-renaming {
+  margin: 14px 0 8px;
+}
+
+.home .folder-rename-field {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 6px;
+  min-width: 16em;
+}
+
+.home .board-folder .hint.is-warning {
+  margin: 4px 0 0;
+}
+
 /* A card read in a sheet (T543): anchored right over the canvas, at a reading width, the card in sight beside it.
    Its detail, then its discussions; its labels and links stay in the right panel. */
 .canvas {

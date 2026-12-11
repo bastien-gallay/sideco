@@ -39,6 +39,7 @@ import {
 import { linkSection } from "./card-links.ts";
 import { mountCardSheet } from "./card-sheet.ts";
 import { askDetail, cardRead, chosenBar, paintChosen } from "./chosen-more.ts";
+import { mountFolderRename } from "./folder-rename.ts";
 import "./story-tasks.ts";
 import { cardBoard } from "./cited.ts";
 import { type ContainersGesture, containersGesture } from "./containers.ts";
@@ -723,6 +724,13 @@ const paintWaits = region(waitsPill, (m: Waits) => {
       notice.also && h("span", { class: "said-only" }, `, ${notice.also}`),
     ),
   ];
+});
+
+// A folder renamed from the home page (T699): what it did said, and one Undo beside it, as for a board removed.
+mountFolderRename(home, (said, board) => {
+  const at = state.gestures;
+  const run = (): void => void send({ kind: "undo", board });
+  say(said, { label: t.undoAction, run, holds: () => state.gestures === at });
 });
 
 const paintBoardMenu = mountBoardMenu({
