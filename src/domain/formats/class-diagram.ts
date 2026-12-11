@@ -27,6 +27,7 @@ export const CLASS_DIAGRAM: Format = {
     ask: "Draw the classes behind a board and its cards",
   },
   layout: "graph",
+  insertType: "class",
   lanes: [],
   describes: "list",
   relations: true,

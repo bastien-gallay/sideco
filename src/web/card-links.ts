@@ -1,6 +1,6 @@
 /**
  * The links of the card chosen, in its Detail tab (S310): each one it leads by
- * or comes by, with the card at its other end, Name, Insert a step (on a flow), Reverse and Remove. The board
+ * or comes by, with the card at its other end, Name, Insert a step (a card, on a C4 or classes), Reverse and Remove. The board
  * offers a link to the pointer only; here the keyboard reaches it. Name opens a
  * field in the row: Enter keeps the words, emptied they come off, Escape leaves
  * the name as it was, and the keyboard goes back to Name.
@@ -102,7 +102,7 @@ function reverseOf(r: LinkRow, id: string): HTMLButtonElement {
   );
 }
 
-/** Insert a step, in the row of a link of a flow (T694): the new card's editor where the link's "+" is. */
+/** Insert a step, in the row of a link of a diagram (T694, T693): the new card's editor where the link's "+" is. */
 function insertOf(r: LinkRow, id: string): HTMLButtonElement | false {
   // Given up, the keyboard goes back to the card whose links these are.
   const insert = insertOffer(r, r.out ? r.src : r.dst);

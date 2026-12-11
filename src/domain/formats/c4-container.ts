@@ -37,6 +37,8 @@ export const C4_CONTAINER: Format = {
     ask: "Draw the containers of this repository",
   },
   framed: t("Container diagram", "Diagramme de conteneurs"),
+  // Put on a link inside a system, it goes in its frame (T685).
+  insertType: "container",
   types: [
     fromContext("person"),
     {

@@ -8,6 +8,10 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Added
 
+- The "+" on a link and Insert a card, in the bar of a link, put a card on a
+  link of a C4 or of classes too, not only a step on a flow's: a system on a
+  context, a container on containers, in the frame of the system both ends are
+  in, a class on classes; the link's name stays on its first half (T693).
 - A "+" between two cards of a stack, on a kanban, a retro, an event storming
   or a story map, inserts a card of the kind of the card above, before the one
   below; it shows only while the pointer is in the gap, never in a group folded

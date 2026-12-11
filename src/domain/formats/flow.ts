@@ -20,6 +20,7 @@ export const FLOW: Format = {
     ask: "Draw the flow of a password reset, with its failures",
   },
   layout: "graph",
+  insertType: "action",
   lanes: [],
   types: [
     {

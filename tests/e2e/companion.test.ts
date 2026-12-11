@@ -6198,7 +6198,7 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
     await agent("board rm bouts");
     await leftBoard("bouts");
   });
-  test("Insert a step, in a link's row of a flow, puts a step on it from the keyboard; never on another workshop's (T694)", async () => {
+  test("Insert a step, in a link's row of a flow, puts a step on it from the keyboard; never on a kanban's, a card on a C4's (T694, T693)", async () => {
     const conn = (src: string, dst: string) => page.locator(`g.conn[data-src="${src}"][data-dst="${dst}"]`);
     const edges = async (id: string) =>
       ((await workspace()).boards.find((b) => b.id === id)?.edges ?? []).map(
@@ -6295,7 +6295,7 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
       expect(await rows().nth(0).getByRole("button", { name: "Detach" }).count()).toBe(1);
       expect(await insert().count()).toBe(0);
 
-      // Another workshop's link offers none: what the flow offered is not kept.
+      // A C4's link offers its own, a card (T693): not the flow's step, kept from the board before.
       const [person, system] = await agent(
         'board new "Contexte" --format c4-context --id contexte-t694\nadd person "Client" --alias p\nadd system "Boutique" --from @p --edge "achète"',
       );
@@ -6306,6 +6306,7 @@ describe("the links of a card in its Detail tab, for the keyboard (S310)", () =>
       await until("the link in the Detail tab", async () => (await rows().count()) === 1);
       expect(await rows().nth(0).getByRole("button", { name: "Name" }).count()).toBe(1);
       expect(await insert().count()).toBe(0);
+      expect(await rows().nth(0).getByRole("button", { name: "Insert a card" }).count()).toBe(1);
     } finally {
       for (const id of ["etapes", "parts-t694", "contexte-t694"])
         await agent(`board rm ${id}`).catch(() => undefined);
@@ -6476,22 +6477,61 @@ describe("a step put on a link of a flow (S526, T684)", () => {
     await leftBoard("inserer");
   });
 
-  test('on a flow only for now: a C4 link shows no "+", nor Insert a step (T693)', async () => {
-    const [person, system] = await agent(
-      'board new "Contexte" --format c4-context --id contexte\nadd person "Client" --alias p\nadd system "Boutique" --from @p --edge "achète"',
-    );
-    await page.locator(".board-picker select").selectOption("contexte");
-    await drawn(person, system);
-    const at = await onLink(person, system, 0.8);
-    await page.mouse.move(at.x, at.y);
-    await page.waitForTimeout(300);
-    expect(await plus().count()).toBe(0);
-    await page.mouse.click(at.x, at.y);
-    await page.locator(".card-tools").waitFor();
-    expect(await page.locator(".card-tools button", { hasText: "Insert a step" }).count()).toBe(0);
-    await agent("board rm contexte");
-    await leftBoard("contexte");
-  });
+  // One test a workshop: the card put there is of its format's kind, and in a C4 · Containers' system, in its frame.
+  for (const [format, script, kind, frame] of [
+    [
+      "c4-context",
+      'add person "Client" --alias a\nadd system "Boutique" --from @a --edge "achète"',
+      /^Y\d+$/,
+      undefined,
+    ],
+    [
+      "c4-container",
+      'add system "Boutique" --alias y\nadd container "Site" --alias a\nadd container "API" --from @a --edge "appelle"\nattach @a @y\nattach CT2 @y',
+      /^CT\d+$/,
+      true,
+    ],
+    [
+      "class-diagram",
+      'add class "Commande" --alias a\nadd class "Ligne" --from @a --edge "contient"',
+      /^CL\d+$/,
+      undefined,
+    ],
+  ] as const)
+    test(`on a ${format}: its "+" puts a card of its kind${frame ? ", in the frame both ends are in" : ""}; the bar says Insert a card (T693)`, async () => {
+      const id = `inserer-${format}`;
+      const made = await agent(`board new "Insérer" --format ${format} --id ${id}\n${script}`);
+      const [src, dst] = format === "c4-container" ? [made[1], made[2]] : [made[0], made[1]];
+      if (!src || !dst) throw new Error("no link made");
+      await page.locator(".board-picker select").selectOption(id);
+      await drawn(src, dst);
+      try {
+        const at = await onLink(src, dst, 0.2);
+        await page.mouse.move(at.x, at.y);
+        await plus().click();
+        await typeInEditor("Entre");
+        await named("Entre").waitFor();
+        const between = await idOf("Entre");
+        expect(between).toMatch(kind);
+        await drawn(between, dst);
+        expect(await conn(src, dst).count()).toBe(0);
+        const added = (await workspace()).boards
+          .find((b) => b.id === id)
+          ?.elements.find((e) => e.id === between);
+        expect(added?.parent).toBe(frame ? made[0] : undefined);
+        // In the bar of a link picked, the same gesture says a card, not a step.
+        await page.mouse.move(2, 2);
+        const near = await onLink(between, dst, 0.85);
+        await page.mouse.click(near.x, near.y);
+        await page.locator(".card-tools").waitFor();
+        expect(await page.locator(".card-tools button", { hasText: "Insert a card" }).count()).toBe(1);
+        expect(await page.locator(".card-tools button", { hasText: "Insert a step" }).count()).toBe(0);
+        await page.keyboard.press("Escape");
+      } finally {
+        await agent(`board rm ${id}`);
+        await leftBoard(id);
+      }
+    });
 });
 
 describe("a long flow in a wide window", () => {

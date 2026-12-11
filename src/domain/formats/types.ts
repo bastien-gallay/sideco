@@ -113,6 +113,8 @@ export interface Format {
   guide: Guide;
   layout: LayoutKind;
   types: readonly ElementType[];
+  /** On a diagram, the kind of a card put on a link from the page (T684, T693): none, no "+" on its links. */
+  insertType?: string;
   /** For `columns` layouts, and the lanes a `sliced` kind goes in, across a timeline. */
   lanes: readonly Lane[];
   /** Only for `columns` layouts: the lanes are the cells of a plan. */

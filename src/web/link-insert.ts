@@ -1,6 +1,6 @@
 /**
- * A step put on a link of a flow from the page (S526, T684): a "+" in the middle
- * of the link under the pointer, and "Insert a step" in the bar of a link picked,
+ * A card put on a link of a diagram from the page (S526, T684, T693): a "+" in the middle
+ * of the link under the pointer, and "Insert a step" (a card, off a flow) in the bar of a link picked,
  * open the editor of a new card; its name sends an add `between` the link's two
  * ends, which cuts the link through it, in one gesture that one Undo takes back.
  * board-view.ts opens the editor; this module says where, and when the "+" shows.
@@ -16,13 +16,13 @@ import { connOf } from "./drawn-link.ts";
 import { locale } from "./locale.ts";
 import { currentBoard, isLive } from "./store.ts";
 
-const WORDS: Record<Locale, { insert: string }> = {
-  en: { insert: "Insert a step" },
-  fr: { insert: "Insérer une étape" },
+const WORDS: Record<Locale, { step: string; card: string }> = {
+  en: { step: "Insert a step", card: "Insert a card" },
+  fr: { step: "Insérer une étape", card: "Insérer une carte" },
 };
 
-/** Whether a step may be put on a link of this board: on a flow, for now (T693 for the others). */
-export const insertable = (board: Board): boolean => board.format === "flow";
+/** The kind of a card put on a link of this board, if one may be: its format's (a flow's step, a C4's system). */
+const insertTypeOf = (board: Board): string | undefined => findFormat(board.format)?.insertType;
 
 /** What the board tells the "+": whether a gesture is under way, and how a step is put on a link. */
 export interface InsertHooks {
@@ -41,10 +41,10 @@ function spotOf(conn: SVGGElement): { x: number; y: number } | undefined {
     : undefined;
 }
 
-/** The type of a step put on a link of the board on screen, when one may be: its workshop's first. */
+/** The type of a card put on a link of the board on screen, when one may be: its format's. */
 function typeHere(): string | undefined {
   const board = currentBoard();
-  return board && insertable(board) && isLive() ? findFormat(board.format)?.types[0]?.id : undefined;
+  return board && isLive() ? insertTypeOf(board) : undefined;
 }
 
 /**
@@ -70,7 +70,7 @@ function editorCorner(layer: SVGGElement, link: Pair): { x: number; y: number } 
 }
 
 /**
- * Shows a "+" on the link under the pointer of a flow, while nothing else is under
+ * Shows a "+" on the link under the pointer of a diagram, while nothing else is under
  * way and the board is the present one; a click on it puts a step there. What the bar
  * of a picked link and the Links of the Detail tab offer is then `insertOffer`'s.
  */
@@ -114,7 +114,7 @@ let offered: (link: Pair, back?: string) => (() => void) | undefined = () => und
 export const insertOffer = (link: Pair, back?: string): (() => void) | undefined => offered(link, back);
 
 /** What the gesture says, in the reader's language. */
-export const insertWords = (): string => WORDS[locale].insert;
+export const insertWords = (): string => WORDS[locale][currentBoard()?.format === "flow" ? "step" : "card"];
 
 /** What the "+" answers: its click, once for a double click; any other press or key puts it away. */
 function listenToPlus(layer: SVGGElement, hide: () => void, put: (link: Pair) => void): void {

@@ -27,6 +27,8 @@ export const C4_CONTEXT: Format = {
     ask: "Draw the C4 context of this project",
   },
   layout: "graph",
+  // Between someone and a system, or two systems, what comes between is a system (T693).
+  insertType: "system",
   lanes: [],
   describes: "prose",
   relations: true,
