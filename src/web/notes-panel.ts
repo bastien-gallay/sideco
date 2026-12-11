@@ -280,7 +280,12 @@ class Panel implements NotesPanel {
 
   /** The field that answers a discussion, and its closing button, which says what it will do with the words in it. */
   private answer(boardId: string, thread: Discussion, state: ThreadState, keyed: boolean): Answer {
-    const closing = h("button", { type: "button", class: "quiet thread-resolve" }) as HTMLButtonElement;
+    // Each button of a thread named by its thread, as its line is: a repaint gives the keyboard back to it (T711).
+    const closing = h("button", {
+      type: "button",
+      class: "quiet thread-resolve",
+      "data-focus": `thread-resolve-${thread.id}`,
+    }) as HTMLButtonElement;
     const offer = (): void => {
       closing.textContent = field.value.trim() ? t.replyAndResolve : t.resolve;
       // Its chord said on it where the answer takes Alt+Enter: the Notes tab, an open thread (S531).
@@ -355,7 +360,7 @@ class Panel implements NotesPanel {
           "form",
           { class: "thread-reply", onsubmit: reply },
           field,
-          h("button", { type: "submit", class: "quiet" }, t.reply),
+          h("button", { type: "submit", class: "quiet", "data-focus": `thread-reply-${thread.id}` }, t.reply),
         ),
       state === "held" &&
         h("p", { class: "thread-held", role: "status" }, HELD_WORDS[locale].closedWhileTyping),
@@ -381,6 +386,7 @@ class Panel implements NotesPanel {
       {
         type: "button",
         class: "thread-on",
+        "data-focus": `thread-on-${thread.id}`,
         disabled: on?.label === undefined,
         title: on?.label === undefined ? undefined : t.showCard(on.id),
         onclick: () => this.selectCard(on?.id),

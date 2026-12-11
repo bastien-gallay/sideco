@@ -204,6 +204,9 @@ All notable changes to Sideco are listed here. The format follows
 
 ### Fixed
 
+- In the Notes tab, the keyboard on a thread's card title, Reply or Resolve
+  stays there when the tab is drawn again, as when Claude writes, rather than
+  falling to the page (T711).
 - A story map version's name, a column's, a plan's axis words, clicked, no
   longer wear the browser's thick ring flush over their words, which hid part
   of them; reached by the keyboard, they are framed apart from them (T707).

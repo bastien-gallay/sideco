@@ -1137,6 +1137,13 @@ describe("the agent writes, the page follows", () => {
       const title = open(first ?? "").locator("button.thread-on");
       await title.waitFor();
 
+      // On the card's title while Claude writes: drawn again, the keyboard stays on it (T711).
+      const keyed = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.focus);
+      await title.focus();
+      await agent(`note "Et qui d'autre ?" --on ${c}`, "fils-s531");
+      await page.locator(".notes .thread-line", { hasText: "Et qui d'autre" }).waitFor({ state: "attached" });
+      expect(await keyed()).toBe(`thread-on-${first}`);
+
       // From the card's title, as from the line: ↓ to the next thread, R into the answer.
       await title.focus();
       await page.keyboard.press("ArrowDown");
@@ -1162,9 +1169,39 @@ describe("the agent writes, the page follows", () => {
 
       // From Resolve: Shift+R resolves, the keyboard on to the next line.
       await resolve.focus();
+      // Claude writes meanwhile: the tab is drawn again, the keyboard stays on Resolve (T711).
+      await agent(`note "Et pourquoi ?" --on ${c}`, "fils-s531");
+      await page.locator(".notes .thread-line", { hasText: "Et pourquoi" }).waitFor({ state: "attached" });
+      expect(await keyed()).toBe(`thread-resolve-${first}`);
       await page.keyboard.press("Shift+R");
       await until("resolved", async () => (await page.locator(`li[data-resolved="${first}"]`).count()) === 1);
       await until("on the next line", async () => (await at(second ?? "")) || (await at(third ?? "")));
+
+      // On Reply while Claude closes the thread being answered, then opens it again: the keyboard stays on it.
+      // The companion not told the human writes there (T449), as in T448, Claude's resolve goes through.
+      await page.route("**/api/writing", (route) => route.fulfill({ json: { ok: true } }));
+      await openThread(second ?? "");
+      await page.locator(`textarea[name="reply-${second}"]`).fill("Bientôt");
+      await open(second ?? "")
+        .locator(`[data-focus="thread-reply-${second}"]`)
+        .focus();
+      await agent(`resolve ${second}`, "fils-s531");
+      await page.locator(`li.thread.is-held[data-resolved="${second}"]`).waitFor();
+      expect(await keyed()).toBe(`thread-reply-${second}`);
+      await agent(`unresolve ${second}`, "fils-s531");
+      await page.locator(`li.thread[data-thread="${second}"]`).waitFor();
+      expect(await keyed()).toBe(`thread-reply-${second}`);
+      // No two elements of the tab share a key: the keyboard never lands on another thread's button.
+      expect(
+        await page.evaluate(() => {
+          const keys = [...document.querySelectorAll<HTMLElement>(".notes [data-focus]")].map(
+            (el) => el.dataset.focus,
+          );
+          return keys.length === new Set(keys).size;
+        }),
+      ).toBe(true);
+      await page.locator(`textarea[name="reply-${second}"]`).fill("");
+      await page.unroute("**/api/writing");
 
       // A card's sheet has none of these keys: its answer says none, nor its foot.
       await card(c).focus();
@@ -1176,6 +1213,7 @@ describe("the agent writes, the page follows", () => {
       expect(await page.locator(".card-sheet .notes-keys").count()).toBe(0);
       await page.keyboard.press("Escape");
     } finally {
+      await page.unroute("**/api/writing").catch(() => undefined);
       await agent("pass", "fils-s531");
       await page.locator("#tab-session").click();
       await page.locator(".board-picker select").selectOption("commande");
